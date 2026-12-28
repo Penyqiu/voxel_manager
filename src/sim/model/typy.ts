@@ -105,6 +105,12 @@ export interface Zawodnik {
   naSprzedaz: boolean;
   chceOdejsc: boolean;
   obietnica?: Obietnica;
+  /** Liczba powołań do kadry. Podnoszą wartość. */
+  powolania?: number;
+  /** Klub macierzysty i bezwzględny tydzień powrotu z wypożyczenia. */
+  wypozyczenie?: { klub: number; powrot: number; junior?: boolean };
+  /** Procent od następnej sprzedaży należny dawnemu klubowi. */
+  klauzula?: { klub: number; procent: number };
   /** Siła z ostatnich tygodni, tylko w klubie gracza. Służy strzałkom trendu. */
   trend?: number[];
   /** Cechy na początku sezonu, tylko w klubie gracza. */
@@ -204,6 +210,8 @@ export interface Mecz {
   wynik: [number, number] | null;
   walkower?: boolean;
   puchar?: boolean;
+  /** Mecz z klubem zagranicznym. Ma też znacznik `puchar`. */
+  europa?: boolean;
   /** Wynik serii rzutów karnych, tylko w pucharze. */
   karne?: [number, number];
   gole: GolMeczu[];
@@ -220,6 +228,8 @@ export interface Sezon {
   mecze: Mecz[];
   /** Punkty odjęte klubowi gracza w tym sezonie. */
   kara: number;
+  /** Ukarany klub, jeśli gracz zdążył go zmienić. */
+  karaKlub?: number;
 }
 
 export type KategoriaTransakcji =
@@ -240,6 +250,8 @@ export interface OfertaZaZawodnika {
   zawodnik: number;
   klub: number;
   kwota: number;
+  /** Klub chce nam dopiec: odmowa boli zawodnika bardziej. */
+  odwet?: boolean;
 }
 
 export interface WpisHistoriiTransferow {
@@ -268,6 +280,8 @@ export type EkranPrzelomowy =
   | { typ: 'koniecSezonu'; dane: PodsumowanieSezonu }
   | { typ: 'awans' | 'spadek' | 'mistrzostwo'; rok: number; klub: string; poziom: Poziom; miejsce: number; punkty: number }
   | { typ: 'puchar'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string }
+  | { typ: 'europa'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string; rozgrywki: TypEuropy }
+  | { typ: 'scenariusz'; rok: number; klub: string; poziom: Poziom; scenariusz: Scenariusz; udany: boolean }
   | { typ: 'zwolnienie'; rok: number; klub: string; poziom: Poziom; propozycje: number[] }
   | { typ: 'bankructwo' | 'rozwiazanie'; rok: number; klub: string; poziom: Poziom; saldo: number };
 
@@ -325,6 +339,25 @@ export interface Puchar {
   zwyciezca: number | null;
 }
 
+export const TYPY_EUROPY = ['mistrzow', 'kontynentu'] as const;
+export type TypEuropy = (typeof TYPY_EUROPY)[number];
+/** Puchar zagraniczny. Istnieją tylko nasi rywale, z prawdziwymi kadrami. */
+export interface Europa {
+  typ: TypEuropy;
+  /** Runda do rozegrania, 1-7; 8 po finale. */
+  runda: number;
+  punkty: number;
+  stan: 'trwa' | 'odpadl' | 'wygrany';
+  mecze: Mecz[];
+  kluby: (Klub & { kraj: string })[];
+}
+
+export const POWODY_ODWETU = ['pogrom', 'transfer', 'gazeta', 'odejscie'] as const;
+export type PowodOdwetu = (typeof POWODY_ODWETU)[number];
+
+export const SCENARIUSZE_ID = ['bankrut', 'kara', 'wychowankowie'] as const;
+export type Scenariusz = (typeof SCENARIUSZE_ID)[number];
+
 export interface Derby {
   /** Klub zza miedzy w tym sezonie; 0, gdy jeszcze nie wyznaczony. */
   rywal: number;
@@ -365,6 +398,17 @@ export interface Kronika {
 }
 
 export interface StanGry {
+  europa: Europa | null;
+  pucharyEuropy: { rok: number; klub: string; typ: TypEuropy }[];
+  /** Renoma trenera, 0-100. Od niej zależą telefony z innych klubów. */
+  renoma: number;
+  /** Propozycja pracy ważna do końca tygodnia. `mnoznik` dotyczy pensji trenera. */
+  ofertaPracy: { klub: number; mnoznik: number } | null;
+  /** Kluby, które gracz prowadził wcześniej. */
+  dawneKluby: number[];
+  /** Kto ma z nami rachunki do wyrównania. */
+  odwet: Record<number, { zlosc: number; za: PowodOdwetu }>;
+  scenariusz: { typ: Scenariusz; stan: 'trwa' | 'udany' | 'nieudany' } | null;
   trudnosc: Trudnosc;
   /** Prywatne pieniądze trenera, oddzielne od kasy klubu. */
   portfel: { gotowka: number; mnoznik: number; zakupy: Zakup[]; grill: number; prosbaRok: number };
@@ -442,7 +486,7 @@ export type StrefaCzynnika = 'sila' | 'taktyka' | 'zmeczenie' | 'oslabienie' | '
 export type TypZdarzeniaMeczu =
   | 'poczatek' | 'przerwa' | 'koniec' | 'gol' | 'obrona' | 'pudlo' | 'blok' | 'faul'
   | 'zolta' | 'czerwona' | 'kontuzja' | 'zmiana' | 'karny' | 'rozny' | 'wolny' | 'taktyka' | 'walkower'
-  | 'okrzyk' | 'rozmowa' | 'seria' | 'karnyGol' | 'karnyPudlo';
+  | 'okrzyk' | 'rozmowa' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo';
 
 export interface ZdarzenieMeczu {
   faza: number;
@@ -458,6 +502,8 @@ export interface ZdarzenieMeczu {
   co?: Okrzyk | Ton;
   /** Stan serii rzutów karnych. */
   karne?: [number, number];
+  /** Rozstrzygnięta kluczowa chwila: wybór trenera i czy się opłacił. */
+  moment?: { typ: TypMomentu; wybor: number; udany?: boolean };
 }
 
 export interface StatyDruzyny {
@@ -480,6 +526,7 @@ export interface StatyDruzyny {
 
 export interface ZawodnikMeczu {
   id: number;
+  wiek: number;
   pozycja: Pozycja;
   poboczne: Pozycja[];
   cechy: Cechy;
@@ -538,7 +585,19 @@ export interface DruzynaMeczu {
 
 export type TypFazy = 'gra' | 'karny' | 'rozny' | 'wolny';
 
+export const TYPY_MOMENTOW = ['lider', 'skurcze', 'kartka', 'sedzia', 'prowadzimy', 'przegrywamy', 'karny', 'bramkarz'] as const;
+export type TypMomentu = (typeof TYPY_MOMENTOW)[number];
+/** Chwila, w której gra staje i pyta trenera o decyzję. */
+export interface Moment {
+  typ: TypMomentu;
+  zawodnik?: number;
+}
+
 export interface OpisFazy {
+  /** Bramkarz atakujących pobiegł w pole karne rywala. */
+  bramkarzWPolu?: boolean;
+  /** Broniący nie zdążyli wrócić: bramka stoi pusta. */
+  pustaBramka?: boolean;
   nr: number;
   odSekundy: number;
   doSekundy: number;
@@ -578,6 +637,12 @@ export interface StanMeczu {
   /** Mecz pucharowy: po remisie decydują rzuty karne. */
   puchar: boolean;
   seria: { pierwsza: 0 | 1; strzaly: [number, number]; gole: [number, number] } | null;
+  /** Kluczowe chwile drużyny gracza. Mają własne losy. */
+  momenty?: { strona: 0 | 1; rng: Rng; plan: number[]; byly: TypMomentu[]; morale: [zawodnik: number, ile: number][]; mlody?: { id: number; stary: number }; szturm?: boolean };
+  /** Czeka na decyzję przed następną fazą. Bez niej rozstrzyga ostrożny asystent. */
+  moment: Moment | null;
+  /** Drużyna, której bramka stoi pusta w następnej fazie. */
+  pustaBramka?: 0 | 1;
 }
 
 /** Decyzja gracza w meczu: działa od początku podanej fazy. */
@@ -585,6 +650,8 @@ export interface DecyzjaMeczu {
   faza: number;
   zmiana?: { schodzi: number; wchodzi: number };
   okrzyk?: Okrzyk;
+  /** Numer wyboru w kluczowej chwili, która czeka na tę fazę. */
+  moment?: number;
   /** Działa tylko w fazie, która zaczyna drugą połowę. */
   rozmowa?: Ton;
   taktyka?: Partial<Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie' | 'autoZmiany'>>;
@@ -606,6 +673,7 @@ export interface RaportMeczu {
   wynik: [number, number];
   walkower: boolean;
   puchar?: boolean;
+  europa?: boolean;
   karne?: [number, number];
   widzow: number;
   staty: [StatyDruzyny, StatyDruzyny];

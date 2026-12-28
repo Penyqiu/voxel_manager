@@ -2,11 +2,11 @@ import { TRANSMISJA } from '../config/transmisja.ts';
 import { interpoluj, klatkiFazy, LUDZI, nowaOs, type OsFazy, type StanOsi } from '../sim/match/os.ts';
 import { MECZ } from '../config/mecz.ts';
 import { krokMeczu, sprawdzOkrzyk, sprawdzZmiane } from '../sim/match/silnik.ts';
-import type { DecyzjaMeczu, OpisFazy, StanMeczu, StatyDruzyny, Ton, ZdarzenieMeczu } from '../sim/model/typy.ts';
+import type { DecyzjaMeczu, Moment, OpisFazy, StanMeczu, StatyDruzyny, Ton, ZdarzenieMeczu } from '../sim/model/typy.ts';
 
 const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo']);
 
-const SPOKOJNE = new Set(['faul', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa']);
+const SPOKOJNE = new Set(['faul', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa', 'moment']);
 
 export interface WidokTransmisji {
   ludzie: Float32Array;
@@ -39,6 +39,10 @@ export class Transmisja {
   zSzatnia = false;
   /** Trwa przerwa i gra czeka na wybór tonu rozmowy. */
   szatnia = false;
+  /** Czy stawać w kluczowych chwilach. Bez tego rozstrzyga je ostrożny asystent. */
+  zMomentami = false;
+  /** Gra stoi i czeka na decyzję trenera. */
+  moment: Moment | null = null;
   /** Statystyki sprzed bieżącej fazy, żeby liczby nie zdradzały strzału przed strzałem. */
   staty: [StatyDruzyny, StatyDruzyny];
   /** Rośnie przy każdej zmianie widocznej w interfejsie. */
@@ -105,10 +109,16 @@ export class Transmisja {
       this.wersja++;
       return;
     }
+    if (this.zMomentami && this.stan.moment && !this.decyzje.some((d) => d.faza === this.stan.faza && d.moment !== undefined)) {
+      this.moment = this.stan.moment;
+      this.wersja++;
+      return;
+    }
     this.staty = this.kopiaStatow();
     const od = this.stan.zdarzenia.length;
     const opis = krokMeczu(this.stan, this.decyzje, this.strona);
     if (!opis) {
+      for (const z of this.stan.zdarzenia.slice(od)) this.ujawnij(z);
       this.koniec = true;
       this.os = null;
       this.wersja++;
@@ -142,9 +152,9 @@ export class Transmisja {
 
   /** Posuwa odtwarzanie o `dt` sekund rzeczywistych. */
   tik(dt: number): void {
-    if (this.pauza || this.koniec || this.szatnia) return;
+    if (this.pauza || this.koniec || this.stoi) return;
     let zostalo = dt * this.predkosc;
-    while (zostalo > 0 && !this.koniec && !this.szatnia) {
+    while (zostalo > 0 && !this.koniec && !this.stoi) {
       if (this.powtorka) {
         const krok = Math.min(zostalo * TRANSMISJA.powtorkaTempo, this.powtorka.do - this.powtorka.t);
         this.powtorka.t += krok;
@@ -188,6 +198,8 @@ export class Transmisja {
   /** Dogrywa mecz do końca bez oglądania. */
   doKonca(): void {
     this.pauza = false;
+    this.zMomentami = false;
+    if (this.moment) this.wybierzWMomencie(0);
     if (this.szatnia) this.wyjdzZSzatni(null);
     this.zSzatnia = false;
     this.waznyTryb = true;
@@ -204,6 +216,19 @@ export class Transmisja {
     this.poPrzerwie = true;
     this.wersja++;
     this.nastepnaFaza();
+  }
+
+  /** Odpowiedź w kluczowej chwili. Gra rusza dalej. */
+  wybierzWMomencie(wybor: number): void {
+    if (!this.moment) return;
+    this.decyzje.push({ faza: this.fazaDecyzji, moment: wybor });
+    this.moment = null;
+    this.wersja++;
+    this.nastepnaFaza();
+  }
+
+  private get stoi(): boolean {
+    return this.szatnia || this.moment !== null;
   }
 
   get trwaPowtorka(): boolean {

@@ -1,6 +1,7 @@
 import { CHARAKTER, ROZWOJ, STAN, TRENING, TRENING_OGOLNY, WAGI, ZGRANIE } from '../../config/zawodnicy.ts';
 import { SZATNIA, TRENER } from '../../config/klub.ts';
 import { SZTAB } from '../../config/otoczenie.ts';
+import { WYPOZYCZENIA } from '../../config/kariera.ts';
 import { maWSztabie } from './otoczenie.ts';
 import { ZAWODY } from '../../content/ludzie.ts';
 import { ogranicz } from '../liczby.ts';
@@ -50,7 +51,9 @@ export function tydzienTreningu(s: StanGry, k: Klub, minuty: Map<number, number>
   for (const z of kadra(s, k)) {
     const obecny = los(r) < szansaObecnosci(z) && z.nieobecny === 0;
     const zdrowy = z.kontuzja === 0;
-    rozwinZawodnika(z, k.trening, minuty.get(z.id) ?? 0, obecny && zdrowy, z.pozycja === 'BR' ? bramkarze : 1);
+    // Klub, który wziął naszego na ogranie, obiecał mu grę i słowa dotrzymuje.
+    const naOgraniu = !moj && z.wypozyczenie?.klub === s.klubGracza;
+    rozwinZawodnika(z, k.trening, naOgraniu ? 90 : minuty.get(z.id) ?? 0, obecny && zdrowy, naOgraniu ? WYPOZYCZENIA.rozwoj : z.pozycja === 'BR' ? bramkarze : 1);
     const reg = STAN.regeneracja + STAN.regeneracjaWytrzymalosc * z.cechy.wytrzymalosc + (k.stadion >= SZATNIA ? STAN.regeneracjaSzatnia : 0) + masaz;
     z.kondycja = ogranicz(z.kondycja + reg - (obecny && zdrowy ? t.koszt : t.koszt < 0 ? t.koszt : 0), 5, 100);
     z.morale = ogranicz(z.morale + (50 - z.morale) * STAN.powrot + t.morale + szatnia, 0, 100);

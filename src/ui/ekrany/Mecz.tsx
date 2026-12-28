@@ -5,6 +5,10 @@ import { dzwiek } from '../../audio/dzwiek.ts';
 import { frekwencja, naWynajetym } from '../../sim/club/finanse.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { OPIS_OKRZYKU, OPIS_TONU } from '../../content/lawka.ts';
+import { TEKSTY_MOMENTOW } from '../../content/momenty.ts';
+import { PUCHARY_EUROPY, RUNDY_EUROPY } from '../../content/kariera.ts';
+import { widzowieEuropy } from '../../sim/season/europa.ts';
+import { moznaZmienic, ZE_ZMIANA } from '../../sim/match/momenty.ts';
 import { minuta } from '../../sim/match/silnik.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
 import { RUNDY, widzowiePucharu } from '../../sim/season/puchar.ts';
@@ -12,6 +16,7 @@ import { DERBY } from '../../config/klub.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import { FORMACJE, OKRZYKI, TONY, type StanGry, type Taktyka, type ZdarzenieMeczu } from '../../sim/model/typy.ts';
+import { nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
 import { komentarz } from '../../state/komentarz.ts';
 import { useGra } from '../../state/gra.ts';
@@ -26,7 +31,7 @@ import { Koszulka, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { Porownanie } from './Raport.tsx';
 import { Suwaki } from './Taktyka.tsx';
 
-const IKONA: Partial<Record<ZdarzenieMeczu['typ'], string>> = { gol: 'GOL', zolta: 'ŻÓŁTA', czerwona: 'CZERWONA', kontuzja: 'URAZ', zmiana: 'ZMIANA', karny: 'KARNY', okrzyk: 'ŁAWKA', rozmowa: 'SZATNIA', karnyGol: 'TRAFIONY', karnyPudlo: 'NIETRAFIONY' };
+const IKONA: Partial<Record<ZdarzenieMeczu['typ'], string>> = { gol: 'GOL', zolta: 'ŻÓŁTA', czerwona: 'CZERWONA', kontuzja: 'URAZ', zmiana: 'ZMIANA', karny: 'KARNY', okrzyk: 'ŁAWKA', rozmowa: 'SZATNIA', moment: 'DECYZJA', karnyGol: 'TRAFIONY', karnyPudlo: 'NIETRAFIONY' };
 
 function zagraj(z: ZdarzenieMeczu, ja: 0 | 1): void {
   if (z.typ === 'gol' || z.typ === 'karnyGol') { dzwiek.siatka(); dzwiek.tlumEmocje(z.druzyna === ja ? 1 : 0.6, 4); } else if (z.typ === 'obrona' || z.typ === 'pudlo' || z.typ === 'karnyPudlo') dzwiek.tlumEmocje(0.45, 1.2);
@@ -37,7 +42,7 @@ function zagraj(z: ZdarzenieMeczu, ja: 0 | 1): void {
 export function MeczEkran() {
   const { stan, mecz } = useGra();
   if (!stan || !mecz) return null;
-  return <Widok key={`${stan.sezon.rok}-${stan.sezon.tydzien}`} s={stan} t={mecz} />;
+  return <Widok key={`${stan.sezon.rok}-${stan.sezon.tydzien}-${meczGracza(stan)?.id}`} s={stan} t={mecz} />;
 }
 
 function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
@@ -55,6 +60,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const oprawa = useMemo(() => oprawaMeczu(s, m), [s, m]);
   const widzow = useMemo(() => {
     const d = klub(s, m.dom);
+    if (m.europa) return widzowieEuropy(s, m);
     if (m.puchar) return widzowiePucharu(s, m);
     return frekwencja(d, { mnoznik: jestDerby(s, m) ? DERBY.frekwencja : 1, miejsce: miejsceKlubu(s, d.id), miejsceRywala: miejsceKlubu(s, m.gosc), pogoda: oprawa.pogoda });
   }, [s, m, oprawa]);
@@ -110,7 +116,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const okrzyk = t.stan.druzyny[ja].okrzyk;
   const czekaOkrzyk = t.decyzje.find((x) => x.faza === t.fazaDecyzji && x.okrzyk)?.okrzyk;
   const zostaloOkrzykow = t.stan.druzyny[ja].okrzykow - (czekaOkrzyk ? 1 : 0);
-  const tytul = m.puchar ? `Puchar gminny, ${RUNDY[m.kolejka]}` : jestDerby(s, m) ? 'Derby' : '';
+  const tytul = m.europa ? `${PUCHARY_EUROPY[s.europa!.typ].nazwa}, ${RUNDY_EUROPY[m.kolejka]}` : m.puchar ? `Puchar gminny, ${RUNDY[m.kolejka]}` : jestDerby(s, m) ? 'Derby' : '';
   const karne = t.karne && <small className="karne">karne {t.karne[0]}:{t.karne[1]}</small>;
   const [dom, gosc] = [klub(s, m.dom), klub(s, m.gosc)];
   const kluby = [m.dom, m.gosc] as const;
@@ -137,7 +143,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
             <Plotno opcje={opcje} scenaRef={scena} klatka={krok} naBlad={() => setBez3d(true)} pomiar={u.licznikFps ? setPomiar : undefined} opis={`Mecz ${pelnaNazwa(dom)} i ${pelnaNazwa(gosc)} w widoku 3D. Przebieg opisuje relacja obok.`} />
             {tablica}
             {t.trwaPowtorka && <p className="plakietka powtorka">POWTÓRKA <button type="button" onClick={() => t.pomin()}>Pomiń</button></p>}
-            {t.przewija && !t.pauza && !t.szatnia && <p className="plakietka">Przewijamy do następnej ważnej akcji</p>}
+            {t.przewija && !t.pauza && !t.szatnia && !t.moment && <p className="plakietka">Przewijamy do następnej ważnej akcji</p>}
             {t.pauza && !t.koniec && <p className="plakietka">PAUZA</p>}
             {ostatni && <p className={`podpis ${ostatni.z.typ}`} key={ostatni.i}>{ostatni.tekst}</p>}
             {tytul && <p className="wynajem tytul-meczu">{tytul}</p>}
@@ -146,6 +152,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
           </>
         )}
         {t.szatnia && <Szatnia t={t} odswiez={() => odswiez((n) => n + 1)} />}
+        {t.moment && <Chwila key={t.stan.faza} t={t} s={s} odswiez={() => odswiez((n) => n + 1)} />}
         <div className="sterowanie okrzyki" role="group" aria-label="Okrzyki z ławki">
           <span>Okrzyki: zostało {zostaloOkrzykow}</span>
           {OKRZYKI.map((o) => <button type="button" key={o} title={OPIS_OKRZYKU[o].opis} aria-pressed={okrzyk?.typ === o || czekaOkrzyk === o} disabled={t.koniec || t.stan.seria !== null || zostaloOkrzykow <= 0} onClick={() => { const blad = t.zdecyduj({ okrzyk: o }); if (blad) useGra.getState().powiedz(blad, 'zly'); odswiez((n) => n + 1); }}>{OPIS_OKRZYKU[o].nazwa}</button>)}
@@ -188,6 +195,23 @@ function Szatnia({ t, odswiez }: { t: Transmisja; odswiez: () => void }) {
         <button type="button" key={ton} onClick={() => wybor(ton)}><strong>{OPIS_TONU[ton].nazwa}</strong><span>{OPIS_TONU[ton].opis}</span>{ton === nudny && <small>Trzeci raz z rzędu podziała słabiej.</small>}</button>
       ))}</div>
       <button type="button" className="lekki" onClick={() => wybor(null)}>Wyjdź bez przemowy</button>
+    </section>
+  );
+}
+
+/** Kluczowa chwila meczu. Gra stoi, aż trener zdecyduje. */
+function Chwila({ s, t, odswiez }: { s: StanGry; t: Transmisja; odswiez: () => void }) {
+  const { typ, zawodnik } = t.moment!;
+  const o = TEKSTY_MOMENTOW[typ];
+  const bezZmian = ZE_ZMIANA.has(typ) && !moznaZmienic(t.stan.druzyny[t.strona]);
+  return (
+    <section className="szatnia chwila" aria-label="Decyzja trenera">
+      <h2>{minuta(t.stan.sekunda)}'. {o.tytul}</h2>
+      <p className="opowiesc">{o.opis.replaceAll('{z}', zawodnik === undefined ? '' : nazwaZawodnika(s.zawodnicy[zawodnik]!))}</p>
+      <div className="wybory">{o.wybory.map((w, i) => {
+        const brak = i === 2 && bezZmian;
+        return <button type="button" key={w.tekst} aria-disabled={brak || undefined} onClick={() => { if (!brak) { t.wybierzWMomencie(i); odswiez(); } }}><strong>{w.tekst}</strong><span>{brak ? 'Nie ma już zmian albo rezerwowych' : w.skutek}</span></button>;
+      })}</div>
     </section>
   );
 }

@@ -35,6 +35,10 @@ export const zmien = (page: Page, f: (s: StanGry) => void): Promise<void> =>
     window.__gra.setState({ stan: s });
   }, f.toString());
 
+/** W kluczowych chwilach gra stoi i pyta trenera. Test odpowiada za każdym razem ostrożnie, jak gracz, klikając w panel. */
+export const odpowiadajWChwilach = (page: Page): Promise<void> =>
+  page.addLocatorHandler(page.getByLabel('Decyzja trenera'), (panel) => panel.locator('.wybory button').first().click());
+
 export const dalej = (page: Page) => page.locator('.dalej button');
 
 /** Załatwia wszystko, co stoi między graczem a następnym tygodniem, tylko przez interfejs. */

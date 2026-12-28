@@ -45,7 +45,7 @@ export const kosztPodgladu = (s: StanGry): number =>
   s.portfel.zakupy.includes('maluch') ? 0 : okraglaKwota(LIGI[mojKlub(s).poziom].wyjazd * PODGLAD);
 
 export function podejrzyj(s: StanGry, id: number): string | null {
-  if (id === s.klubGracza || !s.kluby[id - 1]) return 'Nie ma kogo podglądać.';
+  if (id === s.klubGracza || !(klub(s, id) as Klub | undefined)) return 'Nie ma kogo podglądać.';
   if (znamyTrenera(s, id)) return 'Tego trenera już znamy.';
   const koszt = kosztPodgladu(s);
   if (koszt > mojKlub(s).saldo) return 'Klubu nie stać na wyjazd.';

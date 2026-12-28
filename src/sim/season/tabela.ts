@@ -53,7 +53,7 @@ export function tabela(ids: readonly number[], mecze: readonly Mecz[], seed: str
 }
 
 export const tabelaLigi = (s: StanGry, poziom: Poziom): WierszTabeli[] =>
-  tabela(klubyLigi(s, poziom).map((k) => k.id), s.sezon.mecze.filter((m) => m.poziom === poziom), `${s.seed}|${s.sezon.rok}`, { klub: s.klubGracza, punkty: s.sezon.kara });
+  tabela(klubyLigi(s, poziom).map((k) => k.id), s.sezon.mecze.filter((m) => m.poziom === poziom), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara });
 
 export const miejsceKlubu = (s: StanGry, id: number): number =>
   tabelaLigi(s, s.kluby[id - 1]!.poziom).findIndex((w) => w.klub === id) + 1;

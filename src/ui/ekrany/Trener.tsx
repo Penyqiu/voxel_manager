@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { OPIS_ZAKUPU } from '../../content/otoczenie.ts';
 import { kosztGrilla, ma, pensjaTrenera, powodBrakuGrilla, powodBrakuPodwyzki, szansaPodwyzki } from '../../sim/club/otoczenie.ts';
 import { UMIEJETNOSCI, ZAKUPY, type StanGry } from '../../sim/model/typy.ts';
+import { klub, pelnaNazwa } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { ile, zl } from '../format.ts';
 import { Panel, Przycisk } from '../wspolne.tsx';
@@ -42,6 +43,10 @@ export function TrenerEkran({ s }: { s: StanGry }) {
   const zrob = useGra((g) => g.zrob);
   const { punkty, umiejetnosci } = s.trener;
   return (<div className="kolumna">
+    <Panel tytul="Nazwisko na rynku" obok={<b>Renoma: {Math.round(s.renoma)} na 100</b>}>
+      <p>{s.renoma >= 60 ? 'Prezesi większych klubów mają Twój numer w notesie.' : s.renoma >= 30 ? 'Czasem ktoś pyta o Ciebie w okręgu.' : 'Na razie znają Cię głównie sąsiedzi.'} Im lepsza renoma, tym częściej latem i zimą dzwonią inne kluby. Budują ją awanse, puchary i spełnione cele, a psują spadki i zwolnienia.</p>
+      {s.dawneKluby.length > 0 && <p className="cichy">Dawne kluby: {s.dawneKluby.map((id) => pelnaNazwa(klub(s, id))).join(', ')}.</p>}
+    </Panel>
     <Panel tytul="Rozwój trenera" obok={<b>{ile(punkty, 'punkt', 'punkty', 'punktów')} do wydania</b>}>
       <p className="cichy">Po każdym sezonie dostajesz jeden punkt nauki, a kolejne dają kursy z prywatnego portfela. Umiejętności zostają z Tobą także po zmianie klubu, a wyboru nie da się cofnąć.</p>
       <div className="wybory umiejetnosci">{UMIEJETNOSCI.map((u) => {

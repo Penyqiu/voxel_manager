@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LIGI } from '../../config/ligi.ts';
 import { PRZELOMY } from '../../content/przelomy.ts';
+import { PUCHARY_EUROPY, SCENARIUSZE_TEKSTY } from '../../content/kariera.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import type { EkranPrzelomowy, StanGry } from '../../sim/model/typy.ts';
@@ -17,14 +18,14 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
   const [praca, setPraca] = useState<number | null>(null);
   const [zwin, setZwin] = useState(true);
   const t = PRZELOMY[e.typ];
-  useEffect(() => { if (e.typ === 'awans' || e.typ === 'mistrzostwo' || e.typ === 'puchar') dzwiek.fanfara(); }, [e]);
-  const tekst = e.typ === 'koniecSezonu' ? '' : t.tekst.replaceAll('{klub}', e.klub).replaceAll('{liga}', LIGI[e.poziom].nazwa);
+  useEffect(() => { if (e.typ === 'awans' || e.typ === 'mistrzostwo' || e.typ === 'puchar' || e.typ === 'europa' || (e.typ === 'scenariusz' && e.udany)) dzwiek.fanfara(); }, [e]);
+  const tekst = e.typ === 'koniecSezonu' ? '' : e.typ === 'scenariusz' ? SCENARIUSZE_TEKSTY[e.scenariusz][e.udany ? 'sukces' : 'porazka'] : t.tekst.replaceAll('{klub}', e.klub).replaceAll('{liga}', LIGI[e.poziom].nazwa);
   const lista = (x: string[], pusto: string) => (x.length ? <ul>{(zwin ? x.slice(0, 8) : x).map((o) => <li key={o}>{o}</li>)}{x.length > 8 && zwin && <li><button type="button" className="link" onClick={() => setZwin(false)}>i jeszcze {x.length - 8}</button></li>}</ul> : <p className="cichy">{pusto}</p>);
   return (
-    <main className={`przelom ${e.typ}`}>
+    <main className={`przelom ${e.typ} ${e.typ === 'scenariusz' && e.udany ? 'udany' : ''}`}>
       <article aria-labelledby="przelom-tytul">
         <p className="kiedy">Sezon {nazwaSezonu(e.typ === 'koniecSezonu' ? e.dane.rok : e.rok)}</p>
-        <h1 id="przelom-tytul">{t.tytul}</h1>
+        <h1 id="przelom-tytul">{e.typ === 'scenariusz' ? (e.udany ? 'Wyzwanie wygrane!' : 'Wyzwanie przegrane') : t.tytul}</h1>
         {tekst && <p className="opowiesc">{tekst}</p>}
         {e.typ === 'koniecSezonu' && (
           <>
@@ -40,6 +41,8 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
         )}
         {(e.typ === 'awans' || e.typ === 'spadek' || e.typ === 'mistrzostwo') && <p className="miejsce"><b>{e.miejsce}.</b> miejsce, {e.punkty} punktów</p>}
         {e.typ === 'puchar' && <p className="miejsce">Finał: {e.rywal}, wynik <b>{e.wynik}</b></p>}
+        {e.typ === 'europa' && <p className="miejsce">{PUCHARY_EUROPY[e.rozgrywki].nazwa}, finał: {e.rywal}, wynik <b>{e.wynik}</b></p>}
+        {e.typ === 'scenariusz' && <p><b>{SCENARIUSZE_TEKSTY[e.scenariusz].nazwa}.</b> {SCENARIUSZE_TEKSTY[e.scenariusz].cel} Gra toczy się dalej jako zwykła kariera.</p>}
         {(e.typ === 'bankructwo' || e.typ === 'rozwiazanie') && <p>Stan kasy na koniec: {zl(e.saldo)}. Sezonów w karierze: {s.kariera.length}.</p>}
         {e.typ === 'zwolnienie' ? (
           <>

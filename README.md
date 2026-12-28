@@ -25,7 +25,7 @@ Do pracy nad kodem zamiast dwóch ostatnich poleceń użyj `npm run dev`.
 | S | pominięcie powtórki lub spokojnego fragmentu |
 | K | kamera |
 
-Okrzyki z ławki są nad paskiem sterowania, a w przerwie gra czeka na wybór tonu rozmowy.
+Okrzyki z ławki są nad paskiem sterowania. W przerwie i w kluczowych chwilach gra staje i czeka na decyzję.
 Resztę gry obsługuje się myszą albo klawiszami Tab i Enter.
 
 ## Zapisy
@@ -48,9 +48,10 @@ Testy w przeglądarce używają zainstalowanego Edge. Dla Chrome ustaw `PRZEGLAD
 Uruchamiane przez `node scripts/<nazwa>.ts`:
 
 - `balans-meczu`, `balans-lawki`, `balans-otoczenia`, `kariery`, `stabilnosc`, `proby`: liczby balansu,
+- `balans-kariery` z dopiskiem `momenty`, `wyzwania` albo `europa`: pomiary chwil meczowych, wyzwań i pucharów zagranicznych,
 - `ligi`: podgląd wygenerowanego świata,
 - `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,
-- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`: zrzuty ekranu do folderu `zrzuty/`.
+- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`, `zrzuty-kariera`: zrzuty ekranu do folderu `zrzuty/`.
 
 ## Publikacja
 

@@ -1,8 +1,13 @@
+import { useState } from 'react';
 import { FINANSE } from '../../config/klub.ts';
 import { definicja, opisSkutku, wypelnij } from '../../sim/events/zdarzenia.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
 import { meczeRundy, RUNDY, rundaTygodnia } from '../../sim/season/puchar.ts';
 import { OPIS_TRENERA } from '../../content/otoczenie.ts';
+import { PUCHARY_EUROPY, RUNDY_EUROPY, SCENARIUSZE_TEKSTY, TEKSTY_ODWETU } from '../../content/kariera.ts';
+import { silaOdwetu } from '../../sim/club/odwet.ts';
+import { pensjaPodstawowa, pensjaTrenera } from '../../sim/club/otoczenie.ts';
+import { FINAL } from '../../sim/season/europa.ts';
 import { cierpliwosc, opisUmowy } from '../../sim/club/otoczenie.ts';
 import { kosztPodgladu, trenerRywala, znamyTrenera } from '../../sim/season/trenerzy.ts';
 import { LIGI } from '../../config/ligi.ts';
@@ -12,11 +17,11 @@ import { dostepny, nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { POZYCJE, type StanGry } from '../../sim/model/typy.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu, tabelaLigi } from '../../sim/season/tabela.ts';
-import { klub, mojaKadra, mojKlub } from '../../sim/stan.ts';
+import { klub, mojaKadra, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
 import { useGra } from '../../state/gra.ts';
 import { ile, opisTygodnia, POZYCJA, przeszkoda, tygodni, x1, zl } from '../format.ts';
-import { NazwaKlubu, Panel } from '../wspolne.tsx';
+import { NazwaKlubu, Panel, Potwierdz } from '../wspolne.tsx';
 import { TabelaLigowa } from './Liga.tsx';
 
 const POGODA = { slonce: 'słonecznie', chmury: 'pochmurno', deszcz: 'deszcz', mgla: 'mgła', snieg: 'śnieg' };
@@ -39,7 +44,7 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   if (obrazeni.length) w.push({ tekst: `Fatalne nastroje: ${obrazeni.slice(0, 3).map((z) => z.nazwisko).join(', ')}.`, zle: false });
   if (naWynajetym(k)) w.push({ tekst: 'Stadion nie spełnia wymogów ligi. Gramy na wynajętym: płacimy czynsz i nie mamy przewagi własnego boiska.', zle: true });
   if (cierpliwosc(s) === 1 && !s.niespelnione) w.push({ tekst: 'Zarząd stracił do Ciebie zaufanie. Zwolni Cię już po jednym wyraźnie nieudanym sezonie.', zle: true });
-  if (s.sezon.kara) w.push({ tekst: `Wyrok za korupcję: ${s.sezon.kara} pkt odjęte w tym sezonie.`, zle: true });
+  if (s.sezon.kara) w.push({ tekst: `${s.sezon.karaKlub !== undefined && s.sezon.karaKlub !== k.id ? 'Twój dawny klub ma odjęte punkty za korupcję' : 'Kara za korupcję: punkty odjęte w tym sezonie'}: ${s.sezon.kara}.`, zle: s.sezon.karaKlub === undefined || s.sezon.karaKlub === k.id });
   if (s.afera.slady) w.push({ tekst: `W notesie Golibrody jest o nas ${ile(s.afera.slady, 'wpis', 'wpisy', 'wpisów')}. Śledztwo może przyjść w każdym tygodniu.`, zle: true });
   if (s.umowa) w.push({ tekst: opisUmowy(s, s.umowa), zle: false });
   const p = prognoza(s, k).saldo;
@@ -57,6 +62,7 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
 
 export function KlubEkran({ s }: { s: StanGry }) {
   const { zrob, przejdz, bezOgladania, liczy } = useGra();
+  const [odejscie, setOdejscie] = useState(false);
   const k = mojKlub(s);
   const m = meczGracza(s);
   const rywal = m && klub(s, m.dom === k.id ? m.gosc : m.dom);
@@ -70,6 +76,8 @@ export function KlubEkran({ s }: { s: StanGry }) {
   const trener = rywal && trenerRywala(s, rywal.id);
   const znany = rywal && znamyTrenera(s, rywal.id);
   const koszt = kosztPodgladu(s);
+  const odwet = rywal && s.odwet[rywal.id];
+  const praca = s.ofertaPracy && klub(s, s.ofertaPracy.klub);
   return (
     <div className="siatka klub">
       <div className="kolumna">
@@ -86,16 +94,30 @@ export function KlubEkran({ s }: { s: StanGry }) {
             </div>
           </section>
         )}
-        <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.puchar && <span className="znacznik uwaga">Puchar gminny, {RUNDY[rundaTygodnia(s.sezon.tydzien)]}</span>}</span>}>
+        {praca && (
+          <section className="panel zdarzenie" aria-label="Oferta pracy">
+            <header><h2>Dzwoni prezes: {pelnaNazwa(praca)}</h2></header>
+            <p className="opowiesc">„Panie trenerze, obserwujemy Pana. Mamy dla Pana biurko, czajnik i drużynę.” {LIGI[praca.poziom].nazwa}, {miejsceKlubu(s, praca.id)}. miejsce, siła {x1(silaKlubu(s, praca))}, kasa {zl(praca.saldo)}. Oferta jest ważna do końca tygodnia.</p>
+            <div className="wybory">
+              <button type="button" onClick={() => setOdejscie(true)}><strong>Przyjmij pracę</strong><span>Pensja {zl(Math.round(pensjaPodstawowa(praca.poziom) * s.ofertaPracy!.mnoznik))} za sezon, teraz masz {zl(pensjaTrenera(s))} · dawny klub będzie miał żal</span></button>
+              <button type="button" onClick={() => zrob({ typ: 'odrzucPrace' })}><strong>Zostaję</strong><span>Zaufanie zarządu +5 · Nastrój kibiców +4</span></button>
+            </div>
+          </section>
+        )}
+        {odejscie && praca && <Potwierdz tytul="Zmienić klub?" tak="Odchodzę" naNie={() => setOdejscie(false)} naTak={() => { setOdejscie(false); if (!zrob({ typ: 'przyjmijPrace' }).blad) useGra.getState().powiedz(`Od dziś prowadzisz: ${pelnaNazwa(praca)}.`); }}
+          tekst={<p>Zostawiasz {pelnaNazwa(k)} z całą kadrą i kasą. Zabierasz prywatny portfel, umiejętności i renomę. Tego nie da się cofnąć.</p>} />}
+        <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.europa ? <span className="znacznik uwaga">{PUCHARY_EUROPY[s.europa!.typ].nazwa}, {RUNDY_EUROPY[m.kolejka]}</span> : m.puchar && <span className="znacznik uwaga">Puchar gminny, {RUNDY[rundaTygodnia(s.sezon.tydzien)]}</span>}</span>}>
           {m && rywal ? (
             <>
               <div className="afisz"><NazwaKlubu k={klub(s, m.dom)} rozmiar={44} /><b>–</b><NazwaKlubu k={klub(s, m.gosc)} rozmiar={44} /></div>
               <dl className="fakty">
-                <div><dt>Miejsce</dt><dd>{m.dom === k.id ? (naWynajetym(k) || s.efekty.bezDomu ? 'u siebie, bez przewagi boiska' : 'u siebie') : 'wyjazd'}</dd></div>
+                <div><dt>Miejsce</dt><dd>{m.europa && m.kolejka === FINAL ? 'neutralne boisko' : m.dom === k.id ? (naWynajetym(k) || s.efekty.bezDomu ? 'u siebie, bez przewagi boiska' : 'u siebie') : 'wyjazd'}</dd></div>
                 <div><dt>Pogoda</dt><dd>{POGODA[pogodaMeczu(s, s.sezon.tydzien, m.dom)]}</dd></div>
-                <div><dt>Rywal</dt><dd>{rywal.poziom === k.poziom ? `${miejsceKlubu(s, rywal.id)}. w tabeli` : LIGI[rywal.poziom].nazwa}, siła {x1(silaKlubu(s, rywal))}</dd></div>
+                <div><dt>Rywal</dt><dd>{'kraj' in rywal ? String(rywal.kraj) : rywal.poziom === k.poziom ? `${miejsceKlubu(s, rywal.id)}. w tabeli` : LIGI[rywal.poziom].nazwa}, siła {x1(silaKlubu(s, rywal))}</dd></div>
                 <div><dt>My</dt><dd>{miejsceKlubu(s, k.id)}. w tabeli, siła {x1(silaKlubu(s, k))}</dd></div>
               </dl>
+              {m.europa && <p className="cichy">Mecz w środku tygodnia. Po nim czeka jeszcze liga{m.dom === k.id ? '' : ', a po dalekim wyjeździe nogi będą cięższe'}.</p>}
+              {odwet && <p className="rada"><b>Odwet: </b>{rywal.nazwa} {odwet.za === 'odejscie' ? 'to Twój dawny klub i czuje się porzucony' : TEKSTY_ODWETU[odwet.za]}. Zagra mocniej o {x1(silaOdwetu(s, rywal.id))} pkt siły.</p>}
               {trener && <div className="trener-rywala">
                 <p><b>Trener rywala: {trener.nazwa}{znany && `, ${OPIS_TRENERA[trener.typ].nazwa.toLowerCase()}`}.</b> {znany ? OPIS_TRENERA[trener.typ].opis : 'Nie wiemy, jak gra jego drużyna.'}</p>
                 {znany ? <p className="rada"><b>Rada: </b>{OPIS_TRENERA[trener.typ].rada}</p>
@@ -119,6 +141,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
         </Panel>
       </div>
       <div className="kolumna waska">
+        {s.scenariusz?.stan === 'trwa' && <Panel tytul={`Wyzwanie: ${SCENARIUSZE_TEKSTY[s.scenariusz.typ].nazwa}`}><p>{SCENARIUSZE_TEKSTY[s.scenariusz.typ].cel}</p><p className="cichy">{SCENARIUSZE_TEKSTY[s.scenariusz.typ].zasady}</p></Panel>}
         <Panel tytul="Zarząd"><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
         {derby && <Panel tytul="Rywal zza miedzy"><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>
           <p className="cichy">{seria < 0 ? 'Ostatnio górą byli oni, więc nasi wyjdą na boisko z zadrą.' : seria > 0 ? 'Ostatnio wygraliśmy my. Oni to pamiętają i będą groźniejsi.' : 'Derby mocniej zmieniają nastroje i reputację niż zwykły mecz.'}</p></Panel>}

@@ -1,7 +1,7 @@
 import type { TypZdarzeniaMeczu } from '../sim/model/typy.ts';
 
 /** {z} zawodnik, {z2} drugi zawodnik, {d} drużyna, {w} wynik, {k} stan karnych. Nazwa klubu stoi zawsze w mianowniku i bez czasownika, bo bywa w liczbie mnogiej. */
-export const KOMENTARZ: Record<TypZdarzeniaMeczu, readonly string[]> = {
+export const KOMENTARZ: Record<Exclude<TypZdarzeniaMeczu, 'moment'>, readonly string[]> = {
   poczatek: ['Gramy! Sędzia schował kanapkę i gwiżdże początek.', 'Pierwszy gwizdek. Ostatni kibic kończy parkować ciągnik.', 'Zaczynamy! Kapitanowie wylosowali połowy, wiatr wylosował resztę.'],
   przerwa: ['Przerwa, {w}. Kolejka po kiełbasę sięga chorągiewki.', 'Koniec pierwszej połowy, {w}. W szatni herbata i rozmowa wychowawcza.', 'Do przerwy {w}. Trawa odpoczywa.'],
   koniec: ['Koniec! {w}. Sędzia idzie do szatni bardzo szybkim krokiem.', 'Ostatni gwizdek, {w}. Można wracać do żniw.', 'To już koniec. {w} i nikt nie zgubił korków.'],

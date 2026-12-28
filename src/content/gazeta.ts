@@ -23,7 +23,7 @@ export const PYTANIA: readonly Pytanie[] = [
     { tekst: 'O to proszę pytać prezesa.', skutki: [{ typ: 'zaufanie', ile: 2 }, { typ: 'kibice', ile: -2 }], epilog: 'Prezes odpowiadał dwie godziny. Druk w odcinkach.' }] },
   { id: 'w3', okazja: 'wygrana', pytanie: 'Rywal twierdzi, że mieliście szczęście. Co Pan na to?', odpowiedzi: [
     { tekst: 'Szczęście trzeba wytrenować.', skutki: [{ typ: 'morale', ile: 2 }, { typ: 'kibice', ile: 1 }], epilog: 'Trener zdradza sekret: trening szczęścia w każdy wtorek.' },
-    { tekst: 'Niech lepiej nauczą się bronić.', skutki: [{ typ: 'kibice', ile: 5 }, { typ: 'reputacja', ile: -1 }], epilog: 'Wojna na słowa! Rywal odpowie, gdy znajdzie słownik.' },
+    { tekst: 'Niech lepiej nauczą się bronić.', skutki: [{ typ: 'kibice', ile: 5 }, { typ: 'odwet', ile: 1.5 }], epilog: 'Wojna na słowa! Rywal odpowie, gdy znajdzie słownik.' },
     { tekst: 'Mieli rację. Zagraliśmy słabo.', skutki: [{ typ: 'morale', ile: -3 }, { typ: 'sila', ile: 1 }], epilog: 'Trener niezadowolony po wygranej. Drużyna biegała karne kółka.' }] },
   { id: 'w4', okazja: 'wygrana', pytanie: 'Niektórzy trenerzy mówią o sobie, że są wyjątkowi. A Pan?', odpowiedzi: [
     { tekst: 'Ja jestem zwyczajny. Wyjątkowi są oni.', skutki: [{ typ: 'morale', ile: 4 }, { typ: 'kibice', ile: -1 }], epilog: 'Trener zwyczajny. Płaszcz też z komisu.' },
@@ -60,7 +60,7 @@ export const PYTANIA: readonly Pytanie[] = [
   { id: 'g1', okazja: 'pogrom', pytanie: 'Rozgromiliście ich! Nie było Panu żal rywala?', odpowiedzi: [
     { tekst: 'Było. Dlatego skończyliśmy na tylu.', skutki: [{ typ: 'kibice', ile: 6 }, { typ: 'reputacja', ile: -1 }], epilog: 'Trener bez litości. Rywal prosi o rewanż za kilka lat.' },
     { tekst: 'Szacunek dla rywala, walczył do końca.', skutki: [{ typ: 'reputacja', ile: 2 }], epilog: 'Klasa po meczu. Rywal otarł łzy szalikiem.' },
-    { tekst: 'To nic. Mogliśmy strzelić więcej.', skutki: [{ typ: 'morale', ile: -2 }, { typ: 'sila', ile: 1 }], epilog: 'Trener chciał więcej. Siatka w bramce też ma granice.' }] },
+    { tekst: 'To nic. Mogliśmy strzelić więcej.', skutki: [{ typ: 'odwet', ile: 1.5 }, { typ: 'sila', ile: 1 }], epilog: 'Trener chciał więcej. Siatka w bramce też ma granice.' }] },
   { id: 'g2', okazja: 'pogrom', pytanie: 'Taki wynik u nas w lidze? Niektórzy mówią o niedzieli cudów.', odpowiedzi: [
     { tekst: 'Cud to był drugi gol. Reszta to trening.', skutki: [{ typ: 'morale', ile: 3 }, { typ: 'reputacja', ile: -1 }], epilog: 'Trening zamiast cudu. Proboszcz zawiedziony.' },
     { tekst: 'Proszę sprawdzić. Nic nie mamy do ukrycia.', skutki: [{ typ: 'reputacja', ile: 2 }], epilog: 'Redakcja sprawdziła. Znalazła tylko skarpetę.' },
@@ -74,7 +74,7 @@ export const PYTANIA: readonly Pytanie[] = [
     { tekst: 'Mecz trwa 90 minut, a potem wygrywają inni.', skutki: [{ typ: 'kibice', ile: 3 }, { typ: 'zaufanie', ile: -2 }], epilog: 'Mecz trwa 90 minut. Nam wystarczyło dwadzieścia.' },
     { tekst: 'Zwracam za bilety z własnej kieszeni.', skutki: [{ typ: 'portfel', ile: -8 }, { typ: 'kibice', ile: 11 }], epilog: 'Trener oddał za bilety. Zgłosili się też ci, którzy nie przyszli.' }] },
   { id: 'd1', okazja: 'derby', pytanie: 'Derby zawsze budzą emocje. Co powie Pan sąsiadom?', odpowiedzi: [
-    { tekst: 'Granicę gminy widać po poziomie gry.', skutki: [{ typ: 'kibice', ile: 7 }, { typ: 'reputacja', ile: -2 }], epilog: 'Sąsiedzi obrażeni. Na granicy stanął transparent.' },
+    { tekst: 'Granicę gminy widać po poziomie gry.', skutki: [{ typ: 'kibice', ile: 7 }, { typ: 'odwet', ile: 2 }], epilog: 'Sąsiedzi obrażeni. Na granicy stanął transparent.' },
     { tekst: 'Do zobaczenia w rewanżu. Z szacunkiem.', skutki: [{ typ: 'reputacja', ile: 2 }, { typ: 'kibice', ile: -2 }], epilog: 'Szacunek między sąsiadami. Pożyczona kosiarka wciąż nie wróciła.' },
     { tekst: 'To mecz jak każdy inny.', skutki: [{ typ: 'morale', ile: 2 }, { typ: 'kibice', ile: -4 }], epilog: '„Mecz jak każdy inny”. Kibice nie wiedzą, czy to żart.' }] },
 ];

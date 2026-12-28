@@ -4,6 +4,7 @@ import { ogranicz } from '../liczby.ts';
 import { losZakres, nowyRng, potasuj, skrot, type Rng } from '../rng/rng.ts';
 import type { Klub, Mecz, Poziom, Puchar, StanGry } from '../model/typy.ts';
 import { frekwencja, pogodaMeczu } from '../club/finanse.ts';
+import { zmienRenome } from '../club/praca.ts';
 import { klub, klubyLigi, ksieguj, mojaKadra, mojKlub, pelnaNazwa, wiadomosc, zmienMorale } from '../stan.ts';
 import { jestDerby } from './derby.ts';
 
@@ -101,6 +102,7 @@ function poMoim(s: StanGry, m: Mecz, runda: number): void {
   } else wiadomosc(s, `Puchar gminny: wygrany ${RUNDY[runda]}, rywalem był ${pelnaNazwa(rywal)}.`, 'dobra');
   if (runda < PUCHAR.tygodnie.length) return;
   k.reputacja = ogranicz(k.reputacja + PUCHAR.zwyciestwoReputacja, 0, 100);
+  zmienRenome(s, 'puchar');
   s.puchary.push({ rok: s.sezon.rok, klub: pelnaNazwa(k) });
   s.ekrany.push({
     typ: 'puchar', rok: s.sezon.rok, klub: pelnaNazwa(k), poziom: k.poziom, rywal: pelnaNazwa(rywal),

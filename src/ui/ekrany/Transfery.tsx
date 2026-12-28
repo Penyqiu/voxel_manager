@@ -3,7 +3,8 @@ import { KADRA } from '../../config/zawodnicy.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { funduszPlac } from '../../sim/club/finanse.ts';
-import { cenaKlubu, oczekiwania, przedzial, wartosc, type Odpowiedz } from '../../sim/club/transfery.ts';
+import { oplataWypozyczenia, powodBezWypozyczenia, powrotZWypozyczenia } from '../../sim/club/wypozyczenia.ts';
+import { cenaKlubu, kwotaZKlauzula, oczekiwania, przedzial, wartosc, zakazTransferow, type Klauzula, type Odpowiedz } from '../../sim/club/transfery.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import type { Pozycja, StanGry, Zawodnik } from '../../sim/model/typy.ts';
@@ -21,6 +22,7 @@ export function Transfery({ s }: { s: StanGry }) {
   const [filtr, setFiltr] = useState<'wszyscy' | Pozycja>('wszyscy');
   const [oferta, setOferta] = useState<number | null>(null);
   const [sprzedaz, setSprzedaz] = useState<number | null>(null);
+  const [procent, setProcent] = useState<Klauzula>(0);
   const k = mojKlub(s);
   const okno = oknoTransferowe(s.sezon.tydzien);
   const lista = s.lista.map((id) => s.zawodnicy[id]).filter((z): z is Zawodnik => !!z && (filtr === 'wszyscy' || z.pozycja === filtr)).sort((a, b) => silaZawodnika(b) - silaZawodnika(a));
@@ -31,12 +33,13 @@ export function Transfery({ s }: { s: StanGry }) {
         const z = s.zawodnicy[o.zawodnik]!;
         return (
           <section className="panel zdarzenie" key={o.id} aria-label="Oferta za zawodnika">
-            <header><h2>Oferta: {pelnaNazwa(klub(s, o.klub))} chce kupić naszego zawodnika</h2></header>
-            <p className="opowiesc"><ZnakPozycji p={z.pozycja} /> <b>{nazwaZawodnika(z)}</b>, {z.wiek} lat, siła {Math.round(silaZawodnika(z))}. {LIGI[klub(s, o.klub).poziom].nazwa} daje <b>{zl(o.kwota)}</b>, a jego wartość to {zl(wartosc(z, k.poziom, s.sezon.rok))}. Bez Twojej zgody nigdzie nie pójdzie{klub(s, o.klub).poziom < k.poziom ? ', ale odmowa popsuje mu humor' : ''}.</p>
-            <div className="przyciski"><button type="button" className="glowny" onClick={() => setSprzedaz(o.id)}>Sprzedaj za {zl(o.kwota)}</button><button type="button" onClick={() => zrob({ typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false })}>Odrzuć ofertę</button></div>
+            <header><h2>{o.odwet ? <>{pelnaNazwa(klub(s, o.klub))} próbuje podebrać nam zawodnika</> : <>Oferta: {pelnaNazwa(klub(s, o.klub))} chce kupić naszego zawodnika</>}</h2></header>
+            <p className="opowiesc"><ZnakPozycji p={z.pozycja} /> <b>{nazwaZawodnika(z)}</b>, {z.wiek} lat, siła {Math.round(silaZawodnika(z))}. {LIGI[klub(s, o.klub).poziom].nazwa} daje <b>{zl(o.kwota)}</b>, a jego wartość to {zl(wartosc(z, k.poziom, s.sezon.rok))}. Bez Twojej zgody nigdzie nie pójdzie{o.odwet ? ', ale to klub, który ma do nas żal. Po odmowie zamiesza zawodnikowi w głowie: morale −8, a może nawet zechce odejść' : klub(s, o.klub).poziom < k.poziom ? ', ale odmowa popsuje mu humor' : ''}.</p>
+            <div className="przyciski"><button type="button" className="glowny" onClick={() => { setProcent(0); setSprzedaz(o.id); }}>Sprzedaj za {zl(o.kwota)}</button><button type="button" onClick={() => zrob({ typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false })}>Odrzuć ofertę</button></div>
           </section>
         );
       })}
+      {zakazTransferow(s) && <p className="rada"><b>Wyzwanie „Tylko swoi”:</b> do końca sezonu nikogo nie kupisz ani nie wypożyczysz.</p>}
       <Panel tytul="Lista transferowa" obok={<Zakladki nazwa="Filtr pozycji" opcje={[['wszyscy', 'Wszyscy'], ['BR', 'Bramkarze'], ['OB', 'Obrońcy'], ['PO', 'Pomocnicy'], ['NA', 'Napastnicy']] as const} wybrana={filtr} ustaw={setFiltr} />}>
         <p className="cichy">{okno ? 'Okno transferowe jest otwarte.' : 'Okno jest zamknięte: teraz można brać tylko wolnych zawodników.'} Kadra: {k.kadra.length} z {KADRA.maksimum}. Kasa: {zl(k.saldo)}.{jestZawodowa(k.poziom) && ` Pensje: ${zl(funduszPlac(s, k))} za sezon.`} Siła obcych graczy to przedział. Zwęża się, gdy zagrasz przeciwko nim.</p>
         <table className="dane">
@@ -57,8 +60,9 @@ export function Transfery({ s }: { s: StanGry }) {
         <table className="dane"><tbody>{s.historiaTransferow.slice(0, 15).map((h, i) => <tr key={i}><td>{nazwaSezonu(h.rok)}</td><td>{h.zawodnik}</td><td>{h.z} → {h.do}</td><td className="kwota">{h.kwota ? zl(h.kwota) : 'bez opłaty'}</td></tr>)}</tbody></table>
       </Panel>}
       {oferta !== null && s.zawodnicy[oferta] && <Oferta s={s} z={s.zawodnicy[oferta]} zamknij={() => setOferta(null)} />}
-      {sp && <Potwierdz tytul="Sprzedać zawodnika?" tak="Sprzedaj" tekst={<p>{nazwaZawodnika(s.zawodnicy[sp.zawodnik]!)} odejdzie od razu. Na konto wpłynie {zl(sp.kwota)}. Tego nie da się cofnąć.{sp.zawodnik === s.kibice.ulubieniec && <b> To ulubieniec kibiców: jego sprzedaż wywoła protest i odstraszy ludzi od meczów.</b>}</p>} naNie={() => setSprzedaz(null)}
-        naTak={() => { setSprzedaz(null); if (!zrob({ typ: 'odpowiedzNaOferte', oferta: sp.id, zgoda: true }).blad) powiedz('Zawodnik sprzedany.'); }} />}
+      {sp && <Potwierdz tytul="Sprzedać zawodnika?" tak="Sprzedaj" tekst={<p>{nazwaZawodnika(s.zawodnicy[sp.zawodnik]!)} odejdzie od razu. Na konto wpłynie {zl(kwotaZKlauzula(sp.kwota, procent))}. Tego nie da się cofnąć.{sp.zawodnik === s.kibice.ulubieniec && <b> To ulubieniec kibiców: jego sprzedaż wywoła protest i odstraszy ludzi od meczów.</b>}
+        <span className="klauzula"><b>Udział w następnej sprzedaży</b><Zakladki nazwa="Udział w następnej sprzedaży" opcje={([0, 10, 20] as const).map((p) => [p, p ? `${p}% za ${zl(sp.kwota - kwotaZKlauzula(sp.kwota, p))} mniej` : 'bez udziału'] as const)} wybrana={procent} ustaw={setProcent} /><small>Gdy nowy klub sprzeda go dalej, dostaniemy swój procent.</small></span></p>} naNie={() => setSprzedaz(null)}
+        naTak={() => { setSprzedaz(null); if (!zrob({ typ: 'odpowiedzNaOferte', oferta: sp.id, zgoda: true, procent }).blad) powiedz('Zawodnik sprzedany.'); }} />}
     </>
   );
 }
@@ -95,6 +99,7 @@ function Oferta({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: () => voi
             const w = zrob({ typ: 'zlozOferte', oferta: { zawodnik: z.id, kwota, zaplata, sezony, obietnica } });
             if (w.odpowiedz?.zgoda) { powiedz(`${nazwaZawodnika(z)} dołącza do klubu.`); zamknij(); } else if (w.odpowiedz) setOdp(w.odpowiedz);
           }}>Wyślij ofertę: {zl(koszt)}</Przycisk>
+          {!wolny && <Przycisk powod={powodBezWypozyczenia(s, z)} onClick={() => { if (!zrob({ typ: 'wypozycz', zawodnik: z.id }).blad) { powiedz(`${nazwaZawodnika(z)} gra u nas ${powrotZWypozyczenia(s) % 26 ? 'do zimy' : 'do końca sezonu'}.`); zamknij(); } }}>Wypożycz {powrotZWypozyczenia(s) % 26 ? 'do zimy' : 'do końca sezonu'}: {zl(oplataWypozyczenia(s, z))}{zawodowa && ' i jego pensja'}</Przycisk>}
           {!wolny && s.wiedza[z.id] === 2 && <small>Znamy go dobrze: klub oddałby go za około {zl(cenaKlubu(s, z))}.</small>}
         </div>
       </div>

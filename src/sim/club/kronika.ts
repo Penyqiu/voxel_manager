@@ -67,6 +67,8 @@ export function sprawdzOsiagniecia(s: StanGry): void {
     ekstraklasa: mojKlub(s).poziom === 1,
     mistrz: mistrzostwa.length > 0,
     dublet: s.puchary.some((p) => mistrzostwa.includes(p.rok)),
+    europa: s.pucharyEuropy.length > 0,
+    wyzwanie: s.scenariusz?.stan === 'udany',
     twardziel: s.trudnosc === 'twardy' && mojKlub(s).poziom === 1,
   };
   for (const [id, spelniony] of Object.entries(warunki)) if (spelniony) przyznaj(s, id as Osiagniecie);
@@ -81,5 +83,5 @@ export function osiagnieciaSezonu(s: StanGry, awans: boolean): void {
   const nasi = k.taktyka.sklad.filter((id) => s.zawodnicy[id]?.wychowanek).length;
   if (nasi >= 5) przyznaj(s, 'piecioro');
   if (nasi >= 11) przyznaj(s, 'wychowankowie');
-  if (!s.historiaTransferow.some((t) => t.rok === s.sezon.rok && t.do === pelnaNazwa(k))) przyznaj(s, 'oszczedny');
+  if (!s.historiaTransferow.some((t) => t.rok === s.sezon.rok && t.do.startsWith(pelnaNazwa(k)))) przyznaj(s, 'oszczedny');
 }

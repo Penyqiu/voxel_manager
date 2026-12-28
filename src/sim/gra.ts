@@ -4,33 +4,41 @@ import { noweOtoczenie } from './club/otoczenie.ts';
 import { PIERWSZY_ROK } from '../config/ligi.ts';
 import { wybierzSklad } from './ai/sklad.ts';
 import { generujSwiat, type NowyKlubGracza } from './model/generator.ts';
-import type { Klub, StanGry, Transakcja, Trudnosc } from './model/typy.ts';
+import { POZYCJE, type Klub, type Scenariusz, type StanGry, type Transakcja, type Trudnosc } from './model/typy.ts';
 import { noweStrumienie } from './rng/rng.ts';
 import { nowyTerminarz } from './season/terminarz.ts';
 import { wyznaczCel } from './season/koniec.ts';
+import { tydzienSwiata } from './season/tydzien.ts';
+import { tabelaLigi } from './season/tabela.ts';
+import { posprzatajEurope } from './season/europa.ts';
+import { porzucKlub } from './club/praca.ts';
+import { przyznaj } from './club/kronika.ts';
+import { zwrocWypozyczonych } from './club/wypozyczenia.ts';
+import { progBankructwa } from './club/finanse.ts';
+import { BANKRUT, KARA, RYNEK_TRENEROW, SCENARIUSZE, WYCHOWANKOWIE } from '../config/kariera.ts';
+import { LIGI } from '../config/ligi.ts';
+import { KADRA } from '../config/zawodnicy.ts';
+import { losInt, losNormalny, nowyRng, skrot } from './rng/rng.ts';
+import { nowyZawodnik } from './model/zawodnik.ts';
 import { pierwszaAkademia } from './club/juniorzy.ts';
 import { pierwszeRelacje } from './club/relacje.ts';
 import { wyznaczRywala } from './season/derby.ts';
 import { nowyPuchar } from './season/puchar.ts';
 import { odswiezListe } from './club/transfery.ts';
-import { kadra, klub, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
+import { dodajDoKadry, kadra, klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
 
-export const WERSJA_ZAPISU = 4;
+export const WERSJA_ZAPISU = 5;
 
 const otwarcie = (s: Pick<StanGry, 'sezon'>, k: Klub): Transakcja[] =>
   k.saldo ? [{ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: k.saldo, kategoria: 'saldo', opis: 'Saldo początkowe' }] : [];
 
-export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc = 'zwykly'): StanGry {
+export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc = 'zwykly', scenariusz?: Scenariusz): StanGry {
   const strumienie = noweStrumienie(seed);
   const swiat = generujSwiat(strumienie.generator);
-  // Gracz przejmuje miejsce przeciętnego klubu B-klasy, żeby start nie zależał od losu.
-  const bklasa = swiat.kluby.filter((k) => k.poziom === 8).sort((a, b) => a.ambicja - b.ambicja);
-  const moj = bklasa[5]!;
-  Object.assign(moj, { ...nowy, saldo: TRUDNOSC[trudnosc].saldo, reputacja: 50 });
   const s: StanGry = {
     wersja: WERSJA_ZAPISU, seed, strumienie, ...swiat,
     sezon: { rok: PIERWSZY_ROK, tydzien: 0, mecze: nowyTerminarz(swiat.kluby, strumienie.generator), kara: 0 },
-    klubGracza: moj.id, cel: { miejsce: 6, opis: '' }, niespelnione: 0, transakcje: [], wiadomosci: [],
+    klubGracza: 0, cel: { miejsce: 6, opis: '' }, niespelnione: 0, transakcje: [], wiadomosci: [],
     lista: [], oferty: [], historiaTransferow: [], wiedza: {}, zdarzenie: null, ostatnieZdarzenia: {},
     efekty: { frekwencja: 1, sila: 0, bezDomu: false }, tygodniePodProgiem: 0, pozyczka: null, pozyczkaUzyta: false,
     ekrany: [], raport: null, koniecGry: null, archiwum: [], kariera: [], samouczek: 0,
@@ -38,11 +46,45 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc =
     akademia: [], podOpieka: [], trener: { punkty: 0, umiejetnosci: [] },
     trudnosc, portfel: { gotowka: 0, mnoznik: 1, zakupy: [], grill: 0, prosbaRok: 0 }, zaufanie: 50, umowa: null, sztab: [], stale: 0,
     kibice: { nastroj: 50, ulubieniec: 0 }, gazeta: null, znaniTrenerzy: [], ostatniaTaktyka: '', osiagniecia: [], kronika: pustaKronika(), afera: { slady: 0, zgloszenia: 0 },
+    europa: null, pucharyEuropy: [], renoma: RYNEK_TRENEROW.start, ofertaPracy: null, dawneKluby: [], odwet: {}, scenariusz: scenariusz ? { typ: scenariusz, stan: 'trwa' } : null,
   };
+  const moj = scenariusz ? klubScenariusza(s, scenariusz) : przecietny(s, 8);
+  Object.assign(moj, { ...nowy, saldo: scenariusz === 'bankrut' ? Math.round(progBankructwa(moj.poziom) * BANKRUT.dlug) : scenariusz === 'kara' ? moj.saldo : TRUDNOSC[trudnosc].saldo, reputacja: 50 });
+  s.klubGracza = moj.id;
   s.transakcje = otwarcie(s, moj);
   przejmij(s);
   wiadomosc(s, `Witaj w klubie ${pelnaNazwa(moj)}. Cel zarządu: ${s.cel.opis}.`, 'dobra');
   return s;
+}
+
+/** Klub ze środka stawki, żeby start nie zależał od losu. */
+const przecietny = (s: StanGry, poziom: 7 | 8): Klub => klubyLigi(s, poziom).sort((a, b) => a.ambicja - b.ambicja)[5]!;
+
+/** Przygotowuje świat pod wyzwanie i wskazuje klub, który dostanie gracz. */
+function klubScenariusza(s: StanGry, typ: Scenariusz): Klub {
+  const { poziom, tydzien } = SCENARIUSZE[typ];
+  if (typ === 'bankrut') {
+    // Pół sezonu rozgrywa się bez nas, a my bierzemy klub tuż nad strefą spadku.
+    while (s.sezon.tydzien < tydzien) tydzienSwiata(s);
+    s.pozyczkaUzyta = true;
+    return klub(s, tabelaLigi(s, poziom)[7]!.klub);
+  }
+  const k = przecietny(s, poziom);
+  if (typ === 'kara') {
+    s.sezon.kara = KARA;
+    return k;
+  }
+  const r = nowyRng(skrot(s.seed, 'wychowankowie'));
+  for (const id of k.kadra) delete s.zawodnicy[id];
+  k.kadra = [];
+  for (const pozycja of POZYCJE) for (let i = 0; i < KADRA.uklad[pozycja]; i++) {
+    const sila = LIGI[poziom].sila + WYCHOWANKOWIE.sila + losNormalny(r, 0, 2.5);
+    const z = nowyZawodnik(r, s.nastepnyId++, { pozycja, sila, potencjal: sila + WYCHOWANKOWIE.zapas + losNormalny(r, 0, 3), wiek: losInt(r, ...WYCHOWANKOWIE.wiek), poziom, rok: s.sezon.rok });
+    z.wychowanek = true;
+    s.zawodnicy[z.id] = z;
+    dodajDoKadry(s, z, k);
+  }
+  return k;
 }
 
 function przejmij(s: StanGry): void {
@@ -65,8 +107,26 @@ export function wybierzKlub(s: StanGry, id: number): string | null {
   const e = s.ekrany.find((x) => x.typ === 'zwolnienie');
   if (!e || e.typ !== 'zwolnienie') return 'Nie szukasz teraz pracy.';
   if (!e.propozycje.includes(id)) return 'Ten klub nie złożył propozycji.';
+  zmienKlub(s, id, false);
+  return null;
+}
+
+/** Odejście na własną prośbę do klubu, który zadzwonił. */
+export function przyjmijPrace(s: StanGry): string | null {
+  const o = s.ofertaPracy;
+  if (!o) return 'Telefon już zamilkł.';
+  zmienKlub(s, o.klub, true);
+  s.portfel.mnoznik = o.mnoznik;
+  przyznaj(s, 'walizka');
+  return null;
+}
+
+function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean): void {
+  zwrocWypozyczonych(s, true);
+  posprzatajEurope(s);
+  porzucKlub(s, dobrowolnie);
+  delete s.odwet[id];
   for (const z of mojaKadra(s)) { delete z.trend; delete z.cechyStart; delete z.obietnica; }
-  mojKlub(s).budowa = null;
   s.klubGracza = id;
   const k = klub(s, id);
   s.transakcje = otwarcie(s, k);
@@ -77,7 +137,8 @@ export function wybierzKlub(s: StanGry, id: number): string | null {
   s.zdarzenie = null;
   s.efekty = { frekwencja: 1, sila: 0, bezDomu: false };
   s.ekrany = [];
+  s.raport = null;
+  s.ofertaPracy = null;
   przejmij(s);
   wiadomosc(s, `Nowa praca: ${pelnaNazwa(k)}. Cel zarządu: ${s.cel.opis}.`, 'dobra');
-  return null;
 }

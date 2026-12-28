@@ -22,6 +22,11 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   }),
   // Afera sędziowska i odejmowanie punktów.
   3: (s) => ({ ...s, sezon: { ...(s.sezon as Surowy), kara: 0 }, afera: { slady: 0, zgloszenia: 0 } }),
+  // Puchary zagraniczne, rynek trenerów, odwet i wyzwania. Renoma wynika z dotychczasowej kariery.
+  4: (s) => ({
+    ...s, europa: null, pucharyEuropy: [], ofertaPracy: null, dawneKluby: [], odwet: {}, scenariusz: null,
+    renoma: Math.min(80, 20 + 8 * ((s.kariera ?? []) as Surowy[]).filter((w) => w.wydarzenie === 'awans' || w.wydarzenie === 'mistrzostwo').length),
+  }),
 };
 
 export class BladZapisu extends Error {}

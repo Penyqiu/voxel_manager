@@ -1,4 +1,5 @@
 import { LIGI } from '../../config/ligi.ts';
+import { PUCHARY_EUROPY } from '../../content/kariera.ts';
 import type { StanGry, WpisKariery } from '../../sim/model/typy.ts';
 import { OSIAGNIECIA, type Osiagniecie } from '../../content/osiagniecia.ts';
 import type { RekordMeczu } from '../../sim/model/typy.ts';
@@ -70,6 +71,7 @@ export function Historia({ s }: { s: StanGry }) {
       <div className="kolumna"><Kronika s={s} />
         <Panel tytul={`${pelnaNazwa(k)}`}><p>Mistrzostwa Polski: {k.tytuly}. Reputacja: {Math.round(k.reputacja)} na 100.</p>
           <p>Puchary gminne: {s.puchary.length ? s.puchary.map((p) => `${nazwaSezonu(p.rok)} (${p.klub})`).join(', ') : 'jeszcze żadnego'}.</p></Panel>
+        {s.pucharyEuropy.length > 0 && <Panel tytul="Trofea z zagranicy"><ul className="krotka">{s.pucharyEuropy.map((p) => <li key={p.rok}>{nazwaSezonu(p.rok)}: {PUCHARY_EUROPY[p.typ].nazwa} ({p.klub})</li>)}</ul></Panel>}
         <Panel tytul="Mistrzowie Polski">
           {mistrzowie.length ? <table className="dane"><tbody>{mistrzowie.map(({ rok, liga }) => <tr key={rok}><td>{nazwaSezonu(rok)}</td><td>{pelnaNazwa(klub(s, liga.tabela[0]![0]))}</td><td>{liga.krol && `król strzelców: ${liga.krol.nazwa}, ${liga.krol.gole}`}</td></tr>)}</tbody></table> : <p className="cichy">Pierwszego mistrza poznamy po sezonie.</p>}
         </Panel>

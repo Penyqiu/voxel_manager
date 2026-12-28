@@ -6,11 +6,12 @@ import { pensjaRoli } from '../src/sim/club/otoczenie.ts';
 import { kluczTaktyki, kosztPodgladu, trenerRywala, znamyTrenera } from '../src/sim/season/trenerzy.ts';
 import { meczGracza } from '../src/sim/season/tydzien.ts';
 import type { Skutek } from '../src/content/zdarzenia.ts';
-import { FORMACJE, OKRZYKI, ROLE, TONY, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
+import { FORMACJE, OKRZYKI, ROLE, TONY, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
 import { dostepny, silaZawodnika } from '../src/sim/model/zawodnik.ts';
+import { powodBezOddania, powodBezWypozyczenia } from '../src/sim/club/wypozyczenia.ts';
 import { jestZawodowa } from '../src/sim/model/generator.ts';
 import { progBankructwa, wymaganyStadion, zakresCeny } from '../src/sim/club/finanse.ts';
-import { cenaKlubu, oczekiwania, odpowiedzNaOferte, silaKlubu, wartosc, zadaniePrzedluzenia } from '../src/sim/club/transfery.ts';
+import { cenaKlubu, oczekiwania, odpowiedzNaOferte, zakazTransferow, silaKlubu, wartosc, zadaniePrzedluzenia } from '../src/sim/club/transfery.ts';
 import { definicja } from '../src/sim/events/zdarzenia.ts';
 import { cenaJuniora } from '../src/sim/club/juniorzy.ts';
 import { nowaGra } from '../src/sim/gra.ts';
@@ -51,14 +52,18 @@ function ocenaSkutkow(s: StanGry, skutki: readonly Skutek[]): number {
     if (x.typ === 'slady') return a - 16;
     if (x.typ === 'wyrok') return a - p * (x.punkty * 2 + 10);
     if (x.typ === 'nowyGracz') return a + p * x.sila * 0.2;
+    if (x.typ === 'odwet') return a - x.ile * 1.2;
     if (x.typ === 'umowa' || x.typ === 'portfel') return a - 1;
     return a - (x.typ === 'odchodzi' ? 12 * p : x.typ === 'bezDomu' ? 3 : 0);
   }, 0);
 }
 const najlepszy = (t: number[]): number => t.indexOf(Math.max(...t));
 
+/** Czy rozsądny skacze po klubach. Domyślnie jest wierny, żeby pomiary dotyczyły jednego klubu. */
+export const PRZYJMUJE = { praca: false };
+
 /** Gracz rozsądny: używa tylko tego, co widać na ekranach, i tych samych akcji co człowiek. */
-export const rozsadny: Gracz = (s) => {
+export const rozsadny: Gracz = (s, r) => {
   const k = mojKlub(s);
   const liga = LIGI[k.poziom];
   if (s.zdarzenie) {
@@ -73,6 +78,8 @@ export const rozsadny: Gracz = (s) => {
     const w = wykonaj(s, { typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: dobra && zastepcy && moi.length > 16 });
     if (w.blad) musi(s, { typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false });
   }
+  if (s.ofertaPracy) musi(s, { typ: PRZYJMUJE.praca && klub(s, s.ofertaPracy.klub).poziom < k.poziom ? 'przyjmijPrace' : 'odrzucPrace' });
+  if (mojKlub(s) !== k) return rozsadny(s, r);
   const cena = Math.round(liga.bilet * 1.05);
   if (k.cenaBiletu !== cena) musi(s, { typ: 'ustawCeneBiletu', cena });
   if (k.saldo < progBankructwa(k.poziom) && !s.pozyczkaUzyta) wykonaj(s, { typ: 'wezPozyczke' });
@@ -107,10 +114,13 @@ export const rozsadny: Gracz = (s) => {
     if (oknoTransferowe(s.sezon.tydzien) && moi.length <= 23) { if (!z.naSprzedaz) musi(s, { typ: 'wystawNaSprzedaz', zawodnik: z.id, naSprzedaz: true }); }
     else wykonaj(s, { typ: 'zwolnijZawodnika', zawodnik: z.id });
   }
+  // Najzdolniejszy junior bez szans na skład idzie na ogranie.
+  const naOgranie = talenty.find((z) => s.akademia.includes(z) && z.wiek >= 17 && z.potencjal > liga.sila + 2 && !powodBezOddania(s, z));
+  if (naOgranie) musi(s, { typ: 'oddajNaOgranie', zawodnik: naOgranie.id });
   // Transfery: największa poprawa jedenastki za rozsądne pieniądze.
   for (let i = 0; i < 3; i++) {
     const moi = mojaKadra(s);
-    if (moi.length >= KADRA.maksimum) break;
+    if (moi.length >= KADRA.maksimum || zakazTransferow(s)) break;
     const fundusz = moi.reduce((a, z) => a + z.kontrakt.pensja, 0);
     const kandydaci = s.lista.map((id) => s.zawodnicy[id]!).filter(Boolean).map((z) => {
       const kwota = cenaKlubu(s, z);
@@ -159,10 +169,11 @@ export const rozsadny: Gracz = (s) => {
 
 /** Gracz losowy: każda decyzja z kostki, byle dozwolona. */
 export const losowy: Gracz = (s, r) => {
+  if (s.ofertaPracy && szansa(r, 0.6)) musi(s, { typ: szansa(r, 0.5) ? 'przyjmijPrace' : 'odrzucPrace' });
   const k = mojKlub(s);
   if (s.zdarzenie) musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: losInt(r, 0, definicja(s.zdarzenie.id).wybory.length - 1) });
   for (const o of [...s.oferty]) {
-    if (wykonaj(s, { typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: szansa(r, 0.5) }).blad) musi(s, { typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false });
+    if (wykonaj(s, { typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: szansa(r, 0.5), procent: wybierz(r, [0, 10, 20] as const) }).blad) musi(s, { typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false });
   }
   if (szansa(r, 0.1)) { const [a, b] = zakresCeny(k.poziom); musi(s, { typ: 'ustawCeneBiletu', cena: losInt(r, a, b) }); }
   if (szansa(r, 0.1)) wykonaj(s, { typ: 'rozbudujStadion' });
@@ -171,6 +182,8 @@ export const losowy: Gracz = (s, r) => {
     const z = s.zawodnicy[wybierz(r, s.lista)]!;
     wykonaj(s, { typ: 'zlozOferte', oferta: { zawodnik: z.id, kwota: Math.round(cenaKlubu(s, z) * (0.5 + los(r))), zaplata: Math.round(oczekiwania(s, z, false) * (0.5 + los(r))), sezony: losInt(r, 1, 3) as 1 | 2 | 3, obietnica: szansa(r, 0.5) } });
   }
+  if (s.lista.length && szansa(r, 0.15)) wykonaj(s, { typ: 'wypozycz', zawodnik: s.lista.find((id) => !powodBezWypozyczenia(s, s.zawodnicy[id]!)) ?? wybierz(r, s.lista) });
+  if (szansa(r, 0.1)) wykonaj(s, { typ: 'oddajNaOgranie', zawodnik: s.akademia.length && szansa(r, 0.5) ? wybierz(r, s.akademia).id : wybierz(r, k.kadra) });
   if (szansa(r, 0.05)) wykonaj(s, { typ: 'zwolnijZawodnika', zawodnik: wybierz(r, k.kadra) });
   if (szansa(r, 0.05)) wykonaj(s, { typ: 'wystawNaSprzedaz', zawodnik: wybierz(r, k.kadra), naSprzedaz: true });
   if (szansa(r, 0.1)) wykonaj(s, { typ: 'przedluzKontrakt', zawodnik: wybierz(r, k.kadra), sezony: losInt(r, 1, 3) as 1 | 2 | 3 });
@@ -207,13 +220,13 @@ export function zamknijEkrany(s: StanGry, r: Rng, losowo = false): void {
   }
 }
 
-export const testowaGra = (seed: string, trudnosc?: Trudnosc): StanGry =>
-  nowaGra(seed, { nazwa: 'Kiełbaska', miejscowosc: 'Testowo', barwy: { koszulka: '#c62828', dodatek: '#ffffff', spodenki: '#1b1b1b', wzor: 'pasy' } }, trudnosc);
+export const testowaGra = (seed: string, trudnosc?: Trudnosc, scenariusz?: Scenariusz): StanGry =>
+  nowaGra(seed, { nazwa: 'Kiełbaska', miejscowosc: 'Testowo', barwy: { koszulka: '#c62828', dodatek: '#ffffff', spodenki: '#1b1b1b', wzor: 'pasy' } }, trudnosc, scenariusz);
 
 /** Okrzyki o losowych porach i losowy ton w przerwie. Silnik bierze rozmowę tylko z fazy, która zaczyna drugą połowę. */
 function losoweDecyzje(r: Rng): DecyzjaMeczu[] {
   const rozmowa = wybierz(r, TONY);
-  return Array.from({ length: 200 }, (_, faza) => ({ faza, rozmowa, ...(szansa(r, 0.03) && { okrzyk: wybierz(r, OKRZYKI) }) }));
+  return Array.from({ length: 200 }, (_, faza) => ({ faza, rozmowa, moment: losInt(r, 0, 2), ...(szansa(r, 0.03) && { okrzyk: wybierz(r, OKRZYKI) }) }));
 }
 
 export interface OpcjeKariery {
@@ -221,14 +234,15 @@ export interface OpcjeKariery {
   gracz: Gracz;
   losowo?: boolean;
   trudnosc?: Trudnosc;
+  scenariusz?: Scenariusz;
   sezony: number;
   poTygodniu?: (s: StanGry) => void;
   poSezonie?: (s: StanGry) => boolean | void;
 }
 
 /** Rozgrywa karierę akcjami gracza. `poSezonie` może ją zakończyć, zwracając true. */
-export function kariera({ seed, gracz, losowo = false, trudnosc, sezony, poTygodniu, poSezonie }: OpcjeKariery): StanGry {
-  const s = testowaGra(seed, trudnosc);
+export function kariera({ seed, gracz, losowo = false, trudnosc, scenariusz, sezony, poTygodniu, poSezonie }: OpcjeKariery): StanGry {
+  const s = testowaGra(seed, trudnosc, scenariusz);
   const r = nowyRng(skrot(seed, 'automat'));
   for (let i = 0; i < sezony && !s.koniecGry; i++) {
     const rok = s.sezon.rok;

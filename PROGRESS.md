@@ -39,14 +39,25 @@ Sprzęt: i7-10875H, 16 GB RAM, Windows 11.
 
 | Poziom, rozsądny automat, 36 karier | w Ekstraklasie w 20 sezonów | zwolnienia | spadki |
 |---|---|---|---|
-| spokojny | 36, w tym 5 szybciej niż w 10 | 0 | 4 |
-| zwykły | 33 | 12 | 21 |
-| twardy | 20 | 34 | 22 |
+| spokojny | 36, w tym 3 szybciej niż w 10 | 0 | 7 |
+| zwykły | 34 | 5 | 22 |
+| twardy | 19 | 30 | 34 |
 
-Tabela poziomów trudności jest sprzed nawiązań.
+Tabela poziomów trudności jest z wersji z pucharami i rynkiem trenerów, ale bez zadań zawodników.
 
 - Nawiązania do kultowych scen, afer i popkultury: teksty w `src/content/nawiazania.ts`, liczby afery w `AFERA` w `src/config/otoczenie.ts`. Zapis ma wersję 4, starsze przechodzą migrację.
 - Korupcja się nie opłaca: po 12 sezonach (28 karier) automat uczciwy jest średnio na poziomie 3,3 ligi, a biorący każdą okazję na 4,3, ze zwolnieniami 0,25 i 0,54 na karierę.
+
+- Siedem nowości po nawiązaniach: puchary zagraniczne, kluczowe chwile meczu, rynek trenerów, odwet rywali, wypożyczenia z udziałem w następnej sprzedaży, reprezentacja i trzy wyzwania na start. Liczby są w `src/config/kariera.ts`, teksty w `src/content/kariera.ts` i `src/content/momenty.ts`. Zapis ma wersję 5, starsze przechodzą migrację.
+
+| Wyzwanie, rozsądny automat, wygrane z 40 | spokojny | zwykły | twardy | losowy automat |
+|---|---|---|---|---|
+| Komornik u bram | 22 | 17 | 11 | 1 |
+| Minus dziewięć | 35 | 26 | 20 | 0 |
+| Tylko swoi | 31 | 22 | 11 | 0 |
+
+- Puchary zagraniczne: najlepszy klub Ekstraklasy wychodzi z grupy w 21-27 z 40 prób i zdobywa puchar w 5-7. Klub mocniejszy o 4 punkty zdobywa go w 12-13. Nagrody to 12-28% rocznego przychodu.
+- Kluczowe chwile: średnio 2,6 na mecz. Odpowiedzi na tę samą chwilę różnią się o najwyżej 2 punkty procentowe, w granicach błędu pomiaru, więc żadna nie jest zawsze najlepsza.
 
 Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
 

@@ -7,10 +7,12 @@ import { pogodz, porozmawiaj } from '../sim/club/relacje.ts';
 import { TRENING } from '../config/zawodnicy.ts';
 import { zacznijBudowe } from '../sim/club/stadion.ts';
 import { zakresCeny } from '../sim/club/finanse.ts';
-import { odpowiedzNaOferteZa, przedluzKontrakt, zlozOferte, zwolnij, type Odpowiedz, type WarunkiOferty } from '../sim/club/transfery.ts';
+import { odpowiedzNaOferteZa, przedluzKontrakt, WYPOZYCZONY, zlozOferte, zwolnij, type Klauzula, type Odpowiedz, type WarunkiOferty } from '../sim/club/transfery.ts';
 import { wybierzSklad } from '../sim/ai/sklad.ts';
 import { rozstrzygnij } from '../sim/events/zdarzenia.ts';
-import { wybierzKlub } from '../sim/gra.ts';
+import { przyjmijPrace, wybierzKlub } from '../sim/gra.ts';
+import { odrzucOfertePracy } from '../sim/club/praca.ts';
+import { oddajNaOgranie, wypozycz } from '../sim/club/wypozyczenia.ts';
 import { FORMACJE, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
 import { rozegrajTydzien, wezPozyczke } from '../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../sim/stan.ts';
@@ -22,7 +24,10 @@ export type Akcja =
   | { typ: 'ustawTrening'; trening: RodzajTreningu }
   | { typ: 'ustawCeneBiletu'; cena: number }
   | { typ: 'zlozOferte'; oferta: WarunkiOferty }
-  | { typ: 'odpowiedzNaOferte'; oferta: number; zgoda: boolean }
+  /** `procent` od następnej sprzedaży w zamian za niższą kwotę teraz. */
+  | { typ: 'odpowiedzNaOferte'; oferta: number; zgoda: boolean; procent?: Klauzula }
+  | { typ: 'wypozycz' | 'oddajNaOgranie'; zawodnik: number }
+  | { typ: 'przyjmijPrace' | 'odrzucPrace' }
   | { typ: 'przedluzKontrakt'; zawodnik: number; sezony: 1 | 2 | 3 }
   | { typ: 'zwolnijZawodnika'; zawodnik: number }
   | { typ: 'wystawNaSprzedaz'; zawodnik: number; naSprzedaz: boolean }
@@ -85,12 +90,17 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
       const w = zlozOferte(s, a.oferta);
       return 'blad' in w ? jako(w.blad) : { blad: null, odpowiedz: w };
     }
-    case 'odpowiedzNaOferte': return jako(odpowiedzNaOferteZa(s, a.oferta, a.zgoda));
+    case 'odpowiedzNaOferte': return jako(odpowiedzNaOferteZa(s, a.oferta, a.zgoda, a.procent));
+    case 'wypozycz': return jako(wypozycz(s, a.zawodnik));
+    case 'oddajNaOgranie': return jako(oddajNaOgranie(s, a.zawodnik));
+    case 'przyjmijPrace': return jako(przyjmijPrace(s));
+    case 'odrzucPrace': return jako(odrzucOfertePracy(s));
     case 'przedluzKontrakt': return jako(przedluzKontrakt(s, a.zawodnik, a.sezony));
     case 'zwolnijZawodnika': return jako(zwolnij(s, a.zawodnik));
     case 'wystawNaSprzedaz': {
       const z = s.zawodnicy[a.zawodnik];
       if (!z || z.klubId !== k.id) return jako('To nie jest zawodnik klubu.');
+      if (z.wypozyczenie) return jako(WYPOZYCZONY);
       z.naSprzedaz = a.naSprzedaz;
       return ok;
     }

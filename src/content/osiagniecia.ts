@@ -21,6 +21,10 @@ export const OSIAGNIECIA = {
   ekstraklasa: { nazwa: 'Na szczycie', opis: 'Wprowadź klub do Ekstraklasy.' },
   mistrz: { nazwa: 'Mistrz Polski', opis: 'Zdobądź mistrzostwo Polski.' },
   dublet: { nazwa: 'Dublet', opis: 'Zdobądź mistrzostwo Polski i puchar gminny w jednym sezonie.' },
+  europa: { nazwa: 'Kontynent nasz', opis: 'Zdobądź Puchar Mistrzów albo Puchar Kontynentu.' },
+  kadrowicz: { nazwa: 'Orzełek na piersi', opis: 'Miej w klubie zawodnika powołanego do dorosłej reprezentacji Polski.' },
+  walizka: { nazwa: 'Walizka na kółkach', opis: 'Przyjmij ofertę pracy z innego klubu.' },
+  wyzwanie: { nazwa: 'Niemożliwe? Zrobione', opis: 'Wygraj jeden ze scenariuszy.' },
   twardziel: { nazwa: 'Twardziel', opis: 'Dojdź do Ekstraklasy na poziomie twardym.' },
 } as const satisfies Record<string, { nazwa: string; opis: string }>;
 export type Osiagniecie = keyof typeof OSIAGNIECIA;

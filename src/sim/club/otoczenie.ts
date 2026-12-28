@@ -38,7 +38,7 @@ export const cierpliwosc = (s: StanGry): number => (s.zaufanie < ZAUFANIE.prog ?
 
 /* ---------- Portfel trenera ---------- */
 
-const pensjaPodstawowa = (poziom: Poziom): number => LIGI[poziom].przychod * PORTFEL.udzial;
+export const pensjaPodstawowa = (poziom: Poziom): number => LIGI[poziom].przychod * PORTFEL.udzial;
 /** Roczna pensja trenera. Płaci ją klub. */
 export const pensjaTrenera = (s: StanGry): number => Math.round(pensjaPodstawowa(mojKlub(s).poziom) * s.portfel.mnoznik);
 export const kosztGrilla = (s: StanGry): number => okraglaKwota(pensjaPodstawowa(mojKlub(s).poziom) * PORTFEL.grill.koszt);

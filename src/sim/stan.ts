@@ -1,9 +1,9 @@
 import { RELACJE } from '../config/zawodnicy.ts';
 import { TYGODNI, ZIMA, LATO, JESIEN, WIOSNA } from '../config/ligi.ts';
-import type { KategoriaTransakcji, Klub, Poziom, StanGry, Wiadomosc, Zawodnik } from './model/typy.ts';
+import type { Europa, KategoriaTransakcji, Klub, Poziom, StanGry, Wiadomosc, Zawodnik } from './model/typy.ts';
 
-/** Klub o danym id leży zawsze na pozycji id - 1. */
-export const klub = (s: Pick<StanGry, 'kluby'>, id: number): Klub => s.kluby[id - 1]!;
+/** Klub krajowy o danym id leży zawsze na pozycji id - 1. Zagraniczni rywale mają numery od 1000 i żyją tylko w pucharze. */
+export const klub = (s: Pick<StanGry, 'kluby'> & { europa?: Europa | null }, id: number): Klub => s.kluby[id - 1] ?? (s.europa?.kluby.find((k) => k.id === id) as Klub);
 export const mojKlub = (s: StanGry): Klub => klub(s, s.klubGracza);
 export const kadra = (s: Pick<StanGry, 'zawodnicy'>, k: Klub): Zawodnik[] => k.kadra.map((id) => s.zawodnicy[id]!);
 export const mojaKadra = (s: StanGry): Zawodnik[] => kadra(s, mojKlub(s));

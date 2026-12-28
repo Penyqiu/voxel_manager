@@ -41,6 +41,7 @@ export const ZnakPozycji = ({ p }: { p: Pozycja }) => <abbr className={`poz poz-
 export function Stan({ z }: { z: Zawodnik }) {
   const p = przeszkoda(z);
   if (p) return <span className="znacznik zly">{p}</span>;
+  if (z.wypozyczenie) return <span className="znacznik">wypożyczony</span>;
   if (z.chceOdejsc) return <span className="znacznik uwaga">chce odejść</span>;
   if (z.zolte === 3) return <span className="znacznik uwaga">3 żółte, następna to pauza</span>;
   if (z.naSprzedaz) return <span className="znacznik">na sprzedaż</span>;

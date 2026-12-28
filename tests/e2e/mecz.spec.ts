@@ -1,4 +1,4 @@
-import { dalej, expect, nowaGra, stan, test, zalatw, zmien } from './pomoc.ts';
+import { dalej, expect, nowaGra, odpowiadajWChwilach, stan, test, zalatw, zmien } from './pomoc.ts';
 
 const doMeczu = async (page: Parameters<typeof nowaGra>[0]) => {
   await zmien(page, (s) => { s.sezon.tydzien = 3; s.zdarzenie = null; s.oferty = []; s.samouczek = 99; });
@@ -11,6 +11,8 @@ test('zmiana i korekta taktyki działają, a wynik na ekranie trafia do ligi', a
   await nowaGra(page, 'mecz-a');
   await doMeczu(page);
   await expect(page.locator('canvas')).toBeVisible();
+  // Ten test liczy decyzje, więc chwile meczowe rozstrzyga asystent. Mają osobny test niżej.
+  await page.evaluate(() => { window.__gra.getState().mecz!.zMomentami = false; });
   await page.keyboard.press('4');
   await page.waitForFunction(() => window.__gra.getState().mecz!.sekunda > 1200, null, { timeout: 60_000 });
   const przed = await page.evaluate(() => window.__gra.getState().mecz!.zdarzenia.map((z) => `${z.sekunda}${z.typ}`));
@@ -41,6 +43,7 @@ test('bez WebGL mecz idzie jako relacja tekstowa', async ({ page }) => {
       return typ.startsWith('webgl') ? null : (stare as (...a: unknown[]) => unknown).call(this, typ, ...r);
     } as typeof stare;
   });
+  await odpowiadajWChwilach(page);
   await nowaGra(page, 'bez-webgl', { predkosc: 4 });
   await doMeczu(page);
   await expect(page.locator('canvas')).toHaveCount(0);
@@ -79,6 +82,25 @@ test('dwadzieścia wejść i wyjść z meczu nie zostawia pamięci', async ({ pa
   expect(pomiary[1]! - pomiary[0]!).toBeLessThan(6);
 });
 
+test('w kluczowej chwili mecz staje, a wybór trafia do relacji i do wyniku', async ({ page }) => {
+  await nowaGra(page, 'chwile');
+  await doMeczu(page);
+  const panel = page.getByLabel('Decyzja trenera');
+  await page.evaluate(() => { const t = window.__gra.getState().mecz!; for (let i = 0; i < 9000 && !t.moment; i++) { if (t.szatnia) t.wyjdzZSzatni('spokojna'); t.tik(1); } });
+  await expect(panel).toBeVisible();
+  const faza = await page.evaluate(() => window.__gra.getState().mecz!.stan.faza);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__gra.getState().mecz!.stan.faza)).toBe(faza);
+  await panel.locator('.wybory button').nth(1).click();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Przewiń do końca' }).click();
+  const m = await page.evaluate(() => { const t = window.__gra.getState().mecz!; return { wynik: t.wynik, chwile: t.zdarzenia.filter((z) => z.typ === 'moment').map((z) => z.moment!.wybor) }; });
+  expect(m.chwile[0]).toBe(1);
+  await expect(page.locator('.relacja li.moment').first()).toContainText('DECYZJA');
+  await page.getByRole('button', { name: 'Zobacz raport' }).click();
+  await expect(page.locator('.wielki-wynik strong')).toHaveText(m.wynik.join(':'));
+});
+
 test('mecz pucharowy pokazuje rundę, a wynik i karne trafiają do raportu', async ({ page }) => {
   await nowaGra(page, 'puchar');
   await zmien(page, (s) => { s.sezon.tydzien = 12; s.zdarzenie = null; s.oferty = []; s.samouczek = 99; });
@@ -89,7 +111,7 @@ test('mecz pucharowy pokazuje rundę, a wynik i karne trafiają do raportu', asy
   await expect(page.locator('.mecz')).toBeVisible();
   const w = await page.evaluate(() => {
     const t = window.__gra.getState().mecz!;
-    for (let i = 0; i < 9000 && !t.szatnia; i++) t.tik(1);
+    for (let i = 0; i < 9000 && !t.szatnia; i++) { if (t.moment) t.wybierzWMomencie(0); t.tik(1); }
     t.wyjdzZSzatni('ostra');
     t.doKonca();
     return { wynik: t.wynik, karne: t.karne };

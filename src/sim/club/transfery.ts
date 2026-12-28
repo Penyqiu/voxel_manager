@@ -1,10 +1,13 @@
 import { SZATNIA, TRANSFERY as T, SWIAT, TRENER } from '../../config/klub.ts';
 import { PORTFEL } from '../../config/otoczenie.ts';
+import { KLAUZULE, ODWET, REPREZENTACJA } from '../../config/kariera.ts';
+import { rozzlosc } from './odwet.ts';
+import { rozliczKlauzule } from './wypozyczenia.ts';
 import { ma, maWSztabie, pozegnanie } from './otoczenie.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { ogranicz, okraglaKwota } from '../liczby.ts';
-import { los, losInt, losNormalny, losZakres, potasuj, skrot, szansa, wybierz, type Rng } from '../rng/rng.ts';
+import { los, losInt, losNormalny, losZakres, nowyRng, potasuj, skrot, szansa, wybierz, type Rng } from '../rng/rng.ts';
 import { jestZawodowa, silaKadry } from '../model/generator.ts';
 import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, przychodDlaSily, silaZawodnika } from '../model/zawodnik.ts';
 import type { Klub, OfertaZaZawodnika, Poziom, Pozycja, StanGry, Zawodnik } from '../model/typy.ts';
@@ -18,14 +21,15 @@ export function wartosc(z: Zawodnik, poziom: Poziom, rok: number): number {
   const liga = (LIGI[poziom].przychod / rynek) ** T.wplywLigi;
   const wiek = T.wiek.find((w) => z.wiek <= w.do)!.x;
   const umowa = jestZawodowa(poziom) ? T.kontrakt[ogranicz(z.kontrakt.doSezonu - rok, 0, 2)]! : T.amator;
-  return okraglaKwota(rynek * T.wartosc * liga * wiek * umowa);
+  const kadra = 1 + REPREZENTACJA.wartosc * Math.min(REPREZENTACJA.liczySie, z.powolania ?? 0);
+  return okraglaKwota(rynek * T.wartosc * liga * wiek * umowa * kadra);
 }
 
 const ilePozycji = (kz: readonly Zawodnik[], p: Pozycja): number => kz.reduce((n, z) => n + (z.pozycja === p ? 1 : 0), 0);
 
 /** Czy klub AI może oddać zawodnika i nadal mieć poprawną kadrę. */
 export function mozeSprzedac(s: StanGry, k: Klub, z: Zawodnik, minimum = KADRA.minimumAI): boolean {
-  if (k.kadra.length <= minimum) return false;
+  if (z.wypozyczenie || k.kadra.length <= minimum) return false;
   return z.pozycja !== 'BR' || ilePozycji(kadra(s, k), 'BR') > KADRA.minBramkarzy;
 }
 
@@ -37,6 +41,9 @@ export function cenaKlubu(s: StanGry, z: Zawodnik): number {
   const kluczowy = silaZawodnika(z) > LIGI[k.poziom].sila + 5 ? T.chciwoscKluczowy : 1;
   return okraglaKwota(wartosc(z, k.poziom, s.sezon.rok) * (T.chciwosc[0] + (T.chciwosc[1] - T.chciwosc[0]) * x) * kluczowy);
 }
+
+/** Wyzwanie z samymi wychowankami zamyka drogę do klubu wszystkim obcym. */
+export const zakazTransferow = (s: StanGry): boolean => s.scenariusz?.typ === 'wychowankowie' && s.scenariusz.stan === 'trwa';
 
 export interface WarunkiOferty {
   zawodnik: number;
@@ -92,7 +99,7 @@ export function odpowiedzNaOferte(s: StanGry, o: WarunkiOferty): Odpowiedz {
   return { zgoda: klubTak && zawTak, klub: odpKlubu, zawodnik: odpZaw };
 }
 
-function wpis(s: StanGry, z: Zawodnik, od: string, dokad: string, kwota: number): void {
+export function wpis(s: StanGry, z: Zawodnik, od: string, dokad: string, kwota: number): void {
   s.historiaTransferow.unshift({ rok: s.sezon.rok, tydzien: s.sezon.tydzien, zawodnik: nazwaZawodnika(z), z: od, do: dokad, kwota });
   if (s.historiaTransferow.length > 80) s.historiaTransferow.length = 80;
 }
@@ -102,6 +109,7 @@ export function zlozOferte(s: StanGry, o: WarunkiOferty): { blad: string } | Odp
   const z = s.zawodnicy[o.zawodnik];
   const k = mojKlub(s);
   if (!z || z.klubId === k.id) return { blad: 'Tego zawodnika nie można kupić.' };
+  if (zakazTransferow(s)) return { blad: 'W tym wyzwaniu grasz samymi wychowankami.' };
   if (![o.kwota, o.zaplata].every((x) => Number.isInteger(x) && x >= 0)) return { blad: 'Kwoty muszą być liczbami całkowitymi.' };
   if (!s.lista.includes(z.id)) return { blad: 'Zawodnik nie jest już dostępny.' };
   if (z.klubId !== null && !oknoTransferowe(s.sezon.tydzien)) return { blad: 'Okno transferowe jest zamknięte. Można brać tylko wolnych zawodników.' };
@@ -114,6 +122,8 @@ export function zlozOferte(s: StanGry, o: WarunkiOferty): { blad: string } | Odp
   if (stary) {
     ksieguj(s, k, -o.kwota, 'transfer', `Transfer: ${nazwaZawodnika(z)}`);
     stary.saldo += o.kwota;
+    rozliczKlauzule(s, z, stary, o.kwota);
+    if (silaZawodnika(z) >= silaKlubu(s, stary)) rozzlosc(s, stary.id, ODWET.transfer, 'transfer');
     usunZKadry(s, z);
   }
   if (!zawodowa) ksieguj(s, k, -o.zaplata, 'transfer', `Premia za podpis: ${nazwaZawodnika(z)}`);
@@ -131,10 +141,13 @@ export function zlozOferte(s: StanGry, o: WarunkiOferty): { blad: string } | Odp
 export const zadaniePrzedluzenia = (s: StanGry, z: Zawodnik): number =>
   okraglaKwota(pensjaRynkowa(silaZawodnika(z), mojKlub(s).poziom) * (z.chceOdejsc ? 1.25 : 1) * (z.morale < 40 ? 1.1 : 1) * negocjator(s));
 
+export const WYPOZYCZONY = 'To zawodnik wypożyczony. O nim decyduje jego klub.';
+
 export function przedluzKontrakt(s: StanGry, id: number, sezony: 1 | 2 | 3): string | null {
   const z = s.zawodnicy[id];
   const k = mojKlub(s);
   if (!z || z.klubId !== k.id) return 'To nie jest zawodnik klubu.';
+  if (z.wypozyczenie) return WYPOZYCZONY;
   if (!jestZawodowa(k.poziom)) return 'W tej lidze zawodnicy grają bez kontraktów.';
   if (![1, 2, 3].includes(sezony)) return 'Kontrakt trwa od 1 do 3 sezonów.';
   z.kontrakt = { pensja: zadaniePrzedluzenia(s, z), doSezonu: s.sezon.rok + sezony };
@@ -147,6 +160,7 @@ export function zwolnij(s: StanGry, id: number): string | null {
   const z = s.zawodnicy[id];
   const k = mojKlub(s);
   if (!z || z.klubId !== k.id) return 'To nie jest zawodnik klubu.';
+  if (z.wypozyczenie) return WYPOZYCZONY;
   if (k.kadra.length <= KADRA.minimum) return `Kadra nie może spaść poniżej ${KADRA.minimum} zawodników.`;
   if (z.pozycja === 'BR' && ilePozycji(mojaKadra(s), 'BR') <= 1) return 'To jedyny bramkarz w kadrze.';
   // Rozwiązanie umowy kosztuje ćwierć pensji za każdy pozostały sezon.
@@ -162,26 +176,40 @@ export function zwolnij(s: StanGry, id: number): string | null {
 
 /* ---------- Oferty za zawodników gracza ---------- */
 
-export function odpowiedzNaOferteZa(s: StanGry, idOferty: number, zgoda: boolean): string | null {
+export type Klauzula = keyof typeof KLAUZULE;
+/** Kwota od razu, gdy w zamian zatrzymujemy procent od następnej sprzedaży. */
+export const kwotaZKlauzula = (kwota: number, procent: Klauzula): number => (procent ? okraglaKwota(kwota * (1 - KLAUZULE[procent])) : kwota);
+
+export function odpowiedzNaOferteZa(s: StanGry, idOferty: number, zgoda: boolean, procent: Klauzula = 0): string | null {
   const o = s.oferty.find((x) => x.id === idOferty);
   if (!o) return 'Oferta wygasła.';
+  if (!(procent in KLAUZULE)) return 'Kupujący nie zgodzi się na taki procent.';
   const z = s.zawodnicy[o.zawodnik]!;
   const k = mojKlub(s);
   const kupiec = klub(s, o.klub);
   if (zgoda) {
     if (k.kadra.length <= KADRA.minimum) return `Kadra nie może spaść poniżej ${KADRA.minimum} zawodników.`;
     if (z.pozycja === 'BR' && ilePozycji(mojaKadra(s), 'BR') <= 1) return 'To jedyny bramkarz w kadrze.';
-    ksieguj(s, k, o.kwota, 'transfer', `Sprzedaż: ${nazwaZawodnika(z)}`);
-    kupiec.saldo -= o.kwota;
+    const kwota = kwotaZKlauzula(o.kwota, procent);
+    ksieguj(s, k, kwota, 'transfer', `Sprzedaż: ${nazwaZawodnika(z)}`);
+    kupiec.saldo -= kwota;
+    delete z.klauzula;
+    if (procent) z.klauzula = { klub: k.id, procent };
     pozegnanie(s, z);
     usunZKadry(s, z);
     dodajDoKadry(s, z, kupiec);
     z.kontrakt = { pensja: pensjaRynkowa(silaZawodnika(z), kupiec.poziom), doSezonu: s.sezon.rok + 2 };
-    wpis(s, z, pelnaNazwa(k), pelnaNazwa(kupiec), o.kwota);
+    wpis(s, z, pelnaNazwa(k), pelnaNazwa(kupiec), kwota);
     s.oferty = s.oferty.filter((x) => x.zawodnik !== z.id);
   } else {
     s.oferty = s.oferty.filter((x) => x.id !== idOferty);
-    if (kupiec.poziom < k.poziom) {
+    if (o.odwet) {
+      zmienMorale(z, ODWET.podbiera.morale);
+      if (szansa(nowyRng(skrot(s.seed, 'namowa', o.id)), ODWET.podbiera.chceOdejsc)) {
+        z.chceOdejsc = true;
+        wiadomosc(s, `${pelnaNazwa(kupiec)} zamieszał w głowie: ${nazwaZawodnika(z)} chce odejść.`, 'zla');
+      }
+    } else if (kupiec.poziom < k.poziom) {
       zmienMorale(z, -8);
       if (szansa(s.strumienie.transfery, 0.25)) {
         z.chceOdejsc = true;
@@ -200,7 +228,7 @@ export function noweOferty(s: StanGry): void {
   const ktory = los(r);
   if (!oknoTransferowe(s.sezon.tydzien)) return;
   const k = mojKlub(s);
-  const moi = mojaKadra(s);
+  const moi = mojaKadra(s).filter((z) => !z.wypozyczenie);
   const chetni = moi.filter((z) => z.naSprzedaz || z.chceOdejsc);
   const wystawiony = chetni.length > 0 && rzut < T.ofertyZaWystawionych;
   if (!wystawiony && rzut > T.ofertyNaTydzien) return;
@@ -275,6 +303,7 @@ export function transferyAI(s: StanGry, r: Rng): void {
       if (kwota > k.saldo * T.aiWydaje) continue;
       k.saldo -= kwota;
       od.saldo += kwota;
+      rozliczKlauzule(s, z, od, kwota);
       usunZKadry(s, z);
       dodajDoKadry(s, z, k);
       z.kontrakt = { pensja: pensjaRynkowa(sila, k.poziom), doSezonu: s.sezon.rok + losInt(r, 0, 2) };

@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LIGI } from '../../config/ligi.ts';
 import { ZAJAWKI } from '../../content/komentarz.ts';
 import { nazwaSezonu } from '../../sim/stan.ts';
+import { SCENARIUSZE } from '../../config/kariera.ts';
+import { SCENARIUSZE_TEKSTY } from '../../content/kariera.ts';
 import { OPIS_TRUDNOSCI } from '../../content/otoczenie.ts';
 import { TRUDNOSC } from '../../config/otoczenie.ts';
-import { TRUDNOSCI, type Barwy, type Trudnosc, type Wzor } from '../../sim/model/typy.ts';
+import { SCENARIUSZE_ID, TRUDNOSCI, type Scenariusz, type Barwy, type Trudnosc, type Wzor } from '../../sim/model/typy.ts';
 import { AUTOZAPIS, listaZapisow, MIEJSCA_ZAPISU, POPRZEDNI_AUTOZAPIS, usunZapis, zapiszTekst, type MiejsceZapisu, type OpisZapisu } from '../../save/zapis.ts';
 import { useGra } from '../../state/gra.ts';
 import { DOMYSLNE, useUstawienia } from '../../state/ustawienia.ts';
@@ -50,6 +52,7 @@ export function NowaGra() {
   const [miejscowosc, setMiejscowosc] = useState('Dolne Górki');
   const [barwy, setBarwy] = useState<Barwy>({ koszulka: '#1f6b3a', dodatek: '#ffffff', spodenki: '#ffffff', wzor: 'pasy' });
   const [trudnosc, setTrudnosc] = useState<Trudnosc>('zwykly');
+  const [wyzwanie, setWyzwanie] = useState<Scenariusz | 'kariera'>('kariera');
   const [seed, setSeed] = useState('');
   const blad = !nazwa.trim() ? 'Podaj nazwę klubu.' : !miejscowosc.trim() ? 'Podaj miejscowość.' : '';
   const kolor = (etykieta: string, pole: 'koszulka' | 'dodatek' | 'spodenki') => (
@@ -61,7 +64,7 @@ export function NowaGra() {
     <main className="poza">
       <form className="panel nowa" onSubmit={(e) => {
         e.preventDefault();
-        if (!blad) void zacznij(seed.trim() || Math.random().toString(36).slice(2, 10), { nazwa: nazwa.trim(), miejscowosc: miejscowosc.trim(), barwy }, trudnosc);
+        if (!blad) void zacznij(seed.trim() || Math.random().toString(36).slice(2, 10), { nazwa: nazwa.trim(), miejscowosc: miejscowosc.trim(), barwy }, trudnosc, wyzwanie === 'kariera' ? undefined : wyzwanie);
       }}>
         <header><h1>Załóż klub</h1></header>
         <div className="dwie">
@@ -73,11 +76,13 @@ export function NowaGra() {
             {kolor('Spodenki', 'spodenki')}
             <div><b>Wzór koszulki</b><Zakladki nazwa="Wzór koszulki" opcje={WZORY} wybrana={barwy.wzor} ustaw={(wzor) => setBarwy({ ...barwy, wzor })} /></div>
             <div><b>Poziom trudności</b><Zakladki nazwa="Poziom trudności" opcje={TRUDNOSCI.map((t) => [t, OPIS_TRUDNOSCI[t].nazwa] as const)} wybrana={trudnosc} ustaw={setTrudnosc} /><small className="cichy">{OPIS_TRUDNOSCI[trudnosc].opis}</small></div>
+            <div><b>Rodzaj gry</b><Zakladki nazwa="Rodzaj gry" opcje={[['kariera', 'Zwykła kariera'] as const, ...SCENARIUSZE_ID.map((x) => [x, SCENARIUSZE_TEKSTY[x].nazwa] as const)]} wybrana={wyzwanie} ustaw={setWyzwanie} />
+              <small className="cichy">{wyzwanie === 'kariera' ? 'Od B-klasy po Ekstraklasę, bez limitu sezonów.' : <>{SCENARIUSZE_TEKSTY[wyzwanie].opis} <b>{SCENARIUSZE_TEKSTY[wyzwanie].cel}</b> {SCENARIUSZE_TEKSTY[wyzwanie].zasady}</>}</small></div>
             <details><summary>Ustawienia zaawansowane</summary>
               <label>Seed świata<input value={seed} maxLength={24} placeholder="losowy" onChange={(e) => setSeed(e.target.value)} /><small>Ten sam seed daje te same kluby i tych samych zawodników.</small></label>
             </details>
           </div>
-          <div className="podglad"><Koszulka barwy={barwy} rozmiar={190} /><strong>{nazwa} {miejscowosc}</strong><span>B-klasa, sezon 1998/99</span><span>Na koncie {TRUDNOSC[trudnosc].saldo} zł i dużo wiary</span></div>
+          <div className="podglad"><Koszulka barwy={barwy} rozmiar={190} /><strong>{nazwa} {miejscowosc}</strong><span>{LIGI[wyzwanie === 'kariera' ? 8 : SCENARIUSZE[wyzwanie].poziom].nazwa}, sezon 1998/99</span><span>{wyzwanie === 'bankrut' ? 'Na koncie dług i list od komornika' : wyzwanie === 'kara' ? 'W tabeli minus dziewięć punktów' : `Na koncie ${TRUDNOSC[trudnosc].saldo} zł i dużo wiary`}</span></div>
         </div>
         <div className="przyciski"><button type="button" onClick={() => przejdz('menu')}>Wróć</button><button type="submit" className="glowny" disabled={!!blad}>Zacznij karierę</button>{blad && <small>{blad}</small>}</div>
       </form>

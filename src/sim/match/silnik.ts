@@ -8,6 +8,8 @@ import { KADRA } from '../../config/zawodnicy.ts';
 import { logit, ogranicz, sigmoid } from '../liczby.ts';
 import { los, losInt, losNormalny, losZakres, nowyRng, szansa, wybierzWazony } from '../rng/rng.ts';
 import { mnoznikStanu, silaZCech } from '../model/zawodnik.ts';
+import { MOMENTY } from '../../config/kariera.ts';
+import { moznaZmienic, planMomentow, szukajMomentu, WYBOROW, ZE_ZMIANA } from './momenty.ts';
 import { przeprowadzRozmowe } from './rozmowa.ts';
 import type {
   DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Okrzyk, Poziom, Pozycja, Relacja, StanMeczu, StatyDruzyny, StrefaCzynnika,
@@ -196,7 +198,7 @@ function szansaKroku(
 
 function zawodnikMeczu(z: Zawodnik): ZawodnikMeczu {
   return {
-    id: z.id, pozycja: z.pozycja, poboczne: z.poboczne, cechy: z.cechy, kondycja: z.kondycja,
+    id: z.id, wiek: z.wiek, pozycja: z.pozycja, poboczne: z.poboczne, cechy: z.cechy, kondycja: z.kondycja,
     mnoznik: mnoznikStanu(z), morale: z.morale, charakter: z.charakter, ocena: OCENY.start, gole: 0, asysty: 0, zolte: 0, czerwona: false,
     kontuzja: 0, wszedl: -1, zszedl: -1,
   };
@@ -217,6 +219,8 @@ export interface StronaMeczu {
   przeciw?: { trener: TypTrenera; ostatnia: string };
   stale?: number;
   trenerBramkarzy?: boolean;
+  /** Czy gra ma pytać o decyzje w kluczowych chwilach. */
+  momenty?: boolean;
 }
 
 function druzyna(s: StronaMeczu): Druzyna {
@@ -250,8 +254,9 @@ export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: S
     poziom, rng: nowyRng(seed), faza: 0, sekunda: 0,
     druzyny: [druzyna(dom), druzyna(gosc)], dom: dom.klub.id,
     nastepna: { typ: 'gra', druzyna: -1, kontra: 0 },
-    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null,
+    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null, moment: null,
   };
+  if (dom.momenty || gosc.momenty) st.momenty = planMomentow(seed, dom.momenty ? 0 : 1);
   zdarzenie(st, 'poczatek', 0);
   for (const d of [0, 1] as const) sprawdzWalkower(st, d);
   return st;
@@ -259,11 +264,12 @@ export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: S
 
 export const wynikMeczu = (st: StanMeczu): [number, number] => [st.druzyny[0].staty.gole, st.druzyny[1].staty.gole];
 
-function zdarzenie(st: StanMeczu, typ: TypZdarzeniaMeczu, druzyna: Strona, zawodnik?: number, zawodnik2?: number, co?: ZdarzenieMeczu['co']): void {
+function zdarzenie(st: StanMeczu, typ: TypZdarzeniaMeczu, druzyna: Strona, zawodnik?: number, zawodnik2?: number, co?: ZdarzenieMeczu['co'], moment?: ZdarzenieMeczu['moment']): void {
   const z: ZdarzenieMeczu = { faza: st.faza, sekunda: Math.round(st.sekunda), typ, druzyna, wynik: wynikMeczu(st) };
   if (zawodnik !== undefined) z.zawodnik = zawodnik;
   if (zawodnik2 !== undefined) z.zawodnik2 = zawodnik2;
   if (co) z.co = co;
+  if (moment) z.moment = moment;
   if (st.seria) z.karne = [...st.seria.gole];
   st.zdarzenia.push(z);
 }
@@ -402,6 +408,90 @@ function zastosuj(st: StanMeczu, strona: Strona, dec: DecyzjaMeczu): void {
   przelicz(d);
 }
 
+/** Najlepszy rezerwowy z pola wchodzi za wskazanego zawodnika. */
+function zdejmij(st: StanMeczu, strona: Strona, idx: number): void {
+  const d = st.druzyny[strona] as Druzyna;
+  const miejsce = zejdz(st, d, idx);
+  uzupelnij(st, strona, miejsce, idx, true);
+}
+
+/** Skutek kluczowej chwili. Bez decyzji albo przy niemożliwej działa pierwszy, ostrożny wybór. */
+function rozstrzygnijMoment(st: StanMeczu, decyzja = 0): void {
+  const m = st.momenty!;
+  const { typ, zawodnik } = st.moment!;
+  st.moment = null;
+  const s = m.strona;
+  const d = st.druzyny[s] as Druzyna;
+  const idx = d.boisko.find((i) => i >= 0 && d.zawodnicy[i]!.id === zawodnik) ?? -1;
+  if (zawodnik !== undefined && idx < 0) return;
+  let w = decyzja > 0 && decyzja < WYBOROW[typ] ? Math.floor(decyzja) : 0;
+  const zmiana = () => ZE_ZMIANA.has(typ) && w === 2;
+  if (zmiana() && !moznaZmienic(d)) w = 0;
+  m.byly.push(typ);
+  const z = d.zawodnicy[idx];
+  let udany: boolean | undefined;
+  const ryzyko = (p: number): boolean => szansa(m.rng, p);
+  const uraz = () => {
+    z!.kontuzja = losInt(m.rng, ...MOMENTY.uraz);
+    zdarzenie(st, 'kontuzja', s, z!.id);
+    uzupelnij(st, s, zejdz(st, d, idx), idx, true);
+  };
+  const zapisz = () => zdarzenie(st, 'moment', s, zawodnik, undefined, undefined, { typ, wybor: w, ...(udany !== undefined && { udany }) });
+  if (zmiana()) {
+    zapisz();
+    zdejmij(st, s, idx);
+    return przelicz(d);
+  }
+  switch (typ) {
+    case 'lider':
+      if (w === 0) z!.mnoznik *= MOMENTY.lider.spokoj;
+      else { udany = !ryzyko(MOMENTY.lider.uraz); z!.mnoznik *= MOMENTY.lider.premia; }
+      break;
+    case 'skurcze':
+      if (w === 0) z!.mnoznik *= MOMENTY.lider.spokoj;
+      else { udany = !ryzyko(MOMENTY.skurcze.uraz); z!.kondycja = Math.min(100, z!.kondycja + MOMENTY.skurcze.kondycja); }
+      break;
+    case 'kartka':
+      if (w === 0) z!.mnoznik *= MOMENTY.kartka.spokoj;
+      else { udany = !ryzyko(MOMENTY.kartka.czerwona); z!.mnoznik *= MOMENTY.kartka.premia; }
+      break;
+    case 'sedzia':
+      if (w === 1) { udany = ryzyko(MOMENTY.sedzia.szansa); d.bonus += udany ? MOMENTY.sedzia.zysk : MOMENTY.sedzia.strata; }
+      break;
+    case 'prowadzimy':
+      if (w > 0) d.okrzyk = { typ: w === 1 ? 'czas' : 'naprzod', do: st.sekunda + OKRZYK.trwa };
+      break;
+    case 'przegrywamy': {
+      if (w === 1) udany = ryzyko(MOMENTY.przegrywamy.szansa);
+      const mnoznik = w === 0 ? MOMENTY.przegrywamy.spokoj : udany ? MOMENTY.przegrywamy.zysk : MOMENTY.przegrywamy.strata;
+      for (const x of d.zawodnicy) if (x.zszedl < 0) x.mnoznik *= mnoznik;
+      break;
+    }
+    case 'karny':
+      if (w === 1) { m.mlody = { id: zawodnik!, stary: d.taktyka.karny }; d.taktyka.karny = zawodnik!; }
+      break;
+    case 'bramkarz': break;
+  }
+  zapisz();
+  if (udany === false && (typ === 'lider' || typ === 'skurcze')) { uraz(); przelicz(d); sprawdzWalkower(st, s); }
+  else if (udany === false && typ === 'kartka') { z!.zolte++; d.staty.zolte++; wyrzuc(st, s, idx); }
+  else przelicz(d);
+}
+
+/** Młody podszedł do karnego. Wynik zostaje mu w nogach do końca meczu, a w głowie na dłużej. */
+function poKarnymMlodego(st: StanMeczu, opis: OpisFazy): void {
+  const m = st.momenty;
+  if (!m?.mlody || opis.typ !== 'karny') return;
+  const d = st.druzyny[m.strona];
+  const { id, stary } = m.mlody;
+  delete m.mlody;
+  d.taktyka.karny = stary;
+  const gol = opis.wynik === 'gol';
+  const z = d.zawodnicy.find((x) => x.id === id)!;
+  z.mnoznik *= gol ? MOMENTY.karny.gol : MOMENTY.karny.pudlo;
+  m.morale.push([id, gol ? MOMENTY.karny.morale : MOMENTY.karny.moralePudlo]);
+}
+
 /** Zmiany asystenta: zmęczony schodzi, gdy na ławce czeka ktoś lepszy na to miejsce. */
 function zmianyAutomatyczne(st: StanMeczu, strona: Strona): void {
   const d = st.druzyny[strona] as Druzyna;
@@ -481,7 +571,8 @@ function stalyFragment(st: StanMeczu, strona: Strona, typ: 'rozny' | 'wolny', op
   const kto = wykonawcaStalego(d, typ);
   opis.wykonawca = kto.id;
   opis.wariant = typ === 'rozny' ? d.taktyka.wariantRoznego : d.taktyka.wariantWolnego;
-  if (szansa(st.rng, w.strzal * (1 + STALE.wplyw * ((d.stale ?? STALE.przecietny) - STALE.przecietny)))) {
+  const pSzturm = opis.bramkarzWPolu ? MOMENTY.bramkarz.strzal : 0;
+  if (szansa(st.rng, Math.max(pSzturm, w.strzal * (1 + STALE.wplyw * ((d.stale ?? STALE.przecietny) - STALE.przecietny))))) {
     // Przy strzale z wolnego cecha strzelca liczy się już w samym strzale.
     const dodatek = opis.wariant === 'strzal' ? 0 : ogranicz((kto.cechy.podania - LIGI[st.poziom].sila) * STALE.cecha, -STALE.cechaMax, STALE.cechaMax);
     return oddajStrzal(st, strona, typ, opis, dodatek);
@@ -519,10 +610,14 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
     idx = wyznaczony ?? d.boisko.filter((i) => i >= 0).reduce((a, b) => (d.zawodnicy[b]!.cechy.strzal > d.zawodnicy[a]!.cechy.strzal ? b : a));
   } else if (typ === 'wolny' && opis.wariant === 'strzal' && opis.wykonawca !== undefined) idx = d.boisko.find((i) => i >= 0 && d.zawodnicy[i]!.id === opis.wykonawca)!;
   else idx = wykonawcaStrzalu(st, strona, typ === 'gra' ? 'gra' : 'rozny', opis.wykonawca);
+  if (opis.bramkarzWPolu && opis.wariant !== 'strzal' && d.boisko[0]! >= 0 && szansa(st.momenty!.rng, MOMENTY.bramkarz.glowka)) idx = d.boisko[0]!;
   const strzelec = d.zawodnicy[idx]!;
   const baza = typ === 'karny' ? MECZ.karny : LIGI[st.poziom].strzal * (typ === 'gra' ? 1 : wariant(d, typ).gol);
-  const p = szansaKroku(st, strona, 'strzal', baza, { wykonawca: silaStrzalu(d, idx), dodatek });
-  const pCelnyBezGola = typ === 'karny' ? (1 - p) * 0.7 : (1 - p) * MECZ.celnyBezGola;
+  // Bramkarz strzela głową jak przeciętny obrońca, a do pustej bramki trafia prawie każdy.
+  const pusta = opis.pustaBramka === true;
+  const pZwykle = szansaKroku(st, strona, 'strzal', baza, { wykonawca: idx === d.boisko[0] && opis.bramkarzWPolu ? [LIGI[st.poziom].sila - 8, 0] : silaStrzalu(d, idx), dodatek });
+  const p = pusta ? MOMENTY.bramkarz.pustaBramka : pZwykle;
+  const pCelnyBezGola = pusta ? 0 : typ === 'karny' ? (1 - p) * 0.7 : (1 - p) * MECZ.celnyBezGola;
   const pCelny = p + pCelnyBezGola;
   const golZCelnego = p / pCelny;
   d.staty.strzaly++;
@@ -652,6 +747,12 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
   if (st.koniec) return null;
   if (st.seria) return strzalSerii(st);
   const r = st.rng;
+  if (st.moment) {
+    const wybor = decyzje.find((x) => x.faza === st.faza && x.moment !== undefined)?.moment;
+    if (st.moment.typ === 'bramkarz') st.momenty!.szturm = wybor === 1;
+    rozstrzygnijMoment(st, wybor);
+    if (st.koniec) return null;
+  }
   for (const dec of decyzje) if (dec.faza === st.faza) zastosuj(st, stronaGracza, dec);
   if (!st.poPrzerwie && st.sekunda >= MECZ.sekund / 2) {
     st.poPrzerwie = true;
@@ -697,6 +798,9 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     nr: st.faza, odSekundy: st.sekunda, doSekundy: st.sekunda + czas, typ, druzyna: strona, kontra: kontra > 0, wynik: 'brak',
     boisko: [[...A.boisko], [...B.boisko]], drugaPolowa: st.poPrzerwie,
   };
+  if (st.pustaBramka === rywal(strona)) opis.pustaBramka = true;
+  delete st.pustaBramka;
+  if (st.momenty?.szturm) { opis.bramkarzWPolu = true; st.momenty.szturm = false; }
   st.sekunda += czas * 0.8;
   st.nastepna = { typ: 'gra', druzyna: rywal(strona), kontra: 0 };
   d.staty.posiadanie += czas;
@@ -733,6 +837,11 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     const kto = losujZPola(st, s, (z, p) => (p === 'BR' ? 0.3 : 1) * (1.6 - z.kondycja / 100));
     if (!st.druzyny[s].umiejetnosci.includes('fizjo') || !szansa(r, FIZJO)) kontuzja(st, s, kto);
   }
+  poKarnymMlodego(st, opis);
+  if (opis.bramkarzWPolu && opis.wynik !== 'gol' && !st.koniec && !(st.nastepna.typ === 'rozny' && st.nastepna.druzyna === strona)) {
+    st.nastepna = { typ: 'gra', druzyna: rywal(strona), kontra: MOMENTY.bramkarz.kontra };
+    st.pustaBramka = strona;
+  }
   zmecz(st);
   st.sekunda = opis.doSekundy;
   st.faza++;
@@ -745,6 +854,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
       zdarzenie(st, 'seria', st.seria.pierwsza);
     } else zakoncz(st);
   }
+  st.moment = szukajMomentu(st);
   return opis;
 }
 

@@ -10,6 +10,11 @@ import { POZIOMY, POZYCJE, type ArchiwumLigi, type CelZarzadu, type EkranPrzelom
 import { sponsorZaMiejsce, wymaganyStadion } from '../club/finanse.ts';
 import { latoAkademii, nowyJunior } from '../club/juniorzy.ts';
 import { silaKlubu } from '../club/transfery.ts';
+import { latoOdwetu } from '../club/odwet.ts';
+import { zmienRenome } from '../club/praca.ts';
+import { odsprzedaze, zwrocWypozyczonych } from '../club/wypozyczenia.ts';
+import { posprzatajEurope, przepustka, zacznijEurope } from './europa.ts';
+import { celScenariusza, rozliczScenariusz } from './scenariusze.ts';
 import { cierpliwosc, poAwansie, sezonOtoczenia } from '../club/otoczenie.ts';
 import { dopiszSezon, osiagnieciaSezonu } from '../club/kronika.ts';
 import { zapomnijZwolnionych } from './trenerzy.ts';
@@ -20,6 +25,8 @@ import { nowyTerminarz } from './terminarz.ts';
 import { strzelcy, tabelaLigi, type WierszTabeli } from './tabela.ts';
 
 export function wyznaczCel(s: StanGry): CelZarzadu {
+  const wyzwanie = celScenariusza(s);
+  if (wyzwanie) return wyzwanie;
   const k = mojKlub(s);
   const moja = silaKlubu(s, k);
   const ranking = 1 + klubyLigi(s, k.poziom).filter((x) => x.id !== k.id && silaKlubu(s, x) > moja).length;
@@ -304,21 +311,28 @@ export function zakonczSezon(s: StanGry): void {
     const cel = ruchy.get(moj.id);
     s.niespelnione = ocena === 'wyraznieNiespelniony' ? s.niespelnione + 1 : 0;
     sezonOtoczenia(s, ocena);
+    zmienRenome(s, ocena);
     zwolniony = !rozwiazany && s.niespelnione > 0 && s.niespelnione >= cierpliwosc(s);
     dopiszSezon(s);
     osiagnieciaSezonu(s, !!cel && cel < moj.poziom);
     const wydarzenie = rozwiazany ? 'rozwiazanie' : zwolniony ? 'zwolnienie' : moj.poziom === 1 && miejsce === 1 ? 'mistrzostwo'
       : cel ? (cel < moj.poziom ? 'awans' : 'spadek') : '';
     s.kariera.push({ rok, klub: pelnaNazwa(moj), poziom: moj.poziom, miejsce, punkty: wiersz.punkty, wydarzenie });
+    if (wydarzenie === 'mistrzostwo') zmienRenome(s, 'mistrz');
+    else if (wydarzenie === 'awans' || wydarzenie === 'spadek' || wydarzenie === 'zwolnienie') zmienRenome(s, wydarzenie);
     if (rozwiazany) {
       s.koniecGry = 'rozwiazanie';
       s.ekrany = [{ typ: 'rozwiazanie', rok, klub: pelnaNazwa(moj), poziom: moj.poziom, saldo: moj.saldo }];
       return;
     }
   }
+  // Po podsumowaniach, żeby statystyki i kronika widziały kadrę z końca sezonu.
+  zwrocWypozyczonych(s, true);
+  posprzatajEurope(s);
   const mojPoziom = gracz?.moj.poziom;
   for (const [id, nowy] of ruchy) przenies(s, s.kluby[id - 1]!, nowy, r);
   noweStatystyki(s);
+  odsprzedaze(s);
   const lato = latoKlubow(s, ruchy, rozwiazane, r);
   s.sezon = { rok: rok + 1, tydzien: 0, mecze: nowyTerminarz(s.kluby, s.strumienie.generator), kara: 0 };
   s.oferty = [];
@@ -333,14 +347,19 @@ export function zakonczSezon(s: StanGry): void {
   }];
   if (mojPoziom === 1 && miejsce === 1) ekrany.push({ typ: 'mistrzostwo', ...wspolne, poziom: 1 });
   if (ruchy.has(moj.id)) ekrany.push({ typ: moj.poziom < mojPoziom! ? 'awans' : 'spadek', ...wspolne, poziom: moj.poziom });
+  const wyzwanie = rozliczScenariusz(s, miejsce);
+  if (wyzwanie) ekrany.push({ typ: 'scenariusz', rok, klub: pelnaNazwa(moj), poziom: mojPoziom!, ...wyzwanie });
   s.transakcje = streszczTransakcje(s);
   for (const z of mojaKadra(s)) z.cechyStart = { ...z.cechy };
   s.cel = wyznaczCel(s);
   s.trener.punkty += TRENER.naSezon;
   if (moj.poziom < mojPoziom!) poAwansie(s);
   zapomnijZwolnionych(s);
+  latoOdwetu(s);
   wyznaczRywala(s);
   s.puchar = nowyPuchar(s);
+  const europa = mojPoziom === 1 && !zwolniony ? przepustka(miejsce) : null;
+  if (europa) zacznijEurope(s, europa);
   if (zwolniony) ekrany.push({ typ: 'zwolnienie', rok, klub: pelnaNazwa(moj), poziom: moj.poziom, propozycje: propozycjePracy(s, r) });
   s.ekrany = ekrany;
 }

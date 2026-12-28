@@ -1,3 +1,4 @@
+import { PUCHARY_EUROPY } from '../../content/kariera.ts';
 import { TYTUL_GAZETY } from '../../content/gazeta.ts';
 import { pytanie, skutkiOdpowiedzi } from '../../sim/events/gazeta.ts';
 import { opisSkutku } from '../../sim/events/zdarzenia.ts';
@@ -52,7 +53,7 @@ export function Raport({ s }: { s: StanGry }) {
     <div className="siatka raport">
       <div className="kolumna">
         <section className="teletekst wynik-tv">
-          <p className="pasek-tv"><span>{r.puchar ? 'PUCHAR GMINNY' : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
+          <p className="pasek-tv"><span>{r.europa && s.europa ? PUCHARY_EUROPY[s.europa.typ].nazwa.toUpperCase() : r.puchar ? 'PUCHAR GMINNY' : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
           <div className="wielki-wynik"><div><Koszulka barwy={dom.barwy} rozmiar={48} />{pelnaNazwa(dom)}</div><strong>{r.wynik[0]}:{r.wynik[1]}</strong><div><Koszulka barwy={gosc.barwy} rozmiar={48} />{pelnaNazwa(gosc)}</div></div>
           <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>
         </section>
@@ -60,7 +61,7 @@ export function Raport({ s }: { s: StanGry }) {
           <ol>{r.przyczyny.map((p, i) => <li key={i} className={p.wplyw > 0 ? 'na-plus' : p.wplyw < 0 ? 'na-minus' : ''}><b>{p.wplyw > 0 ? 'Na plus' : p.wplyw < 0 ? 'Na minus' : 'Dane'}</b>{p.tekst}</li>)}</ol>
         </Panel>
         <Panel tytul="Statystyki"><Porownanie staty={r.staty} /></Panel>
-        <Panel tytul={`Finanse tygodnia: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>
+        <Panel tytul={`Finanse ${r.europa ? 'meczu' : 'tygodnia'}: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>
       </div>
       <div className="kolumna"><Gazeta s={s} />
       <Panel tytul="Oceny naszych zawodników">

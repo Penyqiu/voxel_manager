@@ -9,6 +9,7 @@ import { klub, kolejkaTygodnia, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
 import { x1, liczba } from '../format.ts';
 import { Koszulka, Okno, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { silaZawodnika } from '../../sim/model/zawodnik.ts';
+import { PucharZagraniczny } from './Europa.tsx';
 import { PucharGminny } from './Puchar.tsx';
 
 /** Znak i słowo strefy: kolor jest tylko dodatkiem. */
@@ -21,6 +22,7 @@ export function strefa(poziom: Poziom, miejsce: number): { znak: string; opis: s
 }
 
 export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: StanGry; poziom: Poziom; wiersze: WierszTabeli[]; skrocona?: boolean; wybierz?: (id: number) => void }) {
+  const ukarany = klub(s, s.sezon.karaKlub ?? s.klubGracza);
   return (
     <div className="teletekst tabela-tv">
       <p className="pasek-tv"><span>P 2{9 - poziom}0</span><span>{LIGI[poziom].nazwa.toUpperCase()}</span><span>TABELA</span></p>
@@ -43,7 +45,7 @@ export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: Sta
           })}
         </tbody>
       </table>
-      {s.sezon.kara > 0 && poziom === mojKlub(s).poziom && <p>{mojKlub(s).nazwa}: odjęte punkty za korupcję: {s.sezon.kara}.</p>}
+      {s.sezon.kara > 0 && poziom === ukarany.poziom && <p>{ukarany.nazwa}: odjęte punkty za korupcję: {s.sezon.kara}.</p>}
       {!skrocona && poziom === 8 && <p>! kara: ostatni klub traci część pieniędzy od sponsora i reputację. Dwa razy z rzędu oznacza rozwiązanie.</p>}
     </div>
   );
@@ -54,7 +56,7 @@ const wynik = (m: Mecz): string => (m.wynik ? `${m.wynik[0]}:${m.wynik[1]}${m.wa
 export function Liga({ s }: { s: StanGry }) {
   const moj = mojKlub(s);
   const [poziom, setPoziom] = useState<Poziom>(moj.poziom);
-  const [puchar, setPuchar] = useState(false);
+  const [puchar, setPuchar] = useState<false | 'gminny' | 'europa'>(false);
   const nast = kolejkaTygodnia(s.sezon.tydzien);
   const ostatnia = Math.max(0, ...s.sezon.mecze.filter((m) => m.wynik).map((m) => m.kolejka));
   const [kolejka, setKolejka] = useState(ostatnia || nast || 1);
@@ -62,8 +64,8 @@ export function Liga({ s }: { s: StanGry }) {
   const krol = strzelcy(s, poziom, 10);
   return (
     <>
-      <Zakladki nazwa="Poziom rozgrywek" opcje={[...([8, 7, 6, 5, 4, 3, 2, 1] as const).map((p) => [p, `${LIGI[p].nazwa}${p === moj.poziom ? ' (nasza)' : ''}`] as const), [0, 'Puchar gminny'] as const]} wybrana={puchar ? 0 : poziom} ustaw={(x) => { setPuchar(x === 0); if (x) setPoziom(x); }} />
-      {puchar ? <PucharGminny s={s} /> : <div className="siatka liga">
+      <Zakladki nazwa="Poziom rozgrywek" opcje={[...([8, 7, 6, 5, 4, 3, 2, 1] as const).map((p) => [p, `${LIGI[p].nazwa}${p === moj.poziom ? ' (nasza)' : ''}`] as const), [0, 'Puchar gminny'] as const, [-1, 'Europa'] as const]} wybrana={puchar === 'europa' ? -1 : puchar ? 0 : poziom} ustaw={(x) => { setPuchar(x === 0 ? 'gminny' : x === -1 ? 'europa' : false); if (x > 0) setPoziom(x as Poziom); }} />
+      {puchar === 'europa' ? <PucharZagraniczny s={s} /> : puchar ? <PucharGminny s={s} /> : <div className="siatka liga">
         <div className="kolumna"><TabelaLigowa s={s} poziom={poziom} wiersze={tabelaLigi(s, poziom)} wybierz={setKarta} /></div>
         <div className="kolumna">
           <div className="teletekst">

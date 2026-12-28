@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { relacjeZawodnika, szansaZgody } from '../../sim/club/relacje.ts';
-import { przedzial, wartosc, zadaniePrzedluzenia } from '../../sim/club/transfery.ts';
+import { klubNaOgranie, naszychNaWypozyczeniu, powodBezOddania } from '../../sim/club/wypozyczenia.ts';
+import { przedzial, WYPOZYCZONY, wartosc, zadaniePrzedluzenia } from '../../sim/club/transfery.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { dostepny, forma, nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { CECHY, POZYCJE, type Pozycja, type StanGry, type Zawodnik } from '../../sim/model/typy.ts';
@@ -48,6 +49,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
     </th>
   );
   const wybrany = karta !== null ? s.zawodnicy[karta] : undefined;
+  const poza = naszychNaWypozyczeniu(s);
   const szatnia = s.relacje.map((r) => ({ ...r, kto: [s.zawodnicy[r.a]!, s.zawodnicy[r.b]!] }));
   return (<>
     <Panel tytul={`Kadra: ${ile(kz.length, 'zawodnik', 'zawodników', 'zawodników')}`} obok={
@@ -71,6 +73,11 @@ export function KadraEkran({ s }: { s: StanGry }) {
       <p className="cichy">Minimum to {KADRA.minimum} zawodników, maksimum {KADRA.maksimum}. {zawodowa ? 'Pensje podane są za cały sezon.' : 'W tej lidze gra się za premie, bez pensji.'}</p>
       {wybrany && <KartaZawodnika s={s} z={wybrany} zamknij={() => setKarta(null)} />}
     </Panel>
+    {poza.length > 0 && <Panel tytul="Na wypożyczeniu">
+      <table className="dane"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Trend</th><th scope="col">Gdzie gra</th><th scope="col">Mecze</th><th scope="col">Gole</th></tr></thead>
+        <tbody>{poza.map((z) => <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}{z.wypozyczenie!.junior && <small>junior</small>}</td><td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td><td>{pelnaNazwa(klub(s, z.klubId!))}</td><td>{z.stat.mecze}</td><td>{z.stat.gole}</td></tr>)}</tbody></table>
+      <p className="cichy">Wrócą po sezonie. Pensję płaci im tymczasowy klub.</p>
+    </Panel>}
     <Panel tytul="Szatnia" obok={<span className="cichy">{s.poRozmowie ? 'Rozmowa w tym tygodniu już była.' : 'Możesz odbyć jedną rozmowę w tygodniu.'}</span>}>
       {szatnia.length ? <ul className="szatnia-lista">{szatnia.map((r) => (
         <li key={`${r.a}-${r.b}`}>
@@ -119,6 +126,8 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
             <div><dt>Morale</dt><dd>{morale(z.morale)}, {Math.round(z.morale)}</dd></div>
             <div><dt>Charakter</dt><dd>{OPIS_CHARAKTERU[z.charakter].nazwa}<small>{OPIS_CHARAKTERU[z.charakter].opis}</small></dd></div>
             {relacjeZawodnika(s, z.id).map((r) => <div key={r.drugi}><dt>{r.typ === 'klotnia' ? 'Skłócony z' : 'Kumpel'}</dt><dd>{nazwaZawodnika(s.zawodnicy[r.drugi]!)}{r.bracia && ' (brat)'}</dd></div>)}
+            {z.wypozyczenie && <div><dt>Wypożyczony z</dt><dd>{pelnaNazwa(klub(s, z.wypozyczenie.klub))}, wraca {z.wypozyczenie.powrot % 26 ? 'na początku zimy' : 'po sezonie'}</dd></div>}
+            {!!z.powolania && <div><dt>Powołania do kadry</dt><dd>{z.powolania}</dd></div>}
             {z.wychowanek && <div><dt>Pochodzenie</dt><dd>nasz wychowanek</dd></div>}
             <div><dt>Stan</dt><dd><Stan z={z} /></dd></div>
             <div><dt>Kariera</dt><dd>{ile(z.meczeKariera + z.stat.mecze, 'mecz', 'mecze', 'meczów')}, {ile(z.goleKariera + z.stat.gole, 'gol', 'gole', 'goli')}</dd></div>
@@ -129,7 +138,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
         </div>
         <Cechy s={s} z={z} />
       </div>
-      {zawodowa && (
+      {zawodowa && !z.wypozyczenie && (
         <div className="umowa">
           <p>Umowa: {zl(z.kontrakt.pensja)} za sezon, do końca {nazwaSezonu(z.kontrakt.doSezonu)}. Za nową chce <b>{zl(zadaniePrzedluzenia(s, z))}</b> za sezon.</p>
           <Zakladki nazwa="Długość umowy" opcje={[[1, '+1 sezon'], [2, '+2 sezony'], [3, '+3 sezony']] as const} wybrana={sezony} ustaw={setSezony} />
@@ -138,8 +147,9 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
       )}
       <div className="przyciski">
         <Przycisk powod={s.poRozmowie ? 'Następna rozmowa za tydzień.' : null} onClick={() => { if (!zrob({ typ: 'porozmawiaj', zawodnik: z.id }).blad) useGra.getState().powiedz(`${nazwaZawodnika(z)} wychodzi z rozmowy w lepszym humorze.`); }}>Porozmawiaj w cztery oczy</Przycisk>
-        <button type="button" onClick={() => zrob({ typ: 'wystawNaSprzedaz', zawodnik: z.id, naSprzedaz: !z.naSprzedaz })}>{z.naSprzedaz ? 'Zdejmij z listy sprzedaży' : 'Wystaw na sprzedaż'}</button>
-        <Przycisk klasa="grozny" powod={k.kadra.length <= KADRA.minimum ? 'Kadra jest za mała, żeby kogoś zwolnić.' : null} onClick={() => setZwolnij(true)}>Zwolnij z klubu</Przycisk>
+        {!z.wypozyczenie && <Przycisk powod={powodBezOddania(s, z)} onClick={() => { const gdzie = klubNaOgranie(s, z)!; if (!zrob({ typ: 'oddajNaOgranie', zawodnik: z.id }).blad) { useGra.getState().powiedz(`${nazwaZawodnika(z)} gra do końca sezonu w klubie ${pelnaNazwa(gdzie)}.`); zamknij(); } }}>Wypożycz do końca sezonu{powodBezOddania(s, z) ? '' : `: ${pelnaNazwa(klubNaOgranie(s, z)!)}`}</Przycisk>}
+        {!z.wypozyczenie && <button type="button" onClick={() => zrob({ typ: 'wystawNaSprzedaz', zawodnik: z.id, naSprzedaz: !z.naSprzedaz })}>{z.naSprzedaz ? 'Zdejmij z listy sprzedaży' : 'Wystaw na sprzedaż'}</button>}
+        <Przycisk klasa="grozny" powod={z.wypozyczenie ? WYPOZYCZONY : k.kadra.length <= KADRA.minimum ? 'Kadra jest za mała, żeby kogoś zwolnić.' : null} onClick={() => setZwolnij(true)}>Zwolnij z klubu</Przycisk>
       </div>
     </Okno>
   );

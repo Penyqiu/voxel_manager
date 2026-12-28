@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { NowyKlubGracza } from '../sim/model/generator.ts';
 import { nowaGra } from '../sim/gra.ts';
 import { skrot } from '../sim/rng/rng.ts';
-import type { StanGry, Trudnosc } from '../sim/model/typy.ts';
+import type { Scenariusz, StanGry, Trudnosc } from '../sim/model/typy.ts';
 import { przygotujMeczGracza } from '../sim/season/tydzien.ts';
 import { AUTOZAPIS, BladZapisu, odczytaj, POPRZEDNI_AUTOZAPIS, wczytaj, zapisz, type MiejsceZapisu } from '../save/zapis.ts';
 import { rozegrajWTle } from '../worker/klient.ts';
@@ -32,7 +32,7 @@ interface Magazyn {
   przejdz(e: Ekran): void;
   powiedz(tekst: string, typ?: Komunikat['typ']): void;
   zamknijKomunikat(): void;
-  zacznij(seed: string, klub: NowyKlubGracza, trudnosc?: Trudnosc): Promise<void>;
+  zacznij(seed: string, klub: NowyKlubGracza, trudnosc?: Trudnosc, scenariusz?: Scenariusz): Promise<void>;
   zrob(a: Akcja): WynikAkcji;
   dalej(): Promise<void>;
   /** Kończy mecz: symuluje resztę kolejki z decyzjami podjętymi w trakcie. */
@@ -100,8 +100,8 @@ export const useGra = create<Magazyn>()((set, get) => {
     powiedz: (tekst, typ = 'dobry') => set({ komunikat: { tekst, typ, nr: ++nrKomunikatu } }),
     zamknijKomunikat: () => set({ komunikat: null }),
 
-    zacznij: async (seed, klub, trudnosc) => {
-      wejdz(nowaGra(seed, klub, trudnosc));
+    zacznij: async (seed, klub, trudnosc, scenariusz) => {
+      wejdz(nowaGra(seed, klub, trudnosc, scenariusz));
       await autozapis();
     },
     zrob: (a) => {
@@ -126,6 +126,7 @@ export const useGra = create<Magazyn>()((set, get) => {
         t.waznyTryb = u.wazne;
         t.powtorki = u.powtorki;
         t.zSzatnia = true;
+        t.zMomentami = true;
         return set({ mecz: t, ekran: 'mecz' });
       }
       get().przejdz(k.ekran);

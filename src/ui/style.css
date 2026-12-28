@@ -235,7 +235,9 @@ input:not([type]), input[type='number'], select { border: 1px solid #8fa091; bor
 .w-rzedzie { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .umiejetnosci { grid-template-columns: repeat(4, 1fr); } .umiejetnosci button[aria-disabled='true'] { cursor: default; color: inherit; } .umiejetnosci button[aria-pressed='true'] { background: #e7f1e4; }
 .puchar td.lewo { white-space: normal; } .liga-skrot { white-space: nowrap; color: var(--tv-cyjan); font-size: .85em; }
-.przelom.puchar { background: #9a6b16; }
+.przelom.puchar { background: #9a6b16; } .przelom.europa { background: #1c3f7a; } .przelom.scenariusz { background: #6d6257; } .przelom.scenariusz.udany { background: var(--zielen); }
+.nowa .pola > div > b { display: block; margin-bottom: .3rem; }
+.klauzula { display: grid; gap: .4rem; margin-top: 1rem; }
 
 /* Portfel, sztab, kibice, gazeta, kronika */
 .w-rzedzie.lewo { justify-content: flex-start; margin: .5rem 0; } .wplata { display: flex; align-items: flex-end; gap: .6rem; margin: .6rem 0; } .wplata input { width: 11rem; display: block; }

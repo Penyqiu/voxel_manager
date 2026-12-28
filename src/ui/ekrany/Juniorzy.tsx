@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { JUNIORZY } from '../../config/zawodnicy.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
+import { klubNaOgranie, powodBezOddania } from '../../sim/club/wypozyczenia.ts';
 import { cenaJuniora, kupiecJuniora } from '../../sim/club/juniorzy.ts';
 import { nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import type { StanGry } from '../../sim/model/typy.ts';
@@ -19,7 +20,7 @@ export function Juniorzy({ s }: { s: StanGry }) {
   const doSprzedania = lista.find((z) => z.id === sprzedaz);
   return (
     <Panel tytul={`Juniorzy: ${lista.length} z ${JUNIORZY.miejsc} miejsc`} obok={<span className="cichy">Pod opieką trenera: {s.podOpieka.length} z {JUNIORZY.podOpieka}</span>}>
-      <p className="cichy">Junior pod Twoją opieką rośnie szybciej. Nowi przychodzą latem. Kto po sezonie skończy {JUNIORZY.odchodziOd} lat i nie trafi do kadry, odejdzie za darmo.</p>
+      <p className="cichy">Junior pod Twoją opieką rośnie szybciej. Oddany na ogranie gra co tydzień w innym klubie i wraca po sezonie. Nowi przychodzą latem. Kto po sezonie skończy {JUNIORZY.odchodziOd} lat i nie trafi do kadry, odejdzie za darmo.</p>
       {lista.length ? (
         <table className="dane">
           <thead><tr><th scope="col">Poz.</th><th scope="col">Junior</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Trend</th><th scope="col">Rozwój</th><th scope="col">Pod opieką</th><th scope="col"><span className="ukryte">Akcje</span></th></tr></thead>
@@ -32,6 +33,7 @@ export function Juniorzy({ s }: { s: StanGry }) {
               <td><input type="checkbox" aria-label={`Pod opieką: ${nazwaZawodnika(z)}`} checked={s.podOpieka.includes(z.id)} onChange={(e) => zrob({ typ: 'opiekaNadJuniorem', junior: z.id, wlacz: e.target.checked })} /></td>
               <td><span className="w-rzedzie">
                 <button type="button" onClick={() => { if (!zrob({ typ: 'juniorDoKadry', junior: z.id }).blad) powiedz(`${nazwaZawodnika(z)} jest w pierwszej drużynie.`); }}>Do kadry</button>
+                <button type="button" title={powodBezOddania(s, z) ?? `Do końca sezonu: ${pelnaNazwa(klubNaOgranie(s, z)!)}`} aria-disabled={powodBezOddania(s, z) ? true : undefined} onClick={() => zrob({ typ: 'oddajNaOgranie', zawodnik: z.id })}>Na ogranie</button>
                 <button type="button" onClick={() => setSprzedaz(z.id)}>Sprzedaj za {zl(cenaJuniora(s, z))}</button>
               </span></td>
             </tr>

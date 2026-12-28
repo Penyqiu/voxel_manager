@@ -589,10 +589,20 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Kronika liczy dokonania z całej kariery gracza, także w poprzednich klubach. Osiągnięcia nic nie dają w grze | przyjęte po wersji 1.0 |
 | Nawiązania do kultowych scen, afer i popkultury to aluzje bez prawdziwych nazwisk, klubów i marek. Wydarzenia przypięte do lat wypadają w swoim sezonie, najwyżej raz w karierze | przyjęte po wersji 1.0 |
 | Łapówka pomaga w jednym meczu, ale zostawia ślad. Śledztwo może odjąć punkty w tabeli. Ślady idą za trenerem do nowego klubu | przyjęte po wersji 1.0 |
+| Puchary zagraniczne grają tylko trzy najlepsze kluby Ekstraklasy, w środku tygodnia przed ligą. Cztery mecze w grupie i trzy rundy pucharowe. Rywale powstają na jeden sezon i nie wchodzą do 80 stałych klubów, a pucharów klubów komputera się nie symuluje | przyjęte po wersji 1.0 |
+| Finał za granicą jest na neutralnym boisku. Czerwone kartki i kontuzje z pucharu liczą się też w lidze | przyjęte po wersji 1.0 |
+| Kluczowe chwile: zwykle dwie lub trzy na mecz. Pierwsza odpowiedź jest ostrożna i obowiązuje, gdy gracz nie ogląda meczu. Skutki i ryzyko widać przed wyborem | przyjęte po wersji 1.0 |
+| Bramkarz pod bramką rywala i karny dla młodego pojawiają się tylko wtedy, gdy mecz sam do nich doprowadzi | przyjęte po wersji 1.0 |
+| Renoma trenera jest osobna od reputacji klubu. Oferty pracy przychodzą latem i na początku zimy i są ważne jeden tydzień. Dawny klub gra dalej i ma żal po odejściu z własnej woli | przyjęte po wersji 1.0 |
+| Odwet dotyczy tylko meczów z graczem i ma górną granicę. Klub zapomina po wygranej, z czasem i przez lato | przyjęte po wersji 1.0 |
+| Wypożyczenie z klubu trwa do końca sezonu, a do klubu pół sezonu. Klub dla wypożyczonego wybiera gra, bez negocjacji. Przy zmianie pracy wszyscy wracają do siebie | przyjęte po wersji 1.0 |
+| Procent od następnej sprzedaży ma trzy progi: 0, 10 i 20. Latem część takich zawodników wyjeżdża za granicę i wtedy klub dostaje udział | przyjęte po wersji 1.0 |
+| Reprezentacja ma trzy szczeble, żeby powołania były też w niższych ligach. Jej meczów się nie rozgrywa | przyjęte po wersji 1.0 |
+| Wyzwania trwają jeden sezon, a potem gra toczy się jak zwykła kariera | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
 
-Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby, rozwój trenera, poziomy trudności, prywatny portfel, trenerzy rywali, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika i osiągnięcia, nawiązania do popkultury i afera sędziowska.
+Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby, rozwój trenera, poziomy trudności, prywatny portfel, trenerzy rywali, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika i osiągnięcia, puchary zagraniczne, kluczowe chwile meczu, rynek trenerów, odwet rywali, wypożyczenia, reprezentacja, wyzwania na start, nawiązania do popkultury i afera sędziowska.
 
 Zostało: edytor stadionu, edytor klubów, wersja na telefon.

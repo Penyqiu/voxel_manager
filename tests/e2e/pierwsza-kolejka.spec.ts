@@ -1,6 +1,7 @@
-import { expect, stan, test } from './pomoc.ts';
+import { expect, odpowiadajWChwilach, stan, test } from './pomoc.ts';
 
 test('nowy gracz kończy pierwszą kolejkę, idąc tylko za samouczkiem', async ({ page }) => {
+  await odpowiadajWChwilach(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Nowa gra' }).click();
   await page.getByRole('button', { name: 'Zacznij karierę' }).click();

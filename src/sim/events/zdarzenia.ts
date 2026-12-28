@@ -11,6 +11,7 @@ import type { AktywneZdarzenie, StanGry, Zawodnik } from '../model/typy.ts';
 import { AFERA, ZADANIA_ZARZADU } from '../../config/otoczenie.ts';
 import { derbyPrzedNami, dodajSiostrzenca, pensjaTrenera, podpiszUmowe, pozegnanie, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { skalujKwote } from '../club/finanse.ts';
+import { rozzlosc } from '../club/odwet.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
@@ -31,7 +32,7 @@ function bohaterowie(s: StanGry, z: Zdarzenie): Zawodnik[] {
     const r = s.relacje.find((x) => x.typ === 'klotnia' && [x.a, x.b].every((id) => dostepny(s.zawodnicy[id]!)));
     return r ? [s.zawodnicy[r.a]!, s.zawodnicy[r.b]!] : [];
   }
-  const moi = mojaKadra(s).filter(dostepny).sort((x, y) => silaZawodnika(y) - silaZawodnika(x));
+  const moi = mojaKadra(s).filter((x) => dostepny(x) && !x.wypozyczenie).sort((x, y) => silaZawodnika(y) - silaZawodnika(x));
   if (b === 'najlepszy') return moi.slice(0, 4);
   if (b === 'mlody') return moi.filter((x) => x.wiek <= 21).slice(0, 5);
   if (b === 'dowolny') return moi;
@@ -142,7 +143,11 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
     case 'slady': s.afera.slady++; return;
     case 'umorzenie': s.afera.slady = 0; return;
     case 'zgloszenie': s.afera.zgloszenia++; return;
+    case 'odwet': if (s.raport) rozzlosc(s, s.raport.dom === k.id ? s.raport.gosc : s.raport.dom, x.ile, 'gazeta'); return;
     case 'wyrok':
+      // Kara poprzedniego klubu zostaje przy nim tylko do naszego własnego wyroku.
+      if (s.sezon.karaKlub !== undefined && s.sezon.karaKlub !== k.id) s.sezon.kara = 0;
+      delete s.sezon.karaKlub;
       s.sezon.kara += x.punkty;
       ksieguj(s, k, skalujKwote(-AFERA.grzywna, k.poziom), 'zdarzenie', 'Grzywna za korupcję');
       k.reputacja = ogranicz(k.reputacja + AFERA.reputacja, 0, 100);
@@ -212,6 +217,7 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
       case 'slady': return 'Zostaje ślad: ryzyko śledztwa';
       case 'umorzenie': return 'Sprawa zamknięta';
       case 'zgloszenie': return '';
+      case 'odwet': return 'Rywal zapamięta te słowa do następnego meczu';
       case 'wyrok': return `Wyrok: −${x.punkty} pkt w tabeli, grzywna ${Math.abs(skalujKwote(AFERA.grzywna, mojKlub(s).poziom)).toLocaleString('pl-PL')} zł, spadek reputacji i zaufania`;
       case 'nowyGracz': return x.sila > 0 ? 'Świetny napastnik w kadrze' : 'Bardzo słaby napastnik w kadrze';
       case 'bezDomu': return 'Bez przewagi własnego boiska';

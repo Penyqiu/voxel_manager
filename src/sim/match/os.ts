@@ -264,7 +264,9 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
 
   const strzelec = nrZawodnika(at, opis.strzelec);
   const asysta = nrZawodnika(at, opis.asysta);
-  const bramkarz = ludzie.find((o) => o.druzyna === ob && o.p === 'BR')?.nr ?? -1;
+  // Bramkarz, który pobiegł do przodu, nie zdąży już interweniować.
+  const bramkarz = opis.pustaBramka ? -1 : ludzie.find((o) => o.druzyna === ob && o.p === 'BR')?.nr ?? -1;
+  const szturmowiec = opis.bramkarzWPolu ? ludzie.find((o) => o.druzyna === at && o.p === 'BR')?.nr ?? -1 : -1;
   const stronaV = los(r) < 0.5 ? -1 : 1;
   let tSkutku = -1;
 
@@ -332,8 +334,9 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   function przygotujStaly(wykonawca: number, x: number, z: number): void {
     cel.set(wykonawca, [x - ka * 1.2, z]);
     nacisk = false;
-    const gotowe = () => odl(wykonawca, x, z) < 2.5 && Math.hypot(os.pilka[0] - x, os.pilka[2] - z) < 0.3;
-    for (let t = 0; t < 10 && !gotowe(); t += DT) {
+    // Sędzia nie poczeka wiecznie, ale bramkarz ma do przebiegnięcia całe boisko.
+    const gotowe = () => odl(wykonawca, x, z) < 2.5 && Math.hypot(os.pilka[0] - x, os.pilka[2] - z) < 0.3 && (szturmowiec < 0 || odl(szturmowiec, (POL - 12) * ka, 0) < 14);
+    for (let t = 0; t < (szturmowiec < 0 ? 10 : 15) && !gotowe(); t += DT) {
       krok(() => {
         const d = Math.hypot(x - os.pilka[0], z - os.pilka[2]);
         const m = Math.min(1, (OS.toczenie * DT) / Math.max(d, 1e-6));
@@ -367,6 +370,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       if (o.druzyna === at && o.p !== 'OB') cel.set(o.nr, pkt(POL - 7 - (i % 4) * 2.4, ((i * 5) % 17) - 8));
       else if (o.druzyna === ob) cel.set(o.nr, pkt(POL - 5 - (i % 4) * 2.4, ((i * 7) % 19) - 9));
     }
+    if (szturmowiec >= 0) cel.set(szturmowiec, pkt(POL - 9, stronaV * 2));
     przygotujStaly(wykonawca, x, z);
     // Do kopnięcia stoi przy piłce, nawet gdy koledzy dopiero dobiegają.
     const czeka = () => cel.set(wykonawca, [x - ka * 1.2, z]);
@@ -505,10 +509,10 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   const skutek = tSkutku >= 0 ? tSkutku : koniec;
   const znaczniki = zdarzenia.map((zdarzenie) => {
     const t = ((): number => {
+      // Decyzje sprzed fazy i ich skutki widać od razu.
+      if (!seria && zdarzenie.sekunda <= Math.round(opis.odSekundy)) return 0;
       switch (zdarzenie.typ) {
-        case 'poczatek': case 'przerwa': case 'taktyka': case 'okrzyk': case 'rozmowa': return 0;
-        // Zmiana sprzed fazy widoczna jest od razu, wymuszona kontuzją dopiero po niej.
-        case 'zmiana': return zdarzenie.sekunda <= opis.odSekundy ? 0 : koniec;
+        case 'poczatek': case 'przerwa': case 'taktyka': case 'okrzyk': case 'rozmowa': case 'moment': return 0;
         case 'gol': case 'obrona': case 'pudlo': case 'blok': case 'faul': case 'karnyGol': case 'karnyPudlo': return skutek;
         case 'zolta': return Math.min(koniec, skutek + 0.7);
         case 'czerwona': return Math.min(koniec, skutek + 0.9);

@@ -13,9 +13,10 @@ for (const tekst of ['normalny', 'najwiekszy']) {
       k.poziom = 2; k.saldo = 12345678;
       for (const id of k.kadra) s.zawodnicy[id]!.kontrakt = { pensja: 234567, doSezonu: 1999 };
     });
-    for (const e of [...EKRANY, 'Puchar gminny']) {
-      if (e === 'Puchar gminny') await page.locator('.menu-boczne').getByRole('button', { name: 'Liga' }).click();
-      await page.locator(e === 'Puchar gminny' ? 'main' : '.menu-boczne').getByRole('button', { name: e }).first().click();
+    for (const e of [...EKRANY, 'Puchar gminny', 'Europa']) {
+      const wLidze = e === 'Puchar gminny' || e === 'Europa';
+      if (wLidze) await page.locator('.menu-boczne').getByRole('button', { name: 'Liga' }).click();
+      await page.locator(wLidze ? 'main' : '.menu-boczne').getByRole('button', { name: e }).first().click();
       const w = await page.evaluate(() => {
         const nad = document.documentElement.scrollWidth - document.documentElement.clientWidth;
         const poza = [...document.querySelectorAll('main .panel, main .teletekst')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
@@ -36,6 +37,9 @@ test('każdy ekran przełomowy da się przeczytać i zamknąć', async ({ page }
   for (const [e, tytul] of [
     [{ typ: 'awans', poziom: 7, ...w }, 'Awans!'], [{ typ: 'spadek', poziom: 8, ...w }, 'Spadek'], [{ typ: 'mistrzostwo', poziom: 1, ...w }, 'Mistrz Polski!'],
     [{ typ: 'puchar', rok: 1998, klub: w.klub, poziom: 8, rywal: 'Orkan Wólka', wynik: '1:1, karne 4:3' }, 'Puchar jest nasz!'],
+    [{ typ: 'europa', rok: 1998, klub: w.klub, poziom: 1, rywal: 'Walc Sznycel', wynik: '2:1', rozgrywki: 'mistrzow' }, 'Europa klęczy!'],
+    [{ typ: 'scenariusz', rok: 1998, klub: w.klub, poziom: 7, scenariusz: 'bankrut', udany: true }, 'Wyzwanie wygrane!'],
+    [{ typ: 'scenariusz', rok: 1998, klub: w.klub, poziom: 7, scenariusz: 'kara', udany: false }, 'Wyzwanie przegrane'],
   ] as const) {
     await pokaz(e);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(tytul);
@@ -128,6 +132,53 @@ test('szatnia, juniorzy i rozwój trenera działają z ekranów', async ({ page 
   await page.getByRole('button', { name: /^Wychowawca/ }).click();
   await expect(page.getByText('Już to umiesz')).toHaveCount(1);
   expect((await stan(page)).trener).toEqual({ punkty: 0, umiejetnosci: ['wychowawca'] });
+});
+
+test('wyzwanie, wypożyczenia, udział w sprzedaży i zmiana pracy działają z ekranów', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('b-klasa-ustawienia', '{"glosnosc":0}'));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Nowa gra' }).click();
+  await page.getByRole('button', { name: 'Minus dziewięć' }).click();
+  await expect(page.getByText('W tabeli minus dziewięć punktów')).toBeVisible();
+  await page.getByText('Ustawienia zaawansowane').click();
+  await page.getByLabel('Seed świata').fill('kariera');
+  await page.getByRole('button', { name: 'Zacznij karierę' }).click();
+  await expect(page.getByRole('heading', { name: 'Wyzwanie: Minus dziewięć' })).toBeVisible();
+  await zmien(page, (s) => { s.samouczek = 99; s.zdarzenie = null; s.oferty = []; });
+  const menu = (n: string) => page.locator('.menu-boczne').getByRole('button', { name: n }).click();
+
+  await menu('Juniorzy');
+  const naOgranie = page.getByRole('button', { name: 'Na ogranie' });
+  const ilu = await naOgranie.count();
+  await naOgranie.first().click();
+  await expect(naOgranie).toHaveCount(ilu - 1);
+  await menu('Kadra');
+  await expect(page.getByRole('heading', { name: 'Na wypożyczeniu' })).toBeVisible();
+
+  await zmien(page, (s) => {
+    const kupiec = s.kluby.find((k) => k.poziom === 6)!;
+    kupiec.saldo = 1e6;
+    s.oferty = [{ id: 7, zawodnik: s.kluby[s.klubGracza - 1]!.kadra[5]!, klub: kupiec.id, kwota: 1000 }];
+  });
+  await menu('Transfery');
+  await page.getByRole('button', { name: /^Sprzedaj za/ }).click();
+  await page.getByRole('button', { name: /^20% za/ }).click();
+  await page.getByRole('button', { name: 'Sprzedaj', exact: true }).click();
+  const po = await stan(page);
+  expect(po.transakcje.at(-1)).toMatchObject({ kategoria: 'transfer', kwota: 850 });
+  expect(Object.values(po.zawodnicy).filter((z) => z.klauzula?.klub === po.klubGracza)).toHaveLength(1);
+
+  const nowy = po.kluby.find((k) => k.poziom === 6)!;
+  await zmien(page, (s) => { s.ofertaPracy = { klub: s.kluby.find((k) => k.poziom === 6)!.id, mnoznik: 1.2 }; });
+  await menu('Klub');
+  await page.getByRole('button', { name: /^Przyjmij pracę/ }).click();
+  await page.getByRole('button', { name: 'Odchodzę' }).click();
+  await expect(page.locator('.tablica strong')).toHaveText(`${nowy.nazwa} ${nowy.miejscowosc}`);
+  const s = await stan(page);
+  expect(s.klubGracza).toBe(nowy.id);
+  expect(s.dawneKluby).toEqual([po.klubGracza]);
+  await menu('Trener');
+  await expect(page.getByText(/^Dawne kluby:/)).toBeVisible();
 });
 
 test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gazeta działają z ekranów', async ({ page }) => {
