@@ -125,7 +125,7 @@ describe('transmisja', () => {
     }
   });
 
-  it('pełny mecz trwa około 6 minut, a ważne akcje około 90 sekund', () => {
+  it('pełny mecz trwa poniżej 9 i pół minuty, a ważne akcje około 100 sekund', () => {
     const czas = (wazne: boolean) => {
       let suma = 0;
       for (let i = 0; i < 20; i++) {

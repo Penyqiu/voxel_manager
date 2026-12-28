@@ -153,7 +153,7 @@ export function UstawieniaEkran() {
       <div className="wiersz-ust"><span>Obraz meczu<small>Niska jakość wyłącza cienie i zmniejsza rozdzielczość.</small></span>
         <Zakladki nazwa="Obraz meczu" opcje={[['wysoka', '3D, wysoka'], ['niska', '3D, niska'], ['tekst', 'Tylko tekst']] as const} wybrana={u.grafika} ustaw={(grafika) => u.ustaw({ grafika })} /></div>
       <div className="wiersz-ust"><span>Tempo meczu</span><Zakladki nazwa="Tempo meczu" opcje={[[1, 'x1'], [2, 'x2'], [4, 'x4']] as const} wybrana={u.predkosc} ustaw={(predkosc) => u.ustaw({ predkosc })} /></div>
-      {tn('wazne', 'Tylko ważne akcje', 'Mecz trwa wtedy około półtorej minuty zamiast ośmiu.')}
+      {tn('wazne', 'Tylko ważne akcje', 'Mecz trwa wtedy niecałe dwie minuty zamiast prawie dziewięciu.')}
       {tn('powtorki', 'Powtórki goli')}
       {tn('licznikFps', 'Licznik klatek w meczu')}
       <div className="wiersz-ust"><span>Rozmiar tekstu</span><Zakladki nazwa="Rozmiar tekstu" opcje={[['normalny', 'Normalny'], ['duzy', 'Duży'], ['najwiekszy', 'Największy']] as const} wybrana={u.tekst} ustaw={(tekst) => u.ustaw({ tekst })} /></div>

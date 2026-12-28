@@ -13,7 +13,7 @@
     "typy": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run --project szybkie",
-    "test:dlugie": "vitest run --project dlugie",
+    "test:dlugie": "vitest run --project dlugie --silent=false --reporter=verbose",
     "test:e2e": "playwright test",
     "sprawdz": "npm run typy && npm run lint && npm run test"
   },

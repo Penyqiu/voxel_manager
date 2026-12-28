@@ -211,7 +211,7 @@ Suwaki mają trzy poziomy. Pojedyncze ustawienie zmienia siłę kroku o najwyże
 
 - Silnik zwraca zdarzenia. Osobny moduł zamienia je na pozycje 22 zawodników i piłki, 4 klatki na sekundę czasu odtwarzania.
 - Pozycje wynikają z formacji, strefy piłki i zdarzenia. Mają własny strumień losowości.
-- Mecz trwa około 6 minut przy x1. Tryb ważnych akcji skraca go do około 90 sekund.
+- Pełny mecz trwa niecałe 9 minut przy x1. Tryb ważnych akcji, włączony domyślnie, skraca go do około 105 sekund.
 - Mecze innych klubów nie tworzą pozycji.
 
 ### 6.8 Raport po meczu
@@ -462,46 +462,46 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 
 ### B. Pierwsza grywalna wersja
 
-- [ ] **7. Kadra i taktyka.** Szkielet interfejsu, nowa gra, ekrany kadry i taktyki, automatyczny skład.
+- [x] **7. Kadra i taktyka.** Szkielet interfejsu, nowa gra, ekrany kadry i taktyki, automatyczny skład.
   **Gotowe, gdy:** nie da się zatwierdzić składu z zawodnikiem kontuzjowanym, zawieszonym lub wystawionym dwa razy.
-- [ ] **8. Mecz tekstowy.** Relacja, prędkość, pauza, zmiany, korekta taktyki, raport.
+- [x] **8. Mecz tekstowy.** Relacja, prędkość, pauza, zmiany, korekta taktyki, raport.
   **Gotowe, gdy:** korekta zmienia tylko dalszą część meczu, a raport podaje przyczyny z danych.
-- [ ] **9. Ligi.** Osiem równoległych lig, terminarz, tabela, kolejki, AI składu, worker, kary między meczami, przerwa zimowa.
+- [x] **9. Ligi.** Osiem równoległych lig, terminarz, tabela, kolejki, AI składu, worker, kary między meczami, przerwa zimowa.
   **Gotowe, gdy:** da się rozegrać 18 kolejek, a każda para gra raz u siebie i raz na wyjeździe.
-- [ ] **10. Zapis.** Miejsca zapisu, autozapis, walidacja, migracje, eksport i import.
+- [x] **10. Zapis.** Miejsca zapisu, autozapis, walidacja, migracje, eksport i import.
   **Gotowe, gdy:** po odświeżeniu strony stan jest identyczny, a uszkodzony plik nie zawiesza gry.
 
 > **Bramka 1.** Automat rozgrywa pełne sezony, a test w przeglądarce robi zrzuty ekranów do obejrzenia.
 
 ### C. Mecz w voxelach
 
-- [ ] **11. Boisko.** Scena, murawa, linie, bramki, otoczenie, dwie kamery, licznik wydajności.
+- [x] **11. Boisko.** Scena, murawa, linie, bramki, otoczenie, dwie kamery, licznik wydajności.
   **Gotowe, gdy:** scena osiąga cele z rozdziału 13.2, a wejście i wyjście z meczu 20 razy nie zwiększa zużycia pamięci.
-- [ ] **12. Zawodnicy i piłka.** Oś pozycji, 22 postacie, bieg, stroje zapasowe.
+- [x] **12. Zawodnicy i piłka.** Oś pozycji, 22 postacie, bieg, stroje zapasowe.
   **Gotowe, gdy:** nikt się nie teleportuje, a formację da się rozpoznać z góry.
-- [ ] **13. Akcje.** Animacje, tor piłki, stałe fragmenty, kartki, zmiany.
+- [x] **13. Akcje.** Animacje, tor piłki, stałe fragmenty, kartki, zmiany.
   **Gotowe, gdy:** z samego obrazu widać, skąd padł gol.
-- [ ] **14. Transmisja.** Prędkości, ważne akcje, powtórki, komentarz, pauza ze zmianami, wersja tekstowa bez WebGL.
+- [x] **14. Transmisja.** Prędkości, ważne akcje, powtórki, komentarz, pauza ze zmianami, wersja tekstowa bez WebGL.
   **Gotowe, gdy:** w 100 automatycznych meczach wynik na ekranie zgadza się z silnikiem.
 
 > **Bramka 2.** Automat ogląda mecze w przeglądarce, zrzuty ekranu są sprawdzone. Test z człowiekiem trafia na listę „do sprawdzenia ręcznie”.
 
 ### D. Prowadzenie klubu
 
-- [ ] **15. Trening i ludzie.** Treningi, rozwój, morale, forma, frekwencja na treningach.
+- [x] **15. Trening i ludzie.** Treningi, rozwój, morale, forma, frekwencja na treningach.
   **Gotowe, gdy:** po 6 tygodniach jednego treningu trend jest widoczny, a po 5 sezonach średnia siła ligi zmienia się o mniej niż 5 punktów.
-- [ ] **16. Finanse.** Transakcje, frekwencja, cena biletu, prognoza, bankructwo, pożyczka, pensje od IV ligi.
+- [x] **16. Finanse.** Transakcje, frekwencja, cena biletu, prognoza, bankructwo, pożyczka, pensje od IV ligi.
   **Gotowe, gdy:** suma transakcji równa się saldu, a skrypt 1000 sezonów mieści się blisko tabeli z rozdziału 9.
-- [ ] **17. Transfery.** Lista, przedziały cech, oferty, kontrakty, obietnice, okna, AI klubów.
+- [x] **17. Transfery.** Lista, przedziały cech, oferty, kontrakty, obietnice, okna, AI klubów.
   **Gotowe, gdy:** po 10 sezonach symulacji każdy klub ma poprawną kadrę i nieujemne saldo.
-- [ ] **18. Stadion.** Siedem rozbudów, wynajem, prace w toku, efekty, widok 3D.
+- [x] **18. Stadion.** Siedem rozbudów, wynajem, prace w toku, efekty, widok 3D.
   **Gotowe, gdy:** każdy poziom widać w meczu, a jego efekt w liczbach.
 
 ### E. Domknięcie
 
-- [ ] **19. Zdarzenia i kolejne sezony.** Co najmniej 25 zdarzeń, awanse, spadki, zarząd, mistrzostwo, koniec sezonu, juniorzy, odejścia, historia klubu.
+- [x] **19. Zdarzenia i kolejne sezony.** Co najmniej 25 zdarzeń, awanse, spadki, zarząd, mistrzostwo, koniec sezonu, juniorzy, odejścia, historia klubu.
   **Gotowe, gdy:** automat rozgrywa 20 sezonów bez błędu, 100 sezonów bez gracza spełnia rozdział 15, a każdy ekran przełomowy ma test.
-- [ ] **20. Szlif i wydanie.** Samouczek, dźwięk, ustawienia, dostępność, balans całości, wersja statyczna gotowa do publikacji (bez publikowania).
+- [x] **20. Szlif i wydanie.** Samouczek, dźwięk, ustawienia, dostępność, balans całości, wersja statyczna gotowa do publikacji (bez publikowania).
   **Gotowe, gdy:** test w przeglądarce kończy pierwszą kolejkę, idąc tylko za samouczkiem, i nie ma otwartych błędów blokujących grę. Test z 3 osobami: do sprawdzenia ręcznie.
 
 > **Bramka 3.** Wydanie po teście z rozdziału 15.
@@ -561,6 +561,13 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Awans i spadek po 2 kluby | przyjęte, zastępuje „bez spadku” |
 | Pensje od IV ligi, niżej tylko premie | przyjęte |
 | Sezon ma 26 tygodni gry: 3 lata, 9 jesieni, 5 zimy, 9 wiosny. Koszty miesięczne są rozłożone na te tygodnie | przyjęte |
+| Domyślnie widać tylko ważne akcje. Pełny mecz trwa niecałe 9 minut zamiast planowanych 6, bo przy szybszym tempie bieg wyglądał nienaturalnie | przyjęte w etapie 14 |
+| Wynajęty stadion wygląda w 3D jak obiekt z poziomu wymaganego przez ligę, bo tam naprawdę odbywa się mecz | przyjęte w etapie 18 |
+| Mecze wieczorne są co trzecią kolejkę, gdy klub ma oświetlenie | przyjęte w etapie 18 |
+| Liczba kibiców w 3D jest skalowana do pojemności trybun, dokładna frekwencja jest w raporcie | przyjęte w etapie 11 |
+| Klub prowadzony przez komputer nie bankrutuje na stałe: ratuje go właściciel, a rozwiązany klub B-klasy zakłada się na nowo pod tą samą nazwą. Dzięki temu zawsze jest 80 stałych klubów | przyjęte w etapie 17 |
+| Dźwięki powstają w kodzie, bez plików, więc nie ma obcych licencji | przyjęte w etapie 20 |
+| Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
 

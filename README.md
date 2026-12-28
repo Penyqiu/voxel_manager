@@ -1,0 +1,61 @@
+# B-klasa
+
+Voxelowa gra menedżerska o polskiej piłce z końca lat 90. Prowadzisz klub od B-klasy do mistrzostwa Polski.
+Osiem lig, osiemdziesiąt zmyślonych klubów, mecze w 3D albo jako relacja tekstowa. Gra działa w przeglądarce i nie wysyła niczego do sieci.
+
+## Uruchomienie
+
+Potrzebny jest [Node.js](https://nodejs.org) w wersji 22.18 lub nowszej.
+
+```
+npm ci
+npm run build
+npm run preview
+```
+
+Otwórz adres, który wypisze ostatnie polecenie (zwykle `http://localhost:4173`).
+Do pracy nad kodem zamiast dwóch ostatnich poleceń użyj `npm run dev`.
+
+## Sterowanie meczem
+
+| Klawisz | Działanie |
+|---|---|
+| Spacja lub P | pauza |
+| 1, 2, 4 | prędkość |
+| S | pominięcie powtórki lub spokojnego fragmentu |
+| K | kamera |
+
+Resztę gry obsługuje się myszą albo klawiszami Tab i Enter.
+
+## Zapisy
+
+Zapisy są w pamięci przeglądarki (IndexedDB): trzy miejsca, autozapis i poprzedni autozapis.
+Wyczyszczenie danych przeglądarki je usuwa, dlatego ważną karierę wyeksportuj do pliku na ekranie „Zapisy”.
+
+## Testy
+
+| Polecenie | Co robi | Czas |
+|---|---|---|
+| `npm run sprawdz` | typy, lint i szybkie testy | około 25 s |
+| `npm run test:dlugie` | 100 sezonów świata, 50 karier, finanse | około 1,5 min |
+| `npm run test:e2e` | testy w Edge na zbudowanej grze | około 1,5 min |
+
+Testy w przeglądarce używają zainstalowanego Edge. Dla Chrome ustaw `PRZEGLADARKA=chrome`.
+
+## Skrypty
+
+Uruchamiane przez `node scripts/<nazwa>.ts`:
+
+- `balans-meczu`, `kariery`, `stabilnosc`, `proby`: liczby balansu,
+- `ligi`: podgląd wygenerowanego świata,
+- `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,
+- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`: zrzuty ekranu do folderu `zrzuty/`.
+
+## Publikacja
+
+`npm run build` tworzy w `dist/` zwykłą stronę statyczną. Wystarczy wgrać ten folder na dowolny hosting, także do podkatalogu.
+
+## Układ kodu
+
+`src/config` to liczby balansu, `src/content` teksty, `src/sim` symulacja bez Reacta i 3D, `src/state` stan gry, `src/ui` ekrany, `src/view3d` mecz w 3D.
+Plan i decyzje są w [PLAN.md](PLAN.md), stan prac w [PROGRESS.md](PROGRESS.md), źródła w [CREDITS.md](CREDITS.md).
