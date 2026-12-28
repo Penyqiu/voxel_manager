@@ -5,6 +5,7 @@ import { UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, type Rola, type Umiej
 import { opiekaNadJuniorem, sprzedajJuniora, wezDoKadry } from '../sim/club/juniorzy.ts';
 import { pogodz, porozmawiaj } from '../sim/club/relacje.ts';
 import { TRENING } from '../config/zawodnicy.ts';
+import { ZADANIA } from '../config/zadania.ts';
 import { zacznijBudowe } from '../sim/club/stadion.ts';
 import { zakresCeny } from '../sim/club/finanse.ts';
 import { odpowiedzNaOferteZa, przedluzKontrakt, WYPOZYCZONY, zlozOferte, zwolnij, type Klauzula, type Odpowiedz, type WarunkiOferty } from '../sim/club/transfery.ts';
@@ -70,6 +71,11 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
       if (!FORMACJE.includes(t.formacja) || t.sklad.length !== 11) return jako('Nieprawidłowe ustawienie.');
       if (![t.pressing, t.tempo, t.nastawienie].every((x) => [-1, 0, 1].includes(x))) return jako('Nieprawidłowy suwak.');
       if (!WARIANTY_ROZNEGO.includes(t.wariantRoznego) || !WARIANTY_WOLNEGO.includes(t.wariantWolnego)) return jako('Nieprawidłowy wariant stałego fragmentu.');
+      if (t.zadania) {
+        const ludzie = Object.values(t.zadania);
+        if (Object.keys(t.zadania).some((x) => !(x in ZADANIA)) || ludzie.some((id) => !k.kadra.includes(id))) return jako('Nieprawidłowe zadanie.');
+        if (new Set(ludzie).size !== ludzie.length) return jako('Jeden zawodnik może mieć tylko jedno zadanie.');
+      }
       k.taktyka = t;
       return ok;
     }

@@ -11,7 +11,7 @@ import { nowyRng } from '../../src/sim/rng/rng.ts';
 import { ksieguj, mojKlub, mojaKadra, zmienMorale } from '../../src/sim/stan.ts';
 import { definicja, pasuje, rozstrzygnij } from '../../src/sim/events/zdarzenia.ts';
 import { ZDARZENIA } from '../../src/content/zdarzenia.ts';
-import { losowy, rozsadny } from '../../scripts/automat.ts';
+import { losowy, rozsadny, zamknijEkrany } from '../../scripts/automat.ts';
 import { zastosujAkcje } from '../../src/state/akcje.ts';
 import { gra } from '../pomoc/gra.ts';
 
@@ -232,7 +232,7 @@ describe('zdarzenia', () => {
       }
       rozsadny(s, nowyRng(i));
       zastosujAkcje(s, { typ: 'rozegrajKolejke' });
-      while (s.ekrany.length) zastosujAkcje(s, { typ: 'zamknijEkran' });
+      zamknijEkrany(s, nowyRng(i));
     }
     expect(ile).toBeGreaterThan(30);
     expect(ile).toBeLessThan(65);

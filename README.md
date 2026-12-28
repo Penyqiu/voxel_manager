@@ -48,6 +48,7 @@ Testy w przeglądarce używają zainstalowanego Edge. Dla Chrome ustaw `PRZEGLAD
 Uruchamiane przez `node scripts/<nazwa>.ts`:
 
 - `balans-meczu`, `balans-lawki`, `balans-otoczenia`, `kariery`, `stabilnosc`, `proby`: liczby balansu,
+- `balans-zadan`: zysk z zadań zawodników zależnie od dopasowania,
 - `balans-kariery` z dopiskiem `momenty`, `wyzwania` albo `europa`: pomiary chwil meczowych, wyzwań i pucharów zagranicznych,
 - `ligi`: podgląd wygenerowanego świata,
 - `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,

@@ -122,6 +122,10 @@ export const FORMACJE: readonly Formacja[] = ['4-4-2', '4-3-3', '5-3-2'];
 /** Suwaki mają trzy poziomy: -1, 0, 1. */
 export type Suwak = -1 | 0 | 1;
 
+/** Zadania dla pojedynczych zawodników, po dwa na formację. */
+export const TYPY_ZADAN = ['plaster', 'wahadlo', 'rozgrywajacy', 'schodzacy', 'lis', 'falszywa'] as const;
+export type TypZadania = (typeof TYPY_ZADAN)[number];
+
 export interface Taktyka {
   formacja: Formacja;
   pressing: Suwak;
@@ -138,6 +142,8 @@ export interface Taktyka {
   wariantWolnego: WariantWolnego;
   /** Asystent sam robi zmiany w trakcie meczu. */
   autoZmiany: boolean;
+  /** Kto ma które zadanie. Działa, gdy zawodnik gra na właściwej pozycji, i kończy się z jego zejściem. */
+  zadania?: Partial<Record<TypZadania, number>>;
 }
 
 export type StylAI = 'wyrownany' | 'ofensywny' | 'defensywny' | 'pressing';
@@ -526,6 +532,8 @@ export interface StatyDruzyny {
 
 export interface ZawodnikMeczu {
   id: number;
+  /** Mnożnik cech, gdy ktoś chodzi za nim krok w krok. */
+  kryty?: number;
   wiek: number;
   pozycja: Pozycja;
   poboczne: Pozycja[];

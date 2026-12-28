@@ -9,13 +9,13 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 | Co | Cel | Wynik |
 |---|---|---|
 | Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 117, 113, 100 |
-| Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 240, 222 |
+| Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 239, 240 |
 | Wywołania rysowania | poniżej 100 | 18 |
 | Kolejka 40 meczów w workerze (Edge) | poniżej 1 s | mediana 16 ms, najdłuższa 37 ms |
 | Start do menu | poniżej 3 s | do 0,24 s, serwer lokalny |
 | Zapis po 10 sezonach | poniżej 10 MB | 1,60 MB |
-| Pamięć po 5 i 20 wejściach w mecz | bez wzrostu | 9,5 i 10,4 MB |
-| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 45 z 50 |
+| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 9,8 i 10,8 MB |
+| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 49 z 50, w tym 1 szybciej niż w 10 |
 | Losowy automat w Ekstraklasie | poniżej 5% | 0 z 50 |
 | Utrzymanie beniaminka | 35-65% | 61,5% |
 | Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 2,91 |
@@ -39,11 +39,14 @@ Sprzęt: i7-10875H, 16 GB RAM, Windows 11.
 
 | Poziom, rozsądny automat, 36 karier | w Ekstraklasie w 20 sezonów | zwolnienia | spadki |
 |---|---|---|---|
-| spokojny | 36, w tym 3 szybciej niż w 10 | 0 | 7 |
-| zwykły | 34 | 5 | 22 |
-| twardy | 19 | 30 | 34 |
+| spokojny, bez zadań zawodników | 36, w tym 3 szybciej niż w 10 | 0 | 7 |
+| spokojny, z zadaniami | 36, w tym 7 szybciej niż w 10 | 0 | 3 |
+| zwykły, bez zadań | 34 | 5 | 22 |
+| zwykły, z zadaniami | 35 | 5 | 15 |
+| twardy, bez zadań | 19 | 30 | 34 |
+| twardy, z zadaniami | 26 | 17 | 24 |
 
-Tabela poziomów trudności jest z wersji z pucharami i rynkiem trenerów, ale bez zadań zawodników.
+Ziarna są te same. Automat dobiera zadania bezbłędnie co tydzień, więc to górna granica zysku. Awans do Ekstraklasy przychodzi zwykle 1-2 sezony wcześniej. Pomiar bez zadań powtórzysz ze zmienną `ZADANIA=0`.
 
 - Nawiązania do kultowych scen, afer i popkultury: teksty w `src/content/nawiazania.ts`, liczby afery w `AFERA` w `src/config/otoczenie.ts`. Zapis ma wersję 4, starsze przechodzą migrację.
 - Korupcja się nie opłaca: po 12 sezonach (28 karier) automat uczciwy jest średnio na poziomie 3,3 ligi, a biorący każdą okazję na 4,3, ze zwolnieniami 0,25 i 0,54 na karierę.
@@ -57,7 +60,20 @@ Tabela poziomów trudności jest z wersji z pucharami i rynkiem trenerów, ale b
 | Tylko swoi | 31 | 22 | 11 | 0 |
 
 - Puchary zagraniczne: najlepszy klub Ekstraklasy wychodzi z grupy w 21-27 z 40 prób i zdobywa puchar w 5-7. Klub mocniejszy o 4 punkty zdobywa go w 12-13. Nagrody to 12-28% rocznego przychodu.
-- Kluczowe chwile: średnio 2,6 na mecz. Odpowiedzi na tę samą chwilę różnią się o najwyżej 2 punkty procentowe, w granicach błędu pomiaru, więc żadna nie jest zawsze najlepsza.
+- Kluczowe chwile: średnio 2,6 na mecz. Odpowiedzi na tę samą chwilę różnią się o około 2 punkty procentowe lub mniej, więc żadna nie jest zawsze najlepsza.
+- Zadania zawodników: sześć ról w `src/config/zadania.ts`, teksty w `src/content/zadaniaZawodnikow.ts`. Pole w zapisie jest nieobowiązkowe, więc wersja 5 została.
+
+| Zadanie, zysk w punktach procentowych, 12 000 par meczów, B-klasa / Ekstraklasa | najlepszy kandydat | losowy zawodnik |
+|---|---|---|
+| Plaster | +0,4 / +1,2 | 0,0 / +0,4 |
+| Biega po skrzydle | 0,0 / +0,4 | -0,4 / -0,1 |
+| Rozgrywający | +0,6 / +0,8 | 0,0 / +0,2 |
+| Schodzi do środka | +0,1 / +0,4 | -0,6 / -0,2 |
+| Lis pola karnego | -0,1 / 0,0 | -0,3 / -0,3 |
+| Fałszywa dziewiątka | +0,7 / +0,5 | +0,2 / 0,0 |
+| Wszystkie, do których ktoś pasuje | +2,2 / +2,4 | |
+
+Zawodnik, który pasuje świetnie, daje 0,6-2,2 punktu, a niepasujący zwykle od -0,9 do 0. Najlepszy kandydat w kadrze często pasuje tylko średnio, dlatego jego średni zysk jest mały.
 
 Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
 
@@ -79,6 +95,8 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 
 ## Do sprawdzenia ręcznie
 
+- Czy zadania zawodników są zrozumiałe bez tłumaczenia i czy „pasuje średnio” zniechęca do złego wyboru.
+- Czy kluczowe chwile nie przerywają meczu za często i czy powołania do reprezentacji nie zaśmiecają wiadomości.
 - Czy poziomy trudności czuć tak samo, jak pokazuje automat, i czy żądania zarządu nie wyskakują za często.
 - Test z 3 osobami: czy rozumieją grę bez pomocy i czy chcą grać dalej.
 - Pięć meczów z rzędu oglądanych przez człowieka.

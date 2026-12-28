@@ -1,3 +1,4 @@
+import { zadanieZawodnika } from './match/zadania.ts';
 import { RELACJE } from '../config/zawodnicy.ts';
 import { TYGODNI, ZIMA, LATO, JESIEN, WIOSNA } from '../config/ligi.ts';
 import type { Europa, KategoriaTransakcji, Klub, Poziom, StanGry, Wiadomosc, Zawodnik } from './model/typy.ts';
@@ -62,6 +63,8 @@ export function usunZKadry(s: StanGry, z: Zawodnik): void {
   k.taktyka.sklad = k.taktyka.sklad.map((id) => (id === z.id ? 0 : id));
   k.taktyka.lawka = k.taktyka.lawka.filter((id) => id !== z.id);
   if (k.taktyka.karny === z.id) k.taktyka.karny = 0;
+  const zadanie = zadanieZawodnika(k.taktyka, z.id);
+  if (zadanie) delete k.taktyka.zadania![zadanie];
   zerwijRelacje(s, z);
   z.klubId = null;
   z.naSprzedaz = false;

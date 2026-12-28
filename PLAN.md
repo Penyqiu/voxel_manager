@@ -599,10 +599,12 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Procent od następnej sprzedaży ma trzy progi: 0, 10 i 20. Latem część takich zawodników wyjeżdża za granicę i wtedy klub dostaje udział | przyjęte po wersji 1.0 |
 | Reprezentacja ma trzy szczeble, żeby powołania były też w niższych ligach. Jej meczów się nie rozgrywa | przyjęte po wersji 1.0 |
 | Wyzwania trwają jeden sezon, a potem gra toczy się jak zwykła kariera | przyjęte po wersji 1.0 |
+| Zadania zawodników: sześć, po dwa na formację i najwyżej jedno na zawodnika. Zysk zależy od dwóch cech na tle drużyny, a cena jest stała, więc źle dobrane zadanie szkodzi | przyjęte po wersji 1.0 |
+| Zadań nie używają drużyny komputera. Zadanie należy do zawodnika, a nie do miejsca, i kończy się z jego zejściem | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
 
-Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby, rozwój trenera, poziomy trudności, prywatny portfel, trenerzy rywali, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika i osiągnięcia, puchary zagraniczne, kluczowe chwile meczu, rynek trenerów, odwet rywali, wypożyczenia, reprezentacja, wyzwania na start, nawiązania do popkultury i afera sędziowska.
+Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby, rozwój trenera, poziomy trudności, prywatny portfel, trenerzy rywali, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika i osiągnięcia, puchary zagraniczne, kluczowe chwile meczu, rynek trenerów, odwet rywali, wypożyczenia, reprezentacja, wyzwania na start, zadania zawodników, nawiązania do popkultury i afera sędziowska.
 
 Zostało: edytor stadionu, edytor klubów, wersja na telefon.

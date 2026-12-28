@@ -237,6 +237,9 @@ input:not([type]), input[type='number'], select { border: 1px solid #8fa091; bor
 .puchar td.lewo { white-space: normal; } .liga-skrot { white-space: nowrap; color: var(--tv-cyjan); font-size: .85em; }
 .przelom.puchar { background: #9a6b16; } .przelom.europa { background: #1c3f7a; } .przelom.scenariusz { background: #6d6257; } .przelom.scenariusz.udany { background: var(--zielen); }
 .nowa .pola > div > b { display: block; margin-bottom: .3rem; }
+.zadanie { padding-bottom: .5rem; border-bottom: 1px solid var(--linia, #d5dcd3); }
+.zadanie:last-child { border-bottom: 0; }
+.zadanie small { display: block; }
 .klauzula { display: grid; gap: .4rem; margin-top: 1rem; }
 
 /* Portfel, sztab, kibice, gazeta, kronika */

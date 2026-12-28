@@ -10,10 +10,12 @@ import { los, losInt, losNormalny, losZakres, nowyRng, szansa, wybierzWazony } f
 import { mnoznikStanu, silaZCech } from '../model/zawodnik.ts';
 import { MOMENTY } from '../../config/kariera.ts';
 import { moznaZmienic, planMomentow, szukajMomentu, WYBOROW, ZE_ZMIANA } from './momenty.ts';
+import { KRYCIE, ZADANIA } from '../../config/zadania.ts';
+import { dopasowanie, mnoznikZysku, poziomDruzyny, zadanieZawodnika } from './zadania.ts';
 import { przeprowadzRozmowe } from './rozmowa.ts';
 import type {
   DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Okrzyk, Poziom, Pozycja, Relacja, StanMeczu, StatyDruzyny, StrefaCzynnika,
-  Suwak, Ton, TypTrenera, TypZdarzeniaMeczu, Umiejetnosc, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
+  Suwak, Ton, TypTrenera, TypZadania, TypZdarzeniaMeczu, Umiejetnosc, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
 } from '../model/typy.ts';
 
 type Strona = 0 | 1;
@@ -111,7 +113,7 @@ function przelicz(d: Druzyna): void {
     gra++;
     const z = d.zawodnicy[idx]!;
     const p = miejsca[i]!;
-    const m0 = mnoznikPozycji(z, p) * z.mnoznik * (d.relacje.length ? wplywRelacji(d, idx) : 1);
+    const m0 = mnoznikPozycji(z, p) * z.mnoznik * (z.kryty ?? 1) * (d.relacje.length ? wplywRelacji(d, idx) : 1);
     const m = m0 * mnoznikKondycji(z.kondycja);
     const c = z.cechy;
     if (p === 'BR') {
@@ -151,6 +153,42 @@ function przelicz(d: Druzyna): void {
     brak: 11 - gra,
     ...ustawienia(d),
   };
+  if (!d.taktyka.zadania) return;
+  for (const { typ, zysk } of zadaniaNaBoisku(d)) {
+    for (const [pole, ile] of Object.entries(ZADANIA[typ].zysk)) d.sily[pole as 'atk'][0] += ile * zysk;
+    for (const [pole, ile] of Object.entries(ZADANIA[typ].cena)) d.sily[pole as 'atk'][0] -= ile;
+  }
+}
+
+/** Zadania, które ktoś teraz wykonuje: zawodnik jest na boisku i na właściwej pozycji. */
+function zadaniaNaBoisku(d: DruzynaMeczu): { typ: TypZadania; idx: number; zysk: number }[] {
+  const miejsca = MIEJSCA[d.taktyka.formacja];
+  const wynik: { typ: TypZadania; idx: number; zysk: number }[] = [];
+  let poziom: number | undefined;
+  d.boisko.forEach((idx, nr) => {
+    const z = d.zawodnicy[idx];
+    const typ = z && zadanieZawodnika(d.taktyka, z.id);
+    if (!typ || ZADANIA[typ].pozycja !== miejsca[nr]) return;
+    poziom ??= poziomDruzyny(d.boisko.slice(1).filter((i) => i >= 0).map((i) => d.zawodnicy[i]!.cechy));
+    wynik.push({ typ, idx, zysk: mnoznikZysku(dopasowanie(z.cechy, poziom, typ)) });
+  });
+  return wynik;
+}
+
+/** Plaster wybiera najgroźniejszego rywala na boisku i idzie za nim, także po zmianie. */
+function ustawKrycie(st: StanMeczu): void {
+  for (const s of [0, 1] as const) {
+    if (!st.druzyny[s].taktyka.zadania?.plaster) continue;
+    const plaster = zadaniaNaBoisku(st.druzyny[s]).find((x) => x.typ === 'plaster');
+    const d = st.druzyny[rywal(s)] as Druzyna;
+    const groza = (z: ZawodnikMeczu) => (z.cechy.strzal + z.cechy.szybkosc + z.cechy.technika) * z.mnoznik * (z.pozycja === 'NA' ? 1.1 : 1);
+    const cel = plaster && d.boisko.slice(1).filter((i) => i >= 0 && d.zawodnicy[i]!.pozycja !== 'OB').sort((a, b) => groza(d.zawodnicy[b]!) - groza(d.zawodnicy[a]!))[0];
+    const byl = d.zawodnicy.findIndex((z) => z.kryty !== undefined);
+    if (byl === (cel ?? -1)) continue;
+    if (byl >= 0) delete d.zawodnicy[byl]!.kryty;
+    if (plaster && cel !== undefined) d.zawodnicy[cel]!.kryty = 1 - KRYCIE * plaster.zysk;
+    przelicz(d);
+  }
 }
 
 /** Średnie różnice cech między krokami wynikające z profili pozycji. Wyrównują krok przy równych drużynach. */
@@ -585,14 +623,18 @@ function stalyFragment(st: StanMeczu, strona: Strona, typ: 'rozny' | 'wolny', op
 function wykonawcaStrzalu(st: StanMeczu, strona: Strona, typ: 'gra' | 'rozny', bez = -1): number {
   const d = st.druzyny[strona];
   const wagi = MECZ.strzelcy[typ];
-  const kto = losujNaBoisku(st, strona, (z, p) => (z.id === bez ? 0 : wagi[p] * (0.4 + z.cechy.strzal / 100)));
+  const kto = losujNaBoisku(st, strona, (z, p) => (z.id === bez ? 0 : wagi[p] * (0.4 + z.cechy.strzal / 100) * strzelaCzesciej(d, z.id, p)));
   return kto >= 0 ? kto : d.boisko.find((i) => i >= 0)!;
 }
 
+function strzelaCzesciej(d: DruzynaMeczu, id: number, p: Pozycja): number {
+  const t = zadanieZawodnika(d.taktyka, id);
+  return t && ZADANIA[t].pozycja === p ? ZADANIA[t].strzaly ?? 1 : 1;
+}
 function silaStrzalu(d: DruzynaMeczu, idx: number): [number, number] {
   const z = d.zawodnicy[idx]!;
   const miejsce = MIEJSCA[d.taktyka.formacja][d.boisko.indexOf(idx)] ?? z.pozycja;
-  const s = z.cechy.strzal * mnoznikPozycji(z, miejsce) * z.mnoznik;
+  const s = z.cechy.strzal * mnoznikPozycji(z, miejsce) * z.mnoznik * (z.kryty ?? 1);
   return [s, s * (mnoznikKondycji(z.kondycja) - 1)];
 }
 
@@ -737,7 +779,8 @@ function zmecz(st: StanMeczu): void {
       const idx = d.boisko[i]!;
       if (idx < 0) continue;
       const z = d.zawodnicy[idx]!;
-      z.kondycja = Math.max(5, z.kondycja - mnoz * (1.4 - z.cechy.wytrzymalosc / 150) * (i === 0 ? MECZ.zmeczenieBramkarza : 1));
+      const zadanie = zadanieZawodnika(d.taktyka, z.id);
+      z.kondycja = Math.max(5, z.kondycja - mnoz * (zadanie ? ZADANIA[zadanie].zmeczenie ?? 1 : 1) * (1.4 - z.cechy.wytrzymalosc / 150) * (i === 0 ? MECZ.zmeczenieBramkarza : 1));
     }
   }
 }
@@ -780,6 +823,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
       d.pomoc70 = po.length ? po.reduce((a, b) => a + b, 0) / po.length : 1;
     }
   }
+  ustawKrycie(st);
   const [A, B] = st.druzyny as [Druzyna, Druzyna];
   const typ = st.nastepna.typ;
   let strona: Strona = st.nastepna.druzyna === -1 ? 0 : st.nastepna.druzyna;

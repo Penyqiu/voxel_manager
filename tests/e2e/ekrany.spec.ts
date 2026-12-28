@@ -217,6 +217,13 @@ test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gaz
   await page.getByRole('button', { name: 'Krótko' }).click();
   await page.getByRole('button', { name: 'Wrzutka' }).click();
   expect((await stan(page)).kluby[s.klubGracza - 1]!.taktyka).toMatchObject({ wariantRoznego: 'krotki', wariantWolnego: 'wrzutka' });
+  await page.getByRole('button', { name: 'Dobierz zadania za mnie' }).click();
+  await page.getByLabel(/Rozgrywający/).selectOption({ index: 1 });
+  const pierwszy = +(await page.getByLabel(/Rozgrywający/).inputValue());
+  expect((await stan(page)).kluby[s.klubGracza - 1]!.taktyka.zadania).toMatchObject({ rozgrywajacy: pierwszy });
+  // Ten sam pomocnik z drugim zadaniem oddaje pierwsze.
+  await page.getByLabel(/Schodzi do środka/).selectOption(String(pierwszy));
+  await expect(page.getByLabel(/Rozgrywający/)).toHaveValue('0');
 
   await menu('Klub');
   await page.getByRole('button', { name: 'Rozegraj bez oglądania' }).click();

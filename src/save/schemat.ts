@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
 import { PYTANIA } from '../content/gazeta.ts';
 import { OSIAGNIECIA } from '../content/osiagniecia.ts';
-import { CHARAKTERY, POWODY_ODWETU, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { CHARAKTERY, POWODY_ODWETU, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
 const int = z.number().int();
@@ -34,6 +34,7 @@ const taktyka = z.object({
   formacja: z.enum(['4-4-2', '4-3-3', '5-3-2']), pressing: suwak, tempo: suwak, nastawienie: suwak,
   sklad: z.array(id).length(11), lawka: z.array(id), karny: id, rozny: id, wolny: id,
   wariantRoznego: z.enum(WARIANTY_ROZNEGO), wariantWolnego: z.enum(WARIANTY_WOLNEGO), autoZmiany: z.boolean(),
+  zadania: z.partialRecord(z.enum(TYPY_ZADAN), id).optional(),
 });
 
 const klub = z.object({

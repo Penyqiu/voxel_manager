@@ -6,7 +6,7 @@ import { pensjaRoli } from '../src/sim/club/otoczenie.ts';
 import { kluczTaktyki, kosztPodgladu, trenerRywala, znamyTrenera } from '../src/sim/season/trenerzy.ts';
 import { meczGracza } from '../src/sim/season/tydzien.ts';
 import type { Skutek } from '../src/content/zdarzenia.ts';
-import { FORMACJE, OKRZYKI, ROLE, TONY, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
+import { FORMACJE, OKRZYKI, ROLE, TONY, TYPY_ZADAN, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
 import { dostepny, silaZawodnika } from '../src/sim/model/zawodnik.ts';
 import { powodBezOddania, powodBezWypozyczenia } from '../src/sim/club/wypozyczenia.ts';
 import { jestZawodowa } from '../src/sim/model/generator.ts';
@@ -16,9 +16,12 @@ import { definicja } from '../src/sim/events/zdarzenia.ts';
 import { cenaJuniora } from '../src/sim/club/juniorzy.ts';
 import { nowaGra } from '../src/sim/gra.ts';
 import { potasuj, los, losInt, nowyRng, skrot, szansa, wybierz, type Rng } from '../src/sim/rng/rng.ts';
+import { proponowaneZadania } from '../src/sim/match/zadania.ts';
 import { mojaKadra, mojKlub, klub, oknoTransferowe } from '../src/sim/stan.ts';
 import { zastosujAkcje, type Akcja, type WynikAkcji } from '../src/state/akcje.ts';
 
+/** Do pomiaru kariery bez zadań zawodników: `ZADANIA=0` w środowisku. */
+export const UZYWA = { zadan: process.env['ZADANIA'] !== '0' };
 export type Gracz = (s: StanGry, r: Rng) => void;
 const MIEJSC: Record<Pozycja, number> = { BR: 1, OB: 4, PO: 4, NA: 2 };
 
@@ -157,6 +160,7 @@ export const rozsadny: Gracz = (s, r) => {
     const z = s.zawodnicy[id];
     if (z && z.klubId === k.id && dostepny(z) && !sklad.includes(id)) musi(s, { typ: 'ustawTaktyke', taktyka: { sklad: sklad.map((x, i) => (i === 10 ? id : x)), lawka: lawka.filter((x) => x !== id) } });
   }
+  if (UZYWA.zadan) musi(s, { typ: 'ustawTaktyke', taktyka: { zadania: proponowaneZadania(k.taktyka, s.zawodnicy) } });
   const m = meczGracza(s);
   if (!m) return;
   const rywal = m.dom === k.id ? m.gosc : m.dom;
@@ -207,6 +211,8 @@ export const losowy: Gracz = (s, r) => {
   const suwak = () => losInt(r, -1, 1) as Suwak;
   const sklad = Array.from({ length: 11 }, (_, i) => zdrowi[i] ?? 0);
   musi(s, { typ: 'ustawTaktyke', taktyka: { formacja: wybierz(r, FORMACJE), pressing: suwak(), tempo: suwak(), nastawienie: suwak(), sklad, lawka: zdrowi.slice(11, 18), karny: 0, rozny: wybierz(r, sklad), wolny: 0, wariantRoznego: wybierz(r, WARIANTY_ROZNEGO), wariantWolnego: wybierz(r, WARIANTY_WOLNEGO), autoZmiany: szansa(r, 0.5) } });
+  const los11 = potasuj(r, sklad.filter((id) => id > 0));
+  musi(s, { typ: 'ustawTaktyke', taktyka: { zadania: Object.fromEntries(TYPY_ZADAN.slice(0, los11.length).filter(() => szansa(r, 0.4)).map((t, i) => [t, los11[i]!])) } });
 };
 
 /** Obsługuje ekrany przełomowe. Po zwolnieniu rozsądny bierze najsilniejszy klub, losowy dowolny. */

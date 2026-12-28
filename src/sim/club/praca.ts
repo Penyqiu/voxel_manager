@@ -51,6 +51,7 @@ export function porzucKlub(s: StanGry, dobrowolnie: boolean): void {
   k.ambicja = ogranicz(silaKlubu(s, k) - LIGI[k.poziom].sila, -SWIAT.ambicjaMax, SWIAT.ambicjaMax);
   k.cenaBiletu = LIGI[k.poziom].bilet;
   k.budowa = null;
+  delete k.taktyka.zadania;
   if (s.sezon.kara && s.sezon.karaKlub === undefined) s.sezon.karaKlub = k.id;
   s.dawneKluby = [...new Set([...s.dawneKluby, k.id])];
   delete s.odwet[k.id];

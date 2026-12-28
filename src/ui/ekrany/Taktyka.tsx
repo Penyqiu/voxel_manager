@@ -5,6 +5,10 @@ import { przydatnosc, wybierzSklad } from '../../sim/ai/sklad.ts';
 import { dostepny, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { OPIS_ROZNEGO, OPIS_WOLNEGO } from '../../content/otoczenie.ts';
 import { FORMACJE, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, type Formacja, type StanGry, type Suwak, type Taktyka } from '../../sim/model/typy.ts';
+import { OPIS_DOPASOWANIA, OPIS_ZADANIA } from '../../content/zadaniaZawodnikow.ts';
+import { jakPasuje, kandydaci, proponowaneZadania } from '../../sim/match/zadania.ts';
+import { TYPY_ZADAN, type TypZadania } from '../../sim/model/typy.ts';
+import { ZADANIA } from '../../config/zadania.ts';
 import { bledySkladu } from '../../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
@@ -68,6 +72,28 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
         {t.sklad.slice(1).filter((id) => id > 0).map((id) => s.zawodnicy[id]!).sort((a, b) => b.cechy[cecha] - a.cechy[cecha]).map((z) => <option key={z.id} value={z.id}>{z.nazwisko} ({cecha === 'podania' ? 'podania' : 'strzał'} {Math.round(z.cechy[cecha])})</option>)}</select></label>
   );
 
+  const zadania = t.zadania ?? {};
+  const dajZadanie = (typ: TypZadania, id: number): void => {
+    const nowe = Object.fromEntries(Object.entries(zadania).filter(([x, kto]) => x !== typ && kto !== id));
+    ustaw({ zadania: id ? { ...nowe, [typ]: id } : nowe });
+  };
+  const zadanie = (typ: TypZadania) => {
+    const ludzie = kandydaci(t, s.zawodnicy, typ);
+    const id = zadania[typ] ?? 0;
+    const o = OPIS_ZADANIA[typ];
+    const kto = ludzie.find((x) => x.z.id === id);
+    return (
+      <div className="zadanie" key={typ}>
+        <label className="wiersz-ust"><span><ZnakPozycji p={ZADANIA[typ].pozycja} /> {o.nazwa}</span>
+          <select value={id} onChange={(e) => dajZadanie(typ, +e.target.value)}><option value={0}>nikt</option>
+            {id > 0 && !kto && <option value={id}>{s.zawodnicy[id]?.nazwisko} (nie gra na tej pozycji)</option>}
+            {ludzie.map(({ z, d }) => <option key={z.id} value={z.id}>{z.nazwisko} ({OPIS_DOPASOWANIA[jakPasuje(d)]})</option>)}</select></label>
+        <small>{o.opis} <b>Cena:</b> {o.cena}</small>
+        {id > 0 && !kto && <small className="ostrzezenie">Zadanie nie działa, bo zawodnik nie gra na tej pozycji.</small>}
+      </div>
+    );
+  };
+
   const kafel = (m: Miejsce) => {
     const z = zawodnik(m);
     if (!z) return <button type="button" className="kafel pusty" {...uchwyty(m)}>wolne miejsce</button>;
@@ -101,6 +127,10 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
               );
             })}
           </div>
+        </Panel>
+        <Panel tytul="Zadania zawodników" obok={<button type="button" onClick={() => ustaw({ zadania: proponowaneZadania(t, s.zawodnicy) })}>Dobierz zadania za mnie</button>}>
+          <p className="cichy">Zadanie pomaga tylko temu, kto do niego pasuje. Źle dobrane szkodzi. Jeden zawodnik może mieć jedno zadanie i kończy je, gdy zejdzie z boiska.</p>
+          {TYPY_ZADAN.map(zadanie)}
         </Panel>
       </div>
       <div className="kolumna">
