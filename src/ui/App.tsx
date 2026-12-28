@@ -92,7 +92,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
         </dl>
         <div className={`dalej ${cel === 'dalej' ? 'wskazany' : ''}`}>
           <button type="button" className="glowny" aria-disabled={liczy || stoi ? true : undefined} aria-describedby="dalej-powod" onClick={() => { if (!stoi) void dalej(); }}>
-            {liczy ? 'Trwa kolejka…' : krok.napis}<span aria-hidden="true"> ›</span>
+            {liczy ? 'Chwila…' : krok.napis}<span aria-hidden="true"> ›</span>
           </button>
           <small id="dalej-powod">{liczy ? '' : stoi}</small>
         </div>

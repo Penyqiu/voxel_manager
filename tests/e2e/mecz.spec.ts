@@ -1,0 +1,70 @@
+import { dalej, expect, nowaGra, stan, test, zalatw, zmien } from './pomoc.ts';
+
+const doMeczu = async (page: Parameters<typeof nowaGra>[0]) => {
+  await zmien(page, (s) => { s.sezon.tydzien = 3; s.zdarzenie = null; s.oferty = []; s.samouczek = 99; });
+  await zalatw(page);
+  await dalej(page).click();
+  await expect(page.locator('.mecz')).toBeVisible();
+};
+
+test('zmiana i korekta taktyki działają, a wynik na ekranie trafia do ligi', async ({ page }) => {
+  await nowaGra(page, 'mecz-a');
+  await doMeczu(page);
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.keyboard.press('4');
+  await page.waitForFunction(() => window.__gra.getState().mecz!.sekunda > 1200, null, { timeout: 60_000 });
+  const przed = await page.evaluate(() => window.__gra.getState().mecz!.zdarzenia.map((z) => `${z.sekunda}${z.typ}`));
+  await page.getByRole('button', { name: 'Zmiany i taktyka' }).click();
+  await expect(page.getByText('PAUZA')).toBeVisible();
+  await page.getByRole('list', { name: 'Na boisku' }).getByRole('button').nth(8).click();
+  await page.getByRole('list', { name: 'Ławka' }).getByRole('button').nth(2).click();
+  await expect(page.getByText(/^Czeka:/)).toBeVisible();
+  await page.locator('.trener').getByRole('button', { name: 'wysoki' }).click();
+  await page.getByRole('button', { name: 'Zmień taktykę i graj dalej' }).click();
+  await page.getByRole('button', { name: 'Przewiń do końca' }).click();
+  const m = await page.evaluate(() => { const t = window.__gra.getState().mecz!; return { wynik: t.wynik, zdarzenia: t.zdarzenia.map((z) => `${z.sekunda}${z.typ}`), decyzji: t.decyzje.length }; });
+  expect(m.decyzji).toBe(2);
+  expect(m.zdarzenia.slice(0, przed.length)).toEqual(przed);
+  await expect(page.getByTestId('wynik')).toHaveText(m.wynik.join(':'));
+  await page.getByRole('button', { name: 'Zobacz raport' }).click();
+  await expect(page.locator('.wielki-wynik strong')).toHaveText(m.wynik.join(':'));
+  const s = await stan(page);
+  expect(s.sezon.mecze.find((x) => x.id === s.raport!.meczId)!.wynik).toEqual(m.wynik);
+  expect(s.raport!.przyczyny.length).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('.przyczyny li')).toHaveCount(s.raport!.przyczyny.length);
+});
+
+test('bez WebGL mecz idzie jako relacja tekstowa', async ({ page }) => {
+  await page.addInitScript(() => {
+    const stare = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, typ: string, ...r: unknown[]) {
+      return typ.startsWith('webgl') ? null : (stare as (...a: unknown[]) => unknown).call(this, typ, ...r);
+    } as typeof stare;
+  });
+  await nowaGra(page, 'bez-webgl', { predkosc: 4 });
+  await doMeczu(page);
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.getByText('RELACJA TEKSTOWA')).toBeVisible();
+  await page.getByRole('button', { name: 'Zobacz raport' }).click({ timeout: 90_000 });
+  await expect(page.getByRole('heading', { name: /Dlaczego|Skąd ten remis/ })).toBeVisible();
+  await page.locator('.menu-boczne').getByRole('button', { name: 'Stadion' }).click();
+  await expect(page.getByText('Widok 3D jest wyłączony')).toBeVisible();
+});
+
+test('dwadzieścia wejść i wyjść z meczu nie zostawia pamięci', async ({ page, context }) => {
+  await nowaGra(page, 'pamiec');
+  await zmien(page, (s) => { s.sezon.tydzien = 3; s.zdarzenie = null; s.oferty = []; s.samouczek = 99; });
+  const cdp = await context.newCDPSession(page);
+  const sterta = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize / 1e6; };
+  const pomiary: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    await page.evaluate(() => window.__gra.getState().dalej());
+    await expect(page.locator('canvas')).toBeVisible();
+    await page.waitForTimeout(150);
+    await page.evaluate(() => window.__gra.setState({ mecz: null, ekran: 'klub' }));
+    await expect(page.locator('canvas')).toHaveCount(0);
+    if (i === 4 || i === 19) pomiary.push(await sterta());
+  }
+  console.log(`sterta po 5 i po 20 wejściach: ${pomiary.map((x) => x.toFixed(1)).join(' i ')} MB`);
+  expect(pomiary[1]! - pomiary[0]!).toBeLessThan(6);
+});

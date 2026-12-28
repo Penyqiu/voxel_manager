@@ -1,0 +1,109 @@
+import type { EkranPrzelomowy } from '../../src/sim/model/typy.ts';
+import { dalej, expect, nowaGra, stan, test, zalatw, zmien } from './pomoc.ts';
+
+const EKRANY = ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Liga', 'Transfery', 'Finanse', 'Stadion', 'Historia', 'Zapisy', 'Ustawienia'];
+
+for (const tekst of ['normalny', 'najwiekszy']) {
+  test(`okno 1280 px mieści każdy ekran, tekst ${tekst}`, async ({ page }) => {
+    await nowaGra(page, 'uklad', { tekst });
+    // Najdłuższe treści: wysoka liga z kontraktami i dużymi kwotami.
+    await zmien(page, (s) => {
+      s.samouczek = 99;
+      const k = s.kluby[s.klubGracza - 1]!;
+      k.poziom = 2; k.saldo = 12345678;
+      for (const id of k.kadra) s.zawodnicy[id]!.kontrakt = { pensja: 234567, doSezonu: 1999 };
+    });
+    for (const e of EKRANY) {
+      await page.locator('.menu-boczne').getByRole('button', { name: e }).first().click();
+      const w = await page.evaluate(() => {
+        const nad = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        const poza = [...document.querySelectorAll('main .panel, main .teletekst')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
+        return { nad, poza };
+      });
+      expect(w, e).toEqual({ nad: 0, poza: [] });
+    }
+  });
+}
+
+test('każdy ekran przełomowy da się przeczytać i zamknąć', async ({ page }) => {
+  await nowaGra(page, 'przelomy');
+  const w = { rok: 1998, klub: 'Piorun Dolne Górki', miejsce: 1, punkty: 41 };
+  const pokaz = (e: EkranPrzelomowy, koniec: 'bankructwo' | 'rozwiazanie' | null = null) => page.evaluate(([x, k]) => {
+    const g = window.__gra.getState();
+    window.__gra.setState({ stan: { ...g.stan!, ekrany: [x], koniecGry: k } });
+  }, [e, koniec] as const);
+  for (const [e, tytul] of [
+    [{ typ: 'awans', poziom: 7, ...w }, 'Awans!'], [{ typ: 'spadek', poziom: 8, ...w }, 'Spadek'], [{ typ: 'mistrzostwo', poziom: 1, ...w }, 'Mistrz Polski!'],
+  ] as const) {
+    await pokaz(e);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(tytul);
+    await page.getByRole('button', { name: 'Dalej' }).click();
+    await expect(page.locator('.powloka')).toBeVisible();
+  }
+  const s = await stan(page);
+  const propozycje = s.kluby.filter((k) => k.id !== s.klubGracza && k.poziom === 8).slice(0, 3).map((k) => k.id);
+  await pokaz({ typ: 'zwolnienie', rok: 1999, klub: w.klub, poziom: 8, propozycje });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Zwolnienie');
+  await expect(page.getByRole('button', { name: 'Podpisz umowę' })).toBeDisabled();
+  await page.locator('.wybory button').nth(1).click();
+  await page.getByRole('button', { name: 'Podpisz umowę' }).click();
+  await expect(page.locator('.powloka')).toBeVisible();
+  expect((await stan(page)).klubGracza).toBe(propozycje[1]);
+  for (const [typ, tytul] of [['bankructwo', 'Bankructwo'], ['rozwiazanie', 'Klub rozwiązany']] as const) {
+    await page.evaluate(() => window.__gra.getState().doMenu());
+    await nowaGra(page, typ);
+    await pokaz({ typ, rok: 1999, klub: w.klub, poziom: 8, saldo: -4200 }, typ);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(tytul);
+    await page.getByRole('button', { name: 'Wróć do menu głównego' }).click();
+    await expect(page.getByRole('heading', { name: 'B-KLASA' })).toBeVisible();
+  }
+});
+
+test('pełny sezon przez interfejs: 18 kolejek, podsumowanie i nowy sezon', async ({ page }) => {
+  await nowaGra(page, 'sezon');
+  await zmien(page, (s) => { s.samouczek = 99; });
+  for (let i = 0; i < 26; i++) {
+    await zalatw(page);
+    if (/Zagraj/.test(await dalej(page).innerText())) {
+      await page.locator('.menu-boczne').getByRole('button', { name: 'Klub' }).click();
+      await page.getByRole('button', { name: 'Rozegraj bez oglądania' }).click();
+    } else await dalej(page).click();
+    await page.waitForFunction((n) => { const s = window.__gra.getState(); return !s.liczy && (s.stan!.sezon.tydzien !== n || s.stan!.ekrany.length > 0); }, i);
+    if (i === 24) expect((await stan(page)).sezon.mecze.filter((m) => m.wynik)).toHaveLength(17 * 40);
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Koniec sezonu');
+  while (await page.locator('.przelom').count()) await page.getByRole('button', { name: 'Dalej' }).click();
+  const s = await stan(page);
+  expect(s.sezon).toMatchObject({ rok: 1999, tydzien: 0 });
+  expect(s.archiwum).toHaveLength(1);
+  await page.locator('.menu-boczne').getByRole('button', { name: 'Historia' }).click();
+  await expect(page.locator('.dane').first()).toContainText('1998/99');
+});
+
+test('grę da się prowadzić samą klawiaturą', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('b-klasa-ustawienia', '{"glosnosc":0}'));
+  await page.goto('/');
+  const do_ = async (nazwa: string | RegExp) => {
+    for (let i = 0; i < 90; i++) {
+      await page.keyboard.press('Tab');
+      const t = await page.evaluate(() => { const e = document.activeElement as HTMLElement | null; return e && e !== document.body ? `${e.getAttribute('aria-label') ?? ''} ${e.innerText}`.trim() : ''; });
+      if (typeof nazwa === 'string' ? t.includes(nazwa) : nazwa.test(t)) return;
+    }
+    throw new Error(`Tabulator nie dociera do: ${nazwa}`);
+  };
+  await do_('Nowa gra');
+  await page.keyboard.press('Enter');
+  await do_('Zacznij karierę');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.powloka')).toBeVisible();
+  await do_('Taktyka');
+  await page.keyboard.press('Enter');
+  const przed = (await stan(page)).kluby[(await stan(page)).klubGracza - 1]!.taktyka.sklad;
+  await do_(/^obrońca:/);
+  await page.keyboard.press('Enter');
+  await do_(/^pomocnik:/);
+  await page.keyboard.press('Enter');
+  const po = (await stan(page)).kluby[(await stan(page)).klubGracza - 1]!.taktyka.sklad;
+  expect(po).not.toEqual(przed);
+  expect([...po].sort()).toEqual([...przed].sort());
+});

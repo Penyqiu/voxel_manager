@@ -80,6 +80,7 @@ export class Transmisja {
     if (nr >= this.najpozniejsze) {
       this.najpozniejsze = nr;
       this.wynik = [...z.wynik];
+      this.sekunda = Math.min(5400, Math.max(this.sekunda, z.sekunda));
     }
     this.wersja++;
   }
@@ -104,7 +105,8 @@ export class Transmisja {
     this.t = 0;
     this.ujawnione = 0;
     this.tempo = 1;
-    const pomin = this.waznyTryb && !this.wazna(nowe);
+    // Pierwszą fazę widać zawsze, żeby drużyny wyszły na boisko.
+    const pomin = this.waznyTryb && !this.wazna(nowe) && (opis.nr > 0 || this.bezKlatek);
     if (this.bezKlatek || pomin) {
       this.os = null;
       this.dlugosc = pomin ? TRANSMISJA.pominieta : TRANSMISJA.tekstFaza + (this.wazna(nowe) ? TRANSMISJA.tekstZdarzenie : 0);
@@ -145,7 +147,7 @@ export class Transmisja {
       zostalo -= krok / this.tempo;
       while (this.ujawnione < this.znaczniki.length && this.znaczniki[this.ujawnione]!.t <= this.t + 1e-6) this.ujawnij(this.znaczniki[this.ujawnione++]!.zdarzenie);
       const o = this.opis!;
-      const nowa = o.odSekundy + (o.doSekundy - o.odSekundy) * (this.dlugosc ? this.t / this.dlugosc : 1);
+      const nowa = Math.max(this.sekunda, o.odSekundy + (o.doSekundy - o.odSekundy) * (this.dlugosc ? this.t / this.dlugosc : 1));
       if (Math.floor(nowa / 60) !== Math.floor(this.sekunda / 60)) this.wersja++;
       this.sekunda = Math.min(5400, nowa);
       if (this.t < this.dlugosc - 1e-6) return;

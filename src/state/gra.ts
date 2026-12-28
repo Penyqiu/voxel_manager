@@ -57,6 +57,13 @@ export const useGra = create<Magazyn>()((set, get) => {
       get().powiedz(`Autozapis się nie udał. ${opisBledu(e)}`, 'zly');
     }
   };
+  /** Zapis przed meczem. Gra jest wtedy zajęta, żeby drugi klik nie zaczął meczu od nowa. Fałsz, gdy stan zdążył się zmienić. */
+  const zapisPrzedMeczem = async (stan: StanGry): Promise<boolean> => {
+    set({ liczy: true });
+    await autozapis();
+    set({ liczy: false });
+    return get().stan === stan;
+  };
   /** Ustawia stan i od razu sprawdza, czy samouczek może pójść dalej. */
   const ustaw = (stan: StanGry, zmiany: Partial<Magazyn> = {}): void => {
     const ekran = zmiany.ekran ?? get().ekran;
@@ -111,7 +118,7 @@ export const useGra = create<Magazyn>()((set, get) => {
       const k = nastepnyKrok(stan);
       if (k.typ === 'tydzien') return rozegraj([]);
       if (k.typ === 'mecz') {
-        if (ekran !== 'mecz') await autozapis();
+        if (ekran !== 'mecz' && !(await zapisPrzedMeczem(stan))) return;
         const p = przygotujMeczGracza(stan)!;
         const u = useUstawienia.getState();
         const t = new Transmisja(p.stan, p.strona, skrot(stan.seed, 'widok', stan.sezon.rok, p.mecz.id), u.grafika === 'tekst');
@@ -130,9 +137,10 @@ export const useGra = create<Magazyn>()((set, get) => {
       await rozegraj([...mecz.decyzje]);
     },
     bezOgladania: async () => {
-      const { stan } = get();
+      const { stan, liczy } = get();
+      if (liczy) return;
       if (!stan || nastepnyKrok(stan).typ !== 'mecz') return get().dalej();
-      await autozapis();
+      if (!(await zapisPrzedMeczem(stan))) return;
       await rozegraj([]);
     },
 

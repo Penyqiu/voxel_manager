@@ -1,0 +1,56 @@
+import { expect, test as baza, type Page } from '@playwright/test';
+import type { StanGry } from '../../src/sim/model/typy.ts';
+import type { useGra } from '../../src/state/gra.ts';
+
+declare global { interface Window { __gra: typeof useGra } }
+
+/** Każdy test pilnuje, żeby konsola była czysta. Oczekiwane komunikaty test dopisuje do `dozwolone`. */
+export const test = baza.extend<{ dozwolone: RegExp[] }>({
+  dozwolone: [async ({ page }, use) => {
+    const [bledy, dozwolone]: [string[], RegExp[]] = [[], []];
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') bledy.push(m.text()); });
+    page.on('pageerror', (e) => bledy.push(e.message));
+    await use(dozwolone);
+    expect(bledy.filter((b) => !dozwolone.some((d) => d.test(b)))).toEqual([]);
+  }, { auto: true }],
+});
+export { expect };
+
+export async function nowaGra(page: Page, seed: string, ustawienia: object = {}): Promise<void> {
+  await page.addInitScript((u) => { if (!localStorage.getItem('b-klasa-ustawienia')) localStorage.setItem('b-klasa-ustawienia', JSON.stringify({ glosnosc: 0, ...u })); }, ustawienia);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Nowa gra' }).click();
+  await page.getByText('Ustawienia zaawansowane').click();
+  await page.getByLabel('Seed świata').fill(seed);
+  await page.getByRole('button', { name: 'Zacznij karierę' }).click();
+  await expect(page.locator('.powloka')).toBeVisible();
+}
+export const stan = (page: Page): Promise<StanGry> => page.evaluate(() => window.__gra.getState().stan!);
+
+/** Podmienia stan gry: skraca drogę do sytuacji, która normalnie wymaga wielu sezonów. */
+export const zmien = (page: Page, f: (s: StanGry) => void): Promise<void> =>
+  page.evaluate((kod) => {
+    const s = structuredClone(window.__gra.getState().stan!);
+    (new Function('s', `(${kod})(s)`))(s);
+    window.__gra.setState({ stan: s });
+  }, f.toString());
+
+export const dalej = (page: Page) => page.locator('.dalej button');
+
+/** Załatwia wszystko, co stoi między graczem a następnym tygodniem, tylko przez interfejs. */
+export async function zalatw(page: Page): Promise<void> {
+  for (let i = 0; i < 12; i++) {
+    const z = page.locator('section[aria-label="Zdarzenie"] .wybory button');
+    const o = page.getByRole('button', { name: 'Odrzuć ofertę' });
+    const auto = page.getByRole('button', { name: 'Wybierz skład za mnie' });
+    if (await z.count()) await z.first().click();
+    else if (await o.count()) await o.first().click();
+    else if (await page.locator('.blad-skladu').count()) await auto.click();
+    else {
+      const napis = await dalej(page).innerText();
+      if (/Zagraj|Zakończ/.test(napis)) return;
+      await dalej(page).click();
+    }
+  }
+  throw new Error('Nie da się przejść dalej');
+}

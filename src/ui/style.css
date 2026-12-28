@@ -193,7 +193,7 @@ input:not([type]), input[type='number'], select { border: 1px solid #8fa091; bor
 .mecz .sterowanie :focus-visible { outline-color: var(--zolty); } .mecz .sterowanie [aria-pressed='true'] { background: var(--zolty); color: var(--tusz); border-color: var(--zolty); }
 .tablica-wynikow { position: absolute; top: 1rem; left: 1rem; display: flex; align-items: stretch; background: var(--panel); font: 600 1.35rem/1 var(--naglowek); border-radius: 2px; overflow: hidden; box-shadow: 0 2px 8px #0006; }
 .tablica-wynikow span { display: flex; align-items: center; gap: .45rem; padding: .35rem .8rem; } .tablica-wynikow strong { background: var(--tusz); color: #fff; padding: .55rem .9rem; font-size: 1.6rem; font-variant-numeric: tabular-nums; } .tablica-wynikow time { background: var(--zolty); padding: .65rem .7rem; min-width: 3.4rem; text-align: center; }
-.plakietka { position: absolute; top: 1rem; right: 1rem; margin: 0; background: var(--tusz); color: #fff; padding: .5rem .9rem; font: 600 1.15rem/1.2 var(--naglowek); border-radius: 2px; } .plakietka button { margin-left: .6rem; padding: .15rem .6rem; } .powtorka { background: var(--grozny); }
+.plakietka { position: absolute; top: 1rem; right: 1rem; margin: 0; background: var(--tusz); color: #fff; padding: .5rem .9rem; font: 600 1.15rem/1.2 var(--naglowek); border-radius: 2px; } .plakietka button { margin-left: .6rem; padding: .15rem .6rem; color: var(--tusz); } .powtorka { background: var(--grozny); }
 .podpis { position: absolute; left: 1rem; bottom: 4.6rem; margin: 0; max-width: 46rem; background: #17231de8; color: #fff; padding: .55rem 1rem; font-size: 1.15rem; border-left: 6px solid var(--zolty); } .podpis.gol { background: var(--zolty); color: var(--tusz); font-weight: 600; font-size: 1.4rem; border-color: var(--grozny); }
 .wynajem, .fps { position: absolute; left: 1rem; top: 4.6rem; margin: 0; background: var(--panel); padding: .3rem .7rem; font-size: .9rem; } .fps { top: 7rem; font-variant-numeric: tabular-nums; }
 .bok-meczu { background: var(--panel); padding: .8rem; overflow: auto; min-height: 0; } .bok-meczu > .zakladki { margin-bottom: .7rem; } .bok-meczu > .zakladki button { padding: .35rem .6rem; font-size: .88rem; }
@@ -214,3 +214,13 @@ input:not([type]), input[type='number'], select { border: 1px solid #8fa091; bor
 .komunikaty { position: fixed; bottom: 1.2rem; left: 50%; transform: translateX(-50%); z-index: 20; } .komunikat { background: var(--tusz); color: #fff; border: 0; border-left: 7px solid #6fc487; padding: .8rem 1.2rem; font-weight: 400; font-size: 1rem; max-width: 44rem; text-align: left; box-shadow: 0 4px 18px #0006; } .komunikat:hover { background: #24362d; } .komunikat.zly { border-color: #f08a74; }
 .ladowanie { padding: 3rem; font: 600 1.6rem var(--naglowek); }
 @media (prefers-reduced-motion: no-preference) { .podpis { animation: wjazd .22s ease-out; } @keyframes wjazd { from { transform: translateX(-14px); opacity: 0; } } }
+
+/* Węższe okno (od 1280 px): ciaśniejsze tabele, a przy największym tekście jedna kolumna. */
+.liga .kolumna + .kolumna td.lewo { white-space: normal; }
+@media (max-width: 1400px) {
+  .dane th, .dane td { padding-inline: .3rem; }
+  .pasek { width: 4.2rem; }
+  :root[data-tekst='najwiekszy'] .pasek { width: 3rem; }
+  :root[data-tekst='najwiekszy'] .dane { font-size: .85rem; }
+  :root[data-tekst='najwiekszy'] :is(.liga, .trening, .finanse, .historia, .raport, .klub) { grid-template-columns: minmax(0, 1fr); }
+}

@@ -53,7 +53,7 @@ export class Postacie {
   private koloruj(i: number, w: Wyglad): void {
     const b = w.barwy;
     const [k, d] = [b.koszulka, b.dodatek];
-    const tors = b.wzor === 'pasy' ? [k, d, k, d, k, d, k, d] : b.wzor === 'polowki' ? [k, k, d, d, k, k, d, d] : b.wzor === 'szarfa' ? [k, k, d, d, d, d, k, k] : Array<string>(TORS).fill(k);
+    const tors = b.wzor === 'pasy' ? [k, d, k, d, k, d, k, d] : b.wzor === 'polowki' ? [k, k, d, d, k, k, d, d] : b.wzor === 'szarfa' ? [k, k, d, k, k, d, k, k] : Array<string>(TORS).fill(k);
     const skora = SKORA[w.skora % 4]!;
     const wlosy = w.fryzura === 0 ? skora : WLOSY[w.wlosy % 6]!;
     const rekaw = b.wzor === 'gladkie' ? d : k;
