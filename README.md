@@ -49,7 +49,7 @@ Uruchamiane przez `node scripts/<nazwa>.ts`:
 - `balans-meczu`, `kariery`, `stabilnosc`, `proby`: liczby balansu,
 - `ligi`: podgląd wygenerowanego świata,
 - `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,
-- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`: zrzuty ekranu do folderu `zrzuty/`.
+- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`: zrzuty ekranu do folderu `zrzuty/`.
 
 ## Publikacja
 

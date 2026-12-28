@@ -413,12 +413,14 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       const wAtaku = zdarzenia.some((z) => z.typ === 'karny' || z.typ === 'wolny');
       const karny = zdarzenia.some((z) => z.typ === 'karny');
       const [x, z] = pkt(karny ? losZakres(r, 40, 47) : wAtaku ? losZakres(r, 26, 33) : ogranicz(u0 + losZakres(r, 4, 14), -30, 22), losZakres(r, -14, 14));
+      // Winny rusza od razu w miejsce faulu, żeby zdążyć na starcie.
+      if (winny >= 0) cel.set(winny, [x, z]);
       if (wAtaku && u0 < 5) naprzod(ogranicz(u0 + 18, 0, 16), losZakres(r, -20, 20), 'PO', [kto, ofiara]);
       if (ofiara >= 0 && ofiara !== kto) { podaj(kto, ofiara, x, z); kto = ofiara; }
-      if (winny >= 0) cel.set(winny, [x, z]);
       prowadz(kto, x, z, wAtaku ? 2.2 : 1);
       if (winny >= 0) {
-        for (let t = 0; t < 1.5 && odl(winny, os.x[kto]!, os.z[kto]!) > 2.2; t += DT) { cel.set(winny, [os.x[kto]!, os.z[kto]!]); cel.set(kto, [x, z]); krok(przyNodze(kto)); }
+        // Poszkodowany zwalnia i osłania piłkę, aż rywal naprawdę do niego dobiegnie.
+        for (let t = 0; t < OS.dojscieFaul && odl(winny, os.x[kto]!, os.z[kto]!) > OS.zasiegFaul; t += DT) { cel.set(winny, [os.x[kto]!, os.z[kto]!]); cel.set(kto, [os.x[kto]! + ka * 0.5, os.z[kto]!]); krok(przyNodze(kto)); }
         akcje.push({ t: czas(), typ: 'wslizg', kto: winny });
       }
       akcje.push({ t: czas() + 0.15, typ: 'upadek', kto });
@@ -429,7 +431,8 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       const kartka = zdarzenia.find((q) => q.typ === 'zolta' || q.typ === 'czerwona');
       if (kartka && winny >= 0) akcje.push({ t: czas() + 0.7, typ: 'kartka', kto: winny, strona: zdarzenia.some((q) => q.typ === 'czerwona') ? 1 : 0 });
       const [bx, , bz] = os.pilka;
-      for (let i = 0; i < (kartka ? 8 : 4); i++) krok(() => { os.pilka = [bx, 0.2, bz]; });
+      // Tyle trwa upadek i wstanie.
+      for (let i = 0; i < 8; i++) krok(() => { os.pilka = [bx, 0.2, bz]; });
       cel.clear();
       os.posiadacz = kto;
     } else {

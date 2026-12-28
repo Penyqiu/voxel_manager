@@ -23,6 +23,12 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 
 Sprzęt: i7-10875H, 16 GB RAM, Windows 11.
 
+## Po wersji 1.0
+
+- Kolizje zawodników (`src/view3d/ciala.ts`) i ragdoll przy faulach (`src/view3d/ragdoll.ts`). Liczby w `src/config/widok3d.ts`.
+- Przy faulu winny naprawdę dobiega do rywala. Wcześniej w połowie fauli był dalej niż 2,5 m.
+- Płynność na Intel UHD bez zmian: 117 FPS na stadionie 0 i 101 na stadionie 7.
+
 ## Uwagi do balansu
 
 - B-klasa odbiega od wzoru finansów z planu o 683 zł na sezon przy granicy 700 zł. Po zmianie frekwencji lub premii sprawdź to najpierw.

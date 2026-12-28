@@ -10,6 +10,9 @@ export const OS = {
   toczenie: 24,
   /** Najdłuższe czekanie na dojście zawodnika do piłki. */
   dojscie: 1.5,
+  /** Faul pada, gdy winny jest tak blisko; na dobiegnięcie ma ograniczony czas. */
+  zasiegFaul: 2,
+  dojscieFaul: 4,
   minFaza: 1.2,
   radosc: 3,
   /** Szansa, że zwykła akcja dostanie dodatkowe podanie w środku pola. */

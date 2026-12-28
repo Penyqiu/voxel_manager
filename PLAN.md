@@ -407,6 +407,7 @@ Zdarzenia są danymi: warunki, waga, wybory, skutki. Dodanie nowego nie wymaga z
 - Modele z brył generowanych w kodzie: zawodnik ma głowę, tułów, ręce i nogi jako osobne części.
 - `InstancedMesh` dla części ciała, kibiców, drzew i płotu. Bez osobnego materiału na zawodnika.
 - Animacje w kodzie: postój, bieg, podanie, strzał, wślizg, interwencja, radość, upadek.
+- Kolizje: zawodnicy i sędzia nie przenikają się, a rywale po zderzeniu się chwieją. Faulowany przechodzi w ragdoll i sam wstaje.
 - Kamery: telewizyjna z boku i taktyczna z góry. Powtórka gola z bliska.
 - Prędkość x1, x2, x4, pauza i tryb ważnych akcji.
 - Otoczenie: remiza, kościół w tle, pola, maluchy na parkingu. Pora roku i pogoda zmieniają wygląd.
@@ -567,6 +568,7 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Liczba kibiców w 3D jest skalowana do pojemności trybun, dokładna frekwencja jest w raporcie | przyjęte w etapie 11 |
 | Klub prowadzony przez komputer nie bankrutuje na stałe: ratuje go właściciel, a rozwiązany klub B-klasy zakłada się na nowo pod tą samą nazwą. Dzięki temu zawsze jest 80 stałych klubów | przyjęte w etapie 17 |
 | Dźwięki powstają w kodzie, bez plików, więc nie ma obcych licencji | przyjęte w etapie 20 |
+| Kolizje i ragdoll są tylko w widoku 3D. Silnik o nich nie wie, więc nie zmieniają wyniku, zapisów ani balansu. Przewraca się tylko faulowany, żeby upadek zawsze oznaczał gwizdek | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0

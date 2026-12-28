@@ -4,10 +4,11 @@ import {
   type Material, type Object3D, type Texture,
 } from 'three';
 import { BOISKO } from '../config/transmisja.ts';
-import { NIEBO, PORY, WIDOK } from '../config/widok3d.ts';
-import { LUDZI, type OsFazy } from '../sim/match/os.ts';
+import { CIALA, NIEBO, PORY, WIDOK } from '../config/widok3d.ts';
+import { LUDZI, NA_DRUZYNE, type OsFazy } from '../sim/match/os.ts';
 import type { Barwy } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
+import { Ciala } from './ciala.ts';
 import { murawa } from './murawa.ts';
 import { budowa, okolica, stadion, type Miejsce, type Pora } from './otoczenie.ts';
 import { Postacie, trwajacaAkcja, type Wyglad } from './postacie.ts';
@@ -59,6 +60,11 @@ export class Scena {
   private readonly kartka: Mesh | null = null;
   private opad: LineSegments | Points | null = null;
   private readonly sedzia = { x: 6, z: 6 };
+  private readonly ciala = new Ciala(LUDZI + 1, (i) => Math.floor(i / NA_DRUZYNE));
+  private readonly cele = new Float32Array((LUDZI + 1) * 2);
+  private readonly bramkarze: number[] = [];
+  /** Czas osi z poprzedniej klatki: fizyka idzie tempem meczu, więc staje na pauzie i zwalnia w powtórce. */
+  private zegar: { os: OsFazy | null; t: number; dt: number } = { os: null, t: 0, dt: 0 };
   private readonly cel = new Vector3();
   private readonly polozenie = new Vector3();
   private readonly patrz = new Vector3();
@@ -112,6 +118,7 @@ export class Scena {
 
     if (o.ludzie) {
       const pusty: Wyglad = SEDZIA;
+      o.ludzie.forEach((w, i) => { if (w?.bramkarz) this.bramkarze.push(i); });
       this.postacie = new Postacie([...o.ludzie.map((w) => w ?? pusty), SEDZIA], wysoka);
       this.pilka = new Mesh(new IcosahedronGeometry(0.34, 1), new MeshLambertMaterial({ color: '#ffffff', emissive: '#555555' }));
       this.pilka.castShadow = wysoka;
@@ -164,7 +171,7 @@ export class Scena {
   }
 
   /** Następna klatka zaczyna nową scenę: bez wygładzania ruchu z poprzedniej. */
-  ciecie(): void { this.skok = true; this.postacie?.zapomnij(); }
+  ciecie(): void { this.skok = true; this.postacie?.zapomnij(); this.ciala.zapomnij(); }
 
   rysuj(dt: number, k: KlatkaWidoku | null): void {
     this.czas += dt;
@@ -182,14 +189,14 @@ export class Scena {
     // W przewijanych fazach nie ma pozycji: zostaje ostatni kadr.
     if (k.os) this.ostatniePilka = k.pilka;
     const [bx, by, bz] = this.ostatniePilka;
-    if (k.os) for (let i = 0; i < LUDZI; i++) P.ustaw(i, k.ludzie[i * 2]!, k.ludzie[i * 2 + 1]!, dt, trwajacaAkcja(k.os, k.t, i), k.t, bx, bz);
     // Sędzia trzyma się kilka metrów od piłki, a przy kartce podchodzi do winnego.
     const kara = k.os?.akcje.find((a) => a.typ === 'kartka' && k.t >= a.t - 1 && k.t <= a.t + 1.6);
     const [cx, cz] = kara ? [k.ludzie[kara.kto * 2]! + 1.8, k.ludzie[kara.kto * 2 + 1]! + 0.6] : [bx * 0.86 - 3, bz * 0.7 + (bz > 0 ? -8 : 8)];
     const d = Math.hypot(cx - this.sedzia.x, cz - this.sedzia.z);
     const v = this.skok ? d : Math.min(d, 9 * dt);
     if (d > 0.4) { this.sedzia.x += ((cx - this.sedzia.x) / d) * v; this.sedzia.z += ((cz - this.sedzia.z) / d) * v; }
-    P.ustaw(LUDZI, this.sedzia.x, this.sedzia.z, dt, kara && k.t >= kara.t ? { t: kara.t, typ: 'radosc', kto: LUDZI } : undefined, k.t, bx, bz);
+    if (k.os) this.ludzie(k, k.os, dt, bx, bz);
+    P.ustaw(LUDZI, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.x : this.ciala.x[LUDZI]!, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.z : this.ciala.z[LUDZI]!, dt, kara && k.t >= kara.t ? { t: kara.t, typ: 'radosc', kto: LUDZI } : undefined, k.t, bx, bz);
     P.koniecKlatki();
     const pilka = this.pilka!;
     pilka.rotation.x += (bz - pilka.position.z) * 2;
@@ -200,6 +207,55 @@ export class Scena {
     if (widac) {
       this.kartka!.position.set(this.sedzia.x, 4.1, this.sedzia.z);
       (this.kartka!.material as MeshBasicMaterial).color.set(kara!.strona ? '#d32020' : '#f7d02c');
+    }
+  }
+
+  /** Zderzenia i upadki: ciała gonią oś czasu, a sfaulowany przechodzi w ragdoll. */
+  private ludzie(k: KlatkaWidoku, os: OsFazy, dt: number, bx: number, bz: number): void {
+    const P = this.postacie!;
+    const C = this.ciala;
+    const z = this.zegar;
+    const poprzedni = z.os === os ? z.t : 0;
+    const krok = z.os === os ? Math.max(0, k.t - z.t) : k.t > 0 ? z.dt : 0;
+    this.zegar = { os, t: k.t, dt: krok };
+    this.cele.set(k.ludzie);
+    this.cele[LUDZI * 2] = this.sedzia.x;
+    this.cele[LUDZI * 2 + 1] = this.sedzia.z;
+    let przy = -1;
+    let naj = 2.2;
+    C.podatnosc.fill(CIALA.podatnosc.zwykly);
+    for (const b of this.bramkarze) C.podatnosc[b] = CIALA.podatnosc.bramkarz;
+    for (let i = 0; i < LUDZI; i++) {
+      const d = Math.hypot(this.cele[i * 2]! - bx, this.cele[i * 2 + 1]! - bz);
+      if (d < naj) { naj = d; przy = i; }
+      C.lezy[i] = P.lezy(i) ? 1 : 0;
+    }
+    // Wchodzący wślizgiem musi trafić w rywala, a nie odbić się od kogoś po drodze.
+    for (const a of os.akcje) if (a.typ === 'wslizg' && k.t > a.t - 1 && k.t < a.t + 0.5) C.podatnosc[a.kto] = CIALA.podatnosc.wslizg;
+    if (przy >= 0) C.podatnosc[przy] = CIALA.podatnosc.przyPilce;
+    C.ruch(this.cele, krok);
+    for (const a of os.akcje) {
+      if (a.typ !== 'upadek' || a.t > k.t || a.t < poprzedni || krok === 0) continue;
+      const i = a.kto;
+      // Pchnięcie idzie od tego, kto wszedł wślizgiem.
+      const w = os.akcje.find((q) => q.typ === 'wslizg' && Math.abs(q.t - a.t) < 0.5)?.kto ?? -1;
+      let [dx, dz] = w >= 0 ? [C.x[i]! - C.x[w]!, C.z[i]! - C.z[w]!] : [1, 0];
+      const d = Math.hypot(dx, dz);
+      [dx, dz] = d > 0.01 ? [dx / d, dz / d] : [1, 0];
+      const los = Math.abs(Math.sin((a.t + 1) * 91.7 + i * 12.9));
+      P.przewroc(i, C.vx[i]!, C.vz[i]!, dx, dz, los);
+    }
+    for (let i = 0; i < LUDZI; i++) {
+      if (P.upada(i)) {
+        const przeszkody = [];
+        for (let j = 0; j <= LUDZI; j++) if (j !== i && Math.hypot(C.x[j]! - C.x[i]!, C.z[j]! - C.z[i]!) < 4) przeszkody.push({ x: C.x[j]!, z: C.z[j]!, r: CIALA.odstep / 2 });
+        // Piłka też odpycha leżącego, żeby nie wchodziła w ciało.
+        przeszkody.push({ x: bx, z: bz, r: 0.6 });
+        const m = P.fizyka(i, krok, przeszkody);
+        if (m) C.przenies(i, m[0], m[1]);
+      }
+      const akcja = trwajacaAkcja(os, k.t, i);
+      P.ustaw(i, C.x[i]!, C.z[i]!, dt, akcja, k.t, bx, bz, C.chwianie[i]!, C.pchX[i]!, C.pchZ[i]!);
     }
   }
 

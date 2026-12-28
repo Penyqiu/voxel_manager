@@ -1,7 +1,8 @@
-import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial } from 'three';
-import { WIDOK } from '../config/widok3d.ts';
+import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
+import { RAGDOLL, WIDOK } from '../config/widok3d.ts';
 import type { AkcjaOsi, OsFazy, TypAkcji } from '../sim/match/os.ts';
 import type { Barwy } from '../sim/model/typy.ts';
+import { iloczyn, KOSCI, norma, podciecie, PUNKT, PUNKTOW, Ragdoll, type Przeszkoda } from './ragdoll.ts';
 
 export interface Wyglad {
   barwy: Barwy;
@@ -24,6 +25,9 @@ const K = new Color();
 
 interface Poza { bieg: number; nachylenie: number; przechyl: number; y: number; rece: [number, number]; receBok: number; nogi: [number, number]; obrot: number }
 
+/** Upadek: najpierw fizyka, potem przejście z ostatniej pozy ragdolla do animacji. */
+interface Upadek { r: Ragdoll; poza: { p: Vector3; q: Quaternion }[] | null; wstaje: number }
+
 /** Jedna siatka na wszystkich ludzi na boisku: jedno wywołanie rysowania. */
 export class Postacie {
   readonly siatka: InstancedMesh;
@@ -33,6 +37,7 @@ export class Postacie {
   private readonly pz: Float32Array;
   private readonly v: Float32Array;
   readonly ilu: number;
+  private readonly upadki = new Map<number, Upadek>();
 
   constructor(wyglady: readonly Wyglad[], cien: boolean) {
     this.ilu = wyglady.length;
@@ -63,13 +68,52 @@ export class Postacie {
   }
 
   /** Po cięciu montażowym nie liczymy prędkości ze skoku pozycji. */
-  zapomnij(): void { this.px.fill(NaN); }
+  zapomnij(): void { this.px.fill(NaN); this.upadki.clear(); }
 
-  ustaw(i: number, x: number, z: number, dt: number, akcja: AkcjaOsi | undefined, t: number, patrzX: number, patrzZ: number): void {
+  upada(i: number): boolean { return this.upadki.has(i); }
+  /** Czy ciało leży i nie powinno jeszcze gonić osi czasu. */
+  lezy(i: number): boolean { const u = this.upadki.get(i); return !!u && u.wstaje < 0.5; }
+
+  /** Podcina zawodnika: poza z ostatniej klatki staje się szkieletem z prędkością biegu i pchnięciem w stronę dx, dz. */
+  przewroc(i: number, vx: number, vz: number, dx: number, dz: number, los: number): void {
+    if (this.upadki.has(i) || Number.isNaN(this.px[i]!)) return;
+    const p = new Float64Array(PUNKTOW * 3);
+    const wpisz = (nr: number, j: number, y: number): void => {
+      // Koniec kości to przesunięcie wzdłuż klocka z ostatniej klatki.
+      this.siatka.getMatrixAt(i * CZESCI + j, I);
+      I.decompose(POZ, OBR, SKALA);
+      const v = WEK.set(0, y * WIDOK.skalaLudzi, 0).applyQuaternion(OBR).add(POZ);
+      p.set([v.x, Math.max(0.05, v.y), v.z], nr * 3);
+    };
+    for (const r of [0, 1]) {
+      wpisz(PUNKT.bark + r, 11 + r, 0.12);
+      wpisz(PUNKT.lokiec + r, 11 + r, -0.14);
+      wpisz(PUNKT.dlon + r, 13 + r, -0.2);
+      wpisz(PUNKT.biodro + r, 17 + r, 0.17);
+      wpisz(PUNKT.kolano + r, 17 + r, -0.19);
+      wpisz(PUNKT.stopa + r, 19 + r, -0.28);
+    }
+    wpisz(PUNKT.glowa, 8, 0.04);
+    this.upadki.set(i, { r: new Ragdoll(p, podciecie(vx, vz, dx, dz, los)), poza: null, wstaje: 0 });
+  }
+
+  /** Fizyka upadku w czasie meczu. Zwraca miejsce bioder, dopóki zawodnik nie stanie na nogach. */
+  fizyka(i: number, dt: number, przeszkody: readonly Przeszkoda[]): [number, number] | null {
+    const u = this.upadki.get(i);
+    if (!u) return null;
+    if (u.r.czas < RAGDOLL.lezy) u.r.ruch(dt, przeszkody);
+    else u.wstaje = Math.min(1, u.wstaje + dt / RAGDOLL.wstaje);
+    if (u.wstaje >= 1) { this.upadki.delete(i); return null; }
+    const [x, , z] = u.r.srodek(PUNKT.biodro);
+    return u.wstaje < 0.5 ? [x, z] : null;
+  }
+
+  ustaw(i: number, x: number, z: number, dt: number, akcja: AkcjaOsi | undefined, t: number, patrzX: number, patrzZ: number, chwianie = 0, pchX = 0, pchZ = 0): void {
     const baza = i * CZESCI;
     if (Number.isNaN(x)) {
       for (let j = 0; j < CZESCI; j++) this.siatka.setMatrixAt(baza + j, I.makeScale(0, 0, 0));
       this.px[i] = NaN;
+      this.upadki.delete(i);
       return;
     }
     let [dx, dz] = [x - this.px[i]!, z - this.pz[i]!];
@@ -85,7 +129,36 @@ export class Postacie {
     let dk = cel - this.kat[i]!;
     dk = Math.atan2(Math.sin(dk), Math.cos(dk));
     this.kat[i] = this.kat[i]! + dk * Math.min(1, dt * 10);
-    this.rysuj(baza, x, z, this.kat[i]!, poza(v, this.faza[i]!, akcja, t));
+    const upadek = this.upadki.get(i);
+    if (upadek && !upadek.wstaje) { this.rysujRagdoll(baza, upadek.r); return; }
+    const p = poza(v, this.faza[i]!, akcja, t);
+    if (chwianie > 0) {
+      // Pchnięcie z układu boiska przeliczone na przód i bok postaci.
+      const [s, c] = [Math.sin(this.kat[i]!), Math.cos(this.kat[i]!)];
+      const w = Math.sin(Math.PI * Math.min(1, chwianie)) * 0.5;
+      p.nachylenie += (pchX * s + pchZ * c) * w;
+      p.przechyl -= (pchX * c - pchZ * s) * w;
+      p.receBok += w * 1.6;
+    }
+    if (upadek) {
+      upadek.poza ??= Array.from({ length: CZESCI }, (_, j) => {
+        this.siatka.getMatrixAt(baza + j, I);
+        const [q, o] = [new Vector3(), new Quaternion()];
+        I.decompose(q, o, SKALA);
+        return { p: q, q: o };
+      });
+      this.rysuj(baza, x, z, this.kat[i]!, p);
+      const e = upadek.wstaje * upadek.wstaje * (3 - 2 * upadek.wstaje);
+      upadek.poza.forEach((stara, j) => {
+        this.siatka.getMatrixAt(baza + j, I);
+        I.decompose(POZ, OBR, SKALA);
+        POZ.lerpVectors(stara.p, POZ, e);
+        OBR.slerpQuaternions(stara.q, WYNIK.copy(OBR), e);
+        this.siatka.setMatrixAt(baza + j, I.compose(POZ, OBR, SKALA));
+      });
+      return;
+    }
+    this.rysuj(baza, x, z, this.kat[i]!, p);
   }
 
   private rysuj(baza: number, x: number, z: number, kat: number, p: Poza): void {
@@ -115,10 +188,52 @@ export class Postacie {
       kloc(21 + r, noga, 0, -0.77, 0.06, 0.18, 0.12, 0.32);
     }
   }
+
+  /** Te same klocki co w animacji, ale osadzone na kościach ragdolla. */
+  private rysujRagdoll(baza: number, r: Ragdoll): void {
+    const s = WIDOK.skalaLudzi;
+    const [ox, oy, oz] = r.osie();
+    const wezel = (m: Matrix4, x: readonly number[], y: readonly number[], z: readonly number[], p: readonly number[]): Matrix4 =>
+      m.set(x[0]! * s, y[0]! * s, z[0]! * s, p[0]!, x[1]! * s, y[1]! * s, z[1]! * s, p[1]!, x[2]! * s, y[2]! * s, z[2]! * s, p[2]!, 0, 0, 0, 1);
+    const punkt = (n: number): number[] => [r.p[n * 3]!, r.p[n * 3 + 1]!, r.p[n * 3 + 2]!];
+    const kloc = (j: number, m: Matrix4, cx: number, cy: number, cz: number, sx: number, sy: number, sz: number): void => {
+      CZ.makeScale(sx, sy, sz);
+      CZ.setPosition(cx, cy, cz);
+      this.siatka.setMatrixAt(baza + j, I.multiplyMatrices(m, CZ));
+    };
+    /** Układ kości: oś y od końca do początku, przód jak najbliżej przodu tułowia. */
+    const kosc = (od: number[], doo: number[]): Matrix4 => {
+      const y = norma([od[0]! - doo[0]!, od[1]! - doo[1]!, od[2]! - doo[2]!]);
+      let x = iloczyn(y, oz);
+      if (Math.hypot(...x) < 0.05) x = ox;
+      x = norma(x);
+      return wezel(LOKALNA, x, y, iloczyn(x, y), od);
+    };
+    wezel(A, ox, oy, oz, r.srodek(PUNKT.biodro));
+    for (let j = 0; j < TORS; j++) kloc(j, A, -0.195 + (j % 4) * 0.13, (j < 4 ? 1.27 : 0.98) - 0.84, 0, 0.131, 0.3, 0.28);
+    const kark = r.srodek(PUNKT.bark);
+    const g = kosc(punkt(PUNKT.glowa), kark);
+    kloc(8, g, 0, -0.04, 0, 0.32, 0.34, 0.32);
+    kloc(9, g, 0, 0.14, -0.02, 0.36, 0.1, 0.36);
+    kloc(10, g, 0, 0.04, -0.16, 0.35, 0.2, 0.06);
+    for (const k of [0, 1]) {
+      const [bark, lokiec, biodro, kolano] = [punkt(PUNKT.bark + k), punkt(PUNKT.lokiec + k), punkt(PUNKT.biodro + k), punkt(PUNKT.kolano + k)];
+      kloc(11 + k, kosc(bark, lokiec), 0, -0.12, 0, 0.16, 0.28, 0.18);
+      const przedramie = kosc(lokiec, punkt(PUNKT.dlon + k));
+      kloc(13 + k, przedramie, 0, -0.36 + KOSCI.ramie, 0, 0.13, 0.24, 0.14);
+      kloc(15 + k, przedramie, 0, -0.52 + KOSCI.ramie, 0, 0.14, 0.12, 0.15);
+      kloc(17 + k, kosc(biodro, kolano), 0, -0.17, 0, 0.23, 0.36, 0.26);
+      const lydka = kosc(kolano, punkt(PUNKT.stopa + k));
+      kloc(19 + k, lydka, 0, -0.52 + KOSCI.udo, 0, 0.17, 0.4, 0.18);
+      kloc(21 + k, lydka, 0, -0.77 + KOSCI.udo, 0.06, 0.18, 0.12, 0.32);
+    }
+  }
   koniecKlatki(): void { this.siatka.instanceMatrix.needsUpdate = true; }
   zwolnij(): void { this.siatka.geometry.dispose(); (this.siatka.material as MeshLambertMaterial).dispose(); this.siatka.dispose(); }
 }
 const LOKALNA = new Matrix4();
+const [POZ, SKALA, WEK] = [new Vector3(), new Vector3(), new Vector3()];
+const [OBR, WYNIK] = [new Quaternion(), new Quaternion()];
 
 const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.1, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4 };
 /** Zamach zaczyna się tuż przed kopnięciem, żeby stopa trafiła w piłkę w chwili akcji. */
@@ -163,7 +278,8 @@ function poza(v: number, faza: number, a: AkcjaOsi | undefined, t: number): Poza
       break;
     }
     case 'radosc': { const x = luk(u * 1.02); p.rece = [-2.8 * x, -2.8 * x]; p.receBok = 0.35; p.y += Math.abs(Math.sin(t * 7)) * 0.35 * x; break; }
-    case 'upadek': { const x = Math.min(1, u * 4) * (u > 0.8 ? (1 - u) / 0.2 : 1); p.nachylenie = 1.45 * x; p.y = 0.12 * x; p.rece = [-2.4 * x, -2.2 * x]; break; }
+    // Upadek liczy fizyka, a wstawanie przejście do zwykłej pozy.
+    case 'upadek': break;
     case 'kartka': p.rece = [0.2, 0.2]; p.receBok = 0.8 * luk(u); break;
   }
   return p;

@@ -80,6 +80,22 @@ describe('oś pozycji', () => {
     expect(goli).toBeGreaterThan(80);
   });
 
+  it('przy faulu winny jest przy nogach poszkodowanego', () => {
+    let [fauli, daleko] = [0, 0];
+    for (let i = 0; i < 20; i++) {
+      przejdz(i, '4-4-2', (o) => {
+        const u = o.akcje.find((a) => a.typ === 'upadek');
+        const w = u && o.akcje.find((a) => a.typ === 'wslizg' && Math.abs(a.t - u.t) < 0.5);
+        if (!u || !w) return;
+        fauli++;
+        const l = o.klatki[Math.round(w.t * OS.klatekNaSekunde)]!.ludzie;
+        if (Math.hypot(l[u.kto * 2]! - l[w.kto * 2]!, l[u.kto * 2 + 1]! - l[w.kto * 2 + 1]!) > 2.5) daleko++;
+      });
+    }
+    expect(fauli).toBeGreaterThan(300);
+    expect(daleko / fauli).toBeLessThan(0.02);
+  });
+
   it('formację da się rozpoznać z góry: linie są rozdzielone, a zawodnicy linii stoją obok siebie', () => {
     for (const f of FORMACJE) {
       const suma = Array.from({ length: 11 }, () => [0, 0]);

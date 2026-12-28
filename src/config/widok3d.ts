@@ -30,3 +30,38 @@ export const NIEBO = {
   snieg: { gora: '#b9c4cd', dol: '#dfe5e8', slonce: 1.2, tlo: 2.1, mgla: 230 },
   wieczor: { gora: '#1c2a48', dol: '#4d5a78', slonce: 1.9, tlo: 0.95, mgla: 300 },
 } as const;
+
+/** Ciała ludzi na boisku: tylko obraz, silnik meczu nic o nich nie wie. Odległości w metrach, czas w sekundach meczu. */
+export const CIALA = {
+  krok: 1 / 60,
+  /** Najmniejsza odległość między środkami dwóch osób. */
+  odstep: 1.05,
+  /** Jak szybko odepchnięty wraca na swoje miejsce: część odległości na sekundę i górna granica. */
+  powrot: 3,
+  /** Zawodnik z piłką dogania ją szybciej. */
+  powrotPrzyPilce: 8,
+  najPowrot: 6,
+  najPredkosc: 16,
+  /** Podatność na pchnięcie. Zawodnik z piłką prawie się nie przesuwa, żeby piłka została przy nodze. */
+  podatnosc: { zwykly: 1, bramkarz: 0.15, wslizg: 0.1, przyPilce: 0.04, lezacy: 0 },
+  /** Od jakiej prędkości zderzenia zawodnik się chwieje i jak długo. */
+  zderzenie: 5,
+  chwianie: 0.45,
+} as const;
+
+export const RAGDOLL = {
+  krok: 1 / 120,
+  iteracje: 10,
+  /** Ludzie są powiększeni, więc grawitacja też, inaczej spadaliby jak w zwolnionym filmie. */
+  grawitacja: 9.81 * WIDOK.skalaLudzi,
+  tarcie: 0.86,
+  tlumienie: 0.998,
+  /** Ile prędkości biegu zostaje po podcięciu. */
+  rozped: 0.6,
+  /** Pchnięcie przy faulu, metry na sekundę: podcięte nogi i tułów, który zostaje z tyłu. */
+  nogi: 5.5,
+  wGore: 2,
+  tulow: 1.2,
+  lezy: 1.45,
+  wstaje: 0.6,
+} as const;
