@@ -451,13 +451,13 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
   **Gotowe, gdy:** ten sam seed daje te same liczby, a import Reacta w `sim/` psuje lint.
 - [x] **2. Dane i generator.** Typy z rozdziału 5, imiona, nazwy, 8 lig i 80 klubów, plik balansu.
   **Gotowe, gdy:** skrypt wypisuje ligi, każda kadra ma 18-22 osoby i co najmniej 2 bramkarzy.
-- [ ] **3. Prosty mecz.** Fazy, kroki, strzały, gole, zdarzenia, statystyki.
+- [x] **3. Prosty mecz.** Fazy, kroki, strzały, gole, zdarzenia, statystyki.
   **Gotowe, gdy:** konsola pokazuje przebieg, a suma goli ze zdarzeń równa się wynikowi.
-- [ ] **4. Taktyka i zmęczenie.** Formacje, suwaki, kondycja, gra na obcej pozycji.
+- [x] **4. Taktyka i zmęczenie.** Formacje, suwaki, kondycja, gra na obcej pozycji.
   **Gotowe, gdy:** każde ustawienie mierzalnie poprawia jedną statystykę i pogarsza inną.
-- [ ] **5. Przerwania gry.** Faule, kartki, kontuzje, karne, rożne, wolne, zmiany, stan po fazie, wznowienie.
+- [x] **5. Przerwania gry.** Faule, kartki, kontuzje, karne, rożne, wolne, zmiany, stan po fazie, wznowienie.
   **Gotowe, gdy:** testy obejmują osłabienie, brak zmian, kontuzję bramkarza i walkower, a wznowiony mecz bez zmian ma ten sam wynik.
-- [ ] **6. Balans.** Skrypt na 10 000 meczów z raportem, strojenie.
+- [x] **6. Balans.** Skrypt na 10 000 meczów z raportem, strojenie.
   **Gotowe, gdy:** pada 3-4,5 gola na mecz w B-klasie i 2,3-3,2 w Ekstraklasie, przewaga 10 punktów daje 65-80% wygranych, a żadne z ustawień nie wygrywa ponad 55% meczów przeciwko wszystkim innym przy równych kadrach.
 
 ### B. Pierwsza grywalna wersja
