@@ -1,0 +1,10 @@
+/** Teksty ekranów przełomowych. {klub} to nasz klub, {liga} to liga, której dotyczy ekran. */
+export const PRZELOMY = {
+  awans: { tytul: 'Awans!', tekst: 'Remiza świeci światłami, sołtys płacze, a kapitan zgubił but. Następny sezon: {liga}.' },
+  spadek: { tytul: 'Spadek', tekst: 'Cisza w szatni, słychać tylko lodówkę. Następny sezon: {liga}. Wpływy będą mniejsze, a najlepsi mogą chcieć odejść.' },
+  mistrzostwo: { tytul: 'Mistrz Polski!', tekst: '{klub} na szczycie. Ktoś z tyłu pyta, czy to na pewno ten sam klub, w którym krowy wchodziły na murawę. Możesz grać dalej i bronić tytułu.' },
+  zwolnienie: { tytul: 'Zwolnienie', tekst: 'Prezes podziękował za współpracę. Kwiatów nie było, był za to długopis do podpisu. Dwa sezony z rzędu cel zarządu był daleko, ale telefon już dzwoni.' },
+  bankructwo: { tytul: 'Bankructwo', tekst: '{klub} nie zapłacił rachunków. Komornik zabrał piłki, siatki i grill. To koniec tej kariery.' },
+  rozwiazanie: { tytul: 'Klub rozwiązany', tekst: '{klub} dwa razy z rzędu zajął ostatnie miejsce w B-klasie. Walne zebranie trwało cztery minuty. To koniec tej kariery.' },
+  koniecSezonu: { tytul: 'Koniec sezonu', tekst: '' },
+} as const;

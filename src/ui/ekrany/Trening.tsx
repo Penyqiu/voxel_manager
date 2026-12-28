@@ -1,0 +1,55 @@
+import { TRENING, ZGRANIE } from '../../config/zawodnicy.ts';
+import { OPIS_TRENINGU } from '../../content/taktyka.ts';
+import { pracujeNaZmiany, szansaObecnosci } from '../../sim/club/trening.ts';
+import { srednia } from '../../sim/liczby.ts';
+import { nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
+import { CECHY, type RodzajTreningu, type StanGry } from '../../sim/model/typy.ts';
+import { mojaKadra, mojKlub } from '../../sim/stan.ts';
+import { useGra } from '../../state/gra.ts';
+import { CECHA, TRENING_NAZWA, x1 } from '../format.ts';
+import { Panel, Pasek, Stan, ZnakPozycji } from '../wspolne.tsx';
+import { Trend } from './Kadra.tsx';
+
+export function Trening({ s }: { s: StanGry }) {
+  const zrob = useGra((g) => g.zrob);
+  const k = mojKlub(s);
+  const kz = mojaKadra(s);
+  const kondycja = srednia(kz.map((z) => z.kondycja));
+  return (
+    <div className="siatka trening">
+      <div className="kolumna">
+        <Panel tytul="Plan na ten tydzień">
+          <div className="wybory treningi" role="group" aria-label="Rodzaj treningu">
+            {(Object.keys(TRENING) as RodzajTreningu[]).map((t) => {
+              const c = TRENING[t].koszt;
+              return (
+                <button type="button" key={t} aria-pressed={k.trening === t} onClick={() => zrob({ typ: 'ustawTrening', trening: t })}>
+                  <strong>{TRENING_NAZWA[t]}</strong><span>{OPIS_TRENINGU[t]}</span>
+                  <small>{c > 0 ? `Kondycja −${c}` : `Kondycja +${-c}`}{TRENING[t].morale > 0 && `, morale +${TRENING[t].morale}`}{t === 'taktyka' && `, siła w meczu +${x1(ZGRANIE)}`}</small>
+                </button>
+              );
+            })}
+          </div>
+          <p className="cichy">Średnia kondycja kadry: {Math.round(kondycja)}. {kondycja < 70 ? 'Drużyna jest zmęczona, warto zwolnić.' : 'Drużyna jest wypoczęta.'} Wybór zostaje do odwołania.</p>
+        </Panel>
+        <Panel tytul="Średnie cechy drużyny od początku sezonu">
+          <table className="cechy"><tbody>{CECHY.map((c) => {
+            const grupa = c === 'bramkarstwo' ? kz.filter((z) => z.pozycja === 'BR') : kz.filter((z) => z.pozycja !== 'BR');
+            const teraz = srednia(grupa.map((z) => z.cechy[c]));
+            const d = teraz - srednia(grupa.map((z) => (z.cechyStart ?? z.cechy)[c]));
+            return <tr key={c}><th scope="row">{CECHA[c]}</th><td><span className="skala"><span style={{ left: 0, width: `${teraz}%` }} /></span></td><td className="wazna">{x1(teraz)}</td><td className={d > 0.05 ? 'plus' : d < -0.05 ? 'minus' : 'cichy'}>{d > 0.05 ? '▲ +' : d < -0.05 ? '▼ ' : '= '}{x1(d)}</td></tr>;
+          })}</tbody></table>
+        </Panel>
+      </div>
+      <Panel tytul="Kto jak pracuje">
+        <table className="dane">
+          <thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">6 tygodni</th><th scope="col">Kondycja</th><th scope="col">Obecność</th><th scope="col">Stan</th></tr></thead>
+          <tbody>{[...kz].sort((a, b) => (b.potencjal - silaZawodnika(b)) - (a.potencjal - silaZawodnika(a))).map((z) => (
+            <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}</td><td>{z.wiek}</td><td className="wazna">{x1(silaZawodnika(z))}</td><td><Trend z={z} /></td><td><Pasek x={z.kondycja} opis="Kondycja" zle={50} /></td>
+              <td>{Math.round(szansaObecnosci(z) * 100)}%{pracujeNaZmiany(z) && <small>zmiany: {z.zawod}</small>}</td><td><Stan z={z} /></td></tr>
+          ))}</tbody>
+        </table>
+      </Panel>
+    </div>
+  );
+}

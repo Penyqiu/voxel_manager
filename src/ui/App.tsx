@@ -1,0 +1,145 @@
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { LIGI } from '../config/ligi.ts';
+import { SAMOUCZEK } from '../content/samouczek.ts';
+import { dzwiek } from '../audio/dzwiek.ts';
+import { miejsceKlubu } from '../sim/season/tabela.ts';
+import { mojKlub, nazwaSezonu } from '../sim/stan.ts';
+import type { StanGry } from '../sim/model/typy.ts';
+import { useGra } from '../state/gra.ts';
+import { nastepnyKrok, type Ekran } from '../state/krok.ts';
+import { SAMOUCZEK_KONIEC } from '../state/samouczek.ts';
+import { useUstawienia } from '../state/ustawienia.ts';
+import { opisTygodnia, zl } from './format.ts';
+import { Koszulka } from './wspolne.tsx';
+import { Finanse } from './ekrany/Finanse.tsx';
+import { Historia } from './ekrany/Historia.tsx';
+import { KadraEkran } from './ekrany/Kadra.tsx';
+import { KlubEkran } from './ekrany/Klub.tsx';
+import { Liga } from './ekrany/Liga.tsx';
+import { Menu, NowaGra, UstawieniaEkran, Zapisy } from './ekrany/Menu.tsx';
+import { Przelom } from './ekrany/Przelom.tsx';
+import { Raport } from './ekrany/Raport.tsx';
+import { TaktykaEkran } from './ekrany/Taktyka.tsx';
+import { Trening } from './ekrany/Trening.tsx';
+import { Transfery } from './ekrany/Transfery.tsx';
+
+// Three.js jest duży, więc ekrany z 3D ładują się dopiero przy pierwszym wejściu.
+const MeczEkran = lazy(() => import('./ekrany/Mecz.tsx').then((m) => ({ default: m.MeczEkran })));
+const Stadion = lazy(() => import('./ekrany/Stadion.tsx').then((m) => ({ default: m.Stadion })));
+
+const MENU: readonly (readonly [Ekran, string])[] = [
+  ['klub', 'Klub'], ['kadra', 'Kadra'], ['taktyka', 'Taktyka'], ['trening', 'Trening'], ['liga', 'Liga'],
+  ['transfery', 'Transfery'], ['finanse', 'Finanse'], ['stadion', 'Stadion'], ['historia', 'Historia'],
+];
+
+export function App() {
+  const { stan, ekran, komunikat, zamknijKomunikat } = useGra();
+  const u = useUstawienia();
+  useEffect(() => { document.documentElement.dataset.tekst = u.tekst; }, [u.tekst]);
+  useEffect(() => dzwiek.ustaw(u.glosnosc / 100, u.muzyka), [u.glosnosc, u.muzyka]);
+  useEffect(() => dzwiek.motyw(ekran === 'menu' || ekran === 'nowa'), [ekran]);
+  useEffect(() => {
+    // Przeglądarki pozwalają na dźwięk dopiero po pierwszym geście gracza.
+    const klik = (e: Event) => { dzwiek.obudz(); if (e.target instanceof Element && e.target.closest('button')) dzwiek.klik(); };
+    addEventListener('click', klik);
+    return () => removeEventListener('click', klik);
+  }, []);
+  useEffect(() => {
+    if (!komunikat) return;
+    const t = setTimeout(zamknijKomunikat, komunikat.typ === 'zly' ? 7000 : 3500);
+    return () => clearTimeout(t);
+  }, [komunikat, zamknijKomunikat]);
+
+  const pozaGra = ekran === 'menu' || ekran === 'nowa' || ((ekran === 'zapisy' || ekran === 'ustawienia') && !stan);
+  let tresc: ReactNode;
+  if (pozaGra || !stan) {
+    tresc = ekran === 'nowa' ? <NowaGra /> : ekran === 'zapisy' ? <main className="poza"><Zapisy /></main>
+      : ekran === 'ustawienia' ? <main className="poza"><UstawieniaEkran /></main> : <Menu />;
+  } else if (ekran === 'mecz') tresc = <Suspense fallback={<p className="ladowanie">Drużyny wychodzą na boisko…</p>}><MeczEkran /></Suspense>;
+  else if (stan.ekrany.length && ekran !== 'zapisy' && ekran !== 'ustawienia') tresc = <Przelom stan={stan} e={stan.ekrany[0]!} />;
+  else tresc = <Powloka stan={stan} ekran={ekran} />;
+  return (
+    <>
+      {tresc}
+      <div className="komunikaty" role="status" aria-live="polite">
+        {komunikat && <button type="button" key={komunikat.nr} className={`komunikat ${komunikat.typ}`} onClick={zamknijKomunikat}>
+          <b>{komunikat.typ === 'zly' ? 'Uwaga' : 'Gotowe'}</b> {komunikat.tekst}
+        </button>}
+      </div>
+    </>
+  );
+}
+
+function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
+  const { przejdz, dalej, liczy, doMenu } = useGra();
+  const k = mojKlub(s);
+  const krok = nastepnyKrok(s);
+  // Gdy decyzja czeka już na tym ekranie, przycisk nie ma dokąd prowadzić i mówi, co zrobić.
+  const stoi = krok.powod && krok.ekran === ekran ? krok.powod : '';
+  const cel = SAMOUCZEK[s.samouczek]?.cel;
+  const znaczki: Partial<Record<Ekran, string>> = {
+    klub: s.zdarzenie ? 'zdarzenie' : '', transfery: s.oferty.length ? 'oferta' : '', taktyka: krok.typ === 'sklad' ? 'skład' : '',
+  };
+  return (
+    <div className="powloka">
+      <header className="belka">
+        <div className="tablica"><Koszulka barwy={k.barwy} rozmiar={38} />
+          <div><strong>{k.nazwa} {k.miejscowosc}</strong><span>{LIGI[k.poziom].nazwa}, {s.sezon.mecze.some((m) => m.wynik) ? `miejsce ${miejsceKlubu(s, k.id)}` : 'przed pierwszą kolejką'}</span></div>
+        </div>
+        <dl>
+          <div><dt>Sezon {nazwaSezonu(s.sezon.rok)}</dt><dd>{opisTygodnia(s.sezon.tydzien)}</dd></div>
+          <div><dt>Kasa klubu</dt><dd className={k.saldo < 0 ? 'minus' : ''}>{zl(k.saldo)}</dd></div>
+        </dl>
+        <div className={`dalej ${cel === 'dalej' ? 'wskazany' : ''}`}>
+          <button type="button" className="glowny" aria-disabled={liczy || stoi ? true : undefined} aria-describedby="dalej-powod" onClick={() => { if (!stoi) void dalej(); }}>
+            {liczy ? 'Trwa kolejka…' : krok.napis}<span aria-hidden="true"> ›</span>
+          </button>
+          <small id="dalej-powod">{liczy ? '' : stoi}</small>
+        </div>
+      </header>
+      <nav className="menu-boczne" aria-label="Ekrany klubu">
+        {MENU.map(([e, n]) => (
+          <button type="button" key={e} aria-current={ekran === e ? 'page' : undefined} className={cel === e ? 'wskazany' : ''} onClick={() => przejdz(e)}>
+            {n}{znaczki[e] && <em>{znaczki[e]}</em>}
+          </button>
+        ))}
+        {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => przejdz('raport')}>Ostatni mecz</button>}
+        <hr />
+        <button type="button" aria-current={ekran === 'zapisy' ? 'page' : undefined} onClick={() => przejdz('zapisy')}>Zapisy</button>
+        <button type="button" aria-current={ekran === 'ustawienia' ? 'page' : undefined} onClick={() => przejdz('ustawienia')}>Ustawienia</button>
+        <button type="button" onClick={doMenu}>Menu główne</button>
+      </nav>
+      <main key={ekran}>
+        <Samouczek s={s} />
+        {ekran === 'klub' && <KlubEkran s={s} />}
+        {ekran === 'kadra' && <KadraEkran s={s} />}
+        {ekran === 'taktyka' && <TaktykaEkran s={s} />}
+        {ekran === 'trening' && <Trening s={s} />}
+        {ekran === 'liga' && <Liga s={s} />}
+        {ekran === 'transfery' && <Transfery s={s} />}
+        {ekran === 'finanse' && <Finanse s={s} />}
+        {ekran === 'historia' && <Historia s={s} />}
+        {ekran === 'raport' && <Raport s={s} />}
+        {ekran === 'stadion' && <Suspense fallback={<p className="ladowanie">Otwieramy bramę…</p>}><Stadion s={s} /></Suspense>}
+        {ekran === 'zapisy' && <Zapisy />}
+        {ekran === 'ustawienia' && <UstawieniaEkran />}
+      </main>
+    </div>
+  );
+}
+
+function Samouczek({ s }: { s: StanGry }) {
+  const zrob = useGra((g) => g.zrob);
+  const k = SAMOUCZEK[s.samouczek];
+  if (!k) return null;
+  return (
+    <aside className="samouczek" aria-label="Samouczek">
+      <span className="krok">{s.samouczek + 1}/{SAMOUCZEK_KONIEC}</span>
+      <div><h2>{k.tytul}</h2><p>{k.tekst}</p></div>
+      <div className="przyciski">
+        {k.cel === null && <button type="button" onClick={() => zrob({ typ: 'ustawSamouczek', krok: s.samouczek + 1 })}>Rozumiem</button>}
+        <button type="button" className="lekki" onClick={() => zrob({ typ: 'ustawSamouczek', krok: SAMOUCZEK_KONIEC })}>Wyłącz samouczek</button>
+      </div>
+    </aside>
+  );
+}

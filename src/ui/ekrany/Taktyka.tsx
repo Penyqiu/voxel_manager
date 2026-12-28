@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { MECZ, MIEJSCA } from '../../config/mecz.ts';
+import { WPLYW_SUWAKOW, OPIS_FORMACJI } from '../../content/taktyka.ts';
+import { przydatnosc, wybierzSklad } from '../../sim/ai/sklad.ts';
+import { dostepny, silaZawodnika } from '../../sim/model/zawodnik.ts';
+import { FORMACJE, type Formacja, type StanGry, type Suwak, type Taktyka } from '../../sim/model/typy.ts';
+import { bledySkladu } from '../../sim/season/tydzien.ts';
+import { mojaKadra, mojKlub } from '../../sim/stan.ts';
+import { useGra } from '../../state/gra.ts';
+import { POZYCJA, przeszkoda, SUWAK } from '../format.ts';
+import { Koszulka, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
+
+/** Gdzie na boisku stoi miejsce formacji, w procentach. Atak jest u góry. */
+export function polozenie(f: Formacja, i: number): { x: number; y: number } {
+  const m = MIEJSCA[f];
+  const p = m[i]!;
+  const linia = m.map((q, j) => (q === p ? j : -1)).filter((j) => j >= 0);
+  const nr = linia.indexOf(i);
+  return { x: (100 * (nr + 1)) / (linia.length + 1), y: { BR: 90, OB: 69, PO: 43, NA: 16 }[p] };
+}
+
+export type Miejsce = { typ: 'sklad' | 'lawka'; nr: number } | { typ: 'rezerwa'; id: number };
+
+/** Zamienia zawartość dwóch miejsc. Zawodnik zawsze trafia dokładnie w jedno miejsce. */
+export function zamien(t: Pick<Taktyka, 'sklad' | 'lawka'>, a: Miejsce, b: Miejsce): Pick<Taktyka, 'sklad' | 'lawka'> {
+  const sklad = [...t.sklad];
+  const lawka: number[] = Array.from({ length: MECZ.lawka }, (_, i) => t.lawka[i] ?? 0);
+  const kto = (m: Miejsce): number => (m.typ === 'rezerwa' ? m.id : m.typ === 'sklad' ? sklad[m.nr]! : lawka[m.nr]!);
+  const [x, y] = [kto(a), kto(b)];
+  const wstaw = (m: Miejsce, id: number): void => { if (m.typ === 'sklad') sklad[m.nr] = id; else if (m.typ === 'lawka') lawka[m.nr] = id; };
+  wstaw(a, y);
+  wstaw(b, x);
+  return { sklad, lawka: lawka.filter((id) => id > 0) };
+}
+
+export function Suwaki({ t, ustaw }: { t: Pick<Taktyka, 'pressing' | 'tempo' | 'nastawienie'>; ustaw: (x: Partial<Taktyka>) => void }) {
+  return (['pressing', 'tempo', 'nastawienie'] as const).map((k) => (
+    <div className="suwak" key={k}>
+      <span>{SUWAK[k].nazwa}</span>
+      <Zakladki nazwa={SUWAK[k].nazwa} opcje={([-1, 0, 1] as const).map((x) => [x, SUWAK[k].poziomy[x]] as const)} wybrana={t[k]} ustaw={(x: Suwak) => ustaw({ [k]: x })} />
+      <small>{WPLYW_SUWAKOW[k][t[k]]}</small>
+    </div>
+  ));
+}
+
+export function TaktykaEkran({ s }: { s: StanGry }) {
+  const { zrob, powiedz } = useGra();
+  const [wybrane, setWybrane] = useState<Miejsce | null>(null);
+  const k = mojKlub(s);
+  const t = k.taktyka;
+  const kz = mojaKadra(s);
+  const rezerwa = kz.filter((z) => !t.sklad.includes(z.id) && !t.lawka.includes(z.id)).sort((a, b) => silaZawodnika(b) - silaZawodnika(a));
+  const bledy = bledySkladu(s);
+  const ustaw = (x: Partial<Taktyka>) => zrob({ typ: 'ustawTaktyke', taktyka: x });
+  const zawodnik = (m: Miejsce) => s.zawodnicy[m.typ === 'rezerwa' ? m.id : (m.typ === 'sklad' ? t.sklad : t.lawka)[m.nr] ?? 0];
+
+  const przenies = (a: Miejsce, b: Miejsce): void => {
+    setWybrane(null);
+    if (a.typ === 'rezerwa' && b.typ === 'rezerwa') return;
+    // Kontuzjowanego ani zawieszonego nie da się wstawić: gra mówi dlaczego.
+    for (const [m, cel] of [[a, b], [b, a]] as const) {
+      const z = zawodnik(m);
+      if (z && cel.typ !== 'rezerwa' && m.typ === 'rezerwa' && !dostepny(z)) return powiedz(`${z.nazwisko} nie zagra: ${przeszkoda(z)}.`, 'zly');
+    }
+    ustaw(zamien(t, a, b));
+  };
+  const rowne = (a: Miejsce, b: Miejsce) => a.typ === b.typ && (a.typ === 'rezerwa' ? a.id === (b as { id: number }).id : a.nr === (b as { nr: number }).nr);
+  const klik = (m: Miejsce) => { if (!wybrane) { if (zawodnik(m) || m.typ !== 'rezerwa') setWybrane(m); } else if (rowne(wybrane, m)) setWybrane(null); else przenies(wybrane, m); };
+  const uchwyty = (m: Miejsce) => ({
+    draggable: !!zawodnik(m),
+    onDragStart: (e: React.DragEvent) => { e.dataTransfer.setData('text/plain', JSON.stringify(m)); e.dataTransfer.effectAllowed = 'move'; },
+    onDragOver: (e: React.DragEvent) => e.preventDefault(),
+    onDrop: (e: React.DragEvent) => { e.preventDefault(); try { przenies(JSON.parse(e.dataTransfer.getData('text/plain')) as Miejsce, m); } catch { /* upuszczono coś spoza gry */ } },
+    onClick: () => klik(m),
+    'aria-pressed': wybrane ? rowne(wybrane, m) : false,
+  });
+
+  const zmienFormacje = (f: Formacja): void => {
+    if (f === t.formacja) return;
+    // Ta sama jedenastka na nowych miejscach, a gdy się nie da, asystent wybiera od nowa.
+    const nasi = t.sklad.map((id) => s.zawodnicy[id]).filter((z) => z && dostepny(z)) as typeof kz;
+    const w = nasi.length === 11 ? wybierzSklad(nasi, f) : wybierzSklad(kz, f);
+    ustaw({ formacja: f, sklad: w.sklad, ...(nasi.length === 11 ? {} : { lawka: w.lawka, karny: w.karny }) });
+  };
+
+  const kafel = (m: Miejsce) => {
+    const z = zawodnik(m);
+    if (!z) return <button type="button" className="kafel pusty" {...uchwyty(m)}>wolne miejsce</button>;
+    const p = przeszkoda(z);
+    return (
+      <button type="button" className={`kafel ${p ? 'poza-gra' : ''}`} {...uchwyty(m)}>
+        <ZnakPozycji p={z.pozycja} /><span>{z.nazwisko}<small>{p || `kondycja ${Math.round(z.kondycja)}`}</small></span><b>{Math.round(silaZawodnika(z))}</b>
+      </button>
+    );
+  };
+
+  return (
+    <div className="siatka taktyka">
+      <div className="kolumna">
+        <Panel tytul="Ustawienie" obok={<Zakladki nazwa="Formacja" opcje={FORMACJE.map((f) => [f, f] as const)} wybrana={t.formacja} ustaw={zmienFormacje} />}>
+          <p className="cichy">{OPIS_FORMACJI[t.formacja]} {wybrane ? <b>Wybierz drugie miejsce, żeby zamienić.</b> : 'Przeciągnij zawodnika albo kliknij dwa miejsca po kolei.'}</p>
+          <div className="boisko">
+            {t.sklad.map((id, nr) => {
+              const { x, y } = polozenie(t.formacja, nr);
+              const z = s.zawodnicy[id];
+              const p = MIEJSCA[t.formacja][nr]!;
+              const naSwoim = z && (z.pozycja === p ? 1 : z.poboczne.includes(p) ? 0.5 : 0);
+              return (
+                <button type="button" key={nr} className={`gracz ${z ? '' : 'pusty'} ${z && !dostepny(z) ? 'poza-gra' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} {...uchwyty({ typ: 'sklad', nr })}
+                  aria-label={z ? `${POZYCJA[p]}: ${z.nazwisko}, siła na tej pozycji ${Math.round(przydatnosc(z, p))}` : `${POZYCJA[p]}: puste miejsce`}>
+                  <Koszulka barwy={k.barwy} rozmiar={46} nr={z ? Math.round(przydatnosc(z, p)) : '?'} />
+                  <span>{z ? z.nazwisko : 'puste'}</span>
+                  {z && (naSwoim !== 1 || !dostepny(z)) && <em>{!dostepny(z) ? 'nie zagra' : naSwoim ? `zwykle ${z.pozycja}` : `obca pozycja (${z.pozycja})`}</em>}
+                  {z && z.kondycja < 60 && dostepny(z) && naSwoim === 1 && <em>zmęczony {Math.round(z.kondycja)}</em>}
+                </button>
+              );
+            })}
+          </div>
+        </Panel>
+      </div>
+      <div className="kolumna">
+        {bledy.length > 0 && <section className="panel blad-skladu" role="alert"><h2>Ten skład nie może zagrać</h2><ul>{bledy.map((b) => <li key={b}>{b}</li>)}</ul></section>}
+        <Panel tytul="Styl gry" obok={<button type="button" onClick={() => { zrob({ typ: 'automatycznySklad' }); setWybrane(null); }}>Wybierz skład za mnie</button>}>
+          <Suwaki t={t} ustaw={ustaw} />
+          <label className="wiersz-ust"><span>Rzuty karne</span>
+            <select value={t.karny} onChange={(e) => ustaw({ karny: +e.target.value })}><option value={0}>wybiera asystent</option>{t.sklad.filter((id) => id > 0).map((id) => <option key={id} value={id}>{s.zawodnicy[id]!.nazwisko} (strzał {Math.round(s.zawodnicy[id]!.cechy.strzal)})</option>)}</select></label>
+          <label className="wiersz-ust"><span>Asystent sam robi zmiany w meczu</span><input type="checkbox" checked={t.autoZmiany} onChange={(e) => ustaw({ autoZmiany: e.target.checked })} /></label>
+        </Panel>
+        <Panel tytul={`Ławka: ${t.lawka.length} z ${MECZ.lawka}`}><div className="kafle">{Array.from({ length: MECZ.lawka }, (_, nr) => <span key={nr}>{kafel({ typ: 'lawka', nr })}</span>)}</div></Panel>
+        <Panel tytul="Poza składem"><div className="kafle">{rezerwa.length ? rezerwa.map((z) => <span key={z.id}>{kafel({ typ: 'rezerwa', id: z.id })}</span>) : <p className="cichy">Wszyscy są w składzie albo na ławce.</p>}</div></Panel>
+      </div>
+    </div>
+  );
+}

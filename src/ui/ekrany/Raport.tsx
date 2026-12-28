@@ -1,0 +1,48 @@
+import type { StanGry, StatyDruzyny } from '../../sim/model/typy.ts';
+import { klub, pelnaNazwa } from '../../sim/stan.ts';
+import { liczba, x1, zlZnak } from '../format.ts';
+import { Koszulka, Panel, ZnakPozycji } from '../wspolne.tsx';
+
+/** Porównanie dwóch drużyn: liczby po bokach, w środku proporcja. */
+export function Porownanie({ staty: [a, b] }: { staty: readonly [StatyDruzyny, StatyDruzyny] }) {
+  const pos = a.posiadanie + b.posiadanie || 1;
+  const w: [string, number, number, string?][] = [
+    ['Posiadanie', Math.round((100 * a.posiadanie) / pos), 100 - Math.round((100 * a.posiadanie) / pos), '%'],
+    ['Strzały', a.strzaly, b.strzaly], ['Strzały celne', a.celne, b.celne], ['Rzuty rożne', a.rozne, b.rozne],
+    ['Faule', a.faule, b.faule], ['Żółte kartki', a.zolte, b.zolte], ['Czerwone kartki', a.czerwone, b.czerwone],
+  ];
+  return (
+    <table className="porownanie"><tbody>{w.map(([n, x, y, j = '']) => (
+      <tr key={n}><td>{x}{j}</td><th scope="row">{n}<span className="proporcja" aria-hidden="true"><i style={{ flex: x || 0.02 }} /><i style={{ flex: y || 0.02 }} /></span></th><td>{y}{j}</td></tr>
+    ))}</tbody></table>
+  );
+}
+
+export function Raport({ s }: { s: StanGry }) {
+  const r = s.raport;
+  if (!r) return <p>Nie ma jeszcze raportu. Najpierw trzeba zagrać mecz.</p>;
+  const ja = r.dom === s.klubGracza ? 0 : 1;
+  const [dom, gosc] = [klub(s, r.dom), klub(s, r.gosc)];
+  const roznica = (r.wynik[0] - r.wynik[1]) * (ja === 0 ? 1 : -1);
+  const kasa = r.finanse.reduce((a, f) => a + f.kwota, 0);
+  return (
+    <div className="siatka raport">
+      <div className="kolumna">
+        <section className="teletekst wynik-tv">
+          <p className="pasek-tv"><span>KOLEJKA {r.kolejka}</span><span>{r.walkower ? 'WALKOWER' : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
+          <div className="wielki-wynik"><div><Koszulka barwy={dom.barwy} rozmiar={48} />{pelnaNazwa(dom)}</div><strong>{r.wynik[0]}:{r.wynik[1]}</strong><div><Koszulka barwy={gosc.barwy} rozmiar={48} />{pelnaNazwa(gosc)}</div></div>
+          <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>
+        </section>
+        <Panel tytul={roznica > 0 ? 'Dlaczego wygraliśmy' : roznica < 0 ? 'Dlaczego przegraliśmy' : 'Skąd ten remis'} klasa="przyczyny">
+          <ol>{r.przyczyny.map((p, i) => <li key={i} className={p.wplyw > 0 ? 'na-plus' : p.wplyw < 0 ? 'na-minus' : ''}><b>{p.wplyw > 0 ? 'Na plus' : p.wplyw < 0 ? 'Na minus' : 'Dane'}</b>{p.tekst}</li>)}</ol>
+        </Panel>
+        <Panel tytul="Statystyki"><Porownanie staty={r.staty} /></Panel>
+        <Panel tytul={`Finanse tygodnia: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>
+      </div>
+      <Panel tytul="Oceny naszych zawodników">
+        <table className="dane"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Min.</th><th scope="col">Gole</th><th scope="col">Asysty</th><th scope="col">Ocena</th></tr></thead>
+          <tbody>{r.oceny.filter((o) => o.druzyna === ja).sort((a, b) => b.ocena - a.ocena).map((o) => <tr key={o.zawodnik}><td><ZnakPozycji p={o.pozycja} /></td><td>{o.nazwa}</td><td>{o.minuty}</td><td>{o.gole || ''}</td><td>{o.asysty || ''}</td><td className="wazna">{x1(o.ocena)}</td></tr>)}</tbody></table>
+      </Panel>
+    </div>
+  );
+}

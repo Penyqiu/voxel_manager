@@ -1,0 +1,50 @@
+import { create } from 'zustand';
+
+export interface Ustawienia {
+  glosnosc: number;
+  muzyka: boolean;
+  /** Jakość grafiki; `tekst` wyłącza 3D. */
+  grafika: 'wysoka' | 'niska' | 'tekst';
+  predkosc: 1 | 2 | 4;
+  wazne: boolean;
+  powtorki: boolean;
+  tekst: 'normalny' | 'duzy' | 'najwiekszy';
+  licznikFps: boolean;
+}
+export const DOMYSLNE: Ustawienia = {
+  glosnosc: 60, muzyka: true, grafika: 'wysoka', predkosc: 1, wazne: true, powtorki: true, tekst: 'normalny', licznikFps: false,
+};
+const KLUCZ = 'b-klasa-ustawienia';
+
+/** Zostawia tylko znane pola o poprawnych wartościach, więc stary albo zepsuty wpis nie psuje gry. */
+export function oczysc(x: unknown): Ustawienia {
+  const w = { ...DOMYSLNE };
+  if (!x || typeof x !== 'object') return w;
+  const o = x as Record<string, unknown>;
+  if (typeof o.glosnosc === 'number' && o.glosnosc >= 0 && o.glosnosc <= 100) w.glosnosc = o.glosnosc;
+  for (const k of ['muzyka', 'wazne', 'powtorki', 'licznikFps'] as const) if (typeof o[k] === 'boolean') w[k] = o[k];
+  if (o.grafika === 'wysoka' || o.grafika === 'niska' || o.grafika === 'tekst') w.grafika = o.grafika;
+  if (o.predkosc === 1 || o.predkosc === 2 || o.predkosc === 4) w.predkosc = o.predkosc;
+  if (o.tekst === 'normalny' || o.tekst === 'duzy' || o.tekst === 'najwiekszy') w.tekst = o.tekst;
+  return w;
+}
+
+function odczytaj(): Ustawienia {
+  try {
+    return oczysc(JSON.parse(localStorage.getItem(KLUCZ) ?? 'null'));
+  } catch {
+    return { ...DOMYSLNE };
+  }
+}
+
+export const useUstawienia = create<Ustawienia & { ustaw: (z: Partial<Ustawienia>) => void }>()((set, get) => ({
+  ...odczytaj(),
+  ustaw: (z) => {
+    set(z);
+    try {
+      localStorage.setItem(KLUCZ, JSON.stringify(oczysc(get())));
+    } catch {
+      // Tryb prywatny bez miejsca na dane: ustawienia działają do zamknięcia karty.
+    }
+  },
+}));

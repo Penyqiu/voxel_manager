@@ -1,0 +1,262 @@
+import {
+  AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, IcosahedronGeometry, InstancedMesh,
+  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, Vector3, WebGLRenderer,
+  type Material, type Object3D, type Texture,
+} from 'three';
+import { BOISKO } from '../config/transmisja.ts';
+import { NIEBO, PORY, WIDOK } from '../config/widok3d.ts';
+import { LUDZI, type OsFazy } from '../sim/match/os.ts';
+import type { Barwy } from '../sim/model/typy.ts';
+import { Bryly, kostka } from './bryly.ts';
+import { murawa } from './murawa.ts';
+import { budowa, okolica, stadion, type Miejsce, type Pora } from './otoczenie.ts';
+import { Postacie, trwajacaAkcja, type Wyglad } from './postacie.ts';
+
+export interface OpcjeSceny {
+  /** Liczba ukończonych rozbudów obiektu, na którym odbywa się mecz. */
+  stadion: number;
+  budowa: { cel: number; postep: number } | null;
+  pora: Pora;
+  pogoda: 'slonce' | 'chmury' | 'deszcz' | 'mgla' | 'snieg';
+  wieczor: boolean;
+  widzow: number;
+  barwyGospodarza: Barwy;
+  /** Wygląd każdego numeru osi czasu; null, gdy oglądamy sam stadion. */
+  ludzie: (Wyglad | null)[] | null;
+  jakosc: 'wysoka' | 'niska';
+}
+export interface KlatkaWidoku {
+  ludzie: Float32Array;
+  pilka: [number, number, number];
+  os: OsFazy | null;
+  t: number;
+  powtorka: boolean;
+}
+export type Kamera = 'tv' | 'taktyka' | 'obrot';
+
+const SEDZIA: Wyglad = { barwy: { koszulka: '#1b1b1b', dodatek: '#e8e337', spodenki: '#1b1b1b', wzor: 'gladkie' }, skora: 0, wlosy: 5, fryzura: 0, bramkarz: false };
+const UBRANIA = ['#7a4a2b', '#3d5a80', '#5c6b3c', '#8a8f8c', '#a8321f', '#2d3a44', '#c9a94e', '#6a1b3a', '#d8d2c2', '#4f7566'];
+
+/** Czy przeglądarka w ogóle umie WebGL 2. */
+export function maWebGL(): boolean {
+  try {
+    const g = document.createElement('canvas').getContext('webgl2');
+    g?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!g;
+  } catch {
+    return false;
+  }
+}
+
+export class Scena {
+  readonly renderer: WebGLRenderer;
+  private readonly scena = new Scene();
+  private readonly kam = new PerspectiveCamera(30, 16 / 9, 1, 900);
+  private readonly slonce: DirectionalLight;
+  private readonly tlum: InstancedMesh[] = [];
+  private readonly postacie: Postacie | null;
+  private readonly pilka: Mesh | null = null;
+  private readonly kartka: Mesh | null = null;
+  private opad: LineSegments | Points | null = null;
+  private readonly sedzia = { x: 6, z: 6 };
+  private readonly cel = new Vector3();
+  private readonly polozenie = new Vector3();
+  private readonly patrz = new Vector3();
+  private skok = true;
+  private czas = 0;
+  private ostatniePilka: [number, number, number] = [0, 0.2, 0];
+  private bylaPowtorka = false;
+  emocje = 0;
+  kamera: Kamera = 'tv';
+  /** Kąt i wysokość widoku obracanego myszą. */
+  obrot = { kat: 0.5, wys: 0.42, odl: 118, sam: true };
+
+  constructor(canvas: HTMLCanvasElement, o: OpcjeSceny) {
+    const wysoka = o.jakosc === 'wysoka';
+    this.renderer = new WebGLRenderer({ canvas, antialias: wysoka, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, wysoka ? 1.5 : 1));
+    this.renderer.shadowMap.enabled = wysoka;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    const n = o.wieczor ? NIEBO.wieczor : NIEBO[o.pogoda];
+    const p = PORY[o.pora];
+    this.scena.background = new Color(n.dol);
+    this.scena.fog = new Fog(n.dol, n.mgla * 0.45, n.mgla);
+    this.scena.add(new HemisphereLight(n.gora, '#8a9a6a', n.tlo), new AmbientLight('#ffffff', 0.35));
+    this.slonce = new DirectionalLight(o.wieczor ? '#eef3ff' : '#fff1d6', n.slonce);
+    this.slonce.position.set(-55, 80, 50);
+    if (wysoka) {
+      this.slonce.castShadow = true;
+      this.slonce.shadow.mapSize.set(WIDOK.cien, WIDOK.cien);
+      const c = this.slonce.shadow.camera;
+      [c.left, c.right, c.top, c.bottom, c.near, c.far] = [-82, 82, 62, -62, 10, 240];
+      this.slonce.shadow.bias = -0.0006;
+      this.slonce.shadow.normalBias = 0.05;
+    }
+    this.scena.add(this.slonce, this.slonce.target);
+
+    const ziemia = new Mesh(new PlaneGeometry(1400, 1400), new MeshLambertMaterial({ color: o.pogoda === 'snieg' ? '#cfd6d2' : p.trawa }));
+    ziemia.rotation.x = -Math.PI / 2;
+    ziemia.position.y = -0.03;
+    ziemia.receiveShadow = true;
+    this.scena.add(ziemia, murawa(o.stadion, p.trawa, o.pogoda === 'snieg'));
+
+    const r = kostka(1998 + o.stadion);
+    const wies = new Bryly();
+    okolica(wies, r, o.pora, o.stadion);
+    const obiekt = new Bryly();
+    const miejsca = stadion(obiekt, r, o.stadion, [o.barwyGospodarza.koszulka, o.barwyGospodarza.dodatek]);
+    if (o.budowa) budowa(obiekt, r, o.budowa.cel, o.budowa.postep);
+    // Wieś leży poza zasięgiem cienia, więc nie płacimy za nią w mapie cieni.
+    this.scena.add(wies.siatka(false, false), obiekt.siatka(wysoka, wysoka));
+    this.widownia(miejsca, o, r, wysoka);
+
+    if (o.ludzie) {
+      const pusty: Wyglad = SEDZIA;
+      this.postacie = new Postacie([...o.ludzie.map((w) => w ?? pusty), SEDZIA], wysoka);
+      this.pilka = new Mesh(new IcosahedronGeometry(0.34, 1), new MeshLambertMaterial({ color: '#ffffff', emissive: '#555555' }));
+      this.pilka.castShadow = wysoka;
+      this.kartka = new Mesh(new BoxGeometry(0.45, 0.65, 0.08), new MeshBasicMaterial({ color: '#f2c230' }));
+      this.kartka.visible = false;
+      this.scena.add(this.postacie.siatka, this.pilka, this.kartka);
+    } else this.postacie = null;
+    if (o.pogoda === 'deszcz' || o.pogoda === 'snieg') this.opady(o.pogoda, r);
+  }
+
+  /** Kibice w czterech grupach. Podskakują grupami, więc animacja nie wymaga przeliczania każdej osoby. */
+  private widownia(miejsca: Miejsce[], o: OpcjeSceny, r: () => number, cien: boolean): void {
+    const wolne = [...miejsca];
+    for (let i = wolne.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [wolne[i], wolne[j]] = [wolne[j]!, wolne[i]!]; }
+    // Obiekt mieści mniej figurek niż prawdziwych ludzi, więc przy dużych liczbach pokazujemy zapełnienie.
+    const ilu = Math.min(wolne.length, WIDOK.kibicow, o.widzow <= 250 ? o.widzow : Math.round(250 + (o.widzow - 250) * 0.28));
+    const grupy = [0, 1, 2, 3].map(() => new Bryly());
+    for (let i = 0; i < ilu; i++) {
+      const { x, y, z, obrot, siedzi } = wolne[i]!;
+      const b = grupy[i % 4]!;
+      const klubowy = r() < 0.4;
+      const ubranie = klubowy ? o.barwyGospodarza.koszulka : UBRANIA[Math.floor(r() * UBRANIA.length)]!;
+      const [w, h] = [siedzi ? 0.95 : 1.55, 0.42];
+      b.dodaj(x, y, z, 0.62, w, h, ubranie, obrot).dodaj(x, y + w, z, 0.4, 0.42, 0.4, ['#f0c8a0', '#e3b48a', '#d9a577'][Math.floor(r() * 3)]!, obrot);
+      const czapka = r();
+      if (czapka < 0.55) b.dodaj(x, y + w + 0.4, z, 0.44, 0.14, 0.44, klubowy ? o.barwyGospodarza.dodatek : czapka < 0.3 ? '#4a3524' : '#7d8a94', obrot);
+    }
+    for (const g of grupy) if (g.ile) { const m = g.siatka(cien, false); this.tlum.push(m); this.scena.add(m); }
+  }
+
+  private opady(typ: 'deszcz' | 'snieg', r: () => number): void {
+    const deszcz = typ === 'deszcz';
+    const n = deszcz ? WIDOK.deszcz : WIDOK.snieg;
+    const p = new Float32Array(n * (deszcz ? 6 : 3));
+    for (let i = 0; i < n; i++) {
+      const [x, y, z] = [(r() - 0.5) * 150, r() * 45, (r() - 0.5) * 120];
+      if (deszcz) p.set([x, y, z, x + 0.15, y + 1.3, z], i * 6); else p.set([x, y, z], i * 3);
+    }
+    const g = new BufferGeometry().setAttribute('position', new BufferAttribute(p, 3));
+    this.opad = deszcz ? new LineSegments(g, new LineBasicMaterial({ color: '#cfdde6', transparent: true, opacity: 0.45 })) : new Points(g, new PointsMaterial({ color: '#ffffff', size: 0.45 }));
+    this.opad.frustumCulled = false;
+    this.scena.add(this.opad);
+  }
+
+  rozmiar(szer: number, wys: number): void {
+    if (szer < 2 || wys < 2) return;
+    this.renderer.setSize(szer, wys, false);
+    this.kam.aspect = szer / wys;
+    this.kam.updateProjectionMatrix();
+  }
+
+  /** Następna klatka zaczyna nową scenę: bez wygładzania ruchu z poprzedniej. */
+  ciecie(): void { this.skok = true; this.postacie?.zapomnij(); }
+
+  rysuj(dt: number, k: KlatkaWidoku | null): void {
+    this.czas += dt;
+    if (k && this.postacie) this.ruch(k, dt);
+    this.emocje = Math.max(0, this.emocje - dt * 0.35);
+    this.tlum.forEach((m, i) => { m.position.y = this.emocje > 0.02 ? Math.abs(Math.sin(this.czas * 8 + i * 1.4)) * 0.55 * Math.min(1, this.emocje) : 0; });
+    if (this.opad) this.opad.position.y = -((this.czas * (this.opad instanceof Points ? 3 : 32)) % 45) * (this.opad instanceof Points ? 0.2 : 0.5);
+    this.ustawKamere(dt, k);
+    this.renderer.render(this.scena, this.kam);
+  }
+
+  private ruch(k: KlatkaWidoku, dt: number): void {
+    const P = this.postacie!;
+    if (k.powtorka !== this.bylaPowtorka) { this.bylaPowtorka = k.powtorka; this.ciecie(); }
+    // W przewijanych fazach nie ma pozycji: zostaje ostatni kadr.
+    if (k.os) this.ostatniePilka = k.pilka;
+    const [bx, by, bz] = this.ostatniePilka;
+    if (k.os) for (let i = 0; i < LUDZI; i++) P.ustaw(i, k.ludzie[i * 2]!, k.ludzie[i * 2 + 1]!, dt, trwajacaAkcja(k.os, k.t, i), k.t, bx, bz);
+    // Sędzia trzyma się kilka metrów od piłki, a przy kartce podchodzi do winnego.
+    const kara = k.os?.akcje.find((a) => a.typ === 'kartka' && k.t >= a.t - 1 && k.t <= a.t + 1.6);
+    const [cx, cz] = kara ? [k.ludzie[kara.kto * 2]! + 1.8, k.ludzie[kara.kto * 2 + 1]! + 0.6] : [bx * 0.86 - 3, bz * 0.7 + (bz > 0 ? -8 : 8)];
+    const d = Math.hypot(cx - this.sedzia.x, cz - this.sedzia.z);
+    const v = this.skok ? d : Math.min(d, 9 * dt);
+    if (d > 0.4) { this.sedzia.x += ((cx - this.sedzia.x) / d) * v; this.sedzia.z += ((cz - this.sedzia.z) / d) * v; }
+    P.ustaw(LUDZI, this.sedzia.x, this.sedzia.z, dt, kara && k.t >= kara.t ? { t: kara.t, typ: 'radosc', kto: LUDZI } : undefined, k.t, bx, bz);
+    P.koniecKlatki();
+    const pilka = this.pilka!;
+    pilka.rotation.x += (bz - pilka.position.z) * 2;
+    pilka.rotation.z -= (bx - pilka.position.x) * 2;
+    pilka.position.set(bx, Math.max(0.34, by + 0.14), bz);
+    const widac = !!kara && k.t >= kara.t && !Number.isNaN(cx);
+    this.kartka!.visible = widac;
+    if (widac) {
+      this.kartka!.position.set(this.sedzia.x, 4.1, this.sedzia.z);
+      (this.kartka!.material as MeshBasicMaterial).color.set(kara!.strona ? '#d32020' : '#f7d02c');
+    }
+  }
+
+  private ustawKamere(dt: number, k: KlatkaWidoku | null): void {
+    const K = WIDOK.kamera;
+    const [bx, by, bz] = this.ostatniePilka;
+    let kat: number = K.tv.kat;
+    if (!k || this.kamera === 'obrot') {
+      if (this.obrot.sam) this.obrot.kat += dt * 0.07;
+      const { kat: a, wys, odl } = this.obrot;
+      this.polozenie.set(Math.sin(a) * Math.cos(wys) * odl, Math.sin(wys) * odl, Math.cos(a) * Math.cos(wys) * odl);
+      this.patrz.set(0, 0, -6);
+      kat = 40;
+    } else if (k.powtorka) {
+      // Powtórka z bliska: zza pola karnego, wzdłuż toru strzału.
+      const strona = Math.sign(bx) || 1;
+      this.polozenie.set(strona * (BOISKO.dlugosc / 2 - 24), K.powtorka.y, Math.sign(bz || 1) * 9 + K.powtorka.odleglosc * 0.55);
+      this.patrz.set(strona * Math.max(BOISKO.dlugosc / 2 - 14, Math.min(BOISKO.dlugosc / 2, Math.abs(bx) + 4)), 1.2 + by * 0.3, bz * 0.5);
+      kat = K.powtorka.kat;
+    } else if (this.kamera === 'taktyka') {
+      this.polozenie.set(0, K.taktyka.y, K.taktyka.z);
+      this.patrz.set(0, 0, 0);
+      kat = K.taktyka.kat;
+    } else {
+      const x = Math.max(-34, Math.min(34, bx * K.tv.sledzenie));
+      this.polozenie.set(x * 0.8, K.tv.y, K.tv.z);
+      this.patrz.set(x * 1.12, 0, bz * 0.22 - 3);
+    }
+    const t = this.skok ? 1 : 1 - Math.exp(-dt * (k?.powtorka ? 5 : 2.4));
+    this.kam.position.lerp(this.polozenie, k ? t : 1);
+    this.cel.lerp(this.patrz, k ? t : 1);
+    this.skok = false;
+    // Wąskie okno potrzebuje szerszego kąta, żeby nie ucinać bramek.
+    const f = Math.min(75, kat * Math.max(1, 1.5 / this.kam.aspect));
+    if (Math.abs(this.kam.fov - f) > 0.01) { this.kam.fov = f; this.kam.updateProjectionMatrix(); }
+    this.kam.lookAt(this.cel);
+  }
+
+  staty(): { wywolania: number; trojkaty: number; geometrie: number; tekstury: number } {
+    const { render, memory } = this.renderer.info;
+    return { wywolania: render.calls, trojkaty: render.triangles, geometrie: memory.geometries, tekstury: memory.textures };
+  }
+
+  /** Zwalnia całą pamięć karty. Bez tego każdy mecz zostawiałby po sobie bufory. */
+  zwolnij(): void {
+    this.scena.traverse((x: Object3D) => {
+      const m = x as Mesh;
+      m.geometry?.dispose();
+      for (const mat of m.material ? ([] as Material[]).concat(m.material) : []) {
+        (mat as Material & { map?: Texture | null }).map?.dispose();
+        mat.dispose();
+      }
+      if (x instanceof InstancedMesh) x.dispose();
+    });
+    this.slonce.dispose();
+    this.scena.clear();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+}

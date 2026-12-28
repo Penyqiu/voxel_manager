@@ -1,0 +1,49 @@
+/** Pomiar płynności i pamięci meczu 3D: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. */
+import { chromium } from '@playwright/test';
+import type { useGra } from '../src/state/gra.ts';
+
+const [, , ADRES = 'http://localhost:5199', KARTA = 'dedykowana', ...reszta] = process.argv;
+const poziomy = reszta.length ? reszta.map(Number) : [0, 4, 7];
+const b = await chromium.launch({
+  channel: 'msedge', headless: false,
+  args: ['--ignore-gpu-blocklist', '--window-size=1920,1160', '--window-position=0,0', KARTA === 'zintegrowana' ? '--force_low_power_gpu' : '--force_high_performance_gpu'],
+});
+const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+await p.addInitScript(() => localStorage.setItem('b-klasa-ustawienia', JSON.stringify({ licznikFps: true, wazne: false, glosnosc: 0, powtorki: true })));
+await p.goto(ADRES);
+console.log(await p.evaluate(() => {
+  const g = document.createElement('canvas').getContext('webgl2')!;
+  return g.getParameter(g.getExtension('WEBGL_debug_renderer_info')!.UNMASKED_RENDERER_WEBGL) as string;
+}));
+for (const poziom of poziomy) {
+  await p.evaluate(async (stadion) => {
+    const g = (window as unknown as { __gra: typeof useGra }).__gra;
+    await g.getState().zacznij(`fps${stadion}`, { nazwa: 'Piorun', miejscowosc: 'Dolne Górki', barwy: { koszulka: '#1f6b3a', dodatek: '#ffffff', spodenki: '#ffffff', wzor: 'pasy' } });
+    const s = structuredClone(g.getState().stan!);
+    s.sezon.tydzien = 3; s.samouczek = 99; s.zdarzenie = null;
+    // Pełna widownia i mecz u siebie: najcięższy przypadek dla danego poziomu.
+    const m = s.sezon.mecze.find((x) => x.kolejka === 1 && (x.dom === s.klubGracza || x.gosc === s.klubGracza))!;
+    if (m.gosc === s.klubGracza) [m.dom, m.gosc] = [m.gosc, m.dom];
+    const k = s.kluby[s.klubGracza - 1]!;
+    k.stadion = stadion; k.poziom = (8 - stadion) as typeof k.poziom; k.cenaBiletu = 1; k.budowa = null;
+    g.setState({ stan: s });
+    await g.getState().dalej();
+  }, poziom);
+  await p.waitForSelector('canvas');
+  await p.waitForTimeout(1500);
+  const w = await p.evaluate(() => new Promise<{ fps: number; p99: number; opis: string }>((ok) => {
+    const t: number[] = [];
+    let o = performance.now();
+    const f = (n: number) => {
+      t.push(n - o);
+      o = n;
+      if (t.length < 420) return requestAnimationFrame(f);
+      const s = t.slice(20).sort((a, b) => a - b);
+      ok({ fps: 1000 / (s.reduce((a, b) => a + b, 0) / s.length), p99: s[Math.floor(s.length * 0.99)]!, opis: document.querySelector('.fps')?.textContent ?? '' });
+    };
+    requestAnimationFrame(f);
+  }));
+  console.log(`stadion ${poziom}: średnio ${w.fps.toFixed(1)} FPS, 99. percentyl klatki ${w.p99.toFixed(1)} ms; ${w.opis}`);
+  await p.screenshot({ path: `zrzuty/fps-${poziom}.png` });
+}
+await b.close();

@@ -1,7 +1,7 @@
 import { TRANSMISJA } from '../config/transmisja.ts';
 import { interpoluj, klatkiFazy, LUDZI, nowaOs, type OsFazy, type StanOsi } from '../sim/match/os.ts';
 import { krokMeczu, sprawdzZmiane } from '../sim/match/silnik.ts';
-import type { DecyzjaMeczu, OpisFazy, StanMeczu, ZdarzenieMeczu } from '../sim/model/typy.ts';
+import type { DecyzjaMeczu, OpisFazy, StanMeczu, StatyDruzyny, ZdarzenieMeczu } from '../sim/model/typy.ts';
 
 const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja']);
 
@@ -32,12 +32,14 @@ export class Transmisja {
   predkosc = 1;
   waznyTryb = true;
   powtorki = true;
+  /** Statystyki sprzed bieżącej fazy, żeby liczby nie zdradzały strzału przed strzałem. */
+  staty: [StatyDruzyny, StatyDruzyny];
   /** Rośnie przy każdej zmianie widocznej w interfejsie. */
   wersja = 0;
   /** Rośnie przy cięciu montażowym: widok nie łączy wtedy pozycji. */
   ciecia = 0;
 
-  private readonly bezKlatek: boolean;
+  private bezKlatek: boolean;
   private readonly osStan: StanOsi;
   private os: OsFazy | null = null;
   private opis: OpisFazy | null = null;
@@ -53,6 +55,7 @@ export class Transmisja {
 
   constructor(stan: StanMeczu, strona: 0 | 1, seed: number, bezKlatek = false) {
     this.stan = stan;
+    this.staty = this.kopiaStatow();
     this.strona = strona;
     this.bezKlatek = bezKlatek;
     this.osStan = nowaOs(seed);
@@ -60,6 +63,14 @@ export class Transmisja {
     for (const z of stan.zdarzenia) this.ujawnij(z);
     if (stan.koniec) this.koniec = true;
     else this.nastepnaFaza();
+  }
+
+  private kopiaStatow(): [StatyDruzyny, StatyDruzyny] {
+    return [{ ...this.stan.druzyny[0].staty }, { ...this.stan.druzyny[1].staty }];
+  }
+  /** Karta graficzna odmówiła współpracy: dalej idzie sama relacja tekstowa. */
+  bezObrazu(): void {
+    this.bezKlatek = true;
   }
 
   private ujawnij(z: ZdarzenieMeczu): void {
@@ -79,10 +90,12 @@ export class Transmisja {
   }
 
   private nastepnaFaza(): void {
+    this.staty = this.kopiaStatow();
     const od = this.stan.zdarzenia.length;
     const opis = krokMeczu(this.stan, this.decyzje, this.strona);
     if (!opis) {
       this.koniec = true;
+      this.os = null;
       this.wersja++;
       return;
     }
