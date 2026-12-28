@@ -1,13 +1,40 @@
 name: CI
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   sprawdz:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run sprawdz
       - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with: { path: dist }
+  dlugie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
       - run: npm run test:dlugie
+  # Gra trafia na GitHub Pages tylko z main i tylko po przejściu wszystkich testów.
+  publikuj:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [sprawdz, dlugie]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: { group: pages, cancel-in-progress: false }
+    environment:
+      name: github-pages
+      url: ${{ steps.wdrozenie.outputs.page_url }}
+    steps:
+      - id: wdrozenie
+        uses: actions/deploy-pages@v5

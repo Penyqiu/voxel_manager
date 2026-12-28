@@ -2,7 +2,7 @@
 
 **Zacznij od:** `PLAN.md`, potem ten plik.
 
-Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `npm run build`. Kod jest w publicznym repozytorium, sama gra nie jest nigdzie wystawiona.
+Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `npm run build`. Kod jest w publicznym repozytorium, a gra działa pod adresem https://penyqiu.github.io/voxel_manager/. Publikuje ją CI po każdym pushu na `main`.
 
 ## Zmierzone
 
@@ -120,4 +120,4 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 - Firefox i Safari. Testy szły tylko w Edge.
 
 **Znane błędy:** brak znanych.
-**Następny krok:** testy ręczne, potem publikacja `dist/`.
+**Następny krok:** testy ręczne.

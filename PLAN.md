@@ -616,6 +616,7 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Powracający rywal zawsze jest w lidze gracza albo ligę wyżej przez jeden sezon. Mecze z nim kończą obie rundy: gra zamienia całe kolejki, więc terminarz pozostaje poprawny | przyjęte po wersji 1.0 |
 | Obóz: jeden na przerwę, latem i zimą. Darmowy wyjazd za remizę jest zawsze dostępny. Premia działa przez sześć kolejek | przyjęte po wersji 1.0 |
 | Układ na telefon włącza się poniżej 1200 px. Cztery główne ekrany są w dolnym pasku, a reszta pod „Więcej”. Szerokie tabele przewijają się w bok. Telefon zaczyna od niskiej grafiki | przyjęte po wersji 1.0 |
+| Gra jest publikowana na GitHub Pages z gałęzi `main`, automatycznie i dopiero po przejściu testów | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0

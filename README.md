@@ -3,6 +3,8 @@
 Voxelowa gra menedżerska o polskiej piłce z końca lat 90. Prowadzisz klub od B-klasy do mistrzostwa Polski.
 Osiem lig, osiemdziesiąt zmyślonych klubów, mecze w 3D albo jako relacja tekstowa. Gra działa w przeglądarce i nie wysyła niczego do sieci.
 
+**Zagraj:** https://penyqiu.github.io/voxel_manager/
+
 ## Uruchomienie
 
 Potrzebny jest [Node.js](https://nodejs.org) w wersji 22.18 lub nowszej.
@@ -61,6 +63,8 @@ Uruchamiane przez `node scripts/<nazwa>.ts`:
 ## Publikacja
 
 `npm run build` tworzy w `dist/` zwykłą stronę statyczną. Wystarczy wgrać ten folder na dowolny hosting, także do podkatalogu.
+
+Po każdym pushu na `main` GitHub Actions uruchamia testy i, jeśli przejdą, publikuje grę na GitHub Pages.
 
 ## Układ kodu
 
