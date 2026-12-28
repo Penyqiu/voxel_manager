@@ -449,7 +449,7 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 
 - [x] **1. Szkielet.** Vite, TypeScript, React, Vitest, lint z granicami modułów, CI, losowość z seedem i strumieniami.
   **Gotowe, gdy:** ten sam seed daje te same liczby, a import Reacta w `sim/` psuje lint.
-- [ ] **2. Dane i generator.** Typy z rozdziału 5, imiona, nazwy, 8 lig i 80 klubów, plik balansu.
+- [x] **2. Dane i generator.** Typy z rozdziału 5, imiona, nazwy, 8 lig i 80 klubów, plik balansu.
   **Gotowe, gdy:** skrypt wypisuje ligi, każda kadra ma 18-22 osoby i co najmniej 2 bramkarzy.
 - [ ] **3. Prosty mecz.** Fazy, kroki, strzały, gole, zdarzenia, statystyki.
   **Gotowe, gdy:** konsola pokazuje przebieg, a suma goli ze zdarzeń równa się wynikowi.
