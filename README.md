@@ -40,7 +40,7 @@ Wyczyszczenie danych przeglądarki je usuwa, dlatego ważną karierę wyeksportu
 | `npm run test:dlugie` | 100 sezonów świata, 50 karier, finanse | około 1,5 min |
 | `npm run test:e2e` | testy w Edge na zbudowanej grze | około 1,5 min |
 
-Testy w przeglądarce używają zainstalowanego Edge. Dla Chrome ustaw `PRZEGLADARKA=chrome`.
+Testy w przeglądarce używają zainstalowanego Edge. Dla Chrome ustaw `PRZEGLADARKA=chrome`. Przed nimi zamknij `npm run preview`, bo Vite nie uruchamia dwóch podglądów naraz.
 
 ## Skrypty
 
