@@ -1,0 +1,377 @@
+import { FINANSE, REPUTACJA, ROZBUDOWY, SWIAT, ZARZAD } from '../../config/klub.ts';
+import { AWANSUJE, KLUBOW_W_LIDZE, LIGI, SPADA } from '../../config/ligi.ts';
+import { JUNIORZY, KADRA, ODEJSCIA } from '../../config/zawodnicy.ts';
+import { ZAWOD_ZAWODOWIEC } from '../../content/ludzie.ts';
+import { ogranicz } from '../liczby.ts';
+import { los, losInt, losNormalny, szansa, wybierz, type Rng } from '../rng/rng.ts';
+import { jestZawodowa, nowaKadra, silaKadry } from '../model/generator.ts';
+import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, pusteStaty, silaZawodnika } from '../model/zawodnik.ts';
+import { POZIOMY, POZYCJE, type ArchiwumLigi, type CelZarzadu, type EkranPrzelomowy, type Klub, type PodsumowanieSezonu, type Poziom, type Pozycja, type StanGry, type Zawodnik } from '../model/typy.ts';
+import { sponsorZaMiejsce, wymaganyStadion } from '../club/finanse.ts';
+import { silaKlubu } from '../club/transfery.ts';
+import { dodajDoKadry, kadra, klubyLigi, ksieguj, mojKlub, mojaKadra, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
+import { nowyTerminarz } from './terminarz.ts';
+import { strzelcy, tabelaLigi, type WierszTabeli } from './tabela.ts';
+
+export function wyznaczCel(s: StanGry): CelZarzadu {
+  const k = mojKlub(s);
+  const moja = silaKlubu(s, k);
+  const ranking = 1 + klubyLigi(s, k.poziom).filter((x) => x.id !== k.id && silaKlubu(s, x) > moja).length;
+  const miejsce = ZARZAD.cele.find((c) => ranking <= c.ranking)!.miejsce;
+  const opis = miejsce <= AWANSUJE ? (k.poziom === 1 ? 'Walka o mistrzostwo: miejsce 1-2' : 'Awans: miejsce 1-2')
+    : miejsce === 8 ? (k.poziom === 8 ? 'Nie być ogonem ligi: miejsce 8 lub wyższe' : 'Utrzymanie: miejsce 8 lub wyższe')
+      : `Miejsce ${miejsce} lub wyższe`;
+  return { miejsce, opis };
+}
+
+export function ocenaCelu(cel: CelZarzadu, miejsce: number): PodsumowanieSezonu['ocenaZarzadu'] {
+  if (miejsce <= cel.miejsce) return 'spelniony';
+  const granica = Math.min(cel.miejsce + ZARZAD.wyraznie, KLUBOW_W_LIDZE - SPADA + 1);
+  return miejsce >= granica ? 'wyraznieNiespelniony' : 'niespelniony';
+}
+
+/** Trzy kluby słabsze od obecnego: najchętniej z tej samej ligi lub niższej o jedną. */
+export function propozycjePracy(s: StanGry, r: Rng): number[] {
+  const k = mojKlub(s);
+  const moja = silaKlubu(s, k);
+  const slabsze = s.kluby
+    .filter((x) => x.id !== k.id && x.poziom >= k.poziom)
+    .map((x) => ({ id: x.id, poziom: x.poziom, sila: silaKlubu(s, x) }))
+    .filter((x) => x.sila < moja)
+    .sort((a, b) => a.poziom - b.poziom || b.sila - a.sila);
+  let pula = slabsze.filter((x) => x.poziom <= k.poziom + 1);
+  if (pula.length < 3) pula = slabsze;
+  const wybrane: number[] = [];
+  while (wybrane.length < 3 && pula.length) wybrane.push(pula.splice(Math.floor(los(r) * pula.length), 1)[0]!.id);
+  // Najsłabszy klub w kraju: zostają trzy najsłabsze pozostałe.
+  if (wybrane.length < 3) {
+    const reszta = s.kluby.filter((x) => x.id !== k.id && !wybrane.includes(x.id)).sort((a, b) => silaKlubu(s, a) - silaKlubu(s, b));
+    wybrane.push(...reszta.slice(0, 3 - wybrane.length).map((x) => x.id));
+  }
+  return wybrane;
+}
+
+function archiwizuj(s: StanGry, tabele: Map<Poziom, WierszTabeli[]>): void {
+  const ligi: ArchiwumLigi[] = POZIOMY.map((poziom) => {
+    const [k] = strzelcy(s, poziom, 1);
+    return {
+      poziom,
+      tabela: tabele.get(poziom)!.map((w) => [w.klub, w.punkty, w.goleZa, w.golePrzeciw]),
+      krol: k ? { nazwa: nazwaZawodnika(s.zawodnicy[k.zawodnik]!), klub: k.klub, gole: k.gole } : null,
+    };
+  });
+  s.archiwum.push({ rok: s.sezon.rok, ligi });
+}
+
+function nowaUmowa(z: Zawodnik, stary: Poziom, nowy: Poziom, rok: number, r: Rng): void {
+  const dlugosc = losInt(r, 0, 2);
+  if (!jestZawodowa(nowy)) z.kontrakt.pensja = 0;
+  else if (!jestZawodowa(stary)) {
+    z.kontrakt = { pensja: pensjaRynkowa(silaZawodnika(z), nowy), doSezonu: rok + dlugosc };
+    if (z.wiek >= 19) z.zawod = ZAWOD_ZAWODOWIEC;
+  } else {
+    // Klauzula w umowie: awans podnosi pensję, spadek ją obniża.
+    const st = pensjaRynkowa(silaZawodnika(z), nowy) / pensjaRynkowa(silaZawodnika(z), stary);
+    z.kontrakt.pensja = Math.round(z.kontrakt.pensja * st ** FINANSE.klauzula);
+  }
+}
+
+/** Zmienia ligę klubu wraz ze skutkami dla umów, cen, reputacji i nastrojów. */
+function przenies(s: StanGry, k: Klub, nowy: Poziom, r: Rng): void {
+  const stary = k.poziom;
+  const wGore = nowy < stary;
+  k.poziom = nowy;
+  k.cenaBiletu = Math.max(1, Math.round((k.cenaBiletu / LIGI[stary].bilet) * LIGI[nowy].bilet));
+  // Reputacja jest względem ligi: awansujący zaczyna wyżej jako nowinka, ale niżej w hierarchii.
+  k.reputacja = ogranicz(50 + (k.reputacja - 50) * 0.5 + (wGore ? REPUTACJA.awans : REPUTACJA.spadek), 5, 95);
+  k.ambicja = (wGore ? SWIAT.beniaminek : SWIAT.spadkowicz) + losNormalny(r, 0, 0.8);
+  const zespol = kadra(s, k);
+  const prog = LIGI[nowy].sila + 4;
+  for (const z of zespol) {
+    nowaUmowa(z, stary, nowy, s.sezon.rok + 1, r);
+    zmienMorale(z, wGore ? 12 : -14);
+    if (!wGore && silaZawodnika(z) > prog && szansa(r, 0.5)) {
+      z.chceOdejsc = true;
+      if (k.id === s.klubGracza) wiadomosc(s, `${nazwaZawodnika(z)} nie chce grać w niższej lidze i prosi o transfer.`, 'zla');
+    } else if (wGore) z.chceOdejsc = false;
+  }
+}
+
+const konczyKariere = (z: Zawodnik, r: Rng): boolean => {
+  const x = los(r);
+  return z.wiek >= ODEJSCIA.najpozniej || (z.wiek >= ODEJSCIA.odWieku && x < ODEJSCIA.szansa + (z.wiek - ODEJSCIA.odWieku) * ODEJSCIA.naRok);
+};
+
+export function nowyJunior(s: StanGry, k: Klub, r: Rng, pozycja?: Pozycja): Zawodnik {
+  const sila = LIGI[k.poziom].sila - JUNIORZY.slabszy + (k.reputacja - 50) / 25 + losNormalny(r, 0, JUNIORZY.rozrzut);
+  const z = nowyZawodnik(r, s.nastepnyId++, {
+    pozycja: pozycja ?? wybierz(r, ['BR', 'OB', 'OB', 'OB', 'PO', 'PO', 'PO', 'NA', 'NA'] as const),
+    sila, potencjal: sila + Math.max(2, losNormalny(r, JUNIORZY.zapas, JUNIORZY.rozrzutZapasu)),
+    wiek: losInt(r, JUNIORZY.wiekMin, JUNIORZY.wiekMax), poziom: k.poziom, rok: s.sezon.rok,
+  });
+  z.kontrakt = { pensja: Math.round(pensjaRynkowa(silaZawodnika(z), k.poziom) * 0.6), doSezonu: s.sezon.rok + 3 };
+  s.zawodnicy[z.id] = z;
+  return z;
+}
+
+function usunZGry(s: StanGry, z: Zawodnik): void {
+  usunZKadry(s, z);
+  delete s.zawodnicy[z.id];
+  delete s.wiedza[z.id];
+}
+
+/** Lato w klubie gracza: 1-3 odejścia (plus wygasłe umowy) i 2-4 juniorów. */
+function latoGracza(s: StanGry, k: Klub, r: Rng): { odeszli: string[]; juniorzy: string[] } {
+  const odeszli: string[] = [];
+  for (const z of kadra(s, k)) {
+    if (odeszli.length < 3 && konczyKariere(z, r)) {
+      odeszli.push(`${nazwaZawodnika(z)} (koniec kariery)`);
+      usunZGry(s, z);
+    }
+  }
+  if (jestZawodowa(k.poziom)) {
+    for (const z of kadra(s, k)) if (z.kontrakt.doSezonu <= s.sezon.rok) {
+      odeszli.push(`${nazwaZawodnika(z)} (koniec umowy)`);
+      usunZKadry(s, z);
+      z.kontrakt.pensja = 0;
+    }
+  }
+  if (!odeszli.length) {
+    // Ktoś zawsze się przeprowadza. Zwykle z drugiego szeregu.
+    const slabsi = kadra(s, k).filter((z) => z.pozycja !== 'BR').sort((a, b) => silaZawodnika(a) - silaZawodnika(b)).slice(0, 7);
+    const z = wybierz(r, slabsi);
+    odeszli.push(`${nazwaZawodnika(z)} (przeprowadzka)`);
+    usunZGry(s, z);
+  }
+  const juniorzy: string[] = [];
+  const ile = losInt(r, JUNIORZY.min, JUNIORZY.max);
+  for (let i = 0; i < ile && k.kadra.length < KADRA.maksimum; i++) {
+    const z = nowyJunior(s, k, r);
+    dodajDoKadry(s, z, k);
+    juniorzy.push(`${nazwaZawodnika(z)}, ${z.wiek} lat`);
+  }
+  uzupelnijDoMinimum(s, k, r);
+  return { odeszli, juniorzy };
+}
+
+/** Kadra gracza nie może spaść poniżej 14 ani zostać bez bramkarza. Zgłasza się ktoś z okolicy. */
+export function uzupelnijDoMinimum(s: StanGry, k: Klub, r: Rng): void {
+  const dodaj = (p: Pozycja) => {
+    const z = nowyZawodnik(r, s.nastepnyId++, { pozycja: p, sila: losNormalny(r, LIGI[k.poziom].sila - 7, 2), poziom: k.poziom, rok: s.sezon.rok + 1 });
+    z.kontrakt.pensja = pensjaRynkowa(silaZawodnika(z), k.poziom);
+    s.zawodnicy[z.id] = z;
+    dodajDoKadry(s, z, k);
+    if (k.id === s.klubGracza) wiadomosc(s, `Do klubu zgłosił się ${nazwaZawodnika(z)}, bo brakowało ludzi.`);
+  };
+  const ile = (p: Pozycja) => kadra(s, k).filter((z) => z.pozycja === p).length;
+  while (ile('BR') < 1) dodaj('BR');
+  while (k.kadra.length < KADRA.minimum) dodaj(ile('OB') < 5 ? 'OB' : ile('PO') < 5 ? 'PO' : 'NA');
+}
+
+/** Lato w klubie AI: odejścia, uzupełnienia i powolne dążenie do ambicji klubu. */
+function latoAI(s: StanGry, k: Klub, r: Rng): void {
+  for (const z of kadra(s, k)) if (konczyKariere(z, r)) usunZGry(s, z);
+  const poz = LIGI[k.poziom];
+  const cel = poz.sila + k.ambicja;
+  // Zbyt dobrzy odchodzą, na przykład po spadku. Trafiają na rynek.
+  for (let i = 0; i < 5 && silaKadry(kadra(s, k)) > cel + 1; i++) {
+    const naj = kadra(s, k).filter((z) => z.pozycja !== 'BR' || i === 4).sort((a, b) => silaZawodnika(b) - silaZawodnika(a))[0]!;
+    usunZKadry(s, naj);
+    naj.kontrakt.pensja = 0;
+  }
+  while (k.kadra.length > KADRA.docelowa - 2) {
+    const zb = kadra(s, k).filter((z) => kadra(s, k).filter((x) => x.pozycja === z.pozycja).length > KADRA.uklad[z.pozycja]);
+    if (!zb.length) break;
+    usunZGry(s, zb.reduce((a, z) => (silaZawodnika(z) + z.potencjal < silaZawodnika(a) + a.potencjal ? z : a)));
+  }
+  const dodaj = (p: Pozycja, sila: number) => {
+    const wolny = Object.values(s.zawodnicy).find((z) => z.klubId === null && z.pozycja === p && z.wiek < 32 && Math.abs(silaZawodnika(z) - sila) < 1.2);
+    const z = wolny ?? nowyZawodnik(r, s.nastepnyId++, { pozycja: p, sila, poziom: k.poziom, rok: s.sezon.rok + 1, wiek: losInt(r, 19, 28) });
+    z.kontrakt = { pensja: pensjaRynkowa(silaZawodnika(z), k.poziom), doSezonu: s.sezon.rok + 1 + losInt(r, 0, 2) };
+    s.zawodnicy[z.id] = z;
+    dodajDoKadry(s, z, k);
+  };
+  dodajDoKadry(s, nowyJunior(s, k, r), k);
+  for (const p of POZYCJE) {
+    while (kadra(s, k).filter((z) => z.pozycja === p).length < KADRA.uklad[p]) dodaj(p, losNormalny(r, cel - 1.5, 2.6));
+  }
+  // Za słaby klub wymienia najsłabsze ogniwa jedenastki.
+  for (let i = 0; i < 9 && silaKadry(kadra(s, k)) < cel - 0.6; i++) {
+    const jedenastka = POZYCJE.flatMap((p) => kadra(s, k).filter((z) => z.pozycja === p).sort((a, b) => silaZawodnika(b) - silaZawodnika(a)).slice(0, { BR: 1, OB: 4, PO: 4, NA: 2 }[p]));
+    const slaby = jedenastka.reduce((a, z) => (silaZawodnika(z) < silaZawodnika(a) ? z : a));
+    const p = slaby.pozycja;
+    const rez = kadra(s, k).filter((z) => z.pozycja === p).reduce((a, z) => (silaZawodnika(z) < silaZawodnika(a) ? z : a));
+    usunZGry(s, rez);
+    dodaj(p, losNormalny(r, cel + 1, 1.5));
+  }
+  for (const z of kadra(s, k)) {
+    if (z.kontrakt.doSezonu <= s.sezon.rok) z.kontrakt = { pensja: pensjaRynkowa(silaZawodnika(z), k.poziom), doSezonu: s.sezon.rok + 1 + losInt(r, 0, 2) };
+    z.chceOdejsc = false;
+    z.naSprzedaz = false;
+  }
+  // Fundusz płac mieści się w przychodach ligi.
+  const fundusz = kadra(s, k).reduce((a, z) => a + z.kontrakt.pensja, 0);
+  const limit = poz.przychod * 0.56;
+  if (fundusz > limit) for (const z of kadra(s, k)) z.kontrakt.pensja = Math.round((z.kontrakt.pensja * limit) / fundusz);
+  if (k.stadion < wymaganyStadion(k.poziom) && k.saldo >= ROZBUDOWY[k.stadion]!.koszt * 1.1) {
+    k.saldo -= ROZBUDOWY[k.stadion]!.koszt;
+    k.stadion++;
+  }
+  k.saldo = Math.min(k.saldo, Math.round(poz.przychod * SWIAT.rezerwa));
+}
+
+function reaktywuj(s: StanGry, k: Klub, r: Rng): void {
+  for (const z of kadra(s, k)) usunZGry(s, z);
+  for (const z of nowaKadra(r, () => s.nastepnyId++, LIGI[8].sila - 2, 8, s.sezon.rok + 1)) {
+    s.zawodnicy[z.id] = z;
+    dodajDoKadry(s, z, k);
+  }
+  Object.assign(k, { saldo: FINANSE.saldoStartowe, reputacja: 40, ambicja: -1, ostatniWBKlasie: false, sponsor: 1 });
+}
+
+/** Reputacja, sponsorzy, nagrody i historia każdego klubu. Zwraca kluby rozwiązane po drugim ostatnim miejscu w B-klasie. */
+function podsumujKluby(s: StanGry, tabele: Map<Poziom, WierszTabeli[]>): Set<number> {
+  const rozwiazane = new Set<number>();
+  for (const [poziom, t] of tabele) {
+    t.forEach((w, i) => {
+      const k = s.kluby[w.klub - 1]!;
+      k.historia.push({ rok: s.sezon.rok, poziom, miejsce: i + 1, punkty: w.punkty });
+      if (k.historia.length > 30) k.historia.shift();
+      const nagroda = FINANSE.nagrody[i];
+      if (nagroda) ksieguj(s, k, LIGI[poziom].przychod * nagroda, 'nagroda', `Nagroda za ${i + 1}. miejsce`);
+      k.reputacja = ogranicz(k.reputacja + (50 - k.reputacja) * REPUTACJA.powrot + (5.5 - (i + 1)) * REPUTACJA.naMiejsce, 5, 95);
+      k.sponsor = sponsorZaMiejsce(i + 1);
+      if (poziom === 1 && i === 0) {
+        k.tytuly++;
+        k.reputacja = Math.min(95, k.reputacja + REPUTACJA.mistrz);
+      }
+      if (poziom === 8 && i === KLUBOW_W_LIDZE - 1) {
+        if (k.ostatniWBKlasie) rozwiazane.add(k.id);
+        k.ostatniWBKlasie = true;
+        k.sponsor = 0;
+        k.reputacja = ogranicz(k.reputacja + REPUTACJA.ostatniWBKlasie, 5, 95);
+      } else k.ostatniWBKlasie = false;
+    });
+  }
+  return rozwiazane;
+}
+
+/** Awanse i spadki liczone ze starych tabel, zanim ktokolwiek zmieni ligę. */
+export function ruchyMiedzyLigami(tabele: Map<Poziom, WierszTabeli[]>): Map<number, Poziom> {
+  const ruchy = new Map<number, Poziom>();
+  for (const [poziom, t] of tabele) {
+    if (poziom > 1) for (const w of t.slice(0, AWANSUJE)) ruchy.set(w.klub, (poziom - 1) as Poziom);
+    if (poziom < 8) for (const w of t.slice(-SPADA)) ruchy.set(w.klub, (poziom + 1) as Poziom);
+  }
+  return ruchy;
+}
+
+function noweStatystyki(s: StanGry): void {
+  for (const z of Object.values(s.zawodnicy)) {
+    z.wiek++;
+    z.goleKariera += z.stat.gole;
+    z.meczeKariera += z.stat.mecze;
+    z.stat = pusteStaty();
+    z.zolte = 0;
+    z.zawieszenie = 0;
+    z.kontuzja = Math.max(0, z.kontuzja - 6);
+    z.nieobecny = Math.max(0, z.nieobecny - 6);
+    z.kondycja = Math.max(z.kondycja, 85);
+    z.morale += (50 - z.morale) * 0.4;
+    if (z.klubId === null && z.wiek > 34) delete s.zawodnicy[z.id];
+  }
+}
+
+type Lato = { odeszli: string[]; juniorzy: string[] };
+
+/** Od najniższej ligi w górę: wyższe kluby mogą zabrać tych, którzy przerośli niższe. */
+function latoKlubow(s: StanGry, ruszeni: ReadonlyMap<number, Poziom>, reaktywowane: ReadonlySet<number>, r: Rng): Lato {
+  let lato: Lato = { odeszli: [], juniorzy: [] };
+  for (const poziom of [...POZIOMY].reverse()) {
+    for (const k of klubyLigi(s, poziom)) {
+      if (k.id === s.klubGracza) { lato = latoGracza(s, k, r); continue; }
+      if (reaktywowane.has(k.id)) reaktywuj(s, k, r);
+      if (!ruszeni.has(k.id)) k.ambicja = ogranicz(k.ambicja * SWIAT.ambicjaPamiec + losNormalny(r, 0, SWIAT.ambicjaSzum), -SWIAT.ambicjaMax, SWIAT.ambicjaMax);
+      latoAI(s, k, r);
+    }
+  }
+  return lato;
+}
+
+export function zakonczSezon(s: StanGry): void {
+  const r = s.strumienie.rozwoj;
+  const rok = s.sezon.rok;
+  const tabele = new Map(POZIOMY.map((p) => [p, tabelaLigi(s, p)]));
+  archiwizuj(s, tabele);
+  const gracz = s.klubGracza ? ocenSezonGracza(s, tabele) : null;
+  const rozwiazane = podsumujKluby(s, tabele);
+  const ruchy = ruchyMiedzyLigami(tabele);
+
+  let zwolniony = false;
+  if (gracz) {
+    const { moj, wiersz, miejsce, ocena } = gracz;
+    const rozwiazany = rozwiazane.has(moj.id);
+    const cel = ruchy.get(moj.id);
+    s.niespelnione = ocena === 'wyraznieNiespelniony' ? s.niespelnione + 1 : 0;
+    zwolniony = !rozwiazany && s.niespelnione >= ZARZAD.zwolnieniePo;
+    const wydarzenie = rozwiazany ? 'rozwiazanie' : zwolniony ? 'zwolnienie' : moj.poziom === 1 && miejsce === 1 ? 'mistrzostwo'
+      : cel ? (cel < moj.poziom ? 'awans' : 'spadek') : '';
+    s.kariera.push({ rok, klub: pelnaNazwa(moj), poziom: moj.poziom, miejsce, punkty: wiersz.punkty, wydarzenie });
+    if (rozwiazany) {
+      s.koniecGry = 'rozwiazanie';
+      s.ekrany = [{ typ: 'rozwiazanie', rok, klub: pelnaNazwa(moj), poziom: moj.poziom, saldo: moj.saldo }];
+      return;
+    }
+  }
+  const mojPoziom = gracz?.moj.poziom;
+  for (const [id, nowy] of ruchy) przenies(s, s.kluby[id - 1]!, nowy, r);
+  noweStatystyki(s);
+  const lato = latoKlubow(s, ruchy, rozwiazane, r);
+  s.sezon = { rok: rok + 1, tydzien: 0, mecze: nowyTerminarz(s.kluby, s.strumienie.generator) };
+  s.oferty = [];
+  s.raport = null;
+  if (!gracz) return;
+
+  const { moj, wiersz, miejsce } = gracz;
+  const wspolne = { rok, klub: pelnaNazwa(moj), miejsce, punkty: wiersz.punkty };
+  const ekrany: EkranPrzelomowy[] = [{
+    typ: 'koniecSezonu',
+    dane: { rok, poziom: mojPoziom!, miejsce, punkty: wiersz.punkty, cel: s.cel, ocenaZarzadu: gracz.ocena, bilans: gracz.bilans(), krolStrzelcow: gracz.krolStrzelcow, najlepszy: gracz.najlepszy, ...lato },
+  }];
+  if (mojPoziom === 1 && miejsce === 1) ekrany.push({ typ: 'mistrzostwo', ...wspolne, poziom: 1 });
+  if (ruchy.has(moj.id)) ekrany.push({ typ: moj.poziom < mojPoziom! ? 'awans' : 'spadek', ...wspolne, poziom: moj.poziom });
+  s.transakcje = streszczTransakcje(s);
+  for (const z of mojaKadra(s)) z.cechyStart = { ...z.cechy };
+  s.cel = wyznaczCel(s);
+  if (zwolniony) ekrany.push({ typ: 'zwolnienie', rok, klub: pelnaNazwa(moj), poziom: moj.poziom, propozycje: propozycjePracy(s, r) });
+  s.ekrany = ekrany;
+}
+
+/** Dane do podsumowania, zebrane zanim statystyki sezonu zostaną wyzerowane. */
+function ocenSezonGracza(s: StanGry, tabele: Map<Poziom, WierszTabeli[]>) {
+  const rok = s.sezon.rok;
+  const moj = mojKlub(s);
+  const t = tabele.get(moj.poziom)!;
+  const wiersz = t.find((w) => w.klub === moj.id)!;
+  const miejsce = t.indexOf(wiersz) + 1;
+  const [krol] = strzelcy(s, moj.poziom, 1);
+  const srednia = (z: Zawodnik) => z.stat.sumaOcen / z.stat.mecze;
+  const naj = mojaKadra(s).filter((z) => z.stat.mecze >= 6).sort((a, b) => srednia(b) - srednia(a))[0];
+  return {
+    moj, wiersz, miejsce,
+    ocena: ocenaCelu(s.cel, miejsce),
+    krolStrzelcow: krol ? { nazwa: nazwaZawodnika(s.zawodnicy[krol.zawodnik]!), klub: pelnaNazwa(s.kluby[krol.klub - 1]!), gole: krol.gole } : null,
+    najlepszy: naj ? { nazwa: nazwaZawodnika(naj), ocena: Math.round(srednia(naj) * 10) / 10 } : null,
+    // Liczone na końcu, żeby objęło też nagrodę za miejsce.
+    bilans: () => s.transakcje.filter((x) => x.rok === rok && x.kategoria !== 'saldo').reduce((a, x) => a + x.kwota, 0),
+  };
+}
+
+/** Zostawia transakcje z dwóch ostatnich sezonów, starsze zamienia w jedną pozycję. Suma się nie zmienia. */
+export function streszczTransakcje(s: StanGry): StanGry['transakcje'] {
+  const od = s.sezon.rok - 2;
+  const stare = s.transakcje.filter((t) => t.rok < od);
+  if (!stare.length) return s.transakcje;
+  const kwota = stare.reduce((a, t) => a + t.kwota, 0);
+  return [{ rok: od - 1, tydzien: 25, kwota, kategoria: 'saldo', opis: 'Saldo z wcześniejszych sezonów' }, ...s.transakcje.filter((t) => t.rok >= od)];
+}

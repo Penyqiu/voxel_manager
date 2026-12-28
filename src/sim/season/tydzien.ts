@@ -1,0 +1,329 @@
+import { FINANSE, TRANSFERY } from '../../config/klub.ts';
+import { LIGI, POZIOM_KONTRAKTOW, TYGODNI } from '../../config/ligi.ts';
+import { MECZ, MIEJSCA } from '../../config/mecz.ts';
+import { STAN } from '../../config/zawodnicy.ts';
+import { taktykaAI } from '../ai/sklad.ts';
+import { skrot } from '../rng/rng.ts';
+import { minuta, minutyZawodnika, nowyMecz, rozegrajMecz, wynikMeczu, type StronaMeczu } from '../match/silnik.ts';
+import { przyczynyWyniku } from '../match/raport.ts';
+import { dostepny, nazwaZawodnika } from '../model/zawodnik.ts';
+import type { DecyzjaMeczu, Klub, Mecz, StanGry, StanMeczu } from '../model/typy.ts';
+import { progBankructwa, przewagaGospodarza, rozliczTydzien, widzowieMeczu } from '../club/finanse.ts';
+import { tydzienBudowy } from '../club/stadion.ts';
+import { tydzienTreningu, treningAI } from '../club/trening.ts';
+import { noweOferty, odswiezListe, silaKlubu, transferyAI } from '../club/transfery.ts';
+import { losujZdarzenie } from '../events/zdarzenia.ts';
+import { kadra, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, oknoTransferowe, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
+import { meczeKolejki, meczKlubu } from './terminarz.ts';
+import { tabelaLigi } from './tabela.ts';
+import { zakonczSezon } from './koniec.ts';
+
+/** Błędy, które blokują wyjście na boisko. Pusta lista oznacza poprawny skład. */
+export function bledySkladu(s: StanGry): string[] {
+  const k = mojKlub(s);
+  const { sklad, lawka, formacja } = k.taktyka;
+  const bledy: string[] = [];
+  const wszyscy = [...sklad.filter((id) => id > 0), ...lawka];
+  const powtorzeni = new Set(wszyscy.filter((id, i) => wszyscy.indexOf(id) !== i));
+  for (const id of powtorzeni) bledy.push(`${s.zawodnicy[id] ? nazwaZawodnika(s.zawodnicy[id]) : 'Zawodnik'} jest wystawiony dwa razy.`);
+  for (const id of new Set(wszyscy)) {
+    const z = s.zawodnicy[id];
+    if (!z || z.klubId !== k.id) bledy.push('W składzie jest zawodnik spoza klubu.');
+    else if (z.kontuzja > 0) bledy.push(`${nazwaZawodnika(z)} jest kontuzjowany.`);
+    else if (z.zawieszenie > 0) bledy.push(`${nazwaZawodnika(z)} pauzuje za kartki.`);
+    else if (z.nieobecny > 0) bledy.push(`${nazwaZawodnika(z)} jest nieobecny.`);
+  }
+  const zdolni = mojaKadra(s).filter(dostepny).length;
+  const wystawieni = sklad.filter((id) => id > 0).length;
+  if (sklad.length !== 11) bledy.push('Skład musi mieć 11 miejsc.');
+  else if (wystawieni < Math.min(11, zdolni)) {
+    const brak = sklad.findIndex((id) => !id);
+    bledy.push(`Brakuje zawodników w składzie: ${11 - wystawieni}. Pierwsze puste miejsce: ${{ BR: 'bramkarz', OB: 'obrońca', PO: 'pomocnik', NA: 'napastnik' }[MIEJSCA[formacja][brak]!]}.`);
+  }
+  if (lawka.length > MECZ.lawka) bledy.push(`Na ławce może być najwyżej ${MECZ.lawka} zawodników.`);
+  return bledy;
+}
+
+export function meczGracza(s: StanGry): Mecz | undefined {
+  const k = kolejkaTygodnia(s.sezon.tydzien);
+  return k ? meczKlubu(s.sezon.mecze, k, s.klubGracza) : undefined;
+}
+
+/** Przewaga własnego boiska z uwzględnieniem wynajmu i zdarzeń. */
+export const bonusDomu = (s: StanGry, k: Klub): number =>
+  k.id === s.klubGracza && s.efekty.bezDomu ? 0 : przewagaGospodarza(k);
+
+function strona(s: StanGry, k: Klub, dom: boolean): StronaMeczu {
+  const gracz = k.id === s.klubGracza;
+  const zawodnicy = Object.fromEntries(kadra(s, k).map((z) => [z.id, z]));
+  return { klub: k, zawodnicy, gracz, bonus: (dom ? bonusDomu(s, k) : 0) + k.zgranie + (gracz ? s.efekty.sila : 0) };
+}
+
+/** Ustawia taktykę klubu AI na najbliższy mecz. Nie zależy od ustawień gracza. */
+function przygotujAI(s: StanGry, k: Klub, rywal: Klub, sily: Map<number, number>): void {
+  if (k.id !== s.klubGracza) k.taktyka = taktykaAI(k, kadra(s, k), sily.get(k.id)! - sily.get(rywal.id)!);
+}
+
+/**
+ * Stan początkowy meczu gracza. Interfejs i worker tworzą go tak samo, więc mecz obejrzany
+ * i mecz zapisany w lidze są identyczne dla tych samych decyzji.
+ */
+export function przygotujMeczGracza(s: StanGry): { stan: StanMeczu; strona: 0 | 1; mecz: Mecz } | null {
+  const m = meczGracza(s);
+  if (!m) return null;
+  const dom = klub(s, m.dom);
+  const gosc = klub(s, m.gosc);
+  const sily = new Map([dom, gosc].map((k) => [k.id, silaKlubu(s, k)]));
+  // Kopia, bo wybór taktyki rywala nie może zmienić stanu gry z poziomu widoku.
+  const kopia = (k: Klub): Klub => ({ ...k });
+  const [d, g] = [kopia(dom), kopia(gosc)];
+  przygotujAI(s, d, g, sily);
+  przygotujAI(s, g, d, sily);
+  return {
+    stan: nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, d, true), strona(s, g, false)),
+    strona: m.dom === s.klubGracza ? 0 : 1,
+    mecz: m,
+  };
+}
+
+function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>): void {
+  m.wynik = wynikMeczu(st);
+  if (st.walkower >= 0) m.walkower = true;
+  m.strzaly = [st.druzyny[0].staty.strzaly, st.druzyny[1].staty.strzaly];
+  if (st.walkower < 0) {
+    m.gole = st.zdarzenia.filter((z) => z.typ === 'gol').map((z) => ({ minuta: minuta(z.sekunda), zawodnik: z.zawodnik!, druzyna: z.druzyna }));
+  }
+  for (const nr of [0, 1] as const) {
+    const d = st.druzyny[nr];
+    const k = klub(s, d.klubId);
+    const moj = k.id === s.klubGracza;
+    const bilans = Math.sign(m.wynik[nr] - m.wynik[nr === 0 ? 1 : 0]);
+    const zGry = new Set<number>();
+    for (const zm of d.zawodnicy) {
+      const z = s.zawodnicy[zm.id]!;
+      if (zm.wszedl < 0) continue;
+      zGry.add(z.id);
+      const min = Math.max(1, minutyZawodnika(st, zm));
+      minuty.set(z.id, min);
+      z.kondycja = zm.kondycja;
+      z.stat.mecze++;
+      z.stat.minuty += min;
+      z.stat.sumaOcen += zm.ocena;
+      if (st.walkower < 0) {
+        z.stat.gole += zm.gole;
+        z.stat.asysty += zm.asysty;
+      }
+      z.stat.zolte += zm.zolte;
+      z.oceny = [...z.oceny, Math.round(zm.ocena * 10) / 10].slice(-5);
+      if (zm.czerwona) {
+        z.stat.czerwone++;
+        z.zawieszenie = 1;
+        m.kartki.push({ zawodnik: z.id, czerwona: true });
+        if (moj) wiadomosc(s, `${nazwaZawodnika(z)} pauzuje w następnym meczu za czerwoną kartkę.`, 'zla');
+      } else if (zm.zolte) {
+        m.kartki.push({ zawodnik: z.id, czerwona: false });
+        if (++z.zolte >= MECZ.pauzaPoZoltych) {
+          z.zolte = 0;
+          z.zawieszenie = 1;
+          if (moj) wiadomosc(s, `${nazwaZawodnika(z)} pauzuje w następnym meczu za ${MECZ.pauzaPoZoltych} żółte kartki.`, 'zla');
+        }
+      }
+      if (zm.kontuzja) {
+        // +1, bo licznik spada jeszcze w tym samym tygodniu.
+        z.kontuzja = zm.kontuzja + 1;
+        m.kontuzje.push({ zawodnik: z.id, tygodnie: zm.kontuzja });
+        if (moj) wiadomosc(s, `${nazwaZawodnika(z)} jest kontuzjowany. Przerwa: ${zm.kontuzja} tyg.`, 'zla');
+      }
+    }
+    const zespol = kadra(s, k);
+    const srednia = zespol.reduce((a, z) => a + z.potencjal, 0) / zespol.length;
+    for (const z of zespol) {
+      zmienMorale(z, bilans > 0 ? STAN.wygrana : bilans < 0 ? STAN.porazka : STAN.remis);
+      const gral = zGry.has(z.id);
+      if (gral) zmienMorale(z, STAN.graWSkladzie);
+      else if (z.kontuzja === 0 && z.potencjal >= srednia) zmienMorale(z, STAN.lawka);
+      if (z.obietnica) sprawdzObietnice(s, z.id, d.zawodnicy.some((x) => x.id === z.id && x.wszedl === 0));
+    }
+  }
+}
+
+function sprawdzObietnice(s: StanGry, id: number, odPoczatku: boolean): void {
+  const z = s.zawodnicy[id]!;
+  const o = z.obietnica!;
+  if (z.kontuzja > 0 || z.nieobecny > 0) return;
+  o.mecze++;
+  if (odPoczatku) o.wystepy++;
+  if (o.mecze < TRANSFERY.obietnicaMeczow) return;
+  delete z.obietnica;
+  if (o.wystepy >= TRANSFERY.obietnicaWystepow) {
+    zmienMorale(z, 8);
+    wiadomosc(s, `${nazwaZawodnika(z)} docenia, że dotrzymałeś słowa.`, 'dobra');
+  } else {
+    zmienMorale(z, TRANSFERY.moraleZlamanaObietnica);
+    z.chceOdejsc = true;
+    wiadomosc(s, `${nazwaZawodnika(z)} miał grać w pierwszym składzie, a wyszedł ${o.wystepy} razy na ${o.mecze}. Chce odejść.`, 'zla');
+  }
+}
+
+function zapiszRaport(s: StanGry, m: Mecz, st: StanMeczu): void {
+  const ja: 0 | 1 = m.dom === s.klubGracza ? 0 : 1;
+  s.raport = {
+    meczId: m.id, rok: s.sezon.rok, kolejka: m.kolejka, dom: m.dom, gosc: m.gosc, wynik: m.wynik!, walkower: st.walkower >= 0,
+    widzow: m.widzow, staty: [st.druzyny[0].staty, st.druzyny[1].staty],
+    oceny: st.druzyny.flatMap((d, i) => d.zawodnicy.filter((z) => z.wszedl >= 0).map((z) => ({
+      druzyna: i as 0 | 1, zawodnik: z.id, nazwa: nazwaZawodnika(s.zawodnicy[z.id]!), pozycja: z.pozycja,
+      ocena: Math.round(z.ocena * 10) / 10, gole: z.gole, asysty: z.asysty, minuty: minutyZawodnika(st, z),
+    }))),
+    gole: m.gole.map((g) => ({ minuta: g.minuta, druzyna: g.druzyna, nazwa: nazwaZawodnika(s.zawodnicy[g.zawodnik]!) })),
+    przyczyny: przyczynyWyniku(st, ja),
+    finanse: [],
+  };
+}
+
+function rozegrajKolejke(s: StanGry, kolejka: number, decyzje: readonly DecyzjaMeczu[], minuty: Map<number, number>): void {
+  const sily = new Map(s.kluby.map((k) => [k.id, silaKlubu(s, k)]));
+  const miejsca = new Map<number, number>();
+  for (const p of new Set(s.kluby.map((k) => k.poziom))) tabelaLigi(s, p).forEach((w, i) => miejsca.set(w.klub, i + 1));
+  const pauzujacy = Object.values(s.zawodnicy).filter((z) => z.zawieszenie > 0);
+  for (const m of meczeKolejki(s.sezon.mecze, kolejka)) {
+    const dom = klub(s, m.dom);
+    const gosc = klub(s, m.gosc);
+    przygotujAI(s, dom, gosc, sily);
+    przygotujAI(s, gosc, dom, sily);
+    m.widzow = widzowieMeczu(s, dom, m, miejsca);
+    const st = nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, dom, true), strona(s, gosc, false));
+    const moj = m.dom === s.klubGracza || m.gosc === s.klubGracza;
+    rozegrajMecz(st, moj ? decyzje : [], m.gosc === s.klubGracza ? 1 : 0);
+    poMeczu(s, m, st, minuty);
+    if (moj) zapiszRaport(s, m, st);
+  }
+  for (const z of pauzujacy) if (!minuty.has(z.id)) z.zawieszenie--;
+}
+
+/** Klub AI bez pieniędzy sprzedaje poza 80 klubów, a w ostateczności obniża pensje. */
+export function ratujKlubAI(s: StanGry, k: Klub): number {
+  let ruchy = 0;
+  while (k.saldo < 0) {
+    ruchy++;
+    const z = kadra(s, k).sort((a, b) => b.kontrakt.pensja - a.kontrakt.pensja).find((x) => x.pozycja !== 'BR');
+    if (z && k.kadra.length > 17 && ruchy < 4) {
+      k.saldo += Math.round(LIGI[k.poziom].przychod * 0.04);
+      usunZKadry(s, z);
+      delete s.zawodnicy[z.id];
+      s.lista = s.lista.filter((id) => id !== z.id);
+    } else {
+      for (const x of kadra(s, k)) x.kontrakt.pensja = Math.round(x.kontrakt.pensja * 0.8);
+      k.saldo = 0;
+    }
+  }
+  return ruchy;
+}
+
+/** Dostaje wynik finansowy każdego klubu z tygodnia, bez transferów. Służy skryptom balansu. */
+export type Obserwator = (k: Klub, wynik: number) => void;
+
+/** Wspólna część tygodnia wszystkich klubów: kasa, trening, transfery AI i leczenie. */
+function tydzienKlubow(s: StanGry, kolejka: number, minuty: Map<number, number>, obserwuj?: Obserwator): void {
+  const mecze = new Map<number, Mecz>();
+  if (kolejka) for (const m of meczeKolejki(s.sezon.mecze, kolejka)) mecze.set(m.dom, m).set(m.gosc, m);
+  for (const k of s.kluby) {
+    const m = mecze.get(k.id) ?? null;
+    const przed = k.saldo;
+    if (k.id !== s.klubGracza) k.trening = treningAI(k, s.sezon.tydzien);
+    rozliczTydzien(s, k, m);
+    obserwuj?.(k, k.saldo - przed);
+    tydzienTreningu(s, k, minuty, s.strumienie.rozwoj);
+    if (k.id !== s.klubGracza && k.saldo < 0) ratujKlubAI(s, k);
+  }
+  transferyAI(s, s.strumienie.transfery);
+  for (const z of Object.values(s.zawodnicy)) {
+    if (z.kontuzja > 0) z.kontuzja--;
+    if (z.nieobecny > 0) z.nieobecny--;
+  }
+}
+
+/** Tydzień świata bez gracza (`klubGracza` równe 0). Używany w testach stabilności lig. */
+export function tydzienSwiata(s: StanGry, obserwuj?: Obserwator): void {
+  const kolejka = kolejkaTygodnia(s.sezon.tydzien);
+  const minuty = new Map<number, number>();
+  if (kolejka) rozegrajKolejke(s, kolejka, [], minuty);
+  tydzienKlubow(s, kolejka, minuty, obserwuj);
+  if (s.sezon.tydzien === TYGODNI - 1) zakonczSezon(s);
+  else s.sezon.tydzien++;
+}
+
+/** Rozgrywa bieżący tydzień i przechodzi do następnego. Decyzje dotyczą meczu gracza. */
+export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [], obserwuj?: Obserwator): string | null {
+  if (s.koniecGry) return 'Ta kariera się skończyła.';
+  if (s.ekrany.some((e) => e.typ === 'zwolnienie')) return 'Najpierw wybierz nowy klub.';
+  if (s.zdarzenie) return 'Najpierw rozstrzygnij zdarzenie.';
+  if (s.oferty.length) return 'Najpierw odpowiedz na oferty za zawodników.';
+  const kolejka = kolejkaTygodnia(s.sezon.tydzien);
+  const minuty = new Map<number, number>();
+  const moj = mojKlub(s);
+  const odTransakcji = s.transakcje.length;
+  if (kolejka) {
+    const bledy = bledySkladu(s);
+    if (bledy.length) return bledy[0]!;
+    rozegrajKolejke(s, kolejka, decyzje, minuty);
+  }
+  tydzienKlubow(s, kolejka, minuty, obserwuj);
+  tydzienBudowy(s, moj);
+  if (kolejka && s.raport) {
+    s.raport.finanse = s.transakcje.slice(odTransakcji).map((t) => ({ opis: t.opis, kwota: t.kwota }));
+    const m = meczKlubu(s.sezon.mecze, kolejka, moj.id)!;
+    const rywal = klub(s, m.dom === moj.id ? m.gosc : m.dom);
+    for (const id of rywal.kadra) if (minuty.has(id)) s.wiedza[id] = Math.min(2, (s.wiedza[id] ?? 0) + 1);
+  }
+  s.efekty = { frekwencja: 1, sila: 0, bezDomu: false };
+  if (sprawdzBankructwo(s)) return null;
+  if (s.sezon.tydzien === TYGODNI - 1) zakonczSezon(s);
+  else {
+    s.sezon.tydzien++;
+    if (s.sezon.tydzien === TYGODNI - 8 && moj.poziom <= POZIOM_KONTRAKTOW) przypomnijKontrakty(s);
+  }
+  if (!s.koniecGry) nowyTydzien(s);
+  return null;
+}
+
+function przypomnijKontrakty(s: StanGry): void {
+  const n = mojaKadra(s).filter((z) => z.kontrakt.doSezonu <= s.sezon.rok).length;
+  if (n) wiadomosc(s, `Po sezonie kończą się umowy zawodników: ${n}. Bez przedłużenia odejdą za darmo.`, 'zla');
+}
+
+export function nowyTydzien(s: StanGry): void {
+  noweOferty(s);
+  if (oknoTransferowe(s.sezon.tydzien) || s.sezon.tydzien % 4 === 0 || !s.lista.length) odswiezListe(s);
+  else s.lista = s.lista.filter((id) => s.zawodnicy[id]?.klubId === null);
+  losujZdarzenie(s);
+}
+
+function sprawdzBankructwo(s: StanGry): boolean {
+  const k = mojKlub(s);
+  const prog = progBankructwa(k.poziom);
+  if (k.saldo >= prog) {
+    s.tygodniePodProgiem = 0;
+    return false;
+  }
+  s.tygodniePodProgiem++;
+  const zostalo = FINANSE.tygodniDoBankructwa - s.tygodniePodProgiem;
+  if (zostalo > 0) {
+    wiadomosc(s, `Dług przekroczył próg ${prog.toLocaleString('pl-PL')} zł. Bankructwo za ${zostalo} tyg.`, 'zla');
+    return false;
+  }
+  s.koniecGry = 'bankructwo';
+  s.ekrany = [{ typ: 'bankructwo', rok: s.sezon.rok, klub: `${k.nazwa} ${k.miejscowosc}`, poziom: k.poziom, saldo: k.saldo }];
+  s.kariera.push({ rok: s.sezon.rok, klub: `${k.nazwa} ${k.miejscowosc}`, poziom: k.poziom, miejsce: tabelaLigi(s, k.poziom).findIndex((w) => w.klub === k.id) + 1, punkty: 0, wydarzenie: 'bankructwo' });
+  return true;
+}
+
+export function wezPozyczke(s: StanGry): string | null {
+  const k = mojKlub(s);
+  if (s.pozyczkaUzyta) return 'Prezes pożycza tylko raz w grze.';
+  if (k.saldo >= 0) return 'Prezes pożycza dopiero, gdy klub jest pod kreską.';
+  const kwota = Math.abs(progBankructwa(k.poziom));
+  s.pozyczkaUzyta = true;
+  s.pozyczka = { kwota, splataW: s.sezon.rok + 1 };
+  ksieguj(s, k, kwota, 'pozyczka', 'Pożyczka od prezesa');
+  return null;
+}

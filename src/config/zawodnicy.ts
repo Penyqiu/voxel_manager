@@ -32,7 +32,7 @@ export const KADRA = {
 
 export const ROZWOJ = {
   /** Tygodniowy przyrost cechy przy pełnym dystansie do potencjału. */
-  tempo: 0.5,
+  tempo: 0.8,
   /** Przy tym dystansie do potencjału rozwój jest pełny. */
   dystans: 10,
   /** Mnożnik wieku: pierwszy próg, w którym wiek <= `do`. */
@@ -97,6 +97,6 @@ export const JUNIORZY = {
   slabszy: 9,
   rozrzut: 3.5,
   /** Średni zapas potencjału ponad siłę. */
-  zapas: 11,
+  zapas: 12.5,
   rozrzutZapasu: 4,
 };

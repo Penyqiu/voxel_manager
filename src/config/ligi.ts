@@ -33,7 +33,7 @@ export const LIGI: Record<Poziom, StawkiLigi> = {
   4: { nazwa: 'III liga', skrot: 'III', sila: 64, widzow: 1_000, przychod: 400_000, bilet: 15, kielbaski: 4, sponsor: 160_000, dotacja: 29_000, telewizja: 40_000, sedziowie: 3_500, wyjazd: 4_000, utrzymanie: 45_000, sprzet: 25_000, premia: 250, strzal: 0.131 },
   3: { nazwa: 'II liga', skrot: 'II', sila: 70, widzow: 2_000, przychod: 1_200_000, bilet: 20, kielbaski: 6, sponsor: 480_000, dotacja: 52_000, telewizja: 200_000, sedziowie: 10_000, wyjazd: 12_000, utrzymanie: 140_000, sprzet: 75_000, premia: 750, strzal: 0.125 },
   2: { nazwa: 'I liga', skrot: 'I', sila: 76, widzow: 4_000, przychod: 4_000_000, bilet: 30, kielbaski: 8, sponsor: 1_500_000, dotacja: 132_000, telewizja: 1_000_000, sedziowie: 32_000, wyjazd: 40_000, utrzymanie: 460_000, sprzet: 250_000, premia: 2_500, strzal: 0.119 },
-  1: { nazwa: 'Ekstraklasa', skrot: 'Ekstr.', sila: 82, widzow: 8_000, przychod: 15_000_000, bilet: 40, kielbaski: 12, sponsor: 4_500_000, dotacja: 256_000, telewizja: 6_500_000, sedziowie: 120_000, wyjazd: 150_000, utrzymanie: 1_750_000, sprzet: 900_000, premia: 9_500, strzal: 0.114 },
+  1: { nazwa: 'Ekstraklasa', skrot: 'Ekstr.', sila: 82, widzow: 8_000, przychod: 15_000_000, bilet: 40, kielbaski: 12, sponsor: 4_500_000, dotacja: 256_000, telewizja: 6_500_000, sedziowie: 120_000, wyjazd: 150_000, utrzymanie: 2_100_000, sprzet: 1_050_000, premia: 9_500, strzal: 0.114 },
 };
 
 export const KLUBOW_W_LIDZE = 10;

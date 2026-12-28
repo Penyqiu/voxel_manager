@@ -1,0 +1,96 @@
+import { TRENING } from '../config/zawodnicy.ts';
+import { zacznijBudowe } from '../sim/club/stadion.ts';
+import { zakresCeny } from '../sim/club/finanse.ts';
+import { odpowiedzNaOferteZa, przedluzKontrakt, zlozOferte, zwolnij, type Odpowiedz, type WarunkiOferty } from '../sim/club/transfery.ts';
+import { wybierzSklad } from '../sim/ai/sklad.ts';
+import { rozstrzygnij } from '../sim/events/zdarzenia.ts';
+import { wybierzKlub } from '../sim/gra.ts';
+import { FORMACJE, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
+import { rozegrajTydzien, wezPozyczke } from '../sim/season/tydzien.ts';
+import { mojaKadra, mojKlub } from '../sim/stan.ts';
+
+/** Jedyny sposób zmiany stanu gry. */
+export type Akcja =
+  | { typ: 'ustawTaktyke'; taktyka: Partial<Taktyka> }
+  | { typ: 'automatycznySklad' }
+  | { typ: 'ustawTrening'; trening: RodzajTreningu }
+  | { typ: 'ustawCeneBiletu'; cena: number }
+  | { typ: 'zlozOferte'; oferta: WarunkiOferty }
+  | { typ: 'odpowiedzNaOferte'; oferta: number; zgoda: boolean }
+  | { typ: 'przedluzKontrakt'; zawodnik: number; sezony: 1 | 2 | 3 }
+  | { typ: 'zwolnijZawodnika'; zawodnik: number }
+  | { typ: 'wystawNaSprzedaz'; zawodnik: number; naSprzedaz: boolean }
+  | { typ: 'rozbudujStadion' }
+  | { typ: 'wezPozyczke' }
+  | { typ: 'rozstrzygnijZdarzenie'; wybor: number }
+  | { typ: 'zamknijEkran' }
+  | { typ: 'wybierzKlub'; klub: number }
+  | { typ: 'ustawSamouczek'; krok: number }
+  | { typ: 'rozegrajKolejke'; decyzje?: DecyzjaMeczu[] };
+
+export interface WynikAkcji {
+  blad: string | null;
+  odpowiedz?: Odpowiedz;
+}
+
+const ok: WynikAkcji = { blad: null };
+const jako = (blad: string | null): WynikAkcji => ({ blad });
+
+/** Wykonuje akcję na podanym stanie. Przy błędzie stan może być częściowo zmieniony, więc wywołujący odrzuca kopię. */
+export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
+  if (s.koniecGry && a.typ !== 'zamknijEkran') return jako('Ta kariera się skończyła.');
+  const k = mojKlub(s);
+  switch (a.typ) {
+    case 'ustawTaktyke': {
+      const t = { ...k.taktyka, ...a.taktyka };
+      if (!FORMACJE.includes(t.formacja) || t.sklad.length !== 11) return jako('Nieprawidłowe ustawienie.');
+      if (![t.pressing, t.tempo, t.nastawienie].every((x) => [-1, 0, 1].includes(x))) return jako('Nieprawidłowy suwak.');
+      k.taktyka = t;
+      return ok;
+    }
+    case 'automatycznySklad':
+      k.taktyka = { ...k.taktyka, ...wybierzSklad(mojaKadra(s), k.taktyka.formacja) };
+      return ok;
+    case 'ustawTrening':
+      if (!(a.trening in TRENING)) return jako('Nie ma takiego treningu.');
+      k.trening = a.trening;
+      return ok;
+    case 'ustawCeneBiletu': {
+      const [min, max] = zakresCeny(k.poziom);
+      if (!Number.isInteger(a.cena) || a.cena < min || a.cena > max) return jako(`Cena biletu musi być od ${min} do ${max} zł.`);
+      k.cenaBiletu = a.cena;
+      return ok;
+    }
+    case 'zlozOferte': {
+      const w = zlozOferte(s, a.oferta);
+      return 'blad' in w ? jako(w.blad) : { blad: null, odpowiedz: w };
+    }
+    case 'odpowiedzNaOferte': return jako(odpowiedzNaOferteZa(s, a.oferta, a.zgoda));
+    case 'przedluzKontrakt': return jako(przedluzKontrakt(s, a.zawodnik, a.sezony));
+    case 'zwolnijZawodnika': return jako(zwolnij(s, a.zawodnik));
+    case 'wystawNaSprzedaz': {
+      const z = s.zawodnicy[a.zawodnik];
+      if (!z || z.klubId !== k.id) return jako('To nie jest zawodnik klubu.');
+      z.naSprzedaz = a.naSprzedaz;
+      return ok;
+    }
+    case 'rozbudujStadion': return jako(zacznijBudowe(s, k));
+    case 'wezPozyczke': return jako(wezPozyczke(s));
+    case 'rozstrzygnijZdarzenie': return jako(rozstrzygnij(s, a.wybor));
+    case 'zamknijEkran':
+      if (s.ekrany[0]?.typ === 'zwolnienie') return jako('Najpierw wybierz nowy klub.');
+      if (!s.koniecGry) s.ekrany.shift();
+      return ok;
+    case 'wybierzKlub': return jako(wybierzKlub(s, a.klub));
+    case 'ustawSamouczek': s.samouczek = a.krok; return ok;
+    case 'rozegrajKolejke': return jako(rozegrajTydzien(s, a.decyzje));
+  }
+}
+
+/** Wersja bez mutacji: zwraca nowy stan albo błąd i nietknięty stary stan. */
+export function wykonaj(stan: StanGry, a: Akcja): WynikAkcji & { stan: StanGry } {
+  const kopia = structuredClone(stan);
+  const w = zastosujAkcje(kopia, a);
+  return w.blad ? { ...w, stan } : { ...w, stan: kopia };
+}
+

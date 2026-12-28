@@ -1,0 +1,145 @@
+import { ZDARZENIA as Z } from '../../config/klub.ts';
+import { KADRA } from '../../config/zawodnicy.ts';
+import { LIGI } from '../../config/ligi.ts';
+import { ZDARZENIA, type Skutek, type Zdarzenie } from '../../content/zdarzenia.ts';
+import { ogranicz } from '../liczby.ts';
+import { los, losNormalny, szansa, wybierzWazony } from '../rng/rng.ts';
+import { dostepny, nazwaZawodnika, nowyZawodnik, silaZawodnika } from '../model/zawodnik.ts';
+import type { StanGry, Zawodnik } from '../model/typy.ts';
+import { skalujKwote } from '../club/finanse.ts';
+import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
+import { meczKlubu } from '../season/terminarz.ts';
+
+export const definicja = (id: string): Zdarzenie => ZDARZENIA.find((z) => z.id === id)!;
+
+const meczTygodnia = (s: StanGry) => {
+  const k = kolejkaTygodnia(s.sezon.tydzien);
+  return k ? meczKlubu(s.sezon.mecze, k, s.klubGracza) : undefined;
+};
+
+function bohaterowie(s: StanGry, z: Zdarzenie): Zawodnik[] {
+  const b = z.warunek?.bohater;
+  if (!b) return [];
+  const moi = mojaKadra(s).filter(dostepny).sort((x, y) => silaZawodnika(y) - silaZawodnika(x));
+  if (b === 'najlepszy') return moi.slice(0, 4);
+  if (b === 'mlody') return moi.filter((x) => x.wiek <= 21).slice(0, 5);
+  if (b === 'dowolny') return moi;
+  return moi.filter((x) => x.pozycja === b).slice(0, 2);
+}
+
+export function pasuje(s: StanGry, z: Zdarzenie): boolean {
+  const p = mojKlub(s).poziom;
+  if (p > z.poziomy[0] || p < z.poziomy[1]) return false;
+  const ostatnio = s.ostatnieZdarzenia[z.id];
+  if (ostatnio !== undefined && tydzienBezwzgledny(s) - ostatnio < Z.przerwaPowtorki) return false;
+  const m = meczTygodnia(s);
+  const w = z.warunek;
+  if (w?.mecz && !m) return false;
+  if (w?.mecz === 'dom' && m!.dom !== s.klubGracza) return false;
+  if (w?.mecz === 'wyjazd' && m!.gosc !== s.klubGracza) return false;
+  return !w?.bohater || bohaterowie(s, z).length >= (w.drugi ? 2 : 1);
+}
+
+/** Najwyżej jedno zdarzenie na początku tygodnia. */
+export function losujZdarzenie(s: StanGry): void {
+  s.zdarzenie = null;
+  const r = s.strumienie.zdarzenia;
+  if (!szansa(r, Z.szansa)) return;
+  const z = wybierzWazony(r, ZDARZENIA.filter((x) => pasuje(s, x)), (x) => x.waga);
+  if (!z) return;
+  const b = bohaterowie(s, z);
+  const i = Math.floor(los(r) * b.length);
+  s.zdarzenie = { id: z.id };
+  if (b[i]) s.zdarzenie.zawodnik = b[i].id;
+  if (z.warunek?.drugi) s.zdarzenie.zawodnik2 = b[(i + 1) % b.length]!.id;
+  s.ostatnieZdarzenia[z.id] = tydzienBezwzgledny(s);
+}
+
+export function wypelnij(s: StanGry, tekst: string, a = s.zdarzenie): string {
+  const m = meczTygodnia(s);
+  const nazwa = (id?: number) => (id !== undefined && s.zawodnicy[id] ? nazwaZawodnika(s.zawodnicy[id]) : 'zawodnik');
+  return tekst
+    .replaceAll('{z2}', nazwa(a?.zawodnik2))
+    .replaceAll('{z}', nazwa(a?.zawodnik))
+    .replaceAll('{klub}', pelnaNazwa(mojKlub(s)))
+    .replaceAll('{rywal}', m ? pelnaNazwa(klub(s, m.dom === s.klubGracza ? m.gosc : m.dom)) : 'z sąsiedztwa');
+}
+
+/** Stosuje wybór gracza. Zwraca epilog i listę rzeczywistych skutków. */
+export function rozstrzygnij(s: StanGry, nr: number): string | null {
+  const a = s.zdarzenie;
+  if (!a) return 'Nie ma zdarzenia do rozstrzygnięcia.';
+  const w = definicja(a.id).wybory[nr];
+  if (!w) return 'Nie ma takiego wyboru.';
+  const epilog = wypelnij(s, w.epilog);
+  const r = s.strumienie.zdarzenia;
+  // Losujemy dla każdego skutku, żeby kolejność w danych nie zmieniała późniejszych zdarzeń.
+  for (const x of w.skutki) if (los(r) < (x.szansa ?? 1)) zastosuj(s, x);
+  wiadomosc(s, epilog);
+  s.zdarzenie = null;
+  return null;
+}
+
+function zastosuj(s: StanGry, x: Skutek): void {
+  const k = mojKlub(s);
+  const z = s.zdarzenie?.zawodnik !== undefined ? s.zawodnicy[s.zdarzenie.zawodnik] : undefined;
+  const z2 = s.zdarzenie?.zawodnik2 !== undefined ? s.zawodnicy[s.zdarzenie.zawodnik2] : undefined;
+  switch (x.typ) {
+    case 'saldo': return ksieguj(s, k, skalujKwote(x.ile, k.poziom), 'zdarzenie', definicja(s.zdarzenie!.id).tytul);
+    case 'morale': for (const y of mojaKadra(s)) zmienMorale(y, x.ile); return;
+    case 'moraleZ': if (z) zmienMorale(z, x.ile); return;
+    case 'moraleZ2': if (z2) zmienMorale(z2, x.ile); return;
+    case 'kondycja': for (const y of mojaKadra(s)) y.kondycja = ogranicz(y.kondycja + x.ile, 5, 100); return;
+    case 'reputacja': k.reputacja = ogranicz(k.reputacja + x.ile, 0, 100); return;
+    case 'sila': s.efekty.sila += x.ile; return;
+    case 'frekwencja': s.efekty.frekwencja *= x.mnoznik; return;
+    case 'bezDomu': s.efekty.bezDomu = true; return;
+    case 'nieobecny': for (const y of [z, z2]) if (y) y.nieobecny = Math.max(y.nieobecny, x.tygodnie); return;
+    case 'kontuzja': {
+      const kto = z ?? wybierzWazony(s.strumienie.zdarzenia, mojaKadra(s).filter(dostepny), () => 1);
+      if (kto) { kto.kontuzja = Math.max(kto.kontuzja, x.tygodnie); wiadomosc(s, `${nazwaZawodnika(kto)} nabawił się urazu. Przerwa: ${x.tygodnie} tyg.`, 'zla'); }
+      return;
+    }
+    case 'odchodzi':
+      if (z && k.kadra.length > KADRA.minimum) { usunZKadry(s, z); wiadomosc(s, `${nazwaZawodnika(z)} odszedł z klubu.`, 'zla'); }
+      return;
+    case 'dolacza': {
+      if (!z || k.kadra.length >= KADRA.maksimum) return;
+      const r = s.strumienie.zdarzenia;
+      const brat = nowyZawodnik(r, s.nastepnyId++, {
+        pozycja: z.pozycja === 'BR' ? 'OB' : z.pozycja, sila: losNormalny(r, LIGI[k.poziom].sila - 7, 3), wiek: ogranicz(z.wiek - 2, 17, 34), poziom: k.poziom, rok: s.sezon.rok,
+      });
+      brat.nazwisko = z.nazwisko;
+      s.zawodnicy[brat.id] = brat;
+      dodajDoKadry(s, brat, k);
+    }
+  }
+}
+
+const znak = (n: number): string => (n > 0 ? `+${n}` : `−${Math.abs(n)}`).replace('.', ',');
+
+/** Czytelny opis przewidywanego skutku, pokazywany przed decyzją. */
+export function opisSkutku(s: StanGry, x: Skutek): string {
+  const a = s.zdarzenie;
+  const kto = a?.zawodnik !== undefined ? s.zawodnicy[a.zawodnik]?.nazwisko ?? '' : '';
+  const kto2 = a?.zawodnik2 !== undefined ? s.zawodnicy[a.zawodnik2]?.nazwisko ?? '' : '';
+  const p = x.szansa !== undefined && x.szansa < 1 ? ` (szansa ${Math.round(x.szansa * 100)}%)` : '';
+  const t = (() => {
+    switch (x.typ) {
+      case 'saldo': { const q = skalujKwote(x.ile, mojKlub(s).poziom); return `Kasa ${q > 0 ? '+' : '−'}${Math.abs(q).toLocaleString('pl-PL')} zł`; }
+      case 'morale': return `Morale drużyny ${znak(x.ile)}`;
+      case 'moraleZ': return x.ile ? `Morale: ${kto} ${znak(x.ile)}` : '';
+      case 'moraleZ2': return `Morale: ${kto2} ${znak(x.ile)}`;
+      case 'kondycja': return `Kondycja drużyny ${znak(x.ile)}`;
+      case 'reputacja': return `Reputacja ${znak(x.ile)}`;
+      case 'sila': return `Siła w tym meczu ${znak(x.ile)}`;
+      case 'frekwencja': return `Kibice ${znak(Math.round((x.mnoznik - 1) * 100))}%`;
+      case 'nieobecny': return `${kto2 ? `${kto} i ${kto2}` : kto}: przerwa ${x.tygodnie} tyg.`;
+      case 'kontuzja': return `Uraz${kto ? `: ${kto}` : ''}, ${x.tygodnie} tyg.`;
+      case 'bezDomu': return 'Bez przewagi własnego boiska';
+      case 'dolacza': return 'Nowy zawodnik w kadrze';
+      case 'odchodzi': return `${kto} odchodzi z klubu`;
+    }
+  })();
+  return t ? t + p : '';
+}

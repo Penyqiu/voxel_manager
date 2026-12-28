@@ -1,8 +1,8 @@
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 
-/** Zostawia dwa wątki dla reszty komputera. */
-export const WATKOW = Math.max(1, Math.min(8, availableParallelism() - 2));
+/** Zostawia jeden wątek dla reszty komputera. */
+export const WATKOW = Math.max(1, Math.min(8, availableParallelism() - 1));
 
 /** W wątku roboczym: odbiera zadania i odsyła wyniki. Wywołaj w module przekazanym do `rownolegle`. */
 export function obslugujZadania<Z, W>(f: (z: Z) => W): void {

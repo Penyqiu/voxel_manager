@@ -49,7 +49,19 @@ interface Sily {
 /** Druzyna wewnątrz silnika trzyma przeliczone siły, żeby wznowiony mecz był identyczny. */
 type Druzyna = DruzynaMeczu & { sily?: Sily };
 
-function ustawienia(d: Druzyna): Pick<Sily, 't' | 'czas' | 'zmeczenie' | 'kontra'> {
+type SumaUstawien = Pick<Sily, 't' | 'czas' | 'zmeczenie' | 'kontra'>;
+/** Suma ustawień zależy tylko od taktyki, a kombinacji jest 81, więc liczymy każdą raz. */
+const PAMIEC = new Map<string, SumaUstawien>();
+
+function ustawienia(d: Druzyna): SumaUstawien {
+  const { formacja, pressing, tempo, nastawienie } = d.taktyka;
+  const klucz = formacja + pressing + tempo + nastawienie;
+  let u = PAMIEC.get(klucz);
+  if (!u) PAMIEC.set(klucz, (u = sumujUstawienia(d)));
+  return u;
+}
+
+function sumujUstawienia(d: Druzyna): SumaUstawien {
   const t: Kroki = { posiadanie: 0, rozegranie: 0, atak: 0, strzal: 0, obrRozegrania: 0, obrAtaku: 0, obrStrzalu: 0 };
   let czas = 1;
   let zmeczenie = 1;
@@ -381,13 +393,34 @@ function taktykaAI(st: StanMeczu, strona: Strona): void {
 
 /* ---------- Przebieg fazy ---------- */
 
-function wykonawcaStrzalu(st: StanMeczu, strona: Strona, typ: 'gra' | 'rozny'): number {
+const WAGI_LOSOWANIA = new Float64Array(11);
+/** Losuje zawodnika na boisku z wagą zależną od miejsca. Bez alokacji, bo dzieje się w każdej fazie. */
+function losujNaBoisku(st: StanMeczu, strona: Strona, waga: (z: ZawodnikMeczu, p: Pozycja, idx: number) => number): number {
   const d = st.druzyny[strona];
   const miejsca = MIEJSCA[d.taktyka.formacja];
+  let suma = 0;
+  let ostatni = -1;
+  for (let m = 0; m < 11; m++) {
+    const idx = d.boisko[m]!;
+    const w = idx < 0 ? 0 : waga(d.zawodnicy[idx]!, miejsca[m]!, idx);
+    WAGI_LOSOWANIA[m] = w;
+    suma += w;
+    if (w > 0) ostatni = idx;
+  }
+  if (suma <= 0) return -1;
+  let p = los(st.rng) * suma;
+  for (let m = 0; m < 11; m++) {
+    p -= WAGI_LOSOWANIA[m]!;
+    if (p < 0) return d.boisko[m]!;
+  }
+  return ostatni;
+}
+
+function wykonawcaStrzalu(st: StanMeczu, strona: Strona, typ: 'gra' | 'rozny'): number {
+  const d = st.druzyny[strona];
   const wagi = MECZ.strzelcy[typ];
-  const kto = wybierzWazony(st.rng, d.boisko.map((idx, m) => ({ idx, m })), ({ idx, m }) =>
-    idx < 0 ? 0 : wagi[miejsca[m]!] * (0.4 + d.zawodnicy[idx]!.cechy.strzal / 100));
-  return kto?.idx ?? d.boisko.find((i) => i >= 0)!;
+  const kto = losujNaBoisku(st, strona, (z, p) => wagi[p] * (0.4 + z.cechy.strzal / 100));
+  return kto >= 0 ? kto : d.boisko.find((i) => i >= 0)!;
 }
 
 function silaStrzalu(d: DruzynaMeczu, idx: number): [number, number] {
@@ -396,6 +429,10 @@ function silaStrzalu(d: DruzynaMeczu, idx: number): [number, number] {
   const s = z.cechy.strzal * mnoznikPozycji(z, miejsce) * z.mnoznik;
   return [s, s * (mnoznikKondycji(z.kondycja) - 1)];
 }
+
+const WAGA_ASYSTY: Record<Pozycja, number> = { BR: 0, OB: 1, PO: 3, NA: 2 };
+const WAGA_FAULU: Record<Pozycja, number> = { BR: 0.05, OB: 3, PO: 3, NA: 1 };
+const WAGA_FAULOWANEGO: Record<Pozycja, number> = { BR: 0, OB: 0.5, PO: 2, NA: 3 };
 
 function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: OpisFazy, dodatek: number): void {
   const d = st.druzyny[strona];
@@ -420,9 +457,8 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
   const bramkarz = o.boisko[0]! >= 0 ? o.zawodnicy[o.boisko[0]!]! : null;
   const x = los(r);
   if (typ === 'gra' && szansa(r, 0.72)) {
-    const pula = d.boisko.map((i, m) => ({ i, m })).filter(({ i, m }) => i >= 0 && i !== idx && m > 0);
-    const as = wybierzWazony(r, pula, ({ i, m }) => ({ BR: 0, OB: 1, PO: 3, NA: 2 })[MIEJSCA[d.taktyka.formacja][m]!] * d.zawodnicy[i]!.cechy.podania);
-    if (as) opis.asysta = d.zawodnicy[as.i]!.id;
+    const as = losujNaBoisku(st, strona, (z, p2, i) => (i === idx ? 0 : WAGA_ASYSTY[p2] * z.cechy.podania));
+    if (as >= 0) opis.asysta = d.zawodnicy[as]!.id;
   } else if (typ === 'rozny') {
     const as = d.boisko.filter((i) => i >= 0 && i !== idx && i !== d.boisko[0]).reduce((a, b) => (d.zawodnicy[b]!.cechy.podania > d.zawodnicy[a]!.cechy.podania ? b : a));
     opis.asysta = d.zawodnicy[as]!.id;
@@ -466,10 +502,8 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
 }
 
 function losujZPola(st: StanMeczu, strona: Strona, waga: (z: ZawodnikMeczu, p: Pozycja) => number): number {
-  const d = st.druzyny[strona];
-  const m = MIEJSCA[d.taktyka.formacja];
-  const w = wybierzWazony(st.rng, d.boisko.map((i, k) => ({ i, k })), ({ i, k }) => (i < 0 ? 0 : waga(d.zawodnicy[i]!, m[k]!)));
-  return w?.i ?? d.boisko.find((i) => i >= 0)!;
+  const kto = losujNaBoisku(st, strona, waga);
+  return kto >= 0 ? kto : st.druzyny[strona].boisko.find((i) => i >= 0)!;
 }
 
 /** Drużyna `strona` atakuje, rywal fauluje. */
@@ -477,8 +511,8 @@ function faul(st: StanMeczu, strona: Strona, wAtaku: boolean, opis: OpisFazy): v
   const r = st.rng;
   const obr = rywal(strona);
   const o = st.druzyny[obr] as Druzyna;
-  const winny = losujZPola(st, obr, (x, p) => ({ BR: 0.05, OB: 3, PO: 3, NA: 1 })[p] * (x.zolte ? MECZ.ostroznosc : 1));
-  const ofiara = losujZPola(st, strona, (_, p) => ({ BR: 0, OB: 0.5, PO: 2, NA: 3 })[p]);
+  const winny = losujZPola(st, obr, (x, p) => WAGA_FAULU[p] * (x.zolte ? MECZ.ostroznosc : 1));
+  const ofiara = losujZPola(st, strona, (_, p) => WAGA_FAULOWANEGO[p]);
   const z = o.zawodnicy[winny]!;
   o.staty.faule++;
   opis.wynik = 'faul';
@@ -557,7 +591,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     taktykaAI(st, s);
     if (!d.gracz || d.taktyka.autoZmiany) zmianyAutomatyczne(st, s);
     if (!d.sily || st.faza % MECZ.przeliczCo === 0) przelicz(d);
-    if (d.pomoc70 === 0 && st.sekunda >= 4200) {
+    if (st.sekunda >= 4200 && d.pomoc70 === 0) {
       const m = MIEJSCA[d.taktyka.formacja];
       const po = d.boisko.filter((i, k) => i >= 0 && m[k] === 'PO').map((i) => d.zawodnicy[i]!.kondycja);
       d.pomoc70 = po.length ? po.reduce((a, b) => a + b, 0) / po.length : 1;

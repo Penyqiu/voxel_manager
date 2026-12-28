@@ -5,14 +5,15 @@ import { ogranicz } from '../liczby.ts';
 import { los, losInt, losNormalny, szansa, wybierz, type Rng } from '../rng/rng.ts';
 import { CECHY, type Cecha, type Cechy, type Poziom, type Pozycja, type StanGry, type StatySezonu, type Zawodnik } from './typy.ts';
 
-const WAGI_LISTA = Object.fromEntries(
-  Object.entries(WAGI).map(([p, w]) => [p, Object.entries(w) as [Cecha, number][]]),
-) as Record<Pozycja, [Cecha, number][]>;
+/** Pełne wiersze wag. Suma jest rozpisana ręcznie, bo to najczęściej liczone wyrażenie w grze. */
+const WAGI_PELNE = Object.fromEntries(
+  Object.entries(WAGI).map(([p, w]) => [p, Object.fromEntries(CECHY.map((c) => [c, w[c] ?? 0]))]),
+) as Record<Pozycja, Record<Cecha, number>>;
 
 export function silaZCech(c: Cechy, p: Pozycja): number {
-  let s = 0;
-  for (const [cecha, w] of WAGI_LISTA[p]) s += c[cecha] * w;
-  return s;
+  const w = WAGI_PELNE[p];
+  return c.szybkosc * w.szybkosc + c.technika * w.technika + c.podania * w.podania + c.strzal * w.strzal
+    + c.obrona * w.obrona + c.bramkarstwo * w.bramkarstwo + c.wytrzymalosc * w.wytrzymalosc;
 }
 
 /** Ogólna siła na głównej pozycji, bez kondycji, morale i formy. */
@@ -20,8 +21,12 @@ export const silaZawodnika = (z: Zawodnik): number => silaZCech(z.cechy, z.pozyc
 
 export const nazwaZawodnika = (z: Zawodnik): string => `${z.imie} ${z.nazwisko}`;
 export const dostepny = (z: Zawodnik): boolean => z.kontuzja === 0 && z.zawieszenie === 0 && z.nieobecny === 0;
-export const forma = (z: Zawodnik): number =>
-  z.oceny.length ? z.oceny.reduce((a, b) => a + b, 0) / z.oceny.length : STAN.sredniaOcena;
+export function forma(z: Zawodnik): number {
+  if (!z.oceny.length) return STAN.sredniaOcena;
+  let s = 0;
+  for (const o of z.oceny) s += o;
+  return s / z.oceny.length;
+}
 
 /** Mnożnik cech wynikający z morale i formy, od 0,9 do 1,1. */
 export function mnoznikStanu(z: Zawodnik): number {

@@ -5,7 +5,7 @@ import type { Formacja, Klub, Pozycja, StylAI, Suwak, Taktyka, Zawodnik } from '
 
 /** Ile zawodnik jest dziś wart na danym miejscu. */
 export const przydatnosc = (z: Zawodnik, p: Pozycja): number =>
-  silaZCech(z.cechy, p) * mnoznikPozycji(z, p) * mnoznikStanu(z) * mnoznikKondycji(z.kondycja - 12);
+  silaZCech(z.cechy, p) * mnoznikPozycji(z, p) * (mnoznikStanu(z) * mnoznikKondycji(z.kondycja - 12));
 
 export interface Wybor {
   sklad: number[];
@@ -23,10 +23,11 @@ export function wybierzSklad(kadra: readonly Zawodnik[], formacja: Formacja): Wy
   miejsca.forEach((p, i) => pola[p].push(i));
   const pary: { z: Zawodnik; p: Pozycja; s: number }[] = [];
   for (const z of wolni) {
-    if (z.pozycja === 'BR') pary.push({ z, p: 'BR', s: przydatnosc(z, 'BR') + 100 });
-    else for (const p of ['OB', 'PO', 'NA'] as const) {
+    if (z.pozycja === 'BR') { pary.push({ z, p: 'BR', s: przydatnosc(z, 'BR') + 100 }); continue; }
+    const stan = mnoznikStanu(z) * mnoznikKondycji(z.kondycja - 12);
+    for (const p of ['OB', 'PO', 'NA'] as const) {
       // Najpierw naturalne pozycje: słabszy obrońca broni lepiej niż dobry napastnik.
-      pary.push({ z, p, s: przydatnosc(z, p) + (z.pozycja === p ? 4 : 0) });
+      pary.push({ z, p, s: silaZCech(z.cechy, p) * mnoznikPozycji(z, p) * stan + (z.pozycja === p ? 4 : 0) });
     }
   }
   pary.sort((a, b) => b.s - a.s || a.z.id - b.z.id);
@@ -45,6 +46,14 @@ export function wybierzSklad(kadra: readonly Zawodnik[], formacja: Formacja): Wy
       sklad[0] = kto.id;
       uzyci.add(kto.id);
     }
+  }
+  // Przy pladze kontuzji w pole wychodzi nawet drugi bramkarz.
+  for (let i = 1; i < 11; i++) {
+    if (sklad[i]) continue;
+    const z = wolni.find((x) => !uzyci.has(x.id));
+    if (!z) break;
+    sklad[i] = z.id;
+    uzyci.add(z.id);
   }
   const lawka: number[] = [];
   const reszta = wolni.filter((z) => !uzyci.has(z.id)).sort((a, b) => przydatnosc(b, b.pozycja) - przydatnosc(a, a.pozycja) || a.id - b.id);
