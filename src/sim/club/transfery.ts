@@ -2,6 +2,7 @@ import { SZATNIA, TRANSFERY as T, SWIAT, TRENER } from '../../config/klub.ts';
 import { PORTFEL } from '../../config/otoczenie.ts';
 import { KLAUZULE, ODWET, REPREZENTACJA } from '../../config/kariera.ts';
 import { rozzlosc } from './odwet.ts';
+import { poOfercie } from '../season/nemezis.ts';
 import { rozliczKlauzule } from './wypozyczenia.ts';
 import { ma, maWSztabie, pozegnanie } from './otoczenie.ts';
 import { LIGI } from '../../config/ligi.ts';
@@ -217,6 +218,7 @@ export function odpowiedzNaOferteZa(s: StanGry, idOferty: number, zgoda: boolean
       }
     }
   }
+  poOfercie(s, o, z, zgoda);
   return null;
 }
 

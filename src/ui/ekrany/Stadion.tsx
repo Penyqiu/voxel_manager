@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
 import { ROZBUDOWY, OSWIETLENIE } from '../../config/klub.ts';
 import { LIGI } from '../../config/ligi.ts';
-import { frekwencja, naWynajetym, przewagaGospodarza, wymaganyStadion } from '../../sim/club/finanse.ts';
+import { frekwencja, naWynajetym, pogodaMeczu, przewagaGospodarza, wymaganyStadion } from '../../sim/club/finanse.ts';
 import { przeszkodaBudowy } from '../../sim/club/stadion.ts';
+import { stanMurawy } from '../../sim/season/warunki.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import type { Poziom, StanGry } from '../../sim/model/typy.ts';
 import { mojKlub } from '../../sim/stan.ts';
@@ -25,9 +26,10 @@ export function Stadion({ s }: { s: StanGry }) {
   const wymagany = wymaganyStadion(k.poziom);
   const widzow = frekwencja(k, { miejsce: miejsceKlubu(s, k.id), miejsceRywala: 5, pogoda: 'chmury' });
   const opcje = useMemo(() => ({
-    stadion: k.stadion, budowa: budowaKlubu(k), pora: poraRoku(s.sezon.tydzien), pogoda: 'slonce' as const, wieczor: false,
+    stadion: k.stadion, budowa: budowaKlubu(k), pora: poraRoku(s.sezon.tydzien), pogoda: pogodaMeczu(s, s.sezon.tydzien, k.id), wieczor: false,
+    murawa: stanMurawy(s, s.sezon.tydzien, k.id), transparenty: [],
     widzow: 0, barwyGospodarza: k.barwy, ludzie: null, jakosc: grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
-  }), [k, s.sezon.tydzien, grafika]);
+  }), [s, k, grafika]);
   const obroc = (kat: number, wys = 0, odl = 0) => { const o = scena.current?.obrot; if (!o) return; o.sam = false; o.kat += kat; o.wys = Math.min(1.35, Math.max(0.16, o.wys + wys)); o.odl = Math.min(190, Math.max(60, o.odl + odl)); };
   return (
     <div className="siatka stadion">

@@ -10,7 +10,8 @@ import { klub, ksieguj, mojKlub } from '../stan.ts';
 const kadencja = (id: number, rok: number): number => Math.floor((rok + (id % KADENCJA)) / KADENCJA);
 
 /** Trener rywala wynika z numeru klubu i roku, więc nie trzeba go zapisywać. Charakter ma znaczenie tylko w meczach z graczem. */
-export function trenerRywala(s: Pick<StanGry, 'seed' | 'sezon'>, id: number): { nazwa: string; typ: TypTrenera } {
+export function trenerRywala(s: Pick<StanGry, 'seed' | 'sezon' | 'nemezis'>, id: number): { nazwa: string; typ: TypTrenera } {
+  if (s.nemezis?.klub === id) return { nazwa: s.nemezis.nazwa, typ: s.nemezis.typ };
   const r = nowyRng(skrot(s.seed, 'trener', id, kadencja(id, s.sezon.rok)));
   return { nazwa: `${wybierz(r, IMIONA)} ${wybierz(r, NAZWISKA)}`, typ: wybierzWazony(r, TYPY_TRENEROW, (t) => TRENER_RYWALA[t].waga)! };
 }

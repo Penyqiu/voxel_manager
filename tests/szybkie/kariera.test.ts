@@ -215,6 +215,8 @@ describe('kluczowe chwile', () => {
         const od = st.zdarzenia.length;
         const opis = krokMeczu(st, szturm ? [{ faza: st.faza, moment: 1 }] : []);
         if (!opis) break;
+        // Szturm bywa tylko w końcówce, więc wcześniejszych minut nie ma po co animować.
+        if (st.sekunda < 80 * 60) { expect(opis.bramkarzWPolu || opis.pustaBramka).toBeFalsy(); continue; }
         const o = klatkiFazy(os, st, opis, st.zdarzenia.slice(od));
         if (opis.bramkarzWPolu) {
           szturmy++;

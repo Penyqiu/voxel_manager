@@ -198,6 +198,18 @@ export function stadion(b: Bryly, r: () => number, poziom: number, barwy: readon
   return m;
 }
 
+/** Hałdy odgarniętego śniegu za linią boczną i bramkami. */
+export function haldy(b: Bryly, r: () => number): void {
+  for (let i = 0; i < 46; i++) {
+    const bok = r() < 0.6;
+    const x = bok ? (r() - 0.5) * 104 : (r() < 0.5 ? -1 : 1) * (L + 2.4);
+    const z = bok ? (r() < 0.7 ? -B - 2 : B + 2.6) : (r() - 0.5) * 58;
+    if (!bok && Math.abs(z) < 6) continue;
+    const s = z < -B ? 0.7 + r() * 0.5 : 1 + r() * 1.6;
+    b.dodaj(x, 0, z, s * 1.6, s * 0.3, s, '#e9eff3').dodaj(x + 0.2, s * 0.3, z, s, s * 0.22, s * 0.6, '#f7fafb');
+  }
+}
+
 /** Plac budowy następnej rozbudowy: rusztowanie rośnie z postępem prac. */
 export function budowa(b: Bryly, r: () => number, cel: number, postep: number): void {
   const [x0, z0] = cel === 3 ? [43, -B - 13] : cel === 7 ? [-L - 13, 0] : cel === 4 ? [-L - 8, -B - 8] : cel === 5 ? [30, -B - 12] : [0, -B - 13];

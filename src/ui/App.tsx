@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { LIGI } from '../config/ligi.ts';
 import { SAMOUCZEK } from '../content/samouczek.ts';
 import { dzwiek } from '../audio/dzwiek.ts';
@@ -37,11 +37,16 @@ const MENU: readonly (readonly [Ekran, string])[] = [
   ['transfery', 'Transfery'], ['finanse', 'Finanse'], ['stadion', 'Stadion'], ['sztab', 'Sztab i kibice'], ['trener', 'Trener'], ['historia', 'Historia'],
 ];
 
+/** Na telefonie te cztery ekrany są zawsze pod kciukiem, a resztę pokazuje „Więcej”. */
+const POD_KCIUKIEM = new Set<Ekran>(['klub', 'kadra', 'taktyka', 'liga']);
+
 export function App() {
   const { stan, ekran, komunikat, zamknijKomunikat } = useGra();
   const u = useUstawienia();
   useEffect(() => { document.documentElement.dataset.tekst = u.tekst; }, [u.tekst]);
   useEffect(() => dzwiek.ustaw(u.glosnosc / 100, u.muzyka), [u.glosnosc, u.muzyka]);
+  // Długi ekran na telefonie zostawiałby następny przewinięty do połowy.
+  useEffect(() => { void scrollTo(0, 0); }, [ekran]);
   useEffect(() => dzwiek.motyw(ekran === 'menu' || ekran === 'nowa'), [ekran]);
   useEffect(() => {
     // Przeglądarki pozwalają na dźwięk dopiero po pierwszym geście gracza.
@@ -77,6 +82,8 @@ export function App() {
 
 function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   const { przejdz, dalej, liczy, doMenu } = useGra();
+  const [otwarte, setOtwarte] = useState(false);
+  const idz = (e: Ekran): void => { setOtwarte(false); przejdz(e); };
   const k = mojKlub(s);
   const krok = nastepnyKrok(s);
   // Gdy decyzja czeka już na tym ekranie, przycisk nie ma dokąd prowadzić i mówi, co zrobić.
@@ -86,6 +93,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
     klub: s.zdarzenie ? 'zdarzenie' : s.ofertySponsorow.length ? 'sponsor' : '', transfery: s.oferty.length ? 'oferta' : '', taktyka: krok.typ === 'sklad' ? 'skład' : '',
     trener: s.trener.punkty && s.trener.umiejetnosci.length < UMIEJETNOSCI.length ? 'nauka' : '',
   };
+  const ukryte = MENU.filter(([e]) => !POD_KCIUKIEM.has(e));
   return (
     <div className="powloka">
       <header className="belka">
@@ -103,17 +111,21 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
           <small id="dalej-powod">{liczy ? '' : stoi}</small>
         </div>
       </header>
-      <nav className="menu-boczne" aria-label="Ekrany klubu">
+      {otwarte && <button type="button" className="zaslona" aria-label="Zamknij menu" onClick={() => setOtwarte(false)} />}
+      <nav className={`menu-boczne ${otwarte ? 'otwarte' : ''}`} aria-label="Ekrany klubu" onKeyDown={(e) => { if (e.key === 'Escape') setOtwarte(false); }}>
         {MENU.map(([e, n]) => (
-          <button type="button" key={e} aria-current={ekran === e ? 'page' : undefined} className={cel === e ? 'wskazany' : ''} onClick={() => przejdz(e)}>
+          <button type="button" key={e} aria-current={ekran === e ? 'page' : undefined} className={`${POD_KCIUKIEM.has(e) ? 'glowne-menu' : ''} ${cel === e ? 'wskazany' : ''}`} onClick={() => idz(e)}>
             <Ikona co={e} />{n}{znaczki[e] && <em>{znaczki[e]}</em>}
           </button>
         ))}
-        {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => przejdz('raport')}><Ikona co="raport" />Ostatni mecz</button>}
+        {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => idz('raport')}><Ikona co="raport" />Ostatni mecz</button>}
         <hr />
-        <button type="button" aria-current={ekran === 'zapisy' ? 'page' : undefined} onClick={() => przejdz('zapisy')}><Ikona co="zapisy" />Zapisy</button>
-        <button type="button" aria-current={ekran === 'ustawienia' ? 'page' : undefined} onClick={() => przejdz('ustawienia')}><Ikona co="ustawienia" />Ustawienia</button>
+        <button type="button" aria-current={ekran === 'zapisy' ? 'page' : undefined} onClick={() => idz('zapisy')}><Ikona co="zapisy" />Zapisy</button>
+        <button type="button" aria-current={ekran === 'ustawienia' ? 'page' : undefined} onClick={() => idz('ustawienia')}><Ikona co="ustawienia" />Ustawienia</button>
         <button type="button" onClick={doMenu}><Ikona co="wyjscie" />Menu główne</button>
+        <button type="button" className={`wiecej ${!otwarte && ukryte.some(([e]) => e === cel) ? 'wskazuje' : ''} ${!otwarte && !POD_KCIUKIEM.has(ekran) ? 'tutaj' : ''}`} aria-expanded={otwarte} onClick={() => setOtwarte(!otwarte)}>
+          <Ikona co="wiecej" />{otwarte ? 'Zwiń' : 'Więcej'}{!otwarte && ukryte.some(([e]) => znaczki[e]) && <em>nowe</em>}
+        </button>
       </nav>
       <main key={ekran}>
         <Samouczek s={s} />

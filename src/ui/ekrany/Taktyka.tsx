@@ -16,14 +16,15 @@ import { SAMOUCZEK } from '../../content/samouczek.ts';
 import { useGra } from '../../state/gra.ts';
 import { polozenie, zamien, type Miejsce } from '../../state/ustawienie.ts';
 import { POZYCJA, przeszkoda, SUWAK } from '../format.ts';
+import { OSTROSC_OPIS } from '../../content/sezon.ts';
 import { Koszulka, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 
-export function Suwaki({ t, ustaw }: { t: Pick<Taktyka, 'pressing' | 'tempo' | 'nastawienie'>; ustaw: (x: Partial<Taktyka>) => void }) {
-  return (['pressing', 'tempo', 'nastawienie'] as const).map((k) => (
+export function Suwaki({ t, ustaw }: { t: Pick<Taktyka, 'pressing' | 'tempo' | 'nastawienie' | 'ostrosc'>; ustaw: (x: Partial<Taktyka>) => void }) {
+  return (['pressing', 'tempo', 'nastawienie', 'ostrosc'] as const).map((k) => (
     <div className="suwak" key={k}>
       <span>{SUWAK[k].nazwa}</span>
-      <Zakladki nazwa={SUWAK[k].nazwa} opcje={([-1, 0, 1] as const).map((x) => [x, SUWAK[k].poziomy[x]] as const)} wybrana={t[k]} ustaw={(x: Suwak) => ustaw({ [k]: x })} />
-      <small>{WPLYW_SUWAKOW[k][t[k]]}</small>
+      <Zakladki nazwa={SUWAK[k].nazwa} opcje={([-1, 0, 1] as const).map((x) => [x, SUWAK[k].poziomy[x]] as const)} wybrana={t[k] ?? 0} ustaw={(x: Suwak) => ustaw({ [k]: x })} />
+      <small>{k === 'ostrosc' ? OSTROSC_OPIS[t.ostrosc ?? 0].opis : WPLYW_SUWAKOW[k][t[k]]}</small>
     </div>
   ));
 }
@@ -111,7 +112,7 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
     <div className="siatka taktyka">
       <div className="kolumna">
         <Panel tytul="Ustawienie" obok={<Zakladki nazwa="Formacja" opcje={FORMACJE.map((f) => [f, f] as const)} wybrana={t.formacja} ustaw={zmienFormacje} />}>
-          <p className="cichy">{OPIS_FORMACJI[t.formacja]} {wybrane ? <b>Wybierz drugie miejsce, żeby zamienić.</b> : 'Przeciągnij zawodnika albo kliknij dwa miejsca po kolei.'}</p>
+          <p className="cichy">{OPIS_FORMACJI[t.formacja]} {wybrane ? <b>Wybierz drugie miejsce, żeby zamienić.</b> : 'Przeciągnij zawodnika albo wskaż dwa miejsca po kolei.'}</p>
           <div className="boisko">
             {t.sklad.map((id, nr) => {
               const { x, y } = polozenie(t.formacja, nr);

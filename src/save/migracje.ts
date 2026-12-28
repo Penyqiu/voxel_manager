@@ -29,6 +29,8 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   }),
   // Uczący się rywale, odprawa, kapitan, historie zawodników, wyprawy i umowa ze sponsorem. Kapitana wybierze szatnia.
   5: (s) => ({ ...s, pamiecRywali: [], odprawa: null, kapitan: 0, watek: null, wyprawa: null, umowaSponsora: null, ofertySponsorow: [] }),
+  // Powracający rywal i obozy. Rywal zjawi się w najbliższym tygodniu.
+  6: (s) => ({ ...s, nemezis: null, oboz: null }),
 };
 
 export class BladZapisu extends Error {}

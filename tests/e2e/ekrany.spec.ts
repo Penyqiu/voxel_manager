@@ -6,6 +6,7 @@ const EKRANY = ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Juniorzy', 'Liga', 'Tran
 for (const tekst of ['normalny', 'najwiekszy']) {
   test(`okno 1280 px mieści każdy ekran, tekst ${tekst}`, async ({ page }) => {
     await nowaGra(page, 'uklad', { tekst });
+    await expect(page.locator('.menu-boczne .wiecej')).toBeHidden();
     // Najdłuższe treści: wysoka liga z kontraktami i dużymi kwotami.
     await zmien(page, (s) => {
       s.samouczek = 99;

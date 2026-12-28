@@ -3,7 +3,14 @@ import { pogodaMeczu, stadionMeczowy, type Pogoda } from '../sim/club/finanse.ts
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
 import { strojeMeczowe } from '../sim/club/stroje.ts';
 import { NA_DRUZYNE } from '../sim/match/os.ts';
-import type { Barwy, Klub, Mecz, StanGry, StanMeczu } from '../sim/model/typy.ts';
+import type { Barwy, Klub, Mecz, StanGry, StanMeczu, StanMurawy } from '../sim/model/typy.ts';
+import { TRANSPARENTY } from '../content/sezon.ts';
+import { nazwaZawodnika } from '../sim/model/zawodnik.ts';
+import { skrot } from '../sim/rng/rng.ts';
+import { jestDerby } from '../sim/season/derby.ts';
+import { zNemezisem } from '../sim/season/nemezis.ts';
+import { miejsceKlubu } from '../sim/season/tabela.ts';
+import { stanMurawy } from '../sim/season/warunki.ts';
 import { klub, miesiac } from '../sim/stan.ts';
 
 export type Pora = 'lato' | 'jesien' | 'zima' | 'wiosna';
@@ -22,6 +29,8 @@ export interface OprawaMeczu {
   wieczor: boolean;
   barwy: [Barwy, Barwy];
   zapasowe: boolean;
+  murawa: StanMurawy;
+  transparenty: string[];
 }
 export const budowaKlubu = (k: Klub): OprawaMeczu['budowa'] =>
   (k.budowa ? { cel: k.budowa.cel, postep: (k.budowa.razem - k.budowa.zostalo + 0.5) / k.budowa.razem } : null);
@@ -35,7 +44,31 @@ export function oprawaMeczu(s: StanGry, m: Mecz): OprawaMeczu {
   return {
     stadion: poziom, budowa, pora: poraRoku(s.sezon.tydzien), pogoda: pogodaMeczu(s, s.sezon.tydzien, m.dom),
     wieczor: poziom >= OSWIETLENIE && m.kolejka % 3 === 0, ...strojeMeczowe(barwyKlubu(s, dom), barwyKlubu(s, klub(s, m.gosc))),
+    murawa: stanMurawy(s, s.sezon.tydzien, m.dom), transparenty: hasla(s, m),
   };
+}
+
+/** Kibice malują to, o czym się mówi: ostatni wynik, tabelę, derby i powracającego rywala. */
+export function hasla(s: StanGry, m: Mecz): string[] {
+  const los = skrot(s.seed, 'hasla', s.sezon.rok, m.id);
+  const uSiebie = m.dom === s.klubGracza;
+  const ostatni = s.sezon.mecze.filter((x) => x.wynik && x.kolejka < m.kolejka && (x.dom === s.klubGracza || x.gosc === s.klubGracza)).sort((a, b) => b.kolejka - a.kolejka)[0];
+  const [my, oni] = ostatni ? (ostatni.dom === s.klubGracza ? ostatni.wynik! : [ostatni.wynik![1], ostatni.wynik![0]]) : [0, 0];
+  const miejsce = miejsceKlubu(s, s.klubGracza);
+  const zeszly = (rok: number) => rok === s.sezon.rok - 1;
+  const idol = s.zawodnicy[s.kibice.ulubieniec];
+  const murawa = stanMurawy(s, s.sezon.tydzien, m.dom);
+  const tematy: (keyof typeof TRANSPARENTY | false)[] = uSiebie ? [
+    zNemezisem(s, m) && 'nemezis', jestDerby(s, m) && 'derby', s.kibice.nastroj < 25 && 'zle',
+    !!ostatni && (my - oni >= 3 ? 'pogrom' : my - oni <= -3 ? 'kleska' : my > oni ? 'wygrana' : my < oni && 'porazka'),
+    m.kolejka <= 3 && s.kariera.some((x) => zeszly(x.rok) && x.wydarzenie === 'awans') && 'awans',
+    m.kolejka > 3 && (miejsce === 1 ? 'lider' : miejsce >= 9 && 'dol'), s.kronika.seria >= 5 && 'seria', s.afera.slady > 0 && 'afera',
+    murawa === 'snieg' && 'zima', murawa === 'bloto' && 'bloto', s.puchary.some((x) => zeszly(x.rok)) && 'puchar', !!idol && idol.klubId === s.klubGracza && 'idol', 'zwykle',
+  ] : [jestDerby(s, m) && 'derby', murawa === 'snieg' && 'zima', murawa === 'bloto' && 'bloto', 'zwykle'];
+  return tematy.filter((x) => x !== false).slice(0, 3).map((x) => {
+    const pula: readonly string[] = TRANSPARENTY[x];
+    return pula[los % pula.length]!.replace('{n}', s.nemezis?.nazwa ?? '').replace('{w}', `${my}:${oni}`).replace('{ile}', String(s.kronika.seria)).replace('{z}', idol ? nazwaZawodnika(idol) : '').toUpperCase();
+  });
 }
 
 const BRAMKARZ: readonly Barwy[] = [

@@ -610,6 +610,12 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Sponsor: trzy umowy latem. Nierozstrzygnięty wybór kończy się zwykłą stałą umową. Różowe koszulki widać na ekranach i na boisku | przyjęte po wersji 1.0 |
 | Wygląd to kantorek trenera: papier, boazeria, cerata, firanka i proporczyki, wszystko w CSS i SVG. Telegazeta zostaje, ale w drewnianym telewizorze. Dochodzą dwa kroje pisma na licencji OFL (nagłówki i odręczne notatki), bo dotychczasowe wyglądały zbyt urzędowo | przyjęte po wersji 1.0 |
 | Twarz na ekranie ma te same kolory co postać na boisku, a mina zależy od morale | przyjęte po wersji 1.0 |
+| Sędzia i stan murawy liczą się tylko w meczach gracza, żeby nie zmieniać równowagi całego świata. Oba wynikają z seeda, więc widać je przed meczem | przyjęte po wersji 1.0 |
+| Ostrość gry to czwarty suwak. Twarda gra opłaca się przy pobłażliwym sędzim, a przy drobiazgowym szkodzi. Drużyny komputera grają zwyczajnie | przyjęte po wersji 1.0 |
+| Pierwszy śnieg pada czasem w ostatniej jesiennej kolejce, a ostatni w pierwszej wiosennej, bo w środku zimy liga nie gra. Lepszy stadion ma drenaż i odśnieżanie. Na śniegu gra się pomarańczową piłką | przyjęte po wersji 1.0 |
+| Powracający rywal zawsze jest w lidze gracza albo ligę wyżej przez jeden sezon. Mecze z nim kończą obie rundy: gra zamienia całe kolejki, więc terminarz pozostaje poprawny | przyjęte po wersji 1.0 |
+| Obóz: jeden na przerwę, latem i zimą. Darmowy wyjazd za remizę jest zawsze dostępny. Premia działa przez sześć kolejek | przyjęte po wersji 1.0 |
+| Układ na telefon włącza się poniżej 1200 px. Cztery główne ekrany są w dolnym pasku, a reszta pod „Więcej”. Szerokie tabele przewijają się w bok. Telefon zaczyna od niskiej grafiki | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -618,4 +624,6 @@ Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charakte
 
 Zrobione później: uczący się rywale, odprawa, kapitan i hierarchia, historie zawodników, trening indywidualny, wyprawy skauta, umowy ze sponsorami i nowy wygląd całej gry.
 
-Zostało: edytor stadionu, edytor klubów, wersja na telefon.
+Zrobione jeszcze później: sędziowie z charakterem, stan murawy i pory roku na boisku, transparenty kibiców, powracający rywal, obozy przygotowawcze i wersja na telefon.
+
+Zostało: edytor stadionu, edytor klubów.

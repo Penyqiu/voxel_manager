@@ -19,7 +19,8 @@ import { rozstrzygnij } from '../sim/events/zdarzenia.ts';
 import { przyjmijPrace, wybierzKlub } from '../sim/gra.ts';
 import { odrzucOfertePracy } from '../sim/club/praca.ts';
 import { oddajNaOgranie, wypozycz } from '../sim/club/wypozyczenia.ts';
-import { FORMACJE, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
+import { jedzNaOboz } from '../sim/club/oboz.ts';
+import { FORMACJE, type PlanObozu, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
 import { rozegrajTydzien, wezPozyczke } from '../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../sim/stan.ts';
 
@@ -53,6 +54,7 @@ export type Akcja =
   | { typ: 'zacznijNauke'; zawodnik: number; cel: CelNauki }
   | { typ: 'wyslijSkauta'; region: Region }
   | { typ: 'podpiszSponsora'; oferta: number }
+  | { typ: 'jedzNaOboz'; plan: PlanObozu }
   | { typ: 'rozbudujStadion' }
   | { typ: 'wezPozyczke' }
   | { typ: 'rozstrzygnijZdarzenie'; wybor: number }
@@ -79,7 +81,7 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'ustawTaktyke': {
       const t = { ...k.taktyka, ...a.taktyka };
       if (!FORMACJE.includes(t.formacja) || t.sklad.length !== 11) return jako('Nieprawidłowe ustawienie.');
-      if (![t.pressing, t.tempo, t.nastawienie].every((x) => [-1, 0, 1].includes(x))) return jako('Nieprawidłowy suwak.');
+      if (![t.pressing, t.tempo, t.nastawienie, t.ostrosc ?? 0].every((x) => [-1, 0, 1].includes(x))) return jako('Nieprawidłowy suwak.');
       if (!WARIANTY_ROZNEGO.includes(t.wariantRoznego) || !WARIANTY_WOLNEGO.includes(t.wariantWolnego)) return jako('Nieprawidłowy wariant stałego fragmentu.');
       if (t.zadania) {
         const ludzie = Object.values(t.zadania);
@@ -151,6 +153,7 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'przerwijNauke': return jako(przerwijNauke(s, a.zawodnik));
     case 'wyslijSkauta': return jako(wyslijSkauta(s, a.region));
     case 'podpiszSponsora': return jako(podpiszSponsora(s, a.oferta));
+    case 'jedzNaOboz': return jako(jedzNaOboz(s, a.plan));
     case 'odpowiedzPrasie': return jako(odpowiedzPrasie(s, a.wybor));
     case 'rozbudujStadion': return jako(zacznijBudowe(s, k));
     case 'wezPozyczke': return jako(wezPozyczke(s));

@@ -37,6 +37,10 @@ import { rundaDoRozegrania, widzowiePucharu, zamknijRunde } from './puchar.ts';
 import { meczeKolejki, meczKlubu } from './terminarz.ts';
 import { tabelaLigi } from './tabela.ts';
 import { zakonczSezon } from './koniec.ts';
+import { nemezisPoMeczu, pilnujNemezisa, podkupywanie } from './nemezis.ts';
+import { warunkiMeczu } from './warunki.ts';
+import { silaObozu, tydzienObozu } from '../club/oboz.ts';
+import { NEMEZIS } from '../../config/sezon.ts';
 
 /** Błędy, które blokują wyjście na boisko. Pusta lista oznacza poprawny skład. */
 export function bledySkladu(s: StanGry): string[] {
@@ -85,7 +89,7 @@ function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
   const przeciwNam = s.klubGracza > 0 && rywal === s.klubGracza;
   // Finał za granicą jest na neutralnym boisku, a skutki zdarzeń dotyczą meczu na koniec tygodnia.
   const uSiebie = dom && !(m.europa && m.kolejka === FINAL);
-  const bonus = (uSiebie ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
+  const bonus = (uSiebie ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) + silaObozu(s) : 0) + (s.nemezis?.klub === k.id ? NEMEZIS.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
   return {
     klub: k, zawodnicy, gracz, bonus,
     ...(przeciwNam && { trener: trenerRywala(s, k.id).typ, ...(cel && { cel }) }),
@@ -124,7 +128,7 @@ export function przygotujMeczGracza(s: StanGry): { stan: StanMeczu; strona: 0 | 
   przygotujAI(s, d, g, sily);
   przygotujAI(s, g, d, sily);
   return {
-    stan: nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, d, true, m), strona(s, g, false, m), zKarnymi(m)),
+    stan: nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, d, true, m), strona(s, g, false, m), zKarnymi(m), warunkiMeczu(s, m)),
     strona: m.dom === s.klubGracza ? 0 : 1,
     mecz: m,
   };
@@ -213,6 +217,7 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
       for (const [id, ile] of st.momenty?.morale ?? []) zmienMorale(s.zawodnicy[id]!, ile);
       odwetPoMeczu(s, nr === 0 ? m.gosc : m.dom, st.walkower >= 0 ? Math.min(0, bilans) : m.wynik[nr] - m.wynik[nr === 0 ? 1 : 0] || bilans);
       poDerbach(s, m, bilans);
+      nemezisPoMeczu(s, m, bilans);
       s.ostatniaTaktyka = kluczTaktyki(k.taktyka);
       zapamietajMecz(s, k.taktyka);
       s.odprawa = null;
@@ -252,7 +257,7 @@ function zapiszRaport(s: StanGry, m: Mecz, st: StanMeczu): void {
     przyczyny: przyczynyWyniku(st, ja),
     finanse: [],
     ...(st.druzyny[ja].odprawa && { odprawa: st.druzyny[ja].odprawa }),
-    ...(m.puchar && { puchar: true }), ...(m.europa && { europa: true }),
+    ...(st.warunki && { warunki: st.warunki }), ...(m.puchar && { puchar: true }), ...(m.europa && { europa: true }),
     ...(m.karne && { karne: m.karne }),
   };
 }
@@ -274,8 +279,8 @@ function rozegrajKolejke(s: StanGry, kolejka: number, decyzje: readonly DecyzjaM
 }
 
 function rozegrajJeden(s: StanGry, m: Mecz, decyzje: readonly DecyzjaMeczu[], minuty: Map<number, number>): void {
-  const st = nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, klub(s, m.dom), true, m), strona(s, klub(s, m.gosc), false, m), zKarnymi(m));
   const moj = m.dom === s.klubGracza || m.gosc === s.klubGracza;
+  const st = nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, klub(s, m.dom), true, m), strona(s, klub(s, m.gosc), false, m), zKarnymi(m), moj ? warunkiMeczu(s, m) : undefined);
   rozegrajMecz(st, moj ? decyzje : [], m.gosc === s.klubGracza ? 1 : 0);
   poMeczu(s, m, st, minuty);
   if (moj) zapiszRaport(s, m, st);
@@ -376,6 +381,7 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   tydzienRelacji(s);
   tydzienNauki(s);
   tydzienWyprawy(s);
+  tydzienObozu(s);
   tydzienSponsora(s);
   tydzienBudowy(s, moj);
   if (m && s.raport) {
@@ -416,10 +422,12 @@ function przypomnijKontrakty(s: StanGry): void {
 export function nowyTydzien(s: StanGry): void {
   // Zapisy sprzed derbów nie mają jeszcze rywala.
   if (!s.derby.rywal) wyznaczRywala(s);
+  pilnujNemezisa(s);
   zwrocWypozyczonych(s);
   powolania(s);
   noweOferty(s);
   podbieranie(s);
+  podkupywanie(s);
   telefonPrezesa(s);
   if (oknoTransferowe(s.sezon.tydzien) || s.sezon.tydzien % 4 === 0 || !s.lista.length) odswiezListe(s);
   else s.lista = s.lista.filter((id) => s.zawodnicy[id]?.klubId === null);

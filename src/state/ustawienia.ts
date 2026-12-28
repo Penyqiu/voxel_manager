@@ -31,7 +31,10 @@ export function oczysc(x: unknown): Ustawienia {
 
 function odczytaj(): Ustawienia {
   try {
-    return oczysc(JSON.parse(localStorage.getItem(KLUCZ) ?? 'null'));
+    const zapis = localStorage.getItem(KLUCZ);
+    // Telefon zaczyna od lżejszej grafiki. Wyższą można włączyć w ustawieniach.
+    if (!zapis && typeof matchMedia === 'function' && matchMedia('(pointer: coarse) and (max-width: 1199px)').matches) return { ...DOMYSLNE, grafika: 'niska' };
+    return oczysc(JSON.parse(zapis ?? 'null'));
   } catch {
     return { ...DOMYSLNE };
   }

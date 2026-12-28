@@ -33,7 +33,7 @@ export function Transfery({ s }: { s: StanGry }) {
         const z = s.zawodnicy[o.zawodnik]!;
         return (
           <section className="panel zdarzenie" key={o.id} aria-label="Oferta za zawodnika">
-            <header><h2>{o.odwet ? <>{pelnaNazwa(klub(s, o.klub))} próbuje podebrać nam zawodnika</> : <>Oferta: {pelnaNazwa(klub(s, o.klub))} chce kupić naszego zawodnika</>}</h2></header>
+            <header><h2>{o.nemezis && s.nemezis ? <>{s.nemezis.nazwa} chce podkupić naszego zawodnika do klubu {pelnaNazwa(klub(s, o.klub))}</> : o.odwet ? <>{pelnaNazwa(klub(s, o.klub))} próbuje podebrać nam zawodnika</> : <>Oferta: {pelnaNazwa(klub(s, o.klub))} chce kupić naszego zawodnika</>}</h2></header>
             <p className="opowiesc"><ZnakPozycji p={z.pozycja} /> <b>{nazwaZawodnika(z)}</b>, {z.wiek} lat, siła {Math.round(silaZawodnika(z))}. {LIGI[klub(s, o.klub).poziom].nazwa} daje <b>{zl(o.kwota)}</b>, a jego wartość to {zl(wartosc(z, k.poziom, s.sezon.rok))}. Bez Twojej zgody nigdzie nie pójdzie{o.odwet ? ', ale to klub, który ma do nas żal. Po odmowie zamiesza zawodnikowi w głowie: morale −8, a może nawet zechce odejść' : klub(s, o.klub).poziom < k.poziom ? ', ale odmowa popsuje mu humor' : ''}.</p>
             <div className="przyciski"><button type="button" className="glowny" onClick={() => { setProcent(0); setSprzedaz(o.id); }}>Sprzedaj za {zl(o.kwota)}</button><button type="button" onClick={() => zrob({ typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false })}>Odrzuć ofertę</button></div>
           </section>
@@ -42,13 +42,13 @@ export function Transfery({ s }: { s: StanGry }) {
       {zakazTransferow(s) && <p className="rada"><b>Wyzwanie „Tylko swoi”:</b> do końca sezonu nikogo nie kupisz ani nie wypożyczysz.</p>}
       <Panel tytul="Lista transferowa" obok={<Zakladki nazwa="Filtr pozycji" opcje={[['wszyscy', 'Wszyscy'], ['BR', 'Bramkarze'], ['OB', 'Obrońcy'], ['PO', 'Pomocnicy'], ['NA', 'Napastnicy']] as const} wybrana={filtr} ustaw={setFiltr} />}>
         <p className="cichy">{okno ? 'Okno transferowe jest otwarte.' : 'Okno jest zamknięte: teraz można brać tylko wolnych zawodników.'} Kadra: {k.kadra.length} z {KADRA.maksimum}. Kasa: {zl(k.saldo)}.{jestZawodowa(k.poziom) && ` Pensje: ${zl(funduszPlac(s, k))} za sezon.`} Siła obcych graczy to przedział. Zwęża się, gdy zagrasz przeciwko nim.</p>
-        <table className="dane">
-          <thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Klub</th><th scope="col">Szacowana wartość</th><th scope="col">Oczekiwania</th><th scope="col"><span className="ukryte">Akcja</span></th></tr></thead>
+        <table className="dane z-nazwiskiem">
+          <thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col" className="szeroka">Wiek</th><th scope="col">Siła</th><th scope="col" className="szeroka">Klub</th><th scope="col" className="szeroka">Szacowana wartość</th><th scope="col">Oczekiwania</th><th scope="col"><span className="ukryte">Akcja</span></th></tr></thead>
           <tbody>{lista.map((z) => {
             const kl = z.klubId === null ? null : klub(s, z.klubId);
             return (
-              <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}<small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small></td><td>{z.wiek}</td><td className="wazna">{silaWidoczna(s, z)}</td>
-                <td>{kl ? <>{pelnaNazwa(kl)}<small>{LIGI[kl.poziom].nazwa}</small></> : <b>wolny</b>}</td><td className="kwota">{kl ? zl(wartosc(z, kl.poziom, s.sezon.rok)) : 'za darmo'}</td>
+              <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}<small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small><small className="waska-tabela">{z.wiek} lat, {kl ? `${pelnaNazwa(kl)}, wart. ${zl(wartosc(z, kl.poziom, s.sezon.rok))}` : 'wolny'}</small></td><td className="szeroka">{z.wiek}</td><td className="wazna">{silaWidoczna(s, z)}</td>
+                <td className="szeroka">{kl ? <>{pelnaNazwa(kl)}<small>{LIGI[kl.poziom].nazwa}</small></> : <b>wolny</b>}</td><td className="kwota szeroka">{kl ? zl(wartosc(z, kl.poziom, s.sezon.rok)) : 'za darmo'}</td>
                 <td className="kwota">{zl(oczekiwania(s, z, false))}<small>{jestZawodowa(k.poziom) ? 'za sezon' : 'za podpis'}</small></td>
                 <td><button type="button" onClick={() => setOferta(z.id)}>Złóż ofertę</button></td></tr>
             );

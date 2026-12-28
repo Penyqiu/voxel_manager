@@ -141,7 +141,8 @@ export function rozliczKlauzule(s: StanGry, z: Zawodnik, od: Klub, kwota: number
 export function odsprzedaze(s: StanGry): void {
   for (const z of Object.values(s.zawodnicy)) {
     const c = z.klauzula;
-    if (!c || z.klubId === null || z.klubId === c.klub) continue;
+    // Naszego zawodnika nikt nie sprzeda bez pytania, nawet gdy procent należy się innemu klubowi.
+    if (!c || z.klubId === null || z.klubId === c.klub || z.klubId === s.klubGracza) continue;
     if (!szansa(nowyRng(skrot(s.seed, 'odsprzedaz', s.sezon.rok, z.id)), ODSPRZEDAZ)) continue;
     const od = klub(s, z.klubId);
     if (!mozeSprzedac(s, od, z)) continue;

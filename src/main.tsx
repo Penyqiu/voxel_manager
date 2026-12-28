@@ -12,6 +12,7 @@ import '@fontsource/patrick-hand/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import './ui/style.css';
+import './ui/telefon.css';
 import { App } from './ui/App.tsx';
 import { useGra } from './state/gra.ts';
 

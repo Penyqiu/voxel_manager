@@ -3,7 +3,7 @@ import type { Charakter, Poziom, Pozycja } from '../sim/model/typy.ts';
 /** Skutek wyboru. `szansa` poniżej 1 oznacza, że skutek może nie wystąpić. Kwoty podane są dla B-klasy i skalują się z ligą. */
 export type Skutek = { szansa?: number } & (
   /** `odwet` rozzłaszcza rywala z ostatniego meczu. */
-  | { typ: 'zaufanie' | 'kibice' | 'stawkaSponsora' | 'odwet'; ile: number }
+  | { typ: 'zaufanie' | 'kibice' | 'stawkaSponsora' | 'odwet' | 'nemezis'; ile: number }
   /** Procent rocznej pensji trenera, z jego prywatnych pieniędzy. */
   | { typ: 'portfel'; ile: number }
   | { typ: 'siostrzeniec'; wystepy: number }

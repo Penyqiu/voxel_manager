@@ -5,6 +5,7 @@ export const OSIAGNIECIA = {
   seria: { nazwa: 'Mur w gminie', opis: 'Rozegraj 10 meczów ligowych z rzędu bez porażki.' },
   niepokonani: { nazwa: 'Niepokonani', opis: 'Przejdź cały sezon ligowy bez porażki.' },
   derby: { nazwa: 'Król miedzy', opis: 'Wygraj trzy razy z rzędu derby z tym samym rywalem.' },
+  nemezis: { nazwa: 'Kto się śmieje ostatni', opis: 'Pokonaj pięć razy trenera, który wciąż wraca.' },
   puchar: { nazwa: 'Puchar na lodówce', opis: 'Zdobądź puchar gminny.' },
   awans: { nazwa: 'W górę', opis: 'Awansuj do wyższej ligi.' },
   oszczedny: { nazwa: 'Bez grosza na transfery', opis: 'Awansuj w sezonie, w którym nie sprowadzisz żadnego zawodnika.' },

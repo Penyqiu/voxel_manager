@@ -10,16 +10,16 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 |---|---|---|
 | Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 117, 113, 100 |
 | Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 240, 240 |
-| Wywołania rysowania | poniżej 100 | 18 |
+| Wywołania rysowania | poniżej 100 | 19 |
 | Kolejka 40 meczów w workerze (Edge) | poniżej 1 s | mediana 16 ms, najdłuższa 37 ms |
 | Start do menu | poniżej 3 s | do 0,24 s, serwer lokalny |
 | Zapis po 10 sezonach | poniżej 10 MB | 1,60 MB |
-| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 10,1 i 11,1 MB |
-| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, najszybciej w 10 |
+| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 10,3 i 11,4 MB |
+| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, w tym dwa razy już w 9 |
 | Losowy automat w Ekstraklasie | poniżej 5% | 0 z 50 |
-| Utrzymanie beniaminka | 35-65% | 61,5% |
-| Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 2,91 |
-| Wynik klubu na poziomach 7-1 | 0-15% przychodu | 10,8-13,4% |
+| Utrzymanie beniaminka | 35-65% | 63,9% |
+| Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 3,38 |
+| Wynik klubu na poziomach 7-1 | 0-15% przychodu | 10,8-13,5% |
 
 Sprzęt: i7-10875H, 16 GB RAM, Windows 11.
 
@@ -81,6 +81,12 @@ Zawodnik, który pasuje świetnie, daje 0,6-2,2 punktu, a niepasujący zwykle od
 - Nowy wygląd całej gry: papier, boazeria, cerata, firanka, ikony w menu i twarze zawodników. Kolory są na początku `src/ui/style.css`, rysunki w `src/ui/obrazki.tsx`.
 - Naprawiony samouczek: gdy ktoś ze składu wypadał przed pierwszym meczem, wskazywał zablokowany przycisk. Teraz wskazuje „Wybierz skład za mnie”.
 
+- Pięć nowości z sezonu: sędziowie z charakterem i suwak „Ostrość”, pory roku na boisku z transparentami, powracający rywal, obozy przygotowawcze, wersja na telefon. Liczby są w `src/config/sezon.ts`, teksty w `src/content/sezon.ts`, układ na telefon w `src/ui/telefon.css`. Zapis ma wersję 7, starsze przechodzą migrację.
+- Ostrość: dobrana do sędziego daje od 0,1 do 1,8 punktu procentowego, a zła zabiera do 2,3. Na błocie szybka gra daje 1,3, a wysoki pressing zabiera 1,5. Na śniegu wolna gra daje 0,9, a szybka zabiera 1,5. Pomiar: `node scripts/balans-sezonu.ts`.
+- Z tymi nowościami automat doszedł do Ekstraklasy w 14 z 14 karier na spokojnym, 14 z 14 na zwykłym i 13 z 14 na twardym (wcześniej 10 z 14). Twardy jest więc prawdopodobnie trochę łatwiejszy, choć próba jest mała.
+- Zaśnieżone boisko na Intel UHD: 119 FPS na stadionie 0 i 99 na stadionie 7.
+- Naprawiona sprzedaż za granicę: gra latem potrafiła oddać własnych zawodników gracza bez pytania i bez wpisu w kasie.
+
 Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
 
 Tabela okrzyków jest sprzed drugiej partii nowości:
@@ -95,7 +101,7 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 ## Uwagi do balansu
 
 - Trudność poziomów ustawia `TRUDNOSC` w `src/config/otoczenie.ts`. Najmocniej działa `rywal`: na twardym zmiana z 2 na 2,5 zauważalnie zmniejsza liczbę awansów do Ekstraklasy.
-- B-klasa odbiega od wzoru finansów z planu o 671 zł na sezon przy granicy 700 zł. Po zmianie frekwencji lub premii sprawdź to najpierw.
+- B-klasa odbiega od wzoru finansów z planu o 689 zł na sezon przy granicy 700 zł. Po zmianie frekwencji lub premii sprawdź to najpierw.
 - Losowy automat zawsze kończy rozwiązaniem klubu.
 - Komentarz ma po kilka wariantów na zdarzenie, więc przy faulach się powtarza.
 
@@ -103,6 +109,8 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 
 - Czy nowy wygląd jest przytulny i czytelny na Twoim monitorze, także przy największym tekście.
 - Czy odprawa jest ciekawą decyzją, a nie obowiązkiem, i czy historie zawodników nie powtarzają się za często.
+- Gra na prawdziwym telefonie: wygoda dotyku, płynność meczu 3D i zużycie baterii. Testy szły tylko w Edge udającym telefon.
+- Czy powracający rywal i obozy bawią, a nie nużą po kilku sezonach.
 - Czy zadania zawodników są zrozumiałe bez tłumaczenia i czy „pasuje średnio” zniechęca do złego wyboru.
 - Czy kluczowe chwile nie przerywają meczu za często i czy powołania do reprezentacji nie zaśmiecają wiadomości.
 - Czy poziomy trudności czuć tak samo, jak pokazuje automat, i czy żądania zarządu nie wyskakują za często.

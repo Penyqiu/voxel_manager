@@ -4,6 +4,7 @@ import {
 import { LIGI } from '../../config/ligi.ts';
 import { RECEPTA, ROZCZYTANI, STALE, SZTAB, TRENER_RYWALA } from '../../config/otoczenie.ts';
 import { NAUKA, ODPRAWA } from '../../config/warsztat.ts';
+import { MURAWA, OSTROSC, SEDZIOWIE } from '../../config/sezon.ts';
 import { kluczUstawienia, trafienie, znane } from '../season/trenerzy.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { logit, ogranicz, sigmoid } from '../liczby.ts';
@@ -16,10 +17,11 @@ import { dopasowanie, mnoznikZysku, poziomDruzyny, zadanieZawodnika } from './za
 import { przeprowadzRozmowe } from './rozmowa.ts';
 import type {
   DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Okrzyk, Poziom, Pozycja, Relacja, StanMeczu, StatyDruzyny, StrefaCzynnika,
-  Suwak, Ton, TypTrenera, TypZadania, TypZdarzeniaMeczu, Umiejetnosc, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
+  Suwak, Ton, TypTrenera, TypZadania, TypZdarzeniaMeczu, Umiejetnosc, WarunkiMeczu, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
 } from '../model/typy.ts';
 
 type Strona = 0 | 1;
+const TWARDO = { obrRozegrania: OSTROSC[1].ustawienie.obrRozegrania ?? 0, obrAtaku: OSTROSC[1].ustawienie.obrAtaku ?? 0 };
 const rywal = (d: Strona): Strona => (d === 0 ? 1 : 0);
 
 export function mnoznikKondycji(k: number): number {
@@ -64,7 +66,7 @@ const PAMIEC = new Map<string, SumaUstawien>();
 function ustawienia(d: Druzyna): SumaUstawien {
   const { formacja, pressing, tempo, nastawienie } = d.taktyka;
   const klucz = formacja + pressing + tempo + nastawienie + (d.okrzyk?.typ ?? '') + (d.trener ?? '') + (d.przeciw ? trafienie(d.przeciw, d.taktyka) : '') + (d.trenerBramkarzy ? 'b' : '')
-    + (d.odprawa ? d.odprawa.typ + (d.odprawa.trafiona ? 1 : 0) : '') + (rozpracowanie(d) || '');
+    + '|' + (d.taktyka.ostrosc ?? 0) + (d.murawa ?? '') + (d.pozwala ?? '') + (d.odprawa ? d.odprawa.typ + (d.odprawa.trafiona ? 1 : 0) : '') + (rozpracowanie(d) || '');
   let u = PAMIEC.get(klucz);
   if (!u) PAMIEC.set(klucz, (u = sumujUstawienia(d)));
   return u;
@@ -82,7 +84,8 @@ function sumujUstawienia(d: Druzyna): SumaUstawien {
   const traf = d.przeciw ? trafienie(d.przeciw, k) : 0;
   for (const u of [FORMACJA[k.formacja], PRESSING[k.pressing], TEMPO[k.tempo], NASTAWIENIE[k.nastawienie], d.okrzyk ? USTAWIENIE_OKRZYKU[d.okrzyk.typ] : {},
     d.trener ? TRENER_RYWALA[d.trener].ustawienie : {}, traf > 0 ? RECEPTA : traf < 0 ? ROZCZYTANI : {}, d.trenerBramkarzy ? { obrStrzalu: SZTAB.role.bramkarze.obrona } : {},
-    d.odprawa ? ODPRAWA[d.odprawa.typ][d.odprawa.trafiona ? 'trafiona' : 'chybiona'] : {}]) {
+    d.odprawa ? ODPRAWA[d.odprawa.typ][d.odprawa.trafiona ? 'trafiona' : 'chybiona'] : {},
+    OSTROSC[k.ostrosc ?? 0].ustawienie, ...(d.murawa ? [MURAWA[d.murawa].ustawienie, MURAWA[d.murawa].tempo[k.tempo], MURAWA[d.murawa].pressing[k.pressing]] : [])]) {
     t.posiadanie += u.posiadanie ?? 0;
     t.rozegranie += u.rozegranie ?? 0;
     t.atak += u.atak ?? 0;
@@ -94,6 +97,7 @@ function sumujUstawienia(d: Druzyna): SumaUstawien {
     zmeczenie *= u.zmeczenie ?? 1;
     kontra += u.kontra ?? 0;
   }
+  if (k.ostrosc === 1) { const p = (d.pozwala ?? 1) - 1; t.obrRozegrania += p * TWARDO.obrRozegrania; t.obrAtaku += p * TWARDO.obrAtaku; }
   const r = rozpracowanie(d);
   if (r) for (const [krok, ile] of Object.entries(NAUKA.kara)) t[krok as keyof Kroki] += ile * r;
   return { t, czas, zmeczenie, kontra };
@@ -299,13 +303,14 @@ function druzyna(s: StronaMeczu): Druzyna {
   return d;
 }
 
-export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: StronaMeczu, puchar = false): StanMeczu {
+export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: StronaMeczu, puchar = false, warunki?: WarunkiMeczu): StanMeczu {
   const st: StanMeczu = {
     poziom, rng: nowyRng(seed), faza: 0, sekunda: 0,
     druzyny: [druzyna(dom), druzyna(gosc)], dom: dom.klub.id,
     nastepna: { typ: 'gra', druzyna: -1, kontra: 0 },
-    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null, moment: null,
+    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null, moment: null, ...(warunki && { warunki }),
   };
+  if (warunki) (st.druzyny as Druzyna[]).forEach((d, i) => { d.murawa = warunki.murawa; d.pozwala = SEDZIOWIE[warunki.sedzia].pozwala[i]!; przelicz(d); });
   if (dom.momenty || gosc.momenty) st.momenty = planMomentow(seed, dom.momenty ? 0 : 1);
   zdarzenie(st, 'poczatek', 0);
   for (const d of [0, 1] as const) sprawdzWalkower(st, d);
@@ -465,6 +470,9 @@ function zdejmij(st: StanMeczu, strona: Strona, idx: number): void {
   uzupelnij(st, strona, miejsce, idx, true);
 }
 
+/** Szansa, że sędzia zmięknie po rozmowie z ławką. */
+export const szansaProtestu = (st: StanMeczu): number => MOMENTY.sedzia.szansa + (st.warunki ? SEDZIOWIE[st.warunki.sedzia].protest : 0);
+
 /** Skutek kluczowej chwili. Bez decyzji albo przy niemożliwej działa pierwszy, ostrożny wybór. */
 function rozstrzygnijMoment(st: StanMeczu, decyzja = 0): void {
   const m = st.momenty!;
@@ -506,7 +514,7 @@ function rozstrzygnijMoment(st: StanMeczu, decyzja = 0): void {
       else { udany = !ryzyko(MOMENTY.kartka.czerwona); z!.mnoznik *= MOMENTY.kartka.premia; }
       break;
     case 'sedzia':
-      if (w === 1) { udany = ryzyko(MOMENTY.sedzia.szansa); d.bonus += udany ? MOMENTY.sedzia.zysk : MOMENTY.sedzia.strata; }
+      if (w === 1) { udany = ryzyko(szansaProtestu(st)); d.bonus += udany ? MOMENTY.sedzia.zysk : MOMENTY.sedzia.strata; }
       break;
     case 'prowadzimy':
       if (w > 0) d.okrzyk = { typ: w === 1 ? 'czas' : 'naprzod', do: st.sekunda + OKRZYK.trwa };
@@ -735,6 +743,9 @@ function faul(st: StanMeczu, strona: Strona, wAtaku: boolean, opis: OpisFazy): v
   const winny = losujZPola(st, obr, (x, p) => WAGA_FAULU[p] * (x.zolte ? MECZ.ostroznosc : 1) * (x.charakter === 'awanturnik' ? AWANTURNIK.faule : 1));
   const ofiara = losujZPola(st, strona, (_, p) => WAGA_FAULOWANEGO[p]);
   const z = o.zawodnicy[winny]!;
+  const ostrosc = OSTROSC[o.taktyka.ostrosc ?? 0];
+  const sedzia = st.warunki && SEDZIOWIE[st.warunki.sedzia];
+  const karny = MECZ.faulKarny * ostrosc.karne * (sedzia?.karne ?? 1);
   o.staty.faule++;
   opis.wynik = 'faul';
   opis.faulujacy = z.id;
@@ -743,14 +754,14 @@ function faul(st: StanMeczu, strona: Strona, wAtaku: boolean, opis: OpisFazy): v
   let typ: OpisFazy['typ'] = 'gra';
   if (wAtaku) {
     const x = los(r);
-    typ = x < MECZ.faulKarny ? 'karny' : x < MECZ.faulKarny + MECZ.faulWolny ? 'wolny' : 'gra';
+    typ = x < karny ? 'karny' : x < karny + MECZ.faulWolny ? 'wolny' : 'gra';
   }
   st.nastepna = { typ, druzyna: strona, kontra: 0 };
   if (typ === 'karny') zdarzenie(st, 'karny', strona);
   if (typ === 'wolny') zdarzenie(st, 'wolny', strona);
   const k = los(r);
   if (k < MECZ.czerwona) z.czerwona = true;
-  else if (k < MECZ.czerwona + MECZ.zolta * (z.charakter === 'awanturnik' ? AWANTURNIK.kartki : 1) * (o.okrzyk?.typ === 'faulowac' ? OKRZYK.kartki : 1)) {
+  else if (k < MECZ.czerwona + MECZ.zolta * (z.charakter === 'awanturnik' ? AWANTURNIK.kartki : 1) * (o.okrzyk?.typ === 'faulowac' ? OKRZYK.kartki : 1) * ostrosc.kartki * (sedzia?.kartki ?? 1)) {
     z.zolte++;
     z.ocena += OCENY.zolta;
     o.staty.zolte++;
@@ -867,7 +878,8 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     d.staty.rozegrania++;
     const pr = kontra ? 1 : szansaKroku(st, strona, 'rozegranie', MECZ.rozegranie);
     const f = los(r);
-    const ostro = (o.okrzyk?.typ === 'faulowac' ? OKRZYK.faule : 1) * (o.trener ? TRENER_RYWALA[o.trener].faule : 1);
+    const sedzia = st.warunki && SEDZIOWIE[st.warunki.sedzia];
+    const ostro = OSTROSC[o.taktyka.ostrosc ?? 0].faule * (sedzia ? sedzia.faule * (strona === 0 ? sedzia.goscie : 1) : 1) * (o.okrzyk?.typ === 'faulowac' ? OKRZYK.faule : 1) * (o.trener ? TRENER_RYWALA[o.trener].faule : 1);
     if (f < MECZ.faul * (1 + 0.15 * o.taktyka.pressing) * ostro) faul(st, strona, false, opis);
     else if (szansa(r, pr)) {
       d.staty.udaneRozegrania++;
@@ -888,7 +900,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     }
   }
 
-  if (!st.koniec && szansa(r, MECZ.kontuzja)) {
+  if (!st.koniec && szansa(r, MECZ.kontuzja * (st.warunki ? MURAWA[st.warunki.murawa].urazy : 1))) {
     const s: Strona = szansa(r, 0.5) ? 0 : 1;
     const kto = losujZPola(st, s, (z, p) => (p === 'BR' ? 0.3 : 1) * (1.6 - z.kondycja / 100));
     if (!st.druzyny[s].umiejetnosci.includes('fizjo') || !szansa(r, FIZJO)) kontuzja(st, s, kto);

@@ -3,6 +3,7 @@ import { TYTUL_GAZETY } from '../../content/gazeta.ts';
 import { pytanie, skutkiOdpowiedzi } from '../../sim/events/gazeta.ts';
 import { opisSkutku } from '../../sim/events/zdarzenia.ts';
 import { OPIS_ODPRAWY } from '../../content/warsztat.ts';
+import { OPIS_MURAWY, OPIS_SEDZIEGO } from '../../content/sezon.ts';
 import { useGra } from '../../state/gra.ts';
 import type { StanGry, StatyDruzyny } from '../../sim/model/typy.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
@@ -56,6 +57,7 @@ export function Raport({ s }: { s: StanGry }) {
         <section className="teletekst wynik-tv">
           <p className="pasek-tv"><span>{r.europa && s.europa ? PUCHARY_EUROPY[s.europa.typ].nazwa.toUpperCase() : r.puchar ? 'PUCHAR GMINNY' : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
           <div className="wielki-wynik"><div><Koszulka barwy={dom.barwy} rozmiar={48} />{pelnaNazwa(dom)}</div><strong>{r.wynik[0]}:{r.wynik[1]}</strong><div><Koszulka barwy={gosc.barwy} rozmiar={48} />{pelnaNazwa(gosc)}</div></div>
+          {r.warunki && <p className="sedziowal">Sędzia: {OPIS_SEDZIEGO[r.warunki.sedzia].nazwa}. Murawa: {OPIS_MURAWY[r.warunki.murawa].nazwa}.</p>}
           <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>
         </section>
         <Panel tytul={roznica > 0 ? 'Dlaczego wygraliśmy' : roznica < 0 ? 'Dlaczego przegraliśmy' : 'Skąd ten remis'} klasa="przyczyny">
@@ -66,7 +68,7 @@ export function Raport({ s }: { s: StanGry }) {
       </div>
       <div className="kolumna"><Gazeta s={s} />
       <Panel tytul="Oceny naszych zawodników">
-        <table className="dane"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Min.</th><th scope="col">Gole</th><th scope="col">Asysty</th><th scope="col">Ocena</th></tr></thead>
+        <table className="dane z-nazwiskiem"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Min.</th><th scope="col">Gole</th><th scope="col">Asysty</th><th scope="col">Ocena</th></tr></thead>
           <tbody>{r.oceny.filter((o) => o.druzyna === ja).sort((a, b) => b.ocena - a.ocena).map((o) => <tr key={o.zawodnik}><td><ZnakPozycji p={o.pozycja} /></td><td>{o.nazwa}</td><td>{o.minuty}</td><td>{o.gole || ''}</td><td>{o.asysty || ''}</td><td className="wazna">{x1(o.ocena)}</td></tr>)}</tbody></table>
       </Panel></div>
     </div>

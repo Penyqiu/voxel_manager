@@ -1,9 +1,15 @@
-/** Pomiar płynności i pamięci meczu 3D: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. */
+/** Pomiar płynności i pamięci meczu 3D: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. Ze zmienną `SNIEG=1` mierzy zaśnieżone boisko, na którym jest najwięcej brył. */
 import { chromium } from '@playwright/test';
 import type { useGra } from '../src/state/gra.ts';
+import { pogodaMeczu } from '../src/sim/club/finanse.ts';
+import { testowaGra } from './automat.ts';
 
 const [, , ADRES = 'http://localhost:5199', KARTA = 'dedykowana', ...reszta] = process.argv;
 const poziomy = reszta.length ? reszta.map(Number) : [0, 4, 7];
+const SNIEG = process.env['SNIEG'] === '1';
+const sniezny = (stadion: number): string => {
+  for (let i = 0; ; i++) { const s = testowaGra(`fps${stadion}-${i}`); if (pogodaMeczu(s, 11, s.klubGracza) === 'snieg') return s.seed; }
+};
 const b = await chromium.launch({
   channel: 'msedge', headless: false,
   args: ['--ignore-gpu-blocklist', '--window-size=1920,1160', '--window-position=0,0', KARTA === 'zintegrowana' ? '--force_low_power_gpu' : '--force_high_performance_gpu'],
@@ -16,19 +22,19 @@ console.log(await p.evaluate(() => {
   return g.getParameter(g.getExtension('WEBGL_debug_renderer_info')!.UNMASKED_RENDERER_WEBGL) as string;
 }));
 for (const poziom of poziomy) {
-  await p.evaluate(async (stadion) => {
+  await p.evaluate(async ([stadion, seed, tydzien]) => {
     const g = (window as unknown as { __gra: typeof useGra }).__gra;
-    await g.getState().zacznij(`fps${stadion}`, { nazwa: 'Piorun', miejscowosc: 'Dolne Górki', barwy: { koszulka: '#1f6b3a', dodatek: '#ffffff', spodenki: '#ffffff', wzor: 'pasy' } });
+    await g.getState().zacznij(seed, { nazwa: 'Piorun', miejscowosc: 'Dolne Górki', barwy: { koszulka: '#1f6b3a', dodatek: '#ffffff', spodenki: '#ffffff', wzor: 'pasy' } });
     const s = structuredClone(g.getState().stan!);
-    s.sezon.tydzien = 3; s.samouczek = 99; s.zdarzenie = null;
+    s.sezon.tydzien = tydzien; s.samouczek = 99; s.zdarzenie = null;
     // Pełna widownia i mecz u siebie: najcięższy przypadek dla danego poziomu.
-    const m = s.sezon.mecze.find((x) => x.kolejka === 1 && (x.dom === s.klubGracza || x.gosc === s.klubGracza))!;
+    const m = s.sezon.mecze.find((x) => x.kolejka === tydzien - 2 && (x.dom === s.klubGracza || x.gosc === s.klubGracza))!;
     if (m.gosc === s.klubGracza) [m.dom, m.gosc] = [m.gosc, m.dom];
     const k = s.kluby[s.klubGracza - 1]!;
     k.stadion = stadion; k.poziom = (8 - stadion) as typeof k.poziom; k.cenaBiletu = 1; k.budowa = null;
     g.setState({ stan: s });
     await g.getState().dalej();
-  }, poziom);
+  }, [poziom, SNIEG ? sniezny(poziom) : `fps${poziom}`, SNIEG ? 11 : 3] as const);
   await p.waitForSelector('canvas');
   await p.waitForTimeout(1500);
   const w = await p.evaluate(() => new Promise<{ fps: number; p99: number; opis: string }>((ok) => {

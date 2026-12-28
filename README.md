@@ -28,6 +28,8 @@ Do pracy nad kodem zamiast dwóch ostatnich poleceń użyj `npm run dev`.
 Okrzyki z ławki są nad paskiem sterowania. W przerwie i w kluczowych chwilach gra staje i czeka na decyzję.
 Resztę gry obsługuje się myszą albo klawiszami Tab i Enter.
 
+Na telefonie i tablecie menu jest na dole ekranu, a paski z okrzykami i sterowaniem meczem przewija się palcem w bok. Skład zmieniasz, dotykając dwóch miejsc po kolei.
+
 ## Zapisy
 
 Zapisy są w pamięci przeglądarki (IndexedDB): trzy miejsca, autozapis i poprzedni autozapis.
@@ -51,9 +53,10 @@ Uruchamiane przez `node scripts/<nazwa>.ts`:
 - `balans-zadan`: zysk z zadań zawodników zależnie od dopasowania,
 - `balans-kariery` z dopiskiem `momenty`, `wyzwania` albo `europa`: pomiary chwil meczowych, wyzwań i pucharów zagranicznych,
 - `balans-warsztatu`: zysk i strata z odprawy oraz kara za ciągle to samo ustawienie,
+- `balans-sezonu`: ostrość gry przy każdym sędzim i styl gry na każdej murawie,
 - `ligi`: podgląd wygenerowanego świata,
 - `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,
-- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`, `zrzuty-kariera`, `zrzuty-warsztat`: zrzuty ekranu do folderu `zrzuty/`.
+- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`, `zrzuty-kariera`, `zrzuty-warsztat`, `zrzuty-sezonu`, `zrzuty-telefon`: zrzuty ekranu do folderu `zrzuty/`.
 
 ## Publikacja
 

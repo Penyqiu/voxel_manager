@@ -56,7 +56,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
   return (<>
     <Panel tytul={`Kadra: ${ile(kz.length, 'zawodnik', 'zawodników', 'zawodników')}`} obok={
       <Zakladki nazwa="Filtr kadry" wybrana={filtr} ustaw={setFiltr} opcje={[['wszyscy', 'Wszyscy'], ['BR', 'Bramkarze'], ['OB', 'Obrońcy'], ['PO', 'Pomocnicy'], ['NA', 'Napastnicy'], ['zdolni', 'Zdolni do gry']] as const} />}>
-      <table className="dane">
+      <table className="dane z-nazwiskiem">
         <thead><tr>{th('pozycja', 'Poz.', 'Pozycja')}{th('nazwisko', 'Zawodnik')}{th('wiek', 'Wiek')}{th('sila', 'Siła')}<th scope="col">Trend</th>{th('kondycja', 'Kondycja')}{th('morale', 'Morale')}{th('mecze', 'Mecze')}{th('gole', 'Gole')}{th('ocena', 'Ocena', 'Średnia ocena w sezonie')}{th('wartosc', 'Wartość')}{zawodowa && th('umowa', 'Umowa')}<th scope="col">Stan</th></tr></thead>
         <tbody>
           {lista.map((z) => (
@@ -76,7 +76,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
       {wybrany && <KartaZawodnika s={s} z={wybrany} zamknij={() => setKarta(null)} />}
     </Panel>
     {poza.length > 0 && <Panel tytul="Na wypożyczeniu">
-      <table className="dane"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Trend</th><th scope="col">Gdzie gra</th><th scope="col">Mecze</th><th scope="col">Gole</th></tr></thead>
+      <table className="dane z-nazwiskiem"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Trend</th><th scope="col">Gdzie gra</th><th scope="col">Mecze</th><th scope="col">Gole</th></tr></thead>
         <tbody>{poza.map((z) => <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}{z.wypozyczenie!.junior && <small>junior</small>}</td><td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td><td>{pelnaNazwa(klub(s, z.klubId!))}</td><td>{z.stat.mecze}</td><td>{z.stat.gole}</td></tr>)}</tbody></table>
       <p className="cichy">Wrócą po sezonie. Pensję płaci im tymczasowy klub.</p>
     </Panel>}

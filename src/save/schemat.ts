@@ -3,7 +3,7 @@ import { WERSJA_ZAPISU } from '../sim/gra.ts';
 import { PYTANIA } from '../content/gazeta.ts';
 import { WATKI } from '../content/watki.ts';
 import { OSIAGNIECIA } from '../content/osiagniecia.ts';
-import { CHARAKTERY, POWODY_ODWETU, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
 const int = z.number().int();
@@ -38,7 +38,7 @@ const zawodnik = z.object({
 });
 
 const taktyka = z.object({
-  formacja: z.enum(['4-4-2', '4-3-3', '5-3-2']), pressing: suwak, tempo: suwak, nastawienie: suwak,
+  formacja: z.enum(['4-4-2', '4-3-3', '5-3-2']), pressing: suwak, tempo: suwak, nastawienie: suwak, ostrosc: suwak.optional(),
   sklad: z.array(id).length(11), lawka: z.array(id), karny: id, rozny: id, wolny: id,
   wariantRoznego: z.enum(WARIANTY_ROZNEGO), wariantWolnego: z.enum(WARIANTY_WOLNEGO), autoZmiany: z.boolean(),
   zadania: zadania.optional(),
@@ -92,6 +92,7 @@ const raport = z.object({
   gole: z.array(z.object({ minuta: int, druzyna, nazwa: z.string() })),
   przyczyny: z.array(z.object({ czynnik: z.enum(['sila', 'taktyka', 'zmeczenie', 'oslabienie', 'boisko', 'skutecznosc', 'bramkarz', 'los']), tekst: z.string(), wplyw: z.number() })),
   odprawa: z.object({ typ: odprawa, trafiona: z.boolean() }).optional(),
+  warunki: z.object({ sedzia: z.enum(SEDZIOWIE_ID), murawa: z.enum(STANY_MURAWY) }).optional(),
   finanse: z.array(z.object({ opis: z.string(), kwota: int })),
 });
 
@@ -107,7 +108,7 @@ export const schematStanu = z.object({
   kluby: z.array(klub).length(80), zawodnicy: z.record(z.string(), zawodnik), nastepnyId: int, klubGracza: int.min(1).max(80),
   cel, niespelnione: id, transakcje: z.array(z.object({ ...czas, kwota: int, kategoria, opis: z.string() })),
   wiadomosci: z.array(z.object({ ...czas, typ: z.enum(['info', 'dobra', 'zla']), tekst: z.string() })),
-  lista: z.array(id), oferty: z.array(z.object({ id, zawodnik: id, klub: id, kwota: int, odwet: z.boolean().optional() })),
+  lista: z.array(id), oferty: z.array(z.object({ id, zawodnik: id, klub: id, kwota: int, odwet: z.boolean().optional(), nemezis: z.boolean().optional() })),
   historiaTransferow: z.array(z.object({ ...czas, zawodnik: z.string(), z: z.string(), do: z.string(), kwota: int })),
   wiedza: z.record(z.string(), int), zdarzenie: z.object({ id: z.string(), zawodnik: id.optional(), zawodnik2: id.optional() }).nullable(),
   ostatnieZdarzenia: z.record(z.string(), int), efekty: z.object({ frekwencja: z.number(), sila: z.number(), bezDomu: z.boolean() }),
@@ -141,6 +142,14 @@ export const schematStanu = z.object({
   pamiecRywali: z.array(z.object({ ustawienie: z.string(), zadania: zadania.optional() })), odprawa: odprawa.nullable(), kapitan: id,
   watek: z.object({ id: z.enum(WATKI.map((w) => w.id) as [string, ...string[]]), zawodnik: id.optional(), zawodnik2: id.optional(), kiedy: int }).nullable(),
   wyprawa: z.object({ region: z.enum(REGIONY), zostalo: int.min(1) }).nullable(),
+  nemezis: z.object({
+    nazwa: z.string(), typ: z.enum(TYPY_TRENEROW), klub: int.min(1).max(80), napiecie: z.number().min(0).max(3), bilans: z.tuple([id, id, id]), slowa: z.string(), podkupil: id,
+    historia: z.array(z.object({ rok: int, klub: z.string(), poziom, miejsce: int })),
+  }).nullable(),
+  oboz: z.object({
+    miejsce: z.enum(MIEJSCA_OBOZU), nacisk: z.enum(NACISKI_OBOZU), sparing: z.enum(SPARINGI), rok: int, pora: z.enum(['lato', 'zima']), byl: z.boolean(),
+    sila: z.number(), regeneracja: z.number(), zostalo: id, relacja: z.array(z.string()),
+  }).nullable(),
   umowaSponsora: sponsor.nullable(), ofertySponsorow: z.array(sponsor),
   osiagniecia: z.array(z.object({ id: z.enum(Object.keys(OSIAGNIECIA) as [string, ...string[]]), rok: int })),
   afera: z.object({ slady: id, zgloszenia: id }),

@@ -19,6 +19,7 @@ import { celScenariusza, rozliczScenariusz } from './scenariusze.ts';
 import { cierpliwosc, poAwansie, sezonOtoczenia } from '../club/otoczenie.ts';
 import { dopiszSezon, osiagnieciaSezonu } from '../club/kronika.ts';
 import { zapomnijZwolnionych } from './trenerzy.ts';
+import { jegoMiejsce, latoNemezisa } from './nemezis.ts';
 import { dodajDoKadry, kadra, klubyLigi, ksieguj, mojKlub, mojaKadra, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { wyznaczRywala } from './derby.ts';
 import { nowyPuchar } from './puchar.ts';
@@ -302,6 +303,7 @@ export function zakonczSezon(s: StanGry): void {
   const tabele = new Map(POZIOMY.map((p) => [p, tabelaLigi(s, p)]));
   archiwizuj(s, tabele);
   const gracz = s.klubGracza ? ocenSezonGracza(s, tabele) : null;
+  const jego = gracz ? jegoMiejsce(s) : null;
   const rozwiazane = podsumujKluby(s, tabele);
   const ruchy = ruchyMiedzyLigami(tabele);
 
@@ -359,6 +361,7 @@ export function zakonczSezon(s: StanGry): void {
   zapomnijZwolnionych(s);
   latoOdwetu(s);
   wyznaczRywala(s);
+  latoNemezisa(s, miejsce, mojPoziom!, jego);
   s.puchar = nowyPuchar(s);
   const europa = mojPoziom === 1 && !zwolniony ? przepustka(miejsce) : null;
   if (europa) zacznijEurope(s, europa);

@@ -6,11 +6,12 @@ import {
 import { BOISKO } from '../config/transmisja.ts';
 import { CIALA, NIEBO, PORY, WIDOK } from '../config/widok3d.ts';
 import { LUDZI, NA_DRUZYNE, type OsFazy } from '../sim/match/os.ts';
-import type { Barwy } from '../sim/model/typy.ts';
+import type { Barwy, StanMurawy } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
 import { Ciala } from './ciala.ts';
 import { murawa } from './murawa.ts';
-import { budowa, okolica, stadion, type Miejsce, type Pora } from './otoczenie.ts';
+import { transparenty } from './transparenty.ts';
+import { budowa, haldy, okolica, stadion, type Miejsce, type Pora } from './otoczenie.ts';
 import { Postacie, trwajacaAkcja, type Wyglad } from './postacie.ts';
 
 export interface OpcjeSceny {
@@ -20,6 +21,9 @@ export interface OpcjeSceny {
   pora: Pora;
   pogoda: 'slonce' | 'chmury' | 'deszcz' | 'mgla' | 'snieg';
   wieczor: boolean;
+  murawa: StanMurawy;
+  /** Hasła kibiców na płocie naprzeciw kamery, najwyżej trzy. */
+  transparenty: readonly string[];
   widzow: number;
   barwyGospodarza: Barwy;
   /** Wygląd każdego numeru osi czasu; null, gdy oglądamy sam stadion. */
@@ -100,18 +104,24 @@ export class Scena {
     }
     this.scena.add(this.slonce, this.slonce.target);
 
-    const ziemia = new Mesh(new PlaneGeometry(1400, 1400), new MeshLambertMaterial({ color: o.pogoda === 'snieg' ? '#cfd6d2' : p.trawa }));
+    const snieg = o.pogoda === 'snieg';
+    const ziemia = new Mesh(new PlaneGeometry(1400, 1400), new MeshLambertMaterial({ color: snieg ? '#dfe6e9' : p.trawa }));
     ziemia.rotation.x = -Math.PI / 2;
     ziemia.position.y = -0.03;
     ziemia.receiveShadow = true;
-    this.scena.add(ziemia, murawa(o.stadion, p.trawa, o.pogoda === 'snieg'));
+    this.scena.add(ziemia, murawa(o.stadion, p.trawa, o.murawa, o.pora, snieg));
 
     const r = kostka(1998 + o.stadion);
     const wies = new Bryly();
+    wies.snieg = snieg;
     okolica(wies, r, o.pora, o.stadion);
     const obiekt = new Bryly();
+    obiekt.snieg = snieg;
     const miejsca = stadion(obiekt, r, o.stadion, [o.barwyGospodarza.koszulka, o.barwyGospodarza.dodatek]);
     if (o.budowa) budowa(obiekt, r, o.budowa.cel, o.budowa.postep);
+    if (snieg) haldy(obiekt, r);
+    obiekt.snieg = false;
+    if (o.transparenty.length) this.scena.add(transparenty(obiekt, o.transparenty, o.barwyGospodarza));
     // Wieś leży poza zasięgiem cienia, więc nie płacimy za nią w mapie cieni.
     this.scena.add(wies.siatka(false, false), obiekt.siatka(wysoka, wysoka));
     this.widownia(miejsca, o, r, wysoka);
@@ -120,7 +130,7 @@ export class Scena {
       const pusty: Wyglad = SEDZIA;
       o.ludzie.forEach((w, i) => { if (w?.bramkarz) this.bramkarze.push(i); });
       this.postacie = new Postacie([...o.ludzie.map((w) => w ?? pusty), SEDZIA], wysoka);
-      this.pilka = new Mesh(new IcosahedronGeometry(0.34, 1), new MeshLambertMaterial({ color: '#ffffff', emissive: '#555555' }));
+      this.pilka = new Mesh(new IcosahedronGeometry(0.34, 1), new MeshLambertMaterial(snieg ? { color: '#ff6a13', emissive: '#6b2200' } : { color: '#ffffff', emissive: '#555555' }));
       this.pilka.castShadow = wysoka;
       this.kartka = new Mesh(new BoxGeometry(0.45, 0.65, 0.08), new MeshBasicMaterial({ color: '#f2c230' }));
       this.kartka.visible = false;

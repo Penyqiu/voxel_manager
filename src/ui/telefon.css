@@ -1,0 +1,114 @@
+/* Układ na telefon i tablet. Duży ekran (od 1200 px) zostaje bez zmian, z najmniejszą szerokością 1280 px. */
+.menu-boczne .wiecej { display: none; }
+.na-telefon, .waska-tabela { display: none; }
+/* Panel z obozem i trener, który wciąż wraca. */
+.warunki { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .5rem; } .warunki p { margin: .3rem 0; }
+.warunki .lekki { font: inherit; padding: 0 .2rem; }
+.nemezis { border-left: 6px solid var(--grozny); } .nemezis.dzis { background: #fbe6da; }
+.nemezis blockquote { margin: .5rem 0; font: 400 1.25rem/1.3 var(--pismo); }
+.oboz .plany { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); margin-top: .3rem; } .oboz .plany:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; } .oboz h3 { margin-top: .7rem; } .oboz .rada { margin: .9rem 0; }
+.relacja-obozu li { padding: .3rem 0; border-bottom: 1px solid var(--linia); }
+.sedziowal { margin: 0 0 .4rem; text-align: center; color: var(--tv-cyjan); }
+
+@media (max-width: 1199px) {
+  body { min-width: 0; overflow-wrap: break-word; -webkit-text-size-adjust: 100%; }
+  .na-telefon { display: block; }
+  .powloka { grid-template: auto 1fr / minmax(0, 1fr); min-height: 100dvh; }
+  .powloka > main { padding: 1.4rem max(.75rem, env(safe-area-inset-right)) calc(5.2rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); }
+  .siatka, :root[data-tekst] .siatka { grid-template-columns: minmax(0, 1fr); }
+
+  /* Górna belka: klub i kasa, a pod nimi duży przycisk. */
+  .belka { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .8rem; padding: max(.45rem, env(safe-area-inset-top)) .8rem .35rem; }
+  .tablica { min-width: 0; } .tablica > div { min-width: 0; } .tablica strong { font-size: 1.15rem; } .tablica .koszulka { width: 34px; height: 34px; flex: none; }
+  .tablica strong, .tablica span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tablica span { display: block; font-size: .82rem; }
+  .belka dl { display: grid; gap: 0; margin: 0; text-align: right; font-size: .85rem; } .belka dt { display: none; }
+  .dalej { grid-column: 1 / -1; min-width: 0; } .dalej .glowny { padding: .62rem 1rem; font-size: 1.15rem; } .dalej small { max-width: none; }
+  .dalej small:empty { display: none; }
+
+  /* Menu na dole, pod kciukiem. Reszta ekranów wysuwa się po „Więcej”. */
+  .menu-boczne { position: fixed; inset: auto 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .2rem; padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom)); box-shadow: 0 -3px 12px #0005; }
+  .menu-boczne button { flex-direction: column; justify-content: center; gap: .1rem; min-height: 3.1rem; padding: .25rem .1rem; font-size: .9rem; text-align: center; position: relative; }
+  .menu-boczne:not(.otwarte) button:not(.glowne-menu, .wiecej) { display: none; }
+  .menu-boczne hr { display: none; } .menu-boczne .wiecej { display: flex; }
+  .menu-boczne em { position: absolute; top: 0; right: .1rem; margin: 0; font-size: .64rem; padding: .14rem .28rem; }
+  .menu-boczne.otwarte { grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); max-height: 80dvh; overflow: auto; border-radius: 16px 16px 0 0; padding-top: .8rem; }
+  .menu-boczne .tutaj { background: var(--panel); color: var(--tusz); } .tutaj .ikona .p { opacity: 1; }
+  .wskazuje { box-shadow: 0 0 0 3px var(--zolty) !important; }
+  .zaslona { position: fixed; inset: 0; z-index: 7; border: 0; border-radius: 0; background: #33241a99; box-shadow: none; }
+  .komunikaty { bottom: calc(4.6rem + env(safe-area-inset-bottom)); width: min(44rem, 94vw); } .komunikat { width: 100%; }
+
+  /* Szerokie tabele przewijają się w bok, a nazwisko stoi w miejscu. */
+  .dane:has(thead) { display: block; overflow-x: auto; overscroll-behavior-x: contain; }
+  .dane.z-nazwiskiem :is(th, td):nth-child(2) { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 0 var(--linia); }
+  .panel > .porownanie, .umiejetnosci { max-width: 100%; }
+  .mecz { height: 100dvh; } .przelom, .tytulowa { min-height: 100dvh; }
+  .boisko { height: clamp(25rem, 100dvh - 17rem, 46rem); }
+  .widok-stadionu { height: min(34rem, 60dvh); } .uchwyt { touch-action: pan-y; }
+  .samouczek { flex-wrap: wrap; } .samouczek > div:not(.przyciski) { flex: 1 1 14rem; } .samouczek .przyciski { flex-wrap: wrap; }
+
+  /* Mecz: obraz na całą szerokość, a przyciski w przewijanych paskach. */
+  .mecz { grid-template-columns: minmax(0, 1fr) minmax(16rem, 34%); }
+  .mecz .sterowanie { flex-wrap: nowrap; overflow-x: auto; gap: .5rem; padding: .4rem .6rem; scrollbar-width: none; } .mecz .sterowanie > * { flex: none; } .mecz .sterowanie .zakladki { flex-wrap: nowrap; }
+  .mecz .sterowanie .lekki, .mecz .sterowanie > .glowny { margin-left: 0; }
+  .mecz .sterowanie > .glowny { order: -1; }
+  .ekran-meczu .podpis { position: static; max-width: none; border-radius: 0; display: flex; align-items: center; height: 3.5rem; padding: .3rem .8rem; font-size: .98rem; line-height: 1.2; overflow: hidden; } .ekran-meczu .podpis.gol { border-radius: 0; font-size: 1.05rem; }
+  .szatnia { position: fixed; max-height: 92dvh; overflow: auto; }
+}
+
+@media (max-width: 1199px) and (orientation: portrait) {
+  .mecz { grid-template: minmax(0, 1.15fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  .mecz.tekstowy { grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .bok-meczu { padding-bottom: calc(.8rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .belka { grid-template-columns: minmax(0, 1fr) auto minmax(11rem, 34%); } .dalej { grid-column: auto; }
+  .ekran-meczu .podpis { height: 2.4rem; font-size: .92rem; } .tablica-wynikow { top: .4rem; left: .4rem; font-size: 1.05rem; } .tablica-wynikow strong { padding: .35rem .6rem; font-size: 1.2rem; } .tablica-wynikow time { padding: .45rem; }
+  .bok-meczu > .zakladki button { padding: .2rem .45rem; font-size: .82rem; }
+  .menu-boczne button { min-height: 2.6rem; }
+}
+
+@media (max-width: 760px) {
+  h2 { font-size: 1.25rem; } .panel { padding: .8rem .8rem .9rem; } .zdarzenie { padding-top: 1.3rem; } .zdarzenie h2 { font-size: 1.45rem; }
+  .przyczyny { padding-left: 2.9rem; }
+  .wybory, .oboz .plany, .oboz .plany:has(> :nth-child(4)), .treningi, .osiagniecia, .dwie, .dwa-rowne, .nowa .dwie { grid-template-columns: minmax(0, 1fr); }
+  .wybory { gap: .5rem; } .wybory button { padding: .65rem .8rem; } .umiejetnosci { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .wiadomosci li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .fakty dt { flex-basis: 7.5rem; } .afisz { font-size: 1.15rem; gap: .4rem; padding-inline: .5rem; }
+  .szeroka { display: none !important; } .waska-tabela { display: block; }
+  /* Juniorzy: zamiast wierszy karty z podpisanymi liczbami i przyciskami pod spodem. */
+  .karty thead { display: none; } .karty tbody { display: grid; } .karty tr { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .9rem; padding: .6rem 0; border-bottom: 1px solid var(--linia); }
+  .karty td { border: 0; padding: 0; } .karty td[data-l]::before { content: attr(data-l); display: block; font-size: .75rem; color: var(--cichy); } .karty td:nth-child(2) { flex: 1 1 70%; font-weight: 600; } .karty td:last-child { flex: 1 1 100%; }
+  .wiersz-ust { gap: .8rem; } .wiersz-ust > span { min-width: 0; } .wiersz-ust select { flex: 0 1 52%; min-width: 0; } input[type='range'] { width: 9rem; }
+  .suwak { grid-template-columns: minmax(0, 1fr); } .suwak small { grid-column: 1; min-height: 0; }
+  .kafle { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .kafel span { min-width: 0; overflow-wrap: anywhere; } :root[data-tekst='najwiekszy'] .kafle { grid-template-columns: minmax(0, 1fr); }
+  :root[data-tekst='najwiekszy'] :is(.wiersz-ust, .zakladki) { flex-wrap: wrap; } :root[data-tekst='najwiekszy'] .wiersz-ust select { flex-basis: 100%; }
+  .gracz { width: min(5.3rem, 23vw); font-size: .88rem; } .gracz .koszulka { width: 36px; height: 36px; } .gracz span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: .1rem .3rem; } .gracz em { font-size: .66rem; }
+  .sztab li, .szatnia-lista li, .hierarchia li, .nauka li, .zapis { flex-wrap: wrap; } .hierarchia li > span:nth-of-type(2) { flex: 1 1 8rem; }
+  .w-rzedzie { justify-content: flex-start; }
+
+  /* Telegazeta mniejszą czcionką, żeby tabela ligi była widoczna w całości. */
+  .teletekst { font-size: 1.12rem; padding: .5rem .4rem .7rem; border-width: 6px; border-radius: 12px; }
+  .teletekst td, .teletekst th { padding-inline: .14rem; } .teletekst td.lewo { white-space: normal; overflow-wrap: anywhere; }
+  .wielki-wynik { font-size: 1.2rem; gap: .4rem; } .wielki-wynik strong { font-size: 3.2rem; } .strzelcy { gap: .8rem; }
+  .relacja-tv { padding: .7rem .8rem; font-size: 1.2rem; overflow: auto; }
+
+  /* Menu główne: sam ekran telewizora, bez gałek i mebli po bokach. */
+  .tytulowa { align-items: center; } .pokoj { width: 100%; padding: 1rem .6rem; } .pokoj > svg, .telewizor .galki, .komoda { display: none; }
+  .telewizor { width: 100%; grid-template-columns: minmax(0, 1fr); padding: .6rem; } .tytulowa .teletekst { font-size: 1.3rem; padding: .8rem .8rem 1rem; border-width: 6px; border-radius: 18px; }
+  .tytulowa h1 { font-size: 4.2rem; } .tytulowa nav button { padding: .45rem .3rem; } .tytulowa nav small { font-size: 1.05rem; padding-left: 0; } .tytulowa ul { font-size: 1.15rem; }
+  .poza { padding: 1.2rem .75rem 2rem; } .nowa h1 { font-size: 1.8rem; } .podglad { padding: 2.6rem 1rem 1.2rem; }
+
+  .tablica-wynikow { top: .5rem; left: .5rem; font-size: 1rem; } .tablica-wynikow span { padding: .2rem .45rem; } .tablica-wynikow .koszulka { width: 20px; height: 20px; } .tablica-wynikow strong { font-size: 1.2rem; padding: .4rem .55rem; } .tablica-wynikow time { padding: .5rem .4rem; min-width: 2.6rem; }
+  .plakietka { top: auto; bottom: auto; right: .5rem; margin-top: 3.2rem; font-size: .95rem; padding: .35rem .6rem; } .wynajem, .fps { top: 3.2rem; left: .5rem; font-size: .8rem; max-width: 55%; } .fps { top: 5.4rem; }
+  .szatnia { padding: .9rem; } .szatnia h2 { font-size: 1.35rem; } .szatnia .opowiesc { font-size: 1rem; }
+  .przelom { padding: 2.6rem .7rem 1rem; } .przelom article { width: 100%; padding: 1.3rem 1rem; } .przelom h1, .przelom.mistrzostwo h1 { font-size: 2.6rem; }
+  .okno, .okno.szerokie { width: 96vw; max-width: 96vw; max-height: 92dvh; } .okno-srodek { padding: .9rem .9rem 1.1rem; } .okno h2 { font-size: 1.4rem; }
+  .cechy th { width: auto; } .cechy .skala { min-width: 2.5rem; } .rozbudowy li > div { gap: .6rem; }
+}
+
+/* Palec potrzebuje większego celu niż myszka. */
+@media (pointer: coarse) {
+  button:not(.link, .gracz, .zaslona), select, input:not([type='checkbox'], [type='range'], [type='radio']) { min-height: 2.6rem; }
+  .teletekst td button, .dane th button { min-height: 0; } .link { padding: .35rem 0; }
+}

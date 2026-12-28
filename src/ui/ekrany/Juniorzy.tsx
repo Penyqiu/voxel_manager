@@ -22,15 +22,15 @@ export function Juniorzy({ s }: { s: StanGry }) {
     <Panel tytul={`Juniorzy: ${lista.length} z ${JUNIORZY.miejsc} miejsc`} obok={<span className="cichy">Pod opieką trenera: {s.podOpieka.length} z {JUNIORZY.podOpieka}</span>}>
       <p className="cichy">Junior pod Twoją opieką rośnie szybciej. Oddany na ogranie gra co tydzień w innym klubie i wraca po sezonie. Nowi przychodzą latem. Kto po sezonie skończy {JUNIORZY.odchodziOd} lat i nie trafi do kadry, odejdzie za darmo.</p>
       {lista.length ? (
-        <table className="dane">
+        <table className="dane karty">
           <thead><tr><th scope="col">Poz.</th><th scope="col">Junior</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Trend</th><th scope="col">Rozwój</th><th scope="col">Pod opieką</th><th scope="col"><span className="ukryte">Akcje</span></th></tr></thead>
           <tbody>{lista.map((z) => (
             <tr key={z.id}>
               <td><ZnakPozycji p={z.pozycja} /></td>
               <td>{nazwaZawodnika(z)}<small title={OPIS_CHARAKTERU[z.charakter].opis}>{OPIS_CHARAKTERU[z.charakter].nazwa}</small></td>
-              <td>{z.wiek}{z.wiek >= JUNIORZY.odchodziOd - 1 && <small>ostatni sezon</small>}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td>
-              <td>{zapas(z.potencjal - silaZawodnika(z))}</td>
-              <td><input type="checkbox" aria-label={`Pod opieką: ${nazwaZawodnika(z)}`} checked={s.podOpieka.includes(z.id)} onChange={(e) => zrob({ typ: 'opiekaNadJuniorem', junior: z.id, wlacz: e.target.checked })} /></td>
+              <td data-l="Wiek">{z.wiek}{z.wiek >= JUNIORZY.odchodziOd - 1 && <small>ostatni sezon</small>}</td><td data-l="Siła" className="wazna">{Math.round(silaZawodnika(z))}</td><td data-l="Trend"><Trend z={z} /></td>
+              <td data-l="Rozwój">{zapas(z.potencjal - silaZawodnika(z))}</td>
+              <td data-l="Pod opieką"><input type="checkbox" aria-label={`Pod opieką: ${nazwaZawodnika(z)}`} checked={s.podOpieka.includes(z.id)} onChange={(e) => zrob({ typ: 'opiekaNadJuniorem', junior: z.id, wlacz: e.target.checked })} /></td>
               <td><span className="w-rzedzie">
                 <button type="button" onClick={() => { if (!zrob({ typ: 'juniorDoKadry', junior: z.id }).blad) powiedz(`${nazwaZawodnika(z)} jest w pierwszej drużynie.`); }}>Do kadry</button>
                 <button type="button" title={powodBezOddania(s, z) ?? `Do końca sezonu: ${pelnaNazwa(klubNaOgranie(s, z)!)}`} aria-disabled={powodBezOddania(s, z) ? true : undefined} onClick={() => zrob({ typ: 'oddajNaOgranie', zawodnik: z.id })}>Na ogranie</button>

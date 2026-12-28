@@ -35,6 +35,32 @@ export type Umiejetnosc = (typeof UMIEJETNOSCI)[number];
 export const TRUDNOSCI = ['spokojny', 'zwykly', 'twardy'] as const;
 export type Trudnosc = (typeof TRUDNOSCI)[number];
 /** Charakter trenera rywala. Każdy oprócz rzemieślnika ma słabość, którą da się wykorzystać. */
+/** Sędziowie znani z nazwiska. Każdy gwiżdże po swojemu. */
+export const SEDZIOWIE_ID = ['aptekarz', 'drzemka', 'kartonik', 'swojak', 'wapno', 'rowniak'] as const;
+export type Sedzia = (typeof SEDZIOWIE_ID)[number];
+export const STANY_MURAWY = ['sucha', 'mokra', 'bloto', 'snieg'] as const;
+export type StanMurawy = (typeof STANY_MURAWY)[number];
+export interface WarunkiMeczu { sedzia: Sedzia; murawa: StanMurawy }
+
+export const MIEJSCA_OBOZU = ['remiza', 'jezioro', 'gory', 'zagranica'] as const;
+export type MiejsceObozu = (typeof MIEJSCA_OBOZU)[number];
+export const NACISKI_OBOZU = ['bieganie', 'pilka', 'ognisko'] as const;
+export type NaciskObozu = (typeof NACISKI_OBOZU)[number];
+export const SPARINGI = ['brak', 'slabszy', 'rowny', 'mocniejszy'] as const;
+export type Sparing = (typeof SPARINGI)[number];
+export interface PlanObozu { miejsce: MiejsceObozu; nacisk: NaciskObozu; sparing: Sparing }
+export interface Oboz extends PlanObozu {
+  rok: number;
+  pora: 'lato' | 'zima';
+  /** Drużyna już wróciła. */
+  byl: boolean;
+  /** Premia do siły i dodatkowa regeneracja przez `zostalo` kolejek. */
+  sila: number;
+  regeneracja: number;
+  zostalo: number;
+  relacja: string[];
+}
+
 export const TYPY_TRENEROW = ['rzemieslnik', 'murarz', 'ostry', 'hazardzista', 'kameleon'] as const;
 export type TypTrenera = (typeof TYPY_TRENEROW)[number];
 export const ROLE = ['asystent', 'bramkarze', 'masazysta', 'skaut'] as const;
@@ -149,6 +175,8 @@ export interface Taktyka {
   pressing: Suwak;
   tempo: Suwak;
   nastawienie: Suwak;
+  /** Jak ostro wchodzimy w nogi. Brak oznacza zwykłą grę. */
+  ostrosc?: Suwak;
   /** 11 zawodników w kolejności miejsc formacji; 0 to puste miejsce. */
   sklad: number[];
   lawka: number[];
@@ -276,6 +304,8 @@ export interface OfertaZaZawodnika {
   kwota: number;
   /** Klub chce nam dopiec: odmowa boli zawodnika bardziej. */
   odwet?: boolean;
+  /** Kupuje trener, który wciąż wraca. */
+  nemezis?: boolean;
 }
 
 export interface WpisHistoriiTransferow {
@@ -376,6 +406,22 @@ export interface Europa {
   kluby: (Klub & { kraj: string })[];
 }
 
+/** Trener, który idzie przez ligi równolegle z nami. */
+export interface Nemezis {
+  nazwa: string;
+  typ: TypTrenera;
+  klub: number;
+  /** Od 0 do 3. Podnosi stawkę następnego spotkania. */
+  napiecie: number;
+  /** Nasze wygrane, remisy i porażki z nim. */
+  bilans: [number, number, number];
+  /** Ostatnia wypowiedź w gazecie. */
+  slowa: string;
+  /** Rok ostatniej próby podkupienia zawodnika. */
+  podkupil: number;
+  historia: { rok: number; klub: string; poziom: Poziom; miejsce: number }[];
+}
+
 export const POWODY_ODWETU = ['pogrom', 'transfer', 'gazeta', 'odejscie'] as const;
 export type PowodOdwetu = (typeof POWODY_ODWETU)[number];
 
@@ -458,6 +504,10 @@ export interface StanGry {
   /** Trwająca historia zawodnika. `kiedy` to bezwzględny tydzień następnego rozdziału. */
   watek: { id: string; zawodnik?: number; zawodnik2?: number; kiedy: number } | null;
   wyprawa: { region: Region; zostalo: number } | null;
+  /** Powracający rywal. Pojawia się w pierwszym tygodniu gry. */
+  nemezis: Nemezis | null;
+  /** Ostatni obóz przygotowawczy. */
+  oboz: Oboz | null;
   umowaSponsora: UmowaSponsora | null;
   ofertySponsorow: UmowaSponsora[];
   osiagniecia: { id: string; rok: number }[];
@@ -613,6 +663,10 @@ export interface DruzynaMeczu {
   /** Po drugiej stronie: trener, nasze ostatnie suwaki, zapamiętane ustawienia i pilność rywala. */
   przeciw?: { trener: TypTrenera; ostatnia: string; pamiec?: string[]; pilnosc?: number };
   odprawa?: { typ: TypOdprawy; trafiona: boolean };
+  /** Stan boiska, tylko w meczach gracza. */
+  murawa?: StanMurawy;
+  /** Ile twardej gry przepuszcza dzisiejszy sędzia. */
+  pozwala?: number;
   /** Kogo ma kryć plaster, jeśli trener już rozpracował przeciwnika. */
   cel?: number;
   /** Wyćwiczenie stałych fragmentów, 0-1. */
@@ -676,6 +730,7 @@ export interface StanMeczu {
   koniec: boolean;
   walkower: -1 | 0 | 1;
   ostatnia: OpisFazy | null;
+  warunki?: WarunkiMeczu;
   /** Mecz pucharowy: po remisie decydują rzuty karne. */
   puchar: boolean;
   seria: { pierwsza: 0 | 1; strzaly: [number, number]; gole: [number, number] } | null;
@@ -696,7 +751,7 @@ export interface DecyzjaMeczu {
   moment?: number;
   /** Działa tylko w fazie, która zaczyna drugą połowę. */
   rozmowa?: Ton;
-  taktyka?: Partial<Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie' | 'autoZmiany'>>;
+  taktyka?: Partial<Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie' | 'ostrosc' | 'autoZmiany'>>;
 }
 
 export interface PrzyczynaWyniku {
@@ -723,5 +778,6 @@ export interface RaportMeczu {
   gole: { minuta: number; druzyna: 0 | 1; nazwa: string }[];
   przyczyny: PrzyczynaWyniku[];
   odprawa?: { typ: TypOdprawy; trafiona: boolean };
+  warunki?: WarunkiMeczu;
   finanse: { opis: string; kwota: number }[];
 }

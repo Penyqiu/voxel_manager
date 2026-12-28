@@ -4,7 +4,7 @@ import type { Zawodnik } from '../sim/model/typy.ts';
 import { SKORA, WLOSY } from '../config/ludzie.ts';
 
 /** Rysunki do menu: ciepłe plamy koloru i jedna gruba kreska. */
-const IKONY: Partial<Record<Ekran | 'wyjscie', ReactNode>> = {
+const IKONY: Partial<Record<Ekran | 'wyjscie' | 'wiecej', ReactNode>> = {
   klub: <><path className="p" d="M5 11 12 5l7 6v8H5z" /><path d="M3 12 12 4l9 8M6 10v9h12v-9M10 19v-5h4v5" /></>,
   kadra: <><path className="p" d="m8 4-5 3 2 5 2-1v9h10v-9l2 1 2-5-5-3q-4 4-8 0" /><path d="m8 4-5 3 2 5 2-1v9h10v-9l2 1 2-5-5-3q-4 4-8 0Z" /></>,
   taktyka: <><rect className="p" x="3" y="4" width="18" height="15" rx="2" /><rect x="3" y="4" width="18" height="15" rx="2" /><path d="m7 8 3 3m0-3-3 3M14 15a2 2 0 1 0 4 0 2 2 0 1 0-4 0M11 13q3-5 6-4" /></>,
@@ -21,8 +21,9 @@ const IKONY: Partial<Record<Ekran | 'wyjscie', ReactNode>> = {
   zapisy: <><path className="p" d="M4 4h13l3 3v13H4z" /><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6" /></>,
   ustawienia: <><circle className="p" cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="6" /><path d="M12 12V8M12 3v1M12 20v1M3 12h1M20 12h1M5.5 5.500l.7.7M17.8 17.800l.7.7M18.5 5.500l-.7.7M6.2 17.800l-.7.7" /></>,
   wyjscie: <><path className="p" d="M6 3h9v18H6z" /><path d="M6 21V3h9v18M3 21h18M12 12v.1M18 8l3 3-3 3M17 11h4" /></>,
+  wiecej: <><path className="p" d="M4 4h7v7H4zM13 13h7v7h-7z" /><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></>,
 };
-export const Ikona = ({ co }: { co: Ekran | 'wyjscie' }) => <svg className="ikona" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{IKONY[co]}</svg>;
+export const Ikona = ({ co }: { co: Ekran | 'wyjscie' | 'wiecej' }) => <svg className="ikona" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{IKONY[co]}</svg>;
 
 /** Twarz z klocków, taka sama jak na boisku. Mina zależy od morale. */
 export function Buzia({ z, rozmiar = 28 }: { z: Pick<Zawodnik, 'wyglad' | 'morale' | 'pozycja'>; rozmiar?: number }) {

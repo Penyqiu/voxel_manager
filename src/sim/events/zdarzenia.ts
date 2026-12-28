@@ -5,6 +5,8 @@ import { ZADANIA } from '../../content/zadania.ts';
 import { AFERY, KALENDARZ, NAWIAZANIA, POPKULTURA, SLEDZTWO, WIESCI } from '../../content/nawiazania.ts';
 import { WATEK } from '../../config/warsztat.ts';
 import { WATKI } from '../../content/watki.ts';
+import { ZDARZENIA_NEMEZISA } from '../../content/sezon.ts';
+import { podniesNapiecie, stawka, zNemezisem } from '../season/nemezis.ts';
 import { hierarchia, kapitan, mianujKapitana } from '../club/kapitan.ts';
 import { ZDARZENIA, type Skutek, type Zdarzenie } from '../../content/zdarzenia.ts';
 import { ogranicz } from '../liczby.ts';
@@ -18,7 +20,7 @@ import { rozzlosc } from '../club/odwet.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
-const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI].map((z) => [z.id, z]));
+const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA].map((z) => [z.id, z]));
 const PULA: readonly Zdarzenie[] = [...ZDARZENIA, ...AFERY, ...POPKULTURA];
 
 export const definicja = (id: string): Zdarzenie => WSZYSTKIE.get(id)!;
@@ -74,12 +76,17 @@ export function losujZdarzenie(s: StanGry): void {
   const t = s.sezon.tydzien;
   for (const w of WIESCI) if (w.rok === s.sezon.rok && w.tydzien === t) wiadomosc(s, `Ze świata: ${w.tekst}`);
   if (nastepnyRozdzial(s)) return;
+  const mecz = meczTygodnia(s);
+  if (mecz && zNemezisem(s, mecz) && ustaw(s, ZDARZENIA_NEMEZISA, nowyRng(skrot(s.seed, 'zaczepka', s.sezon.rok, t)))) return;
   // Śledztwo i wydarzenia z epoki mają własne losowanie, więc nie przesuwają pozostałych.
   const ra = nowyRng(skrot(s.seed, 'afera', s.sezon.rok, t));
   if (szansa(ra, s.afera.slady * AFERA.sledztwo) && ustaw(s, [SLEDZTWO], ra)) return;
   if (szansa(ra, AFERA.kalendarz) && ustaw(s, KALENDARZ.filter((z) => s.ostatnieZdarzenia[z.id] === undefined), ra)) return;
   const rw = nowyRng(skrot(s.seed, 'watek', s.sezon.rok, t));
   if (!s.watek && t >= WATEK.odTygodnia && szansa(rw, WATEK.szansa) && ustaw(s, WATKI.filter((x) => x.waga), rw)) return;
+  // Tydzień przed starciem z powracającym rywalem jest cicho, żeby zdarzeń nie było więcej niż zwykle.
+  const zaTydzien = meczKlubu(s.sezon.mecze, kolejkaTygodnia(t + 1), s.klubGracza);
+  if (zaTydzien && zNemezisem(s, zaTydzien)) return;
   const rz = nowyRng(skrot(s.seed, 'zadanie', s.sezon.rok, t));
   if (t >= ZADANIA_ZARZADU.odTygodnia && szansa(rz, ZADANIA_ZARZADU.szansa) && ustaw(s, ZADANIA, rz)) return;
   const r = s.strumienie.zdarzenia;
@@ -116,6 +123,7 @@ export function wypelnij(s: StanGry, tekst: string, a = s.zdarzenie): string {
   return tekst
     .replaceAll('{z2}', nazwa(a?.zawodnik2))
     .replaceAll('{z}', nazwa(a?.zawodnik))
+    .replaceAll('{nemezis}', s.nemezis?.nazwa ?? 'Trener rywali')
     .replaceAll('{klub}', pelnaNazwa(mojKlub(s)))
     .replaceAll('{rywal}', m ? pelnaNazwa(klub(s, m.dom === s.klubGracza ? m.gosc : m.dom)) : 'z sąsiedztwa');
 }
@@ -179,6 +187,7 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
     case 'slady': s.afera.slady++; return;
     case 'umorzenie': s.afera.slady = 0; return;
     case 'zgloszenie': s.afera.zgloszenia++; return;
+    case 'nemezis': return podniesNapiecie(s, x.ile);
     case 'odwet': if (s.raport) rozzlosc(s, s.raport.dom === k.id ? s.raport.gosc : s.raport.dom, x.ile, 'gazeta'); return;
     case 'wyrok':
       // Kara poprzedniego klubu zostaje przy nim tylko do naszego własnego wyroku.
@@ -259,6 +268,7 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
       case 'slady': return 'Zostaje ślad: ryzyko śledztwa';
       case 'umorzenie': return 'Sprawa zamknięta';
       case 'zgloszenie': return '';
+      case 'nemezis': { const { kibice } = stawka(s); return `Większa stawka meczu: nastroje i zaufanie pójdą mocniej w górę albo w dół (teraz kibice ±${kibice})`; }
       case 'odwet': return 'Rywal zapamięta te słowa do następnego meczu';
       case 'wyrok': return `Wyrok: −${x.punkty} pkt w tabeli, grzywna ${Math.abs(skalujKwote(AFERA.grzywna, mojKlub(s).poziom)).toLocaleString('pl-PL')} zł, spadek reputacji i zaufania`;
       case 'nowyGracz': return x.sila > 0 ? 'Świetny napastnik w kadrze' : 'Bardzo słaby napastnik w kadrze';

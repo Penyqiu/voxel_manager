@@ -44,7 +44,7 @@ export function Trening({ s }: { s: StanGry }) {
         </Panel>
       </div>
       <Panel tytul="Kto jak pracuje">
-        <table className="dane">
+        <table className="dane z-nazwiskiem">
           <thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">6 tygodni</th><th scope="col">Kondycja</th><th scope="col">Obecność</th><th scope="col">Stan</th></tr></thead>
           <tbody>{[...kz].sort((a, b) => (b.potencjal - silaZawodnika(b)) - (a.potencjal - silaZawodnika(a))).map((z) => (
             <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}</td><td>{z.wiek}</td><td className="wazna">{x1(silaZawodnika(z))}</td><td><Trend z={z} /></td><td><Pasek x={z.kondycja} opis="Kondycja" zle={50} /></td>

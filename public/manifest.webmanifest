@@ -1,0 +1,11 @@
+{
+  "name": "B-klasa",
+  "short_name": "B-klasa",
+  "description": "Voxelowy menedżer piłkarski: od B-klasy do Ekstraklasy.",
+  "lang": "pl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eadcbf",
+  "theme_color": "#4a2d1a",
+  "icons": [{ "src": "./ikona.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

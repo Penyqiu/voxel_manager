@@ -11,6 +11,8 @@ const M = new Matrix4();
 export class Bryly {
   private readonly macierze: number[] = [];
   private readonly kolory: number[] = [];
+  /** Zasypuje śniegiem większe poziome powierzchnie: dachy, korony drzew, pola i trybuny. */
+  snieg = false;
   get ile(): number { return this.macierze.length / 16; }
 
   /** Środek podstawy (x, y, z), wymiary i obrót wokół pionu. */
@@ -19,6 +21,11 @@ export class Bryly {
     this.macierze.push(...M.elements);
     K.set(kolor);
     this.kolory.push(K.r, K.g, K.b);
+    if (this.snieg && !rx && !rz && sx * sz > 2) {
+      this.snieg = false;
+      this.dodaj(x, y + sy, z, sx + 0.06, sy < 0.2 ? 0.05 : 0.22, sz + 0.06, '#eef3f6', ry);
+      this.snieg = true;
+    }
     return this;
   }
 

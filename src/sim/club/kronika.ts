@@ -1,5 +1,6 @@
 import { OSIAGNIECIA, type Osiagniecie } from '../../content/osiagniecia.ts';
 import { NAWIAZANIA } from '../../content/nawiazania.ts';
+import { NEMEZIS } from '../../config/sezon.ts';
 import { nazwaZawodnika } from '../model/zawodnik.ts';
 import type { Kronika, Mecz, RekordMeczu, StanGry } from '../model/typy.ts';
 import { klub, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from '../stan.ts';
@@ -54,6 +55,7 @@ export function sprawdzOsiagniecia(s: StanGry): void {
     pogrom: (kr.zwyciestwo?.liczba ?? 0) >= 5,
     seria: kr.najSeria >= 10,
     derby: Object.values(s.derby.serie).some((x) => x >= 3),
+    nemezis: (s.nemezis?.bilans[0] ?? 0) >= NEMEZIS.pokonany,
     puchar: s.puchary.length > 0,
     awans: s.kariera.some((x) => x.wydarzenie === 'awans'),
     legenda: w.some((x) => x.mecze >= 100),

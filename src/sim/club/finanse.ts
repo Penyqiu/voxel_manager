@@ -1,5 +1,5 @@
 import { DERBY, FINANSE, ROZBUDOWY, TRYBUNA, CZTERY_TRYBUNY, ZADASZENIE } from '../../config/klub.ts';
-import { LIGI, TYGODNI } from '../../config/ligi.ts';
+import { JESIEN, LIGI, TYGODNI, WIOSNA } from '../../config/ligi.ts';
 import { MECZ } from '../../config/mecz.ts';
 import { ogranicz, okraglaKwota, rata } from '../liczby.ts';
 import { losZakres, nowyRng, skrot } from '../rng/rng.ts';
@@ -39,7 +39,9 @@ export const popyt = (cena: number, poziom: Poziom): number => {
 export function pogodaMeczu(s: Pick<StanGry, 'seed' | 'sezon'>, tydzien: number, dom: number): Pogoda {
   const x = skrot(s.seed, 'pogoda', s.sezon.rok, tydzien, dom) / 4294967296;
   const m = miesiac(tydzien);
-  if (m === 'kwiecień' && x > 0.95) return 'snieg';
+  // Pierwszy śnieg zaskakuje na koniec jesieni, a ostatni na start wiosny.
+  if (m === 'kwiecień' && x > (tydzien === WIOSNA.od ? 0.82 : 0.95)) return 'snieg';
+  if (tydzien === JESIEN.do && x > 0.85) return 'snieg';
   if (m === 'październik' && x > 0.82) return 'mgla';
   if ((m === 'styczeń' || m === 'luty') && x > 0.5) return 'snieg';
   return x < 0.4 ? 'slonce' : x < 0.75 ? 'chmury' : 'deszcz';

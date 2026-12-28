@@ -5,11 +5,12 @@ import { dzwiek } from '../../audio/dzwiek.ts';
 import { frekwencja, naWynajetym } from '../../sim/club/finanse.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { OPIS_OKRZYKU, OPIS_TONU } from '../../content/lawka.ts';
+import { OPIS_MURAWY, OPIS_SEDZIEGO } from '../../content/sezon.ts';
 import { TEKSTY_MOMENTOW } from '../../content/momenty.ts';
 import { PUCHARY_EUROPY, RUNDY_EUROPY } from '../../content/kariera.ts';
 import { widzowieEuropy } from '../../sim/season/europa.ts';
 import { moznaZmienic, ZE_ZMIANA } from '../../sim/match/momenty.ts';
-import { minuta } from '../../sim/match/silnik.ts';
+import { minuta, szansaProtestu } from '../../sim/match/silnik.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
 import { RUNDY, widzowiePucharu } from '../../sim/season/puchar.ts';
 import { DERBY } from '../../config/klub.ts';
@@ -65,7 +66,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     return frekwencja(d, { mnoznik: jestDerby(s, m) ? DERBY.frekwencja : 1, miejsce: miejsceKlubu(s, d.id), miejsceRywala: miejsceKlubu(s, m.gosc), pogoda: oprawa.pogoda });
   }, [s, m, oprawa]);
   const opcje = useMemo(() => ({
-    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, wieczor: oprawa.wieczor, widzow,
+    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, wieczor: oprawa.wieczor, murawa: oprawa.murawa, transparenty: oprawa.transparenty, widzow,
     barwyGospodarza: klub(s, m.dom).barwy, ludzie: wygladLudzi(s, t.stan, oprawa.barwy), jakosc: u.grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
   }), [oprawa, widzow, s, m, t, u.grafika]);
 
@@ -203,14 +204,16 @@ function Szatnia({ t, odswiez }: { t: Transmisja; odswiez: () => void }) {
 function Chwila({ s, t, odswiez }: { s: StanGry; t: Transmisja; odswiez: () => void }) {
   const { typ, zawodnik } = t.moment!;
   const o = TEKSTY_MOMENTOW[typ];
+  // Sędziowie różnią się cierpliwością, więc podajemy szansę u tego konkretnego.
+  const skutek = (tekst: string) => (typ === 'sedzia' ? tekst.replace(/\d+%/, `${Math.round(szansaProtestu(t.stan) * 100)}%`) : tekst);
   const bezZmian = ZE_ZMIANA.has(typ) && !moznaZmienic(t.stan.druzyny[t.strona]);
   return (
     <section className="szatnia chwila" aria-label="Decyzja trenera">
       <h2>{minuta(t.stan.sekunda)}'. {o.tytul}</h2>
-      <p className="opowiesc">{o.opis.replaceAll('{z}', zawodnik === undefined ? '' : nazwaZawodnika(s.zawodnicy[zawodnik]!))}</p>
+      <p className="opowiesc">{o.opis.replaceAll('{z}', zawodnik === undefined ? '' : nazwaZawodnika(s.zawodnicy[zawodnik]!))}{typ === 'sedzia' && t.stan.warunki && ` Gwiżdże ${OPIS_SEDZIEGO[t.stan.warunki.sedzia].nazwa}, ${OPIS_SEDZIEGO[t.stan.warunki.sedzia].przydomek}.`}</p>
       <div className="wybory">{o.wybory.map((w, i) => {
         const brak = i === 2 && bezZmian;
-        return <button type="button" key={w.tekst} aria-disabled={brak || undefined} onClick={() => { if (!brak) { t.wybierzWMomencie(i); odswiez(); } }}><strong>{w.tekst}</strong><span>{brak ? 'Nie ma już zmian albo rezerwowych' : w.skutek}</span></button>;
+        return <button type="button" key={w.tekst} aria-disabled={brak || undefined} onClick={() => { if (!brak) { t.wybierzWMomencie(i); odswiez(); } }}><strong>{w.tekst}</strong><span>{brak ? 'Nie ma już zmian albo rezerwowych' : skutek(w.skutek)}</span></button>;
       })}</div>
     </section>
   );
@@ -228,7 +231,7 @@ function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () =
   const nazwisko = (id: number) => s.zawodnicy[id]!.nazwisko;
   const zostalo = d.zmiany - zmiany.length;
   const nowa = { ...obecna, ...plan };
-  const rozne = (['formacja', 'pressing', 'tempo', 'nastawienie'] as const).some((k) => nowa[k] !== obecna[k]);
+  const rozne = (['formacja', 'pressing', 'tempo', 'nastawienie'] as const).some((k) => nowa[k] !== obecna[k]) || (nowa.ostrosc ?? 0) !== (obecna.ostrosc ?? 0);
   if (t.koniec) return <p>Mecz się skończył. Wnioski znajdziesz w raporcie.</p>;
   return (
     <div className="trener">
@@ -251,13 +254,15 @@ function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () =
           }}><ZnakPozycji p={z.pozycja} /><span>{nazwisko(z.id)}</span><b title="Kondycja">{Math.round(z.kondycja)}</b></button></li>;
         })}</ul>
       </div>
+      <details className="na-telefon"><summary>Co robią okrzyki</summary><ul>{OKRZYKI.map((o) => <li key={o}><b>{OPIS_OKRZYKU[o].nazwa}</b> {OPIS_OKRZYKU[o].opis}</li>)}</ul></details>
       <h3>Taktyka</h3>
       <Zakladki nazwa="Formacja" opcje={FORMACJE.map((f) => [f, f] as const)} wybrana={nowa.formacja} ustaw={(formacja) => setPlan({ ...plan, formacja })} />
       {znamyTrenera(s, rywalId) && <p className="rada"><b>Trener rywala, {OPIS_TRENERA[trenerRywala(s, rywalId).typ].nazwa.toLowerCase()}: </b>{OPIS_TRENERA[trenerRywala(s, rywalId).typ].rada}</p>}
+      {t.stan.warunki && <p className="cichy">Sędzia: {OPIS_SEDZIEGO[t.stan.warunki.sedzia].nazwa}, {OPIS_SEDZIEGO[t.stan.warunki.sedzia].przydomek}. Murawa: {OPIS_MURAWY[t.stan.warunki.murawa].nazwa}.</p>}
       <Suwaki t={nowa} ustaw={(x) => setPlan({ ...plan, ...x })} />
       <div className="przyciski">
         <button type="button" className="glowny" onClick={() => {
-          if (rozne) t.zdecyduj({ taktyka: { formacja: nowa.formacja, pressing: nowa.pressing, tempo: nowa.tempo, nastawienie: nowa.nastawienie } });
+          if (rozne) t.zdecyduj({ taktyka: { formacja: nowa.formacja, pressing: nowa.pressing, tempo: nowa.tempo, nastawienie: nowa.nastawienie, ostrosc: nowa.ostrosc ?? 0 } });
           setPlan({});
           wroc();
         }}>{rozne ? 'Zmień taktykę i graj dalej' : 'Graj dalej'}</button>
