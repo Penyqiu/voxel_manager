@@ -48,6 +48,9 @@ function ocenaSkutkow(s: StanGry, skutki: readonly Skutek[]): number {
     if (x.typ === 'kibice') return a + x.ile * 0.35;
     if (x.typ === 'stawkaSponsora') return a + x.ile * 40;
     if (x.typ === 'siostrzeniec') return a - x.wystepy * 1.5;
+    if (x.typ === 'slady') return a - 16;
+    if (x.typ === 'wyrok') return a - p * (x.punkty * 2 + 10);
+    if (x.typ === 'nowyGracz') return a + p * x.sila * 0.2;
     if (x.typ === 'umowa' || x.typ === 'portfel') return a - 1;
     return a - (x.typ === 'odchodzi' ? 12 * p : x.typ === 'bezDomu' ? 3 : 0);
   }, 0);

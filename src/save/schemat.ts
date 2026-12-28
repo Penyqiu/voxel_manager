@@ -91,7 +91,7 @@ const rekord = z.object({ rok: int, klub: z.string(), rywal: z.string(), wynik: 
 export const schematStanu = z.object({
   wersja: z.literal(WERSJA_ZAPISU), seed: z.string(),
   strumienie: z.object(Object.fromEntries(STRUMIENIE.map((s) => [s, rng])) as Record<(typeof STRUMIENIE)[number], typeof rng>),
-  sezon: z.object({ rok: int, tydzien: int.min(0).max(25), mecze: z.array(mecz).length(720) }),
+  sezon: z.object({ rok: int, tydzien: int.min(0).max(25), mecze: z.array(mecz).length(720), kara: id }),
   kluby: z.array(klub).length(80), zawodnicy: z.record(z.string(), zawodnik), nastepnyId: int, klubGracza: int.min(1).max(80),
   cel, niespelnione: id, transakcje: z.array(z.object({ ...czas, kwota: int, kategoria, opis: z.string() })),
   wiadomosci: z.array(z.object({ ...czas, typ: z.enum(['info', 'dobra', 'zla']), tekst: z.string() })),
@@ -119,6 +119,7 @@ export const schematStanu = z.object({
   gazeta: z.enum(PYTANIA.map((p) => p.id) as [string, ...string[]]).nullable(),
   znaniTrenerzy: z.array(id), ostatniaTaktyka: z.string(),
   osiagniecia: z.array(z.object({ id: z.enum(Object.keys(OSIAGNIECIA) as [string, ...string[]]), rok: int })),
+  afera: z.object({ slady: id, zgloszenia: id }),
   kronika: z.object({
     zwyciestwo: rekord, porazka: rekord, widownia: rekord, seria: id, najSeria: id, slowa: id,
     ludzie: z.record(z.string(), z.object({ nazwa: z.string(), klub: z.string(), mecze: id, gole: id })),

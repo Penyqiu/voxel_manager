@@ -10,6 +10,11 @@ export type Skutek = { szansa?: number } & (
   | { typ: 'saldo' | 'morale' | 'moraleZ' | 'moraleZ2' | 'kondycja' | 'reputacja' | 'sila'; ile: number }
   | { typ: 'frekwencja'; mnoznik: number }
   | { typ: 'nieobecny' | 'kontuzja'; tygodnie: number }
+  /** Łapówki zostawiają ślady, a te prowadzą do śledztwa. Wyrok odejmuje punkty w tabeli. */
+  | { typ: 'slady' | 'umorzenie' | 'zgloszenie' }
+  | { typ: 'wyrok'; punkty: number }
+  /** Obcy zawodnik o sile względem średniej ligi. */
+  | { typ: 'nowyGracz'; sila: number }
   | { typ: 'bezDomu' | 'dolacza' | 'odchodzi' | 'pogodz' }
 );
 
@@ -25,7 +30,11 @@ export interface Zdarzenie {
   /** Od najniższej do najwyższej ligi, w której występuje: [8, 6] to B-klasa do okręgówki. */
   poziomy: [Poziom, Poziom];
   waga: number;
-  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean };
+  /** Najmniej tygodni do powtórki, jeśli nie wystarcza zwykła przerwa. */
+  przerwa?: number;
+  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean;
+    /** Pierwszy i ostatni rok początku sezonu oraz pierwszy i ostatni tydzień sezonu. */
+    lata?: [number, number]; tygodnie?: [number, number] };
   tytul: string;
   /** {z} i {z2} to zawodnicy, {rywal} to najbliższy przeciwnik, {klub} to nasz klub. */
   opis: string;

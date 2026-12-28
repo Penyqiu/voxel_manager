@@ -20,6 +20,8 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
     kibice: { nastroj: 50, ulubieniec: 0 }, gazeta: null, znaniTrenerzy: [], ostatniaTaktyka: '', osiagniecia: [],
     kronika: { zwyciestwo: null, porazka: null, widownia: null, seria: 0, najSeria: 0, slowa: 0, ludzie: {} },
   }),
+  // Afera sędziowska i odejmowanie punktów.
+  3: (s) => ({ ...s, sezon: { ...(s.sezon as Surowy), kara: 0 }, afera: { slady: 0, zgloszenia: 0 } }),
 };
 
 export class BladZapisu extends Error {}

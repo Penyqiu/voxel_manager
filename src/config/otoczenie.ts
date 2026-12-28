@@ -37,6 +37,9 @@ export const ZAUFANIE = {
 
 export const ZADANIA_ZARZADU = { odTygodnia: 4, szansa: 0.16, siostrzeniec: { mecze: 6, wystepy: 4, lagodnie: 2 }, gole: { mecze: 4, cel: 7 }, zerwane: -14, spelnione: 9, nagroda: 1500, karaSponsora: -0.1 };
 
+/** Afera sędziowska. Szansa śledztwa rośnie co tydzień z każdym śladem, a `kalendarz` to szansa na wydarzenie z epoki w jego oknie. */
+export const AFERA = { sledztwo: 0.035, grzywna: 1000, reputacja: -12, kibice: -10, zaufanie: -12, kalendarz: 0.6 };
+
 export const SZTAB = {
   miejsc: 2,
   /** Odprawa w tygodniach pensji. */

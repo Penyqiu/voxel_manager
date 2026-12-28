@@ -218,6 +218,8 @@ export interface Sezon {
   rok: number;
   tydzien: number;
   mecze: Mecz[];
+  /** Punkty odjęte klubowi gracza w tym sezonie. */
+  kara: number;
 }
 
 export type KategoriaTransakcji =
@@ -381,6 +383,8 @@ export interface StanGry {
   ostatniaTaktyka: string;
   osiagniecia: { id: string; rok: number }[];
   kronika: Kronika;
+  /** Ślady po łapówkach i liczba zgłoszonych prób przekupstwa. Idą za trenerem do nowego klubu. */
+  afera: { slady: number; zgloszenia: number };
   wersja: number;
   seed: string;
   strumienie: Strumienie;

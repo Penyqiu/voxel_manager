@@ -43,6 +43,7 @@ export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: Sta
           })}
         </tbody>
       </table>
+      {s.sezon.kara > 0 && poziom === mojKlub(s).poziom && <p>{mojKlub(s).nazwa}: odjęte punkty za korupcję: {s.sezon.kara}.</p>}
       {!skrocona && poziom === 8 && <p>! kara: ostatni klub traci część pieniędzy od sponsora i reputację. Dwa razy z rzędu oznacza rozwiązanie.</p>}
     </div>
   );

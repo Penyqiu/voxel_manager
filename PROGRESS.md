@@ -43,6 +43,11 @@ Sprzęt: i7-10875H, 16 GB RAM, Windows 11.
 | zwykły | 33 | 12 | 21 |
 | twardy | 20 | 34 | 22 |
 
+Tabela poziomów trudności jest sprzed nawiązań.
+
+- Nawiązania do kultowych scen, afer i popkultury: teksty w `src/content/nawiazania.ts`, liczby afery w `AFERA` w `src/config/otoczenie.ts`. Zapis ma wersję 4, starsze przechodzą migrację.
+- Korupcja się nie opłaca: po 12 sezonach (28 karier) automat uczciwy jest średnio na poziomie 3,3 ligi, a biorący każdą okazję na 4,3, ze zwolnieniami 0,25 i 0,54 na karierę.
+
 Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
 
 Tabela okrzyków jest sprzed drugiej partii nowości:

@@ -320,7 +320,7 @@ export function zakonczSezon(s: StanGry): void {
   for (const [id, nowy] of ruchy) przenies(s, s.kluby[id - 1]!, nowy, r);
   noweStatystyki(s);
   const lato = latoKlubow(s, ruchy, rozwiazane, r);
-  s.sezon = { rok: rok + 1, tydzien: 0, mecze: nowyTerminarz(s.kluby, s.strumienie.generator) };
+  s.sezon = { rok: rok + 1, tydzien: 0, mecze: nowyTerminarz(s.kluby, s.strumienie.generator), kara: 0 };
   s.oferty = [];
   s.raport = null;
   if (!gracz) return;

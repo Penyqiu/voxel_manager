@@ -39,6 +39,8 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   if (obrazeni.length) w.push({ tekst: `Fatalne nastroje: ${obrazeni.slice(0, 3).map((z) => z.nazwisko).join(', ')}.`, zle: false });
   if (naWynajetym(k)) w.push({ tekst: 'Stadion nie spełnia wymogów ligi. Gramy na wynajętym: płacimy czynsz i nie mamy przewagi własnego boiska.', zle: true });
   if (cierpliwosc(s) === 1 && !s.niespelnione) w.push({ tekst: 'Zarząd stracił do Ciebie zaufanie. Zwolni Cię już po jednym wyraźnie nieudanym sezonie.', zle: true });
+  if (s.sezon.kara) w.push({ tekst: `Wyrok za korupcję: ${s.sezon.kara} pkt odjęte w tym sezonie.`, zle: true });
+  if (s.afera.slady) w.push({ tekst: `W notesie Golibrody jest o nas ${ile(s.afera.slady, 'wpis', 'wpisy', 'wpisów')}. Śledztwo może przyjść w każdym tygodniu.`, zle: true });
   if (s.umowa) w.push({ tekst: opisUmowy(s, s.umowa), zle: false });
   const p = prognoza(s, k).saldo;
   const prog = progBankructwa(k.poziom);

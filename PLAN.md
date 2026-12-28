@@ -587,10 +587,12 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Kibice protestują tylko wtedy, gdy klub sam pozbywa się ulubieńca | przyjęte po wersji 1.0 |
 | Pytanie z gazety można pominąć. Przepada z następnym meczem | przyjęte po wersji 1.0 |
 | Kronika liczy dokonania z całej kariery gracza, także w poprzednich klubach. Osiągnięcia nic nie dają w grze | przyjęte po wersji 1.0 |
+| Nawiązania do kultowych scen, afer i popkultury to aluzje bez prawdziwych nazwisk, klubów i marek. Wydarzenia przypięte do lat wypadają w swoim sezonie, najwyżej raz w karierze | przyjęte po wersji 1.0 |
+| Łapówka pomaga w jednym meczu, ale zostawia ślad. Śledztwo może odjąć punkty w tabeli. Ślady idą za trenerem do nowego klubu | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
 
-Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby, rozwój trenera, poziomy trudności, prywatny portfel, trenerzy rywali, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika i osiągnięcia.
+Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby, rozwój trenera, poziomy trudności, prywatny portfel, trenerzy rywali, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika i osiągnięcia, nawiązania do popkultury i afera sędziowska.
 
 Zostało: edytor stadionu, edytor klubów, wersja na telefon.

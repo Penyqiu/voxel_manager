@@ -2,18 +2,22 @@ import { ZDARZENIA as Z } from '../../config/klub.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { ZADANIA } from '../../content/zadania.ts';
+import { AFERY, KALENDARZ, NAWIAZANIA, POPKULTURA, SLEDZTWO, WIESCI } from '../../content/nawiazania.ts';
 import { ZDARZENIA, type Skutek, type Zdarzenie } from '../../content/zdarzenia.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, losNormalny, nowyRng, skrot, szansa, wybierzWazony, type Rng } from '../rng/rng.ts';
 import { dostepny, nazwaZawodnika, nowyZawodnik, silaZawodnika } from '../model/zawodnik.ts';
 import type { AktywneZdarzenie, StanGry, Zawodnik } from '../model/typy.ts';
-import { ZADANIA_ZARZADU } from '../../config/otoczenie.ts';
+import { AFERA, ZADANIA_ZARZADU } from '../../config/otoczenie.ts';
 import { derbyPrzedNami, dodajSiostrzenca, pensjaTrenera, podpiszUmowe, pozegnanie, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { skalujKwote } from '../club/finanse.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
-export const definicja = (id: string): Zdarzenie => (ZDARZENIA.find((z) => z.id === id) ?? ZADANIA.find((z) => z.id === id))!;
+const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA].map((z) => [z.id, z]));
+const PULA: readonly Zdarzenie[] = [...ZDARZENIA, ...AFERY, ...POPKULTURA];
+
+export const definicja = (id: string): Zdarzenie => WSZYSTKIE.get(id)!;
 
 const meczTygodnia = (s: StanGry) => {
   const k = kolejkaTygodnia(s.sezon.tydzien);
@@ -39,9 +43,11 @@ export function pasuje(s: StanGry, z: Zdarzenie): boolean {
   const p = mojKlub(s).poziom;
   if (p > z.poziomy[0] || p < z.poziomy[1]) return false;
   const ostatnio = s.ostatnieZdarzenia[z.id];
-  if (ostatnio !== undefined && tydzienBezwzgledny(s) - ostatnio < Z.przerwaPowtorki) return false;
+  if (ostatnio !== undefined && tydzienBezwzgledny(s) - ostatnio < (z.przerwa ?? Z.przerwaPowtorki)) return false;
   const m = meczTygodnia(s);
   const w = z.warunek;
+  if (w?.lata && (s.sezon.rok < w.lata[0] || s.sezon.rok > w.lata[1])) return false;
+  if (w?.tygodnie && (s.sezon.tydzien < w.tygodnie[0] || s.sezon.tydzien > w.tygodnie[1])) return false;
   if (w?.mecz && !m) return false;
   if (w?.mecz === 'dom' && m!.dom !== s.klubGracza) return false;
   if (w?.mecz === 'wyjazd' && m!.gosc !== s.klubGracza) return false;
@@ -55,10 +61,15 @@ export function pasuje(s: StanGry, z: Zdarzenie): boolean {
 export function losujZdarzenie(s: StanGry): void {
   s.zdarzenie = null;
   const t = s.sezon.tydzien;
+  for (const w of WIESCI) if (w.rok === s.sezon.rok && w.tydzien === t) wiadomosc(s, `Ze świata: ${w.tekst}`);
+  // Śledztwo i wydarzenia z epoki mają własne losowanie, więc nie przesuwają pozostałych.
+  const ra = nowyRng(skrot(s.seed, 'afera', s.sezon.rok, t));
+  if (szansa(ra, s.afera.slady * AFERA.sledztwo) && ustaw(s, [SLEDZTWO], ra)) return;
+  if (szansa(ra, AFERA.kalendarz) && ustaw(s, KALENDARZ.filter((z) => s.ostatnieZdarzenia[z.id] === undefined), ra)) return;
   const rz = nowyRng(skrot(s.seed, 'zadanie', s.sezon.rok, t));
   if (t >= ZADANIA_ZARZADU.odTygodnia && szansa(rz, ZADANIA_ZARZADU.szansa) && ustaw(s, ZADANIA, rz)) return;
   const r = s.strumienie.zdarzenia;
-  if (szansa(r, Z.szansa)) ustaw(s, ZDARZENIA, r);
+  if (szansa(r, Z.szansa)) ustaw(s, PULA, r);
 }
 
 function ustaw(s: StanGry, pula: readonly Zdarzenie[], r: Rng): boolean {
@@ -128,6 +139,26 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
       wiadomosc(s, `${nazwaZawodnika(s.zawodnicy[r!.a]!)} i ${nazwaZawodnika(s.zawodnicy[r!.b]!)} podali sobie ręce.`, 'dobra');
       return;
     }
+    case 'slady': s.afera.slady++; return;
+    case 'umorzenie': s.afera.slady = 0; return;
+    case 'zgloszenie': s.afera.zgloszenia++; return;
+    case 'wyrok':
+      s.sezon.kara += x.punkty;
+      ksieguj(s, k, skalujKwote(-AFERA.grzywna, k.poziom), 'zdarzenie', 'Grzywna za korupcję');
+      k.reputacja = ogranicz(k.reputacja + AFERA.reputacja, 0, 100);
+      zmienNastroj(s, AFERA.kibice);
+      zmienZaufanie(s, AFERA.zaufanie);
+      wiadomosc(s, `Wyrok za korupcję: klub traci ${x.punkty} pkt w tabeli i płaci grzywnę.`, 'zla');
+      return;
+    case 'nowyGracz': {
+      if (k.kadra.length >= KADRA.maksimum) return;
+      const r = s.strumienie.zdarzenia;
+      const obcy = nowyZawodnik(r, s.nastepnyId++, { pozycja: 'NA', sila: LIGI[k.poziom].sila + x.sila, wiek: 26, poziom: k.poziom, rok: s.sezon.rok });
+      s.zawodnicy[obcy.id] = obcy;
+      dodajDoKadry(s, obcy, k);
+      wiadomosc(s, `Nowy napastnik w kadrze: ${nazwaZawodnika(obcy)}, siła ${Math.round(silaZawodnika(obcy))}.`, x.sila > 0 ? 'dobra' : 'info');
+      return;
+    }
     case 'bezDomu': s.efekty.bezDomu = true; return;
     case 'nieobecny': for (const y of [z, z2]) if (y) y.nieobecny = Math.max(y.nieobecny, x.tygodnie); return;
     case 'kontuzja': {
@@ -178,6 +209,11 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
       case 'nieobecny': return `${kto2 ? `${kto} i ${kto2}` : kto}: przerwa ${x.tygodnie} tyg.`;
       case 'kontuzja': return `Uraz${kto ? `: ${kto}` : ''}, ${x.tygodnie} tyg.`;
       case 'pogodz': return s.relacje.some((r) => r.typ === 'klotnia') ? 'Skłóceni się pogodzą' : '';
+      case 'slady': return 'Zostaje ślad: ryzyko śledztwa';
+      case 'umorzenie': return 'Sprawa zamknięta';
+      case 'zgloszenie': return '';
+      case 'wyrok': return `Wyrok: −${x.punkty} pkt w tabeli, grzywna ${Math.abs(skalujKwote(AFERA.grzywna, mojKlub(s).poziom)).toLocaleString('pl-PL')} zł, spadek reputacji i zaufania`;
+      case 'nowyGracz': return x.sila > 0 ? 'Świetny napastnik w kadrze' : 'Bardzo słaby napastnik w kadrze';
       case 'bezDomu': return 'Bez przewagi własnego boiska';
       case 'dolacza': return 'Nowy zawodnik w kadrze';
       case 'odchodzi': return `${kto} odchodzi z klubu`;

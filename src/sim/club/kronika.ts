@@ -1,4 +1,5 @@
 import { OSIAGNIECIA, type Osiagniecie } from '../../content/osiagniecia.ts';
+import { NAWIAZANIA } from '../../content/nawiazania.ts';
 import { nazwaZawodnika } from '../model/zawodnik.ts';
 import type { Kronika, Mecz, RekordMeczu, StanGry } from '../model/typy.ts';
 import { klub, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from '../stan.ts';
@@ -60,6 +61,8 @@ export function sprawdzOsiagniecia(s: StanGry): void {
     tlum: (kr.widownia?.liczba ?? 0) >= 5000,
     stadion: mojKlub(s).stadion >= 7,
     slowo: kr.slowa >= 3,
+    czysteRece: s.afera.zgloszenia > 0,
+    epoka: NAWIAZANIA.filter((z) => s.ostatnieZdarzenia[z.id] !== undefined).length >= 20,
     dom: s.portfel.zakupy.includes('dom'),
     ekstraklasa: mojKlub(s).poziom === 1,
     mistrz: mistrzostwa.length > 0,

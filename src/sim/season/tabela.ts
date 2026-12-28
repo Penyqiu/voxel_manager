@@ -34,8 +34,9 @@ function zlicz(ids: readonly number[], mecze: readonly Mecz[]): Map<number, Wier
 }
 
 /** Kolejność: punkty, punkty w meczach bezpośrednich, różnica goli, gole strzelone, losowanie z seedem. */
-export function tabela(ids: readonly number[], mecze: readonly Mecz[], seed: string | number): WierszTabeli[] {
+export function tabela(ids: readonly number[], mecze: readonly Mecz[], seed: string | number, kara?: { klub: number; punkty: number }): WierszTabeli[] {
   const wiersze = [...zlicz(ids, mecze).values()];
+  for (const w of wiersze) if (w.klub === kara?.klub) w.punkty -= kara.punkty;
   const grupy = new Map<number, WierszTabeli[]>();
   for (const w of wiersze) grupy.set(w.punkty, [...(grupy.get(w.punkty) ?? []), w]);
   const wynik: WierszTabeli[] = [];
@@ -52,7 +53,7 @@ export function tabela(ids: readonly number[], mecze: readonly Mecz[], seed: str
 }
 
 export const tabelaLigi = (s: StanGry, poziom: Poziom): WierszTabeli[] =>
-  tabela(klubyLigi(s, poziom).map((k) => k.id), s.sezon.mecze.filter((m) => m.poziom === poziom), `${s.seed}|${s.sezon.rok}`);
+  tabela(klubyLigi(s, poziom).map((k) => k.id), s.sezon.mecze.filter((m) => m.poziom === poziom), `${s.seed}|${s.sezon.rok}`, { klub: s.klubGracza, punkty: s.sezon.kara });
 
 export const miejsceKlubu = (s: StanGry, id: number): number =>
   tabelaLigi(s, s.kluby[id - 1]!.poziom).findIndex((w) => w.klub === id) + 1;

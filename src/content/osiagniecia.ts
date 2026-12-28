@@ -15,6 +15,8 @@ export const OSIAGNIECIA = {
   tlum: { nazwa: 'Tłum', opis: 'Zagraj mecz przy co najmniej 5000 widzów u siebie.' },
   stadion: { nazwa: 'Budowniczy', opis: 'Ukończ wszystkie rozbudowy stadionu.' },
   slowo: { nazwa: 'Słowo to słowo', opis: 'Dotrzymaj trzech obietnic złożonych prezesowi albo sponsorowi.' },
+  czysteRece: { nazwa: 'Czyste ręce', opis: 'Zgłoś próbę ustawienia meczu.' },
+  epoka: { nazwa: 'Dziecko epoki', opis: 'Przeżyj dwadzieścia różnych nawiązań do kultowych scen, afer i popkultury.' },
   dom: { nazwa: 'Na swoim', opis: 'Kup dom z prywatnych pieniędzy.' },
   ekstraklasa: { nazwa: 'Na szczycie', opis: 'Wprowadź klub do Ekstraklasy.' },
   mistrz: { nazwa: 'Mistrz Polski', opis: 'Zdobądź mistrzostwo Polski.' },
