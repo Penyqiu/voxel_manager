@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { BOISKO, OS } from '../../src/config/transmisja.ts';
+import { klatkiFazy, kierunek, LUDZI, nowaOs, numer, type OsFazy } from '../../src/sim/match/os.ts';
+import { krokMeczu, nowyMecz, wynikMeczu } from '../../src/sim/match/silnik.ts';
+import { MIEJSCA } from '../../src/config/mecz.ts';
+import { FORMACJE, type Formacja, type OpisFazy, type StanMeczu, type ZdarzenieMeczu } from '../../src/sim/model/typy.ts';
+import { Transmisja } from '../../src/state/transmisja.ts';
+import { klubTestowy, strona } from '../pomoc/druzyny.ts';
+
+const mecz = (i: number, f: Formacja = '4-4-2') => nowyMecz(i, 8, strona(klubTestowy(i, 41, 8, { formacja: f }, 1), true), strona(klubTestowy(i + 500, 40, 8, {}, 2)));
+
+function przejdz(i: number, f: Formacja, co: (o: OsFazy, opis: OpisFazy, st: StanMeczu, z: ZdarzenieMeczu[]) => void): void {
+  const st = mecz(i, f);
+  const os = nowaOs(i);
+  while (!st.koniec) {
+    const od = st.zdarzenia.length;
+    const opis = krokMeczu(st)!;
+    const z = st.zdarzenia.slice(od);
+    co(klatkiFazy(os, st, opis, z), opis, st, z);
+  }
+}
+
+describe('oś pozycji', () => {
+  it('nikt się nie teleportuje, także między fazami, a piłka leci z ograniczoną prędkością', () => {
+    for (let i = 0; i < 12; i++) {
+      let poprzednia: OsFazy['klatki'][number] | null = null;
+      przejdz(i, '4-4-2', (o) => {
+        const k = o.ciecie || !poprzednia ? o.klatki : [poprzednia, ...o.klatki];
+        for (let j = 1; j < k.length; j++) {
+          for (let c = 0; c < LUDZI; c++) {
+            const [ax, az, bx, bz] = [k[j - 1]!.ludzie[c * 2]!, k[j - 1]!.ludzie[c * 2 + 1]!, k[j]!.ludzie[c * 2]!, k[j]!.ludzie[c * 2 + 1]!];
+            if (Number.isNaN(ax) || Number.isNaN(bx)) continue;
+            if (Math.hypot(bx - ax, bz - az) > OS.bieg / OS.klatekNaSekunde + 0.01) throw new Error(`skok zawodnika ${Math.hypot(bx - ax, bz - az)}`);
+          }
+          const [p, q] = [k[j - 1]!.pilka, k[j]!.pilka];
+          if (!q.every(Number.isFinite)) throw new Error('piłka zniknęła');
+          expect(Math.hypot(q[0] - p[0], q[2] - p[2])).toBeLessThan(13);
+        }
+        poprzednia = o.klatki.at(-1)!;
+      });
+    }
+  });
+
+  it('znikają i pojawiają się tylko zmieniani przy linii bocznej', () => {
+    for (let i = 0; i < 12; i++) {
+      let poprzednia: OsFazy['klatki'][number] | null = null;
+      przejdz(i, '4-3-3', (o) => {
+        const k = o.ciecie || !poprzednia ? o.klatki : [poprzednia, ...o.klatki];
+        for (let j = 1; j < k.length; j++) for (let c = 0; c < LUDZI; c++) {
+          const [a, b] = [k[j - 1]!.ludzie[c * 2 + 1]!, k[j]!.ludzie[c * 2 + 1]!];
+          if (Number.isNaN(a) !== Number.isNaN(b)) expect(Number.isNaN(a) ? b : a).toBeGreaterThan(BOISKO.szerokosc / 2 - 3);
+        }
+        poprzednia = o.klatki.at(-1)!;
+      });
+    }
+  });
+
+  it('przy każdym golu piłka jest w siatce właściwej bramki, a strzelec kopie ją z zasięgu', () => {
+    let goli = 0;
+    for (let i = 0; i < 40; i++) {
+      przejdz(i, '4-4-2', (o, opis, st, z) => {
+        const g = o.znaczniki.find((x) => x.zdarzenie.typ === 'gol');
+        expect(z.some((x) => x.typ === 'gol')).toBe(!!g);
+        if (!g) return;
+        goli++;
+        const k = kierunek(opis.druzyna, opis.drugaPolowa);
+        const p = o.klatki[Math.round(g.t * OS.klatekNaSekunde)]!.pilka;
+        expect(p[0] * k).toBeGreaterThan(BOISKO.dlugosc / 2);
+        expect(Math.abs(p[2])).toBeLessThan(BOISKO.bramka / 2);
+        expect(p[1]).toBeLessThan(BOISKO.wysokoscBramki);
+        const strzal = o.akcje.find((a) => a.typ === 'strzal' || a.typ === 'glowka')!;
+        const nr = numer(opis.druzyna, st.druzyny[opis.druzyna].zawodnicy.findIndex((q) => q.id === opis.strzelec));
+        expect(strzal.kto).toBe(nr);
+        const kl = o.klatki[Math.round(strzal.t * OS.klatekNaSekunde)]!;
+        const dystans = Math.hypot(k * BOISKO.dlugosc / 2 - kl.ludzie[nr * 2]!, kl.ludzie[nr * 2 + 1]!);
+        expect(dystans).toBeLessThan(36);
+        expect(Math.hypot(kl.ludzie[nr * 2]! - kl.pilka[0], kl.ludzie[nr * 2 + 1]! - kl.pilka[2])).toBeLessThan(3);
+      });
+    }
+    expect(goli).toBeGreaterThan(80);
+  });
+
+  it('formację da się rozpoznać z góry: linie są rozdzielone, a zawodnicy linii stoją obok siebie', () => {
+    for (const f of FORMACJE) {
+      const suma = Array.from({ length: 11 }, () => [0, 0]);
+      let n = 0;
+      przejdz(3, f, (o, opis, st) => {
+        if (st.druzyny[0].taktyka.formacja !== f || opis.boisko[0].some((x) => x < 0)) return;
+        const k = kierunek(0, opis.drugaPolowa);
+        const kl = o.klatki.at(-1)!;
+        opis.boisko[0].forEach((idx, m) => { suma[m]![0]! += kl.ludzie[idx * 2]! * k; suma[m]![1]! += kl.ludzie[idx * 2 + 1]! * k; });
+        n++;
+      });
+      const linia = (p: string) => MIEJSCA[f].map((q, m) => ({ q, u: suma[m]![0]! / n, v: suma[m]![1]! / n })).filter((x) => x.q === p);
+      const sr = (p: string) => linia(p).reduce((a, x) => a + x.u, 0) / linia(p).length;
+      expect(sr('OB') - sr('BR')).toBeGreaterThan(12);
+      expect(sr('PO') - sr('OB')).toBeGreaterThan(9);
+      expect(sr('NA') - sr('PO')).toBeGreaterThan(9);
+      for (const p of ['OB', 'PO', 'NA']) {
+        const v = linia(p).map((x) => x.v);
+        for (let j = 1; j < v.length; j++) expect(v[j]! - v[j - 1]!).toBeGreaterThan(5);
+      }
+    }
+  });
+});
+
+describe('transmisja', () => {
+  it('w 100 meczach wynik na ekranie zgadza się z silnikiem, a przyszłość nie wycieka', () => {
+    for (let i = 0; i < 100; i++) {
+      const wzor = mecz(i);
+      while (!wzor.koniec) krokMeczu(wzor);
+      const t = new Transmisja(mecz(i), 0, i, i % 4 === 3);
+      t.waznyTryb = i % 2 === 0;
+      t.powtorki = i % 3 === 0;
+      let kroki = 0;
+      while (!t.koniec) {
+        t.tik(0.37);
+        const pokazane = t.zdarzenia.filter((z) => z.typ === 'gol').length;
+        expect(t.wynik[0] + t.wynik[1]).toBe(pokazane);
+        expect(t.zdarzenia.length).toBeLessThanOrEqual(t.stan.zdarzenia.length);
+        if (++kroki > 6000) throw new Error('mecz się nie kończy');
+      }
+      expect(t.wynik).toEqual(wynikMeczu(wzor));
+      expect(t.zdarzenia).toHaveLength(wzor.zdarzenia.length);
+    }
+  });
+
+  it('pełny mecz trwa około 6 minut, a ważne akcje około 90 sekund', () => {
+    const czas = (wazne: boolean) => {
+      let suma = 0;
+      for (let i = 0; i < 20; i++) {
+        const t = new Transmisja(mecz(i), 0, i);
+        t.waznyTryb = wazne;
+        t.powtorki = !wazne;
+        while (!t.koniec) { t.tik(0.1); suma += 0.1; }
+      }
+      return suma / 20;
+    };
+    const [pelny, skrot] = [czas(false), czas(true)];
+    console.log(`pełny mecz ${pelny.toFixed(0)} s, ważne akcje ${skrot.toFixed(0)} s`);
+    expect(pelny).toBeGreaterThan(280);
+    expect(pelny).toBeLessThan(560);
+    expect(skrot).toBeGreaterThan(50);
+    expect(skrot).toBeLessThan(130);
+  });
+
+  it('zmiana i korekta taktyki działają od następnej fazy', () => {
+    const t = new Transmisja(mecz(4), 0, 4);
+    while (t.sekunda < 2000) t.tik(0.5);
+    const d = t.stan.druzyny[0];
+    const [schodzi, wchodzi] = [d.zawodnicy[d.boisko[7]!]!.id, d.zawodnicy[d.lawka[2]!]!.id];
+    const faza = t.fazaDecyzji;
+    expect(t.zdecyduj({ zmiana: { schodzi, wchodzi } })).toBeNull();
+    expect(t.zdecyduj({ zmiana: { schodzi, wchodzi } })).toContain('czeka');
+    expect(t.zdecyduj({ taktyka: { nastawienie: 1 } })).toBeNull();
+    t.doKonca();
+    expect(t.zdarzenia.find((z) => z.typ === 'zmiana' && z.zawodnik === wchodzi)!.faza).toBe(faza);
+    const wzor = mecz(4);
+    while (!wzor.koniec) krokMeczu(wzor, t.decyzje);
+    expect(t.wynik).toEqual(wynikMeczu(wzor));
+  });
+});

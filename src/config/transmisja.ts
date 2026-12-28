@@ -1,0 +1,31 @@
+/** Odtwarzanie meczu: pozycje, prędkości i długości scen. Nic tutaj nie wpływa na wynik. */
+export const BOISKO = { dlugosc: 105, szerokosc: 68, bramka: 7.32, wysokoscBramki: 2.44, poleKarne: 16.5, karny: 11 };
+
+export const OS = {
+  klatekNaSekunde: 4,
+  /** Metry na sekundę odtwarzania. Czas jest skrócony, więc wszyscy biegają szybciej niż naprawdę. */
+  bieg: 11,
+  podanie: 27,
+  strzal: 34,
+  toczenie: 24,
+  /** Najdłuższe czekanie na dojście zawodnika do piłki. */
+  dojscie: 1.5,
+  minFaza: 1.2,
+  radosc: 3,
+  /** Szansa, że zwykła akcja dostanie dodatkowe podanie w środku pola. */
+  dluzszeRozegranie: 0.35,
+};
+
+export const TRANSMISJA = {
+  predkosci: [1, 2, 4] as const,
+  /** Czas fazy w relacji tekstowej bez pozycji. */
+  tekstFaza: 0.55,
+  tekstZdarzenie: 1.6,
+  powtorkaPrzed: 2.6,
+  powtorkaPo: 0.9,
+  powtorkaTempo: 0.5,
+  /** Fazy bez strzału, karnego i kartki lecą trochę szybciej, żeby cały mecz trwał kilka minut. */
+  tempoSpokojnej: 1.35,
+  /** Tryb ważnych akcji pokazuje pominięte fazy tylko jako przewijany zegar. */
+  pominieta: 0.05,
+};

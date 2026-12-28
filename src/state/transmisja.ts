@@ -1,0 +1,201 @@
+import { TRANSMISJA } from '../config/transmisja.ts';
+import { interpoluj, klatkiFazy, LUDZI, nowaOs, type OsFazy, type StanOsi } from '../sim/match/os.ts';
+import { krokMeczu, sprawdzZmiane } from '../sim/match/silnik.ts';
+import type { DecyzjaMeczu, OpisFazy, StanMeczu, ZdarzenieMeczu } from '../sim/model/typy.ts';
+
+const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja']);
+
+const SPOKOJNE = new Set(['faul', 'rozny', 'wolny', 'poczatek', 'taktyka']);
+
+export interface WidokTransmisji {
+  ludzie: Float32Array;
+  pilka: [number, number, number];
+  os: OsFazy | null;
+  t: number;
+  powtorka: boolean;
+}
+
+/**
+ * Odtwarza mecz fazę po fazie. Silnik liczy najwyżej jedną fazę do przodu, a wynik na ekranie
+ * zmienia się dopiero, gdy odtwarzanie dojdzie do zdarzenia. Nie zna Reacta ani Three.js.
+ */
+export class Transmisja {
+  readonly stan: StanMeczu;
+  readonly strona: 0 | 1;
+  readonly decyzje: DecyzjaMeczu[] = [];
+  /** Zdarzenia, które widz już zobaczył. */
+  readonly zdarzenia: ZdarzenieMeczu[] = [];
+  wynik: [number, number] = [0, 0];
+  sekunda = 0;
+  koniec = false;
+  pauza = false;
+  predkosc = 1;
+  waznyTryb = true;
+  powtorki = true;
+  /** Rośnie przy każdej zmianie widocznej w interfejsie. */
+  wersja = 0;
+  /** Rośnie przy cięciu montażowym: widok nie łączy wtedy pozycji. */
+  ciecia = 0;
+
+  private readonly bezKlatek: boolean;
+  private readonly osStan: StanOsi;
+  private os: OsFazy | null = null;
+  private opis: OpisFazy | null = null;
+  private t = 0;
+  private tempo = 1;
+  private dlugosc = 0;
+  private ujawnione = 0;
+  private najpozniejsze = -1;
+  private znaczniki: { t: number; zdarzenie: ZdarzenieMeczu }[] = [];
+  private powtorka: { t: number; do: number } | null = null;
+  private poSkoku = false;
+  private readonly bufor = new Float32Array(LUDZI * 2);
+
+  constructor(stan: StanMeczu, strona: 0 | 1, seed: number, bezKlatek = false) {
+    this.stan = stan;
+    this.strona = strona;
+    this.bezKlatek = bezKlatek;
+    this.osStan = nowaOs(seed);
+    // Zdarzenia sprzed pierwszej fazy: gwizdek albo walkower.
+    for (const z of stan.zdarzenia) this.ujawnij(z);
+    if (stan.koniec) this.koniec = true;
+    else this.nastepnaFaza();
+  }
+
+  private ujawnij(z: ZdarzenieMeczu): void {
+    this.zdarzenia.push(z);
+    // Kartka albo zmiana sprzed gola bywa pokazana po nim: wynik bierzemy z najpóźniejszego zdarzenia silnika.
+    const nr = this.stan.zdarzenia.indexOf(z);
+    if (nr >= this.najpozniejsze) {
+      this.najpozniejsze = nr;
+      this.wynik = [...z.wynik];
+    }
+    this.wersja++;
+  }
+
+  /** Czy fazę warto pokazać w trybie ważnych akcji. */
+  private wazna(z: readonly ZdarzenieMeczu[]): boolean {
+    return z.some((x) => WAZNE.has(x.typ));
+  }
+
+  private nastepnaFaza(): void {
+    const od = this.stan.zdarzenia.length;
+    const opis = krokMeczu(this.stan, this.decyzje, this.strona);
+    if (!opis) {
+      this.koniec = true;
+      this.wersja++;
+      return;
+    }
+    this.opis = opis;
+    const nowe = this.stan.zdarzenia.slice(od);
+    this.t = 0;
+    this.ujawnione = 0;
+    this.tempo = 1;
+    const pomin = this.waznyTryb && !this.wazna(nowe);
+    if (this.bezKlatek || pomin) {
+      this.os = null;
+      this.dlugosc = pomin ? TRANSMISJA.pominieta : TRANSMISJA.tekstFaza + (this.wazna(nowe) ? TRANSMISJA.tekstZdarzenie : 0);
+      this.znaczniki = nowe.map((zdarzenie, i) => ({ t: pomin ? 0 : (this.dlugosc * i) / nowe.length, zdarzenie }));
+      this.poSkoku = true;
+      return;
+    }
+    if (this.poSkoku) {
+      // Po pominiętych fazach nie ma czego łączyć: scena zaczyna się od nowego ustawienia.
+      this.osStan.start = true;
+      this.poSkoku = false;
+    }
+    this.os = klatkiFazy(this.osStan, this.stan, opis, nowe);
+    if (this.os.ciecie) this.ciecia++;
+    this.dlugosc = this.os.dlugosc;
+    if (nowe.every((z) => SPOKOJNE.has(z.typ))) this.tempo = TRANSMISJA.tempoSpokojnej;
+    this.znaczniki = this.os.znaczniki;
+  }
+
+  /** Posuwa odtwarzanie o `dt` sekund rzeczywistych. */
+  tik(dt: number): void {
+    if (this.pauza || this.koniec) return;
+    let zostalo = dt * this.predkosc;
+    while (zostalo > 0 && !this.koniec) {
+      if (this.powtorka) {
+        const krok = Math.min(zostalo * TRANSMISJA.powtorkaTempo, this.powtorka.do - this.powtorka.t);
+        this.powtorka.t += krok;
+        zostalo -= krok / TRANSMISJA.powtorkaTempo;
+        if (this.powtorka.t < this.powtorka.do - 1e-6) return;
+        this.powtorka = null;
+        this.ciecia++;
+        this.wersja++;
+        this.nastepnaFaza();
+        continue;
+      }
+      const krok = Math.min(zostalo * this.tempo, this.dlugosc - this.t);
+      this.t += krok;
+      zostalo -= krok / this.tempo;
+      while (this.ujawnione < this.znaczniki.length && this.znaczniki[this.ujawnione]!.t <= this.t + 1e-6) this.ujawnij(this.znaczniki[this.ujawnione++]!.zdarzenie);
+      const o = this.opis!;
+      const nowa = o.odSekundy + (o.doSekundy - o.odSekundy) * (this.dlugosc ? this.t / this.dlugosc : 1);
+      if (Math.floor(nowa / 60) !== Math.floor(this.sekunda / 60)) this.wersja++;
+      this.sekunda = Math.min(5400, nowa);
+      if (this.t < this.dlugosc - 1e-6) return;
+      const gol = this.os?.znaczniki.find((z) => z.zdarzenie.typ === 'gol');
+      if (gol && this.powtorki) {
+        this.powtorka = { t: Math.max(0, gol.t - TRANSMISJA.powtorkaPrzed), do: Math.min(this.dlugosc, gol.t + TRANSMISJA.powtorkaPo) };
+        this.ciecia++;
+        this.wersja++;
+      } else this.nastepnaFaza();
+    }
+  }
+
+  /** Pomija powtórkę albo resztę bieżącej sceny. */
+  pomin(): void {
+    if (this.koniec) return;
+    if (this.powtorka) this.powtorka.t = this.powtorka.do;
+    else this.t = this.dlugosc;
+    const pauza = this.pauza;
+    this.pauza = false;
+    this.tik(1e-4);
+    this.pauza = pauza;
+  }
+
+  /** Dogrywa mecz do końca bez oglądania. */
+  doKonca(): void {
+    this.pauza = false;
+    this.waznyTryb = true;
+    this.powtorki = false;
+    this.powtorka = null;
+    while (!this.koniec) this.tik(1000);
+  }
+
+  get trwaPowtorka(): boolean {
+    return this.powtorka !== null;
+  }
+  get przewija(): boolean {
+    return !this.koniec && !this.powtorka && this.os === null && !this.bezKlatek;
+  }
+
+  widok(): WidokTransmisji {
+    const t = this.powtorka?.t ?? this.t;
+    const pilka = this.os ? interpoluj(this.os, t, this.bufor) : ([0, 0.2, 0] as [number, number, number]);
+    return { ludzie: this.bufor, pilka, os: this.os, t, powtorka: this.powtorka !== null };
+  }
+
+  /** Numer fazy, od której zadziała następna decyzja. */
+  get fazaDecyzji(): number {
+    return this.stan.faza;
+  }
+
+  /** Dodaje korektę. Działa od następnej fazy; wcześniejszy przebieg się nie zmienia. */
+  zdecyduj(d: Omit<DecyzjaMeczu, 'faza'>): string | null {
+    if (this.koniec || this.stan.koniec) return 'Mecz się skończył.';
+    if (d.zmiana) {
+      const moja = this.stan.druzyny[this.strona];
+      const czekajace = this.decyzje.filter((x) => x.faza === this.fazaDecyzji && x.zmiana).map((x) => x.zmiana!);
+      if (czekajace.length >= moja.zmiany) return 'Nie masz już zmian.';
+      if (czekajace.some((x) => x.schodzi === d.zmiana!.schodzi || x.wchodzi === d.zmiana!.wchodzi)) return 'Ten zawodnik już czeka na zmianę.';
+      const blad = sprawdzZmiane(moja, d.zmiana.schodzi, d.zmiana.wchodzi);
+      if (blad) return { brakZmian: 'Nie masz już zmian.', niedostepny: 'Tego zawodnika nie ma na ławce.', nieNaBoisku: 'Tego zawodnika nie ma na boisku.' }[blad];
+    }
+    this.decyzje.push({ faza: this.fazaDecyzji, ...d });
+    this.wersja++;
+    return null;
+  }
+}

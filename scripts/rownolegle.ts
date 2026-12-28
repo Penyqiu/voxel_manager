@@ -1,12 +1,15 @@
 import { availableParallelism } from 'node:os';
-import { isMainThread, parentPort, Worker } from 'node:worker_threads';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 
 /** Zostawia jeden wątek dla reszty komputera. */
 export const WATKOW = Math.max(1, Math.min(8, availableParallelism() - 1));
 
-/** W wątku roboczym: odbiera zadania i odsyła wyniki. Wywołaj w module przekazanym do `rownolegle`. */
-export function obslugujZadania<Z, W>(f: (z: Z) => W): void {
-  if (isMainThread) return;
+/**
+ * W wątku roboczym: odbiera zadania i odsyła wyniki. Podaj `import.meta.url`, bo moduły z zadaniami
+ * importują się nawzajem, a odpowiadać ma tylko ten, który uruchomił wątek.
+ */
+export function obslugujZadania<Z, W>(modul: string, f: (z: Z) => W): void {
+  if (isMainThread || (workerData as { modul?: string } | null)?.modul !== modul) return;
   parentPort!.on('message', ({ i, z }: { i: number; z: Z }) => parentPort!.postMessage({ i, w: f(z) }));
 }
 
@@ -17,7 +20,7 @@ export function rownolegle<Z, W>(modul: string | URL, zadania: readonly Z[], naW
     let nastepne = 0;
     let gotowe = 0;
     if (!zadania.length) return ok(wyniki);
-    const watki = Array.from({ length: Math.min(WATKOW, zadania.length) }, () => new Worker(modul));
+    const watki = Array.from({ length: Math.min(WATKOW, zadania.length) }, () => new Worker(modul, { workerData: { modul: String(modul) } }));
     const koniec = () => { for (const w of watki) void w.terminate(); };
     for (const w of watki) {
       const daj = () => { if (nastepne < zadania.length) { const i = nastepne++; w.postMessage({ i, z: zadania[i] }); } };

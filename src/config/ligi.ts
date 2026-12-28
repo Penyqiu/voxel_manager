@@ -27,7 +27,7 @@ export interface StawkiLigi {
 /** Założenia gry, nie dane historyczne. */
 export const LIGI: Record<Poziom, StawkiLigi> = {
   8: { nazwa: 'B-klasa', skrot: 'B-kl.', sila: 40, widzow: 120, przychod: 16_000, bilet: 5, kielbaski: 1, sponsor: 6_000, dotacja: 4_000, telewizja: 0, sedziowie: 250, wyjazd: 200, utrzymanie: 3_600, sprzet: 1_000, premia: 30, strzal: 0.16 },
-  7: { nazwa: 'A-klasa', skrot: 'A-kl.', sila: 46, widzow: 200, przychod: 30_000, bilet: 6, kielbaski: 1.5, sponsor: 11_000, dotacja: 5_500, telewizja: 0, sedziowie: 500, wyjazd: 450, utrzymanie: 8_000, sprzet: 5_000, premia: 60, strzal: 0.152 },
+  7: { nazwa: 'A-klasa', skrot: 'A-kl.', sila: 46, widzow: 200, przychod: 30_000, bilet: 6, kielbaski: 1.5, sponsor: 11_000, dotacja: 5_500, telewizja: 0, sedziowie: 520, wyjazd: 480, utrzymanie: 9_200, sprzet: 5_000, premia: 60, strzal: 0.152 },
   6: { nazwa: 'Okręgówka', skrot: 'Okr.', sila: 52, widzow: 350, przychod: 60_000, bilet: 8, kielbaski: 2, sponsor: 20_000, dotacja: 8_500, telewizja: 0, sedziowie: 900, wyjazd: 900, utrzymanie: 16_000, sprzet: 10_000, premia: 130, strzal: 0.145 },
   5: { nazwa: 'IV liga', skrot: 'IV', sila: 58, widzow: 600, przychod: 150_000, bilet: 10, kielbaski: 3, sponsor: 50_000, dotacja: 15_000, telewizja: 14_800, sedziowie: 1_400, wyjazd: 1_400, utrzymanie: 16_000, sprzet: 9_000, premia: 100, strzal: 0.138 },
   4: { nazwa: 'III liga', skrot: 'III', sila: 64, widzow: 1_000, przychod: 400_000, bilet: 15, kielbaski: 4, sponsor: 160_000, dotacja: 29_000, telewizja: 40_000, sedziowie: 3_500, wyjazd: 4_000, utrzymanie: 45_000, sprzet: 25_000, premia: 250, strzal: 0.131 },

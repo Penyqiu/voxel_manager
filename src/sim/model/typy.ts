@@ -397,6 +397,10 @@ export interface OpisFazy {
   asysta?: number;
   faulujacy?: number;
   faulowany?: number;
+  /** Kto był na boisku w tej fazie: indeksy w `zawodnicy` dla miejsc formacji. */
+  boisko: [number[], number[]];
+  /** Czy drużyny grają już drugą połowę, po zmianie stron. */
+  drugaPolowa: boolean;
 }
 
 export interface StanMeczu {

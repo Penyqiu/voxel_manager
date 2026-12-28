@@ -40,4 +40,4 @@ export function proba({ seed, gracz, sezony }: ZadanieProby): WynikProby {
   };
 }
 
-obslugujZadania(proba);
+obslugujZadania(import.meta.url, proba);

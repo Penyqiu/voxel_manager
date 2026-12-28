@@ -49,4 +49,4 @@ export function seria({ n, od = 0, poziom = 8, a, b, tA = {}, tB = [{}], bonus =
   return w;
 }
 
-obslugujZadania(seria);
+obslugujZadania(import.meta.url, seria);

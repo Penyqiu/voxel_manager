@@ -86,4 +86,4 @@ export function symulujSwiat({ seed, sezony }: ZadanieSwiata): WynikSwiata {
   return w;
 }
 
-obslugujZadania(symulujSwiat);
+obslugujZadania(import.meta.url, symulujSwiat);

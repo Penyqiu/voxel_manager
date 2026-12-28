@@ -38,5 +38,5 @@ function niezmienniki(seed: string, sezony: number): WynikNiezmiennikow {
   return { bledy, sezonow: s.kariera.length, megabajty10 };
 }
 
-obslugujZadania((z: Zadanie): Wynik =>
+obslugujZadania(import.meta.url, (z: Zadanie): Wynik =>
   z.rodzaj === 'proba' ? proba(z) : z.rodzaj === 'swiat' ? symulujSwiat(z) : niezmienniki(z.seed, z.sezony));

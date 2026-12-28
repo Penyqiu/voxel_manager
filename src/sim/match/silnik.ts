@@ -613,6 +613,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
   const czas = MECZ.sekundNaFaze * A.sily!.czas * B.sily!.czas * losZakres(r, 0.8, 1.2) * (kontra ? 0.6 : 1);
   const opis: OpisFazy = {
     nr: st.faza, odSekundy: st.sekunda, doSekundy: st.sekunda + czas, typ, druzyna: strona, kontra: kontra > 0, wynik: 'brak',
+    boisko: [[...A.boisko], [...B.boisko]], drugaPolowa: st.poPrzerwie,
   };
   st.sekunda += czas * 0.8;
   st.nastepna = { typ: 'gra', druzyna: rywal(strona), kontra: 0 };
