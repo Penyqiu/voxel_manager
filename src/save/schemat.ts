@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
 import { PYTANIA } from '../content/gazeta.ts';
+import { WATKI } from '../content/watki.ts';
 import { OSIAGNIECIA } from '../content/osiagniecia.ts';
-import { CHARAKTERY, POWODY_ODWETU, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { CHARAKTERY, POWODY_ODWETU, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
 const int = z.number().int();
@@ -17,10 +18,16 @@ const cechy = z.object({
 const rng = z.object({ stan: int });
 const para = z.tuple([int, int]);
 
+const zadanie = z.enum(TYPY_ZADAN);
+const zadania = z.partialRecord(zadanie, id);
+const odprawa = z.enum(TYPY_ODPRAW);
+const sponsor = z.object({ typ: z.enum(TYPY_UMOW), firma: z.string(), warunek: z.enum(WARUNKI_FIRM).optional() });
+
 const zawodnik = z.object({
   id, imie: z.string(), nazwisko: z.string(), wiek: int, pozycja, poboczne: z.array(pozycja), cechy,
   potencjal: z.number(), kondycja: z.number(), morale: z.number(), oceny: z.array(z.number()),
   kontuzja: id, zawieszenie: id, nieobecny: id, zolte: id, zawod: z.string(), charakter: z.enum(CHARAKTERY), wychowanek: z.boolean().optional(),
+  nauka: z.object({ pozycja: pozycja.optional(), zadanie: zadanie.optional(), postep: z.number(), razem: z.number() }).optional(), wyuczone: z.array(zadanie).optional(),
   kontrakt: z.object({ pensja: id, doSezonu: int }),
   wyglad: z.object({ skora: id, wlosy: id, fryzura: id }),
   stat: z.object({ mecze: id, gole: id, asysty: id, zolte: id, czerwone: id, minuty: z.number(), sumaOcen: z.number() }),
@@ -34,7 +41,7 @@ const taktyka = z.object({
   formacja: z.enum(['4-4-2', '4-3-3', '5-3-2']), pressing: suwak, tempo: suwak, nastawienie: suwak,
   sklad: z.array(id).length(11), lawka: z.array(id), karny: id, rozny: id, wolny: id,
   wariantRoznego: z.enum(WARIANTY_ROZNEGO), wariantWolnego: z.enum(WARIANTY_WOLNEGO), autoZmiany: z.boolean(),
-  zadania: z.partialRecord(z.enum(TYPY_ZADAN), id).optional(),
+  zadania: zadania.optional(),
 });
 
 const klub = z.object({
@@ -84,6 +91,7 @@ const raport = z.object({
   oceny: z.array(z.object({ druzyna, zawodnik: id, nazwa: z.string(), pozycja, ocena: z.number(), gole: id, asysty: id, minuty: z.number() })),
   gole: z.array(z.object({ minuta: int, druzyna, nazwa: z.string() })),
   przyczyny: z.array(z.object({ czynnik: z.enum(['sila', 'taktyka', 'zmeczenie', 'oslabienie', 'boisko', 'skutecznosc', 'bramkarz', 'los']), tekst: z.string(), wplyw: z.number() })),
+  odprawa: z.object({ typ: odprawa, trafiona: z.boolean() }).optional(),
   finanse: z.array(z.object({ opis: z.string(), kwota: int })),
 });
 
@@ -130,6 +138,10 @@ export const schematStanu = z.object({
   kibice: z.object({ nastroj: z.number().min(0).max(100), ulubieniec: id }),
   gazeta: z.enum(PYTANIA.map((p) => p.id) as [string, ...string[]]).nullable(),
   znaniTrenerzy: z.array(id), ostatniaTaktyka: z.string(),
+  pamiecRywali: z.array(z.object({ ustawienie: z.string(), zadania: zadania.optional() })), odprawa: odprawa.nullable(), kapitan: id,
+  watek: z.object({ id: z.enum(WATKI.map((w) => w.id) as [string, ...string[]]), zawodnik: id.optional(), zawodnik2: id.optional(), kiedy: int }).nullable(),
+  wyprawa: z.object({ region: z.enum(REGIONY), zostalo: int.min(1) }).nullable(),
+  umowaSponsora: sponsor.nullable(), ofertySponsorow: z.array(sponsor),
   osiagniecia: z.array(z.object({ id: z.enum(Object.keys(OSIAGNIECIA) as [string, ...string[]]), rok: int })),
   afera: z.object({ slady: id, zgloszenia: id }),
   kronika: z.object({
@@ -152,6 +164,7 @@ export function niespojnosc(s: StanGry): string | null {
     if (z.klubId !== null && !wKadrach.has(z.id)) return 'zawodnik bez miejsca w kadrze';
     if (z.wypozyczenie && (z.klubId === null || z.klubId === z.wypozyczenie.klub)) return 'wypożyczenie donikąd';
   }
+  if (s.kapitan && s.zawodnicy[s.kapitan]?.klubId !== s.klubGracza) return 'kapitan spoza kadry';
   for (const r of s.relacje) if ([r.a, r.b].some((id) => s.zawodnicy[id]?.klubId !== s.klubGracza)) return 'relacje w szatni';
   if (s.akademia.some((z) => s.zawodnicy[z.id])) return 'junior jest jednocześnie w kadrze';
   const saldo = s.kluby[s.klubGracza - 1]!.saldo;

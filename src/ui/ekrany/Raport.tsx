@@ -2,6 +2,7 @@ import { PUCHARY_EUROPY } from '../../content/kariera.ts';
 import { TYTUL_GAZETY } from '../../content/gazeta.ts';
 import { pytanie, skutkiOdpowiedzi } from '../../sim/events/gazeta.ts';
 import { opisSkutku } from '../../sim/events/zdarzenia.ts';
+import { OPIS_ODPRAWY } from '../../content/warsztat.ts';
 import { useGra } from '../../state/gra.ts';
 import type { StanGry, StatyDruzyny } from '../../sim/model/typy.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
@@ -58,7 +59,7 @@ export function Raport({ s }: { s: StanGry }) {
           <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>
         </section>
         <Panel tytul={roznica > 0 ? 'Dlaczego wygraliśmy' : roznica < 0 ? 'Dlaczego przegraliśmy' : 'Skąd ten remis'} klasa="przyczyny">
-          <ol>{r.przyczyny.map((p, i) => <li key={i} className={p.wplyw > 0 ? 'na-plus' : p.wplyw < 0 ? 'na-minus' : ''}><b>{p.wplyw > 0 ? 'Na plus' : p.wplyw < 0 ? 'Na minus' : 'Dane'}</b>{p.tekst}</li>)}</ol>
+          <ol>{r.przyczyny.map((p, i) => <li key={i} className={p.wplyw > 0 ? 'na-plus' : p.wplyw < 0 ? 'na-minus' : ''}><b>{p.wplyw > 0 ? 'Na plus' : p.wplyw < 0 ? 'Na minus' : 'Dane'}</b>{p.tekst}</li>)}{r.odprawa && <li className={r.odprawa.trafiona ? 'na-plus' : 'na-minus'}><b>{r.odprawa.trafiona ? 'Na plus' : 'Na minus'}</b>Odprawa „{OPIS_ODPRAWY[r.odprawa.typ].nazwa}”: {r.odprawa.trafiona ? 'plan trafił w ich słaby punkt.' : 'plan był chybiony, rywal miał słabość gdzie indziej.'}</li>}</ol>
         </Panel>
         <Panel tytul="Statystyki"><Porownanie staty={r.staty} /></Panel>
         <Panel tytul={`Finanse ${r.europa ? 'meczu' : 'tygodnia'}: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>

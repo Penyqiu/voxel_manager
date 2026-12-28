@@ -10,6 +10,7 @@ import { POZIOMY, POZYCJE, type ArchiwumLigi, type CelZarzadu, type EkranPrzelom
 import { sponsorZaMiejsce, wymaganyStadion } from '../club/finanse.ts';
 import { latoAkademii, nowyJunior } from '../club/juniorzy.ts';
 import { silaKlubu } from '../club/transfery.ts';
+import { nowiSponsorzy } from '../club/sponsorzy.ts';
 import { latoOdwetu } from '../club/odwet.ts';
 import { zmienRenome } from '../club/praca.ts';
 import { odsprzedaze, zwrocWypozyczonych } from '../club/wypozyczenia.ts';
@@ -352,6 +353,7 @@ export function zakonczSezon(s: StanGry): void {
   s.transakcje = streszczTransakcje(s);
   for (const z of mojaKadra(s)) z.cechyStart = { ...z.cechy };
   s.cel = wyznaczCel(s);
+  nowiSponsorzy(s);
   s.trener.punkty += TRENER.naSezon;
   if (moj.poziom < mojPoziom!) poAwansie(s);
   zapomnijZwolnionych(s);

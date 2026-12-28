@@ -3,7 +3,8 @@ import {
 } from '../../config/mecz.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { RECEPTA, ROZCZYTANI, STALE, SZTAB, TRENER_RYWALA } from '../../config/otoczenie.ts';
-import { trafienie } from '../season/trenerzy.ts';
+import { NAUKA, ODPRAWA } from '../../config/warsztat.ts';
+import { kluczUstawienia, trafienie, znane } from '../season/trenerzy.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { logit, ogranicz, sigmoid } from '../liczby.ts';
 import { los, losInt, losNormalny, losZakres, nowyRng, szansa, wybierzWazony } from '../rng/rng.ts';
@@ -62,11 +63,15 @@ const PAMIEC = new Map<string, SumaUstawien>();
 
 function ustawienia(d: Druzyna): SumaUstawien {
   const { formacja, pressing, tempo, nastawienie } = d.taktyka;
-  const klucz = formacja + pressing + tempo + nastawienie + (d.okrzyk?.typ ?? '') + (d.trener ?? '') + (d.przeciw ? trafienie(d.przeciw, d.taktyka) : '') + (d.trenerBramkarzy ? 'b' : '');
+  const klucz = formacja + pressing + tempo + nastawienie + (d.okrzyk?.typ ?? '') + (d.trener ?? '') + (d.przeciw ? trafienie(d.przeciw, d.taktyka) : '') + (d.trenerBramkarzy ? 'b' : '')
+    + (d.odprawa ? d.odprawa.typ + (d.odprawa.trafiona ? 1 : 0) : '') + (rozpracowanie(d) || '');
   let u = PAMIEC.get(klucz);
   if (!u) PAMIEC.set(klucz, (u = sumujUstawienia(d)));
   return u;
 }
+
+/** Jak bardzo rywal przygotował się na nasze powtarzane ustawienie. Zmiana ustawienia w trakcie meczu psuje mu plan. */
+const rozpracowanie = (d: Druzyna): number => (d.przeciw?.pamiec?.length ? znane(d.przeciw.pamiec, kluczUstawienia(d.taktyka)) * (d.przeciw.pilnosc ?? 0) : 0);
 
 function sumujUstawienia(d: Druzyna): SumaUstawien {
   const t: Kroki = { posiadanie: 0, rozegranie: 0, atak: 0, strzal: 0, obrRozegrania: 0, obrAtaku: 0, obrStrzalu: 0 };
@@ -76,7 +81,8 @@ function sumujUstawienia(d: Druzyna): SumaUstawien {
   const k = d.taktyka;
   const traf = d.przeciw ? trafienie(d.przeciw, k) : 0;
   for (const u of [FORMACJA[k.formacja], PRESSING[k.pressing], TEMPO[k.tempo], NASTAWIENIE[k.nastawienie], d.okrzyk ? USTAWIENIE_OKRZYKU[d.okrzyk.typ] : {},
-    d.trener ? TRENER_RYWALA[d.trener].ustawienie : {}, traf > 0 ? RECEPTA : traf < 0 ? ROZCZYTANI : {}, d.trenerBramkarzy ? { obrStrzalu: SZTAB.role.bramkarze.obrona } : {}]) {
+    d.trener ? TRENER_RYWALA[d.trener].ustawienie : {}, traf > 0 ? RECEPTA : traf < 0 ? ROZCZYTANI : {}, d.trenerBramkarzy ? { obrStrzalu: SZTAB.role.bramkarze.obrona } : {},
+    d.odprawa ? ODPRAWA[d.odprawa.typ][d.odprawa.trafiona ? 'trafiona' : 'chybiona'] : {}]) {
     t.posiadanie += u.posiadanie ?? 0;
     t.rozegranie += u.rozegranie ?? 0;
     t.atak += u.atak ?? 0;
@@ -88,6 +94,8 @@ function sumujUstawienia(d: Druzyna): SumaUstawien {
     zmeczenie *= u.zmeczenie ?? 1;
     kontra += u.kontra ?? 0;
   }
+  const r = rozpracowanie(d);
+  if (r) for (const [krok, ile] of Object.entries(NAUKA.kara)) t[krok as keyof Kroki] += ile * r;
   return { t, czas, zmeczenie, kontra };
 }
 
@@ -170,7 +178,7 @@ function zadaniaNaBoisku(d: DruzynaMeczu): { typ: TypZadania; idx: number; zysk:
     const typ = z && zadanieZawodnika(d.taktyka, z.id);
     if (!typ || ZADANIA[typ].pozycja !== miejsca[nr]) return;
     poziom ??= poziomDruzyny(d.boisko.slice(1).filter((i) => i >= 0).map((i) => d.zawodnicy[i]!.cechy));
-    wynik.push({ typ, idx, zysk: mnoznikZysku(dopasowanie(z.cechy, poziom, typ)) });
+    wynik.push({ typ, idx, zysk: mnoznikZysku(dopasowanie(z.cechy, poziom, typ, z.wyuczone)) });
   });
   return wynik;
 }
@@ -182,7 +190,8 @@ function ustawKrycie(st: StanMeczu): void {
     const plaster = zadaniaNaBoisku(st.druzyny[s]).find((x) => x.typ === 'plaster');
     const d = st.druzyny[rywal(s)] as Druzyna;
     const groza = (z: ZawodnikMeczu) => (z.cechy.strzal + z.cechy.szybkosc + z.cechy.technika) * z.mnoznik * (z.pozycja === 'NA' ? 1.1 : 1);
-    const cel = plaster && d.boisko.slice(1).filter((i) => i >= 0 && d.zawodnicy[i]!.pozycja !== 'OB').sort((a, b) => groza(d.zawodnicy[b]!) - groza(d.zawodnicy[a]!))[0];
+    const upatrzony = d.zawodnicy.findIndex((z) => z.id === st.druzyny[s].cel);
+    const cel = plaster && d.boisko.includes(upatrzony) && upatrzony >= 0 ? upatrzony : plaster && d.boisko.slice(1).filter((i) => i >= 0 && d.zawodnicy[i]!.pozycja !== 'OB').sort((a, b) => groza(d.zawodnicy[b]!) - groza(d.zawodnicy[a]!))[0];
     const byl = d.zawodnicy.findIndex((z) => z.kryty !== undefined);
     if (byl === (cel ?? -1)) continue;
     if (byl >= 0) delete d.zawodnicy[byl]!.kryty;
@@ -238,7 +247,7 @@ function zawodnikMeczu(z: Zawodnik): ZawodnikMeczu {
   return {
     id: z.id, wiek: z.wiek, pozycja: z.pozycja, poboczne: z.poboczne, cechy: z.cechy, kondycja: z.kondycja,
     mnoznik: mnoznikStanu(z), morale: z.morale, charakter: z.charakter, ocena: OCENY.start, gole: 0, asysty: 0, zolte: 0, czerwona: false,
-    kontuzja: 0, wszedl: -1, zszedl: -1,
+    kontuzja: 0, wszedl: -1, zszedl: -1, ...(z.wyuczone && { wyuczone: z.wyuczone }),
   };
 }
 
@@ -254,7 +263,9 @@ export interface StronaMeczu {
   /** Trener rywala, gdy ta drużyna gra przeciwko graczowi. */
   trener?: TypTrenera;
   /** Trener po drugiej stronie, gdy to drużyna gracza. */
-  przeciw?: { trener: TypTrenera; ostatnia: string };
+  przeciw?: DruzynaMeczu['przeciw'];
+  odprawa?: DruzynaMeczu['odprawa'];
+  cel?: number;
   stale?: number;
   trenerBramkarzy?: boolean;
   /** Czy gra ma pytać o decyzje w kluczowych chwilach. */
@@ -282,6 +293,7 @@ function druzyna(s: StronaMeczu): Druzyna {
     okrzyk: null, okrzykow: OKRZYK.naMecz + (umiejetnosci.includes('krzykacz') ? 1 : 0), okrzykOd: 0, uzyteOkrzyki: [],
     tony: [...(s.tony ?? [])], rozmowa: null, umiejetnosci,
     ...(s.trener && { trener: s.trener }), ...(s.przeciw && { przeciw: s.przeciw }), ...(s.stale !== undefined && { stale: s.stale }), ...(s.trenerBramkarzy && { trenerBramkarzy: true }),
+    ...(s.odprawa && { odprawa: s.odprawa }), ...(s.cel && { cel: s.cel }),
   };
   przelicz(d);
   return d;

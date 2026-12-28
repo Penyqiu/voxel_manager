@@ -5,6 +5,7 @@ import { jestDerby } from '../../sim/season/derby.ts';
 import { meczeRundy, RUNDY, rundaTygodnia } from '../../sim/season/puchar.ts';
 import { OPIS_TRENERA } from '../../content/otoczenie.ts';
 import { PUCHARY_EUROPY, RUNDY_EUROPY, SCENARIUSZE_TEKSTY, TEKSTY_ODWETU } from '../../content/kariera.ts';
+import { barwyKlubu } from '../../sim/club/sponsorzy.ts';
 import { silaOdwetu } from '../../sim/club/odwet.ts';
 import { pensjaPodstawowa, pensjaTrenera } from '../../sim/club/otoczenie.ts';
 import { FINAL } from '../../sim/season/europa.ts';
@@ -22,9 +23,12 @@ import { silaKlubu } from '../../sim/club/transfery.ts';
 import { useGra } from '../../state/gra.ts';
 import { ile, opisTygodnia, POZYCJA, przeszkoda, tygodni, x1, zl } from '../format.ts';
 import { NazwaKlubu, Panel, Potwierdz } from '../wspolne.tsx';
+import { Odprawa, Sponsorzy } from '../warsztat.tsx';
 import { TabelaLigowa } from './Liga.tsx';
 
 const POGODA = { slonce: 'słonecznie', chmury: 'pochmurno', deszcz: 'deszcz', mgla: 'mgła', snieg: 'śnieg' };
+
+const wStroju = (s: StanGry, id: number) => ({ ...klub(s, id), barwy: barwyKlubu(s, klub(s, id)) });
 
 function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   const k = mojKlub(s);
@@ -94,6 +98,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
             </div>
           </section>
         )}
+        <Sponsorzy s={s} />
         {praca && (
           <section className="panel zdarzenie" aria-label="Oferta pracy">
             <header><h2>Dzwoni prezes: {pelnaNazwa(praca)}</h2></header>
@@ -109,7 +114,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
         <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.europa ? <span className="znacznik uwaga">{PUCHARY_EUROPY[s.europa!.typ].nazwa}, {RUNDY_EUROPY[m.kolejka]}</span> : m.puchar && <span className="znacznik uwaga">Puchar gminny, {RUNDY[rundaTygodnia(s.sezon.tydzien)]}</span>}</span>}>
           {m && rywal ? (
             <>
-              <div className="afisz"><NazwaKlubu k={klub(s, m.dom)} rozmiar={44} /><b>–</b><NazwaKlubu k={klub(s, m.gosc)} rozmiar={44} /></div>
+              <div className="afisz"><NazwaKlubu k={wStroju(s, m.dom)} rozmiar={64} /><b>–</b><NazwaKlubu k={wStroju(s, m.gosc)} rozmiar={64} /></div>
               <dl className="fakty">
                 <div><dt>Miejsce</dt><dd>{m.europa && m.kolejka === FINAL ? 'neutralne boisko' : m.dom === k.id ? (naWynajetym(k) || s.efekty.bezDomu ? 'u siebie, bez przewagi boiska' : 'u siebie') : 'wyjazd'}</dd></div>
                 <div><dt>Pogoda</dt><dd>{POGODA[pogodaMeczu(s, s.sezon.tydzien, m.dom)]}</dd></div>
@@ -123,6 +128,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
                 {znany ? <p className="rada"><b>Rada: </b>{OPIS_TRENERA[trener.typ].rada}</p>
                   : <button type="button" onClick={() => zrob({ typ: 'podejrzyjRywala', klub: rywal.id })}>Wyślij kogoś na podgląd ({koszt ? zl(koszt) : 'za darmo'})</button>}
               </div>}
+              <Odprawa s={s} rywal={rywal.id} />
               {!s.zdarzenie && !s.oferty.length && <button type="button" className="lekki" disabled={liczy} onClick={() => void bezOgladania()}>Rozegraj bez oglądania</button>}
             </>
           ) : (
@@ -142,7 +148,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
       </div>
       <div className="kolumna waska">
         {s.scenariusz?.stan === 'trwa' && <Panel tytul={`Wyzwanie: ${SCENARIUSZE_TEKSTY[s.scenariusz.typ].nazwa}`}><p>{SCENARIUSZE_TEKSTY[s.scenariusz.typ].cel}</p><p className="cichy">{SCENARIUSZE_TEKSTY[s.scenariusz.typ].zasady}</p></Panel>}
-        <Panel tytul="Zarząd"><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
+        <Panel tytul="Zarząd" klasa="karteczka"><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
         {derby && <Panel tytul="Rywal zza miedzy"><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>
           <p className="cichy">{seria < 0 ? 'Ostatnio górą byli oni, więc nasi wyjdą na boisko z zadrą.' : seria > 0 ? 'Ostatnio wygraliśmy my. Oni to pamiętają i będą groźniejsi.' : 'Derby mocniej zmieniają nastroje i reputację niż zwykły mecz.'}</p></Panel>}
         <TabelaLigowa s={s} poziom={k.poziom} wiersze={tabelaLigi(s, k.poziom)} skrocona />

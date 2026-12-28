@@ -1,4 +1,6 @@
 import { RELACJE as R } from '../../config/zawodnicy.ts';
+import { KAPITAN } from '../../config/warsztat.ts';
+import { spokojKapitana, szanowany } from './kapitan.ts';
 import { los, nowyRng, skrot, szansa, wybierz, type Rng } from '../rng/rng.ts';
 import { nazwaZawodnika } from '../model/zawodnik.ts';
 import type { Relacja, StanGry, Zawodnik } from '../model/typy.ts';
@@ -42,7 +44,7 @@ export function tydzienRelacji(s: StanGry): void {
   const mediator = s.trener.umiejetnosci.includes('mediator') ? 0.5 : 1;
   const [klotnia, przyjazn] = [los(r), los(r)];
   s.relacje = s.relacje.filter((x) => x.typ !== 'klotnia' || x.bracia || !szansa(r, R.samaMija));
-  if (klotnia < (awanturnicy.length ? R.klotniaAwanturnik : R.klotnia) * mediator && ile(s, 'klotnia') < R.najwiecej) {
+  if (klotnia < (awanturnicy.length ? R.klotniaAwanturnik : R.klotnia) * mediator * spokojKapitana(s) && ile(s, 'klotnia') < R.najwiecej) {
     const p = para(s, r, awanturnicy);
     if (p) {
       s.relacje.push({ a: p[0].id, b: p[1].id, typ: 'klotnia' });
@@ -59,7 +61,7 @@ export function tydzienRelacji(s: StanGry): void {
 }
 
 export const szansaZgody = (s: StanGry): number =>
-  Math.min(0.95, R.zgoda + (maLidera(s) ? R.zgodaLider : 0) + (s.trener.umiejetnosci.includes('mediator') ? R.zgodaMediator : 0));
+  Math.min(0.95, R.zgoda + (maLidera(s) ? R.zgodaLider : 0) + (szanowany(s) ? KAPITAN.zgoda : 0) + (s.trener.umiejetnosci.includes('mediator') ? R.zgodaMediator : 0));
 
 const ZAJETY = 'W tym tygodniu już z kimś rozmawiałeś. Następna rozmowa za tydzień.';
 

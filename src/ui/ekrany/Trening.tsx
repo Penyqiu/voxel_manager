@@ -8,6 +8,7 @@ import { mojaKadra, mojKlub } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { CECHA, TRENING_NAZWA, x1 } from '../format.ts';
 import { Panel, Pasek, Stan, ZnakPozycji } from '../wspolne.tsx';
+import { Nauka } from '../warsztat.tsx';
 import { Trend } from './Kadra.tsx';
 
 export function Trening({ s }: { s: StanGry }) {
@@ -32,6 +33,7 @@ export function Trening({ s }: { s: StanGry }) {
           </div>
           <p className="cichy">Średnia kondycja kadry: {Math.round(kondycja)}. {kondycja < 70 ? 'Drużyna jest zmęczona, warto zwolnić.' : 'Drużyna jest wypoczęta.'} Wybór zostaje do odwołania.</p>
         </Panel>
+        <Nauka s={s} />
         <Panel tytul="Średnie cechy drużyny od początku sezonu">
           <table className="cechy"><tbody>{CECHY.map((c) => {
             const grupa = c === 'bramkarstwo' ? kz.filter((z) => z.pozycja === 'BR') : kz.filter((z) => z.pozycja !== 'BR');

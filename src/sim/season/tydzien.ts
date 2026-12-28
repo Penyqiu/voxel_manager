@@ -13,7 +13,12 @@ import { FINAL, meczEuropy, poMeczuEuropy, wGrupie, widzowieEuropy } from './eur
 import { doping, maWSztabie, tydzienOtoczenia, umowaPoMeczu } from '../club/otoczenie.ts';
 import { sprawdzOsiagniecia, wpiszMecz } from '../club/kronika.ts';
 import { zadajPytanie } from '../events/gazeta.ts';
-import { kluczTaktyki, rozpoznaj, STYL_TRENERA, trenerRywala } from './trenerzy.ts';
+import { kluczTaktyki, pilnosc, rozpoznaj, STYL_TRENERA, trenerRywala } from './trenerzy.ts';
+import { czyTrafiona, rozpracowany, zadaniaRywala, zapamietajMecz } from './odprawa.ts';
+import { silaKapitana, tydzienKapitana } from '../club/kapitan.ts';
+import { tydzienNauki } from '../club/nauka.ts';
+import { tydzienWyprawy } from '../club/wyprawy.ts';
+import { tydzienSponsora } from '../club/sponsorzy.ts';
 import { ogranicz } from '../liczby.ts';
 import { taktykaAI } from '../ai/sklad.ts';
 import { skrot } from '../rng/rng.ts';
@@ -74,18 +79,20 @@ export const bonusDomu = (s: StanGry, k: Klub): number =>
 
 function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
   const gracz = k.id === s.klubGracza;
+  const cel = rozpracowany(s)?.id;
   const zawodnicy = Object.fromEntries(kadra(s, k).map((z) => [z.id, z]));
   const rywal = m.dom === k.id ? m.gosc : m.dom;
   const przeciwNam = s.klubGracza > 0 && rywal === s.klubGracza;
   // Finał za granicą jest na neutralnym boisku, a skutki zdarzeń dotyczą meczu na koniec tygodnia.
   const uSiebie = dom && !(m.europa && m.kolejka === FINAL);
-  const bonus = (uSiebie ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
+  const bonus = (uSiebie ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
   return {
     klub: k, zawodnicy, gracz, bonus,
-    ...(przeciwNam && { trener: trenerRywala(s, k.id).typ }),
+    ...(przeciwNam && { trener: trenerRywala(s, k.id).typ, ...(cel && { cel }) }),
     ...(gracz && {
       relacje: s.relacje, tony: s.tony, umiejetnosci: s.trener.umiejetnosci, stale: s.stale / 100, trenerBramkarzy: maWSztabie(s, 'bramkarze'), momenty: true,
-      przeciw: { trener: trenerRywala(s, rywal).typ, ostatnia: s.ostatniaTaktyka },
+      przeciw: { trener: trenerRywala(s, rywal).typ, ostatnia: s.ostatniaTaktyka, pamiec: s.pamiecRywali.map((x) => x.ustawienie), pilnosc: pilnosc(k.poziom) },
+      ...(s.odprawa && { odprawa: { typ: s.odprawa, trafiona: czyTrafiona(s, rywal, s.odprawa) } }),
     }),
   };
 }
@@ -93,11 +100,12 @@ function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
 /** Czy remis kończy się rzutami karnymi. */
 const zKarnymi = (m: Mecz): boolean => !!m.puchar && !(m.europa && wGrupie(m.kolejka));
 
-/** Ustawia taktykę klubu AI na najbliższy mecz. Nie zależy od ustawień gracza. */
+/** Ustawia taktykę klubu AI na najbliższy mecz. Nie zna obecnych ustawień gracza, tylko pamięta jego poprzednie mecze. */
 function przygotujAI(s: StanGry, k: Klub, rywal: Klub, sily: Map<number, number>): void {
   if (k.id === s.klubGracza) return;
-  const styl = rywal.id === s.klubGracza ? STYL_TRENERA[trenerRywala(s, k.id).typ] : undefined;
-  k.taktyka = taktykaAI(k, kadra(s, k), sily.get(k.id)! - sily.get(rywal.id)!, styl);
+  const typ = rywal.id === s.klubGracza ? trenerRywala(s, k.id).typ : undefined;
+  k.taktyka = taktykaAI(k, kadra(s, k), sily.get(k.id)! - sily.get(rywal.id)!, typ && STYL_TRENERA[typ]);
+  if (typ) k.taktyka.zadania = zadaniaRywala(s, k, typ);
 }
 
 /**
@@ -206,6 +214,8 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
       odwetPoMeczu(s, nr === 0 ? m.gosc : m.dom, st.walkower >= 0 ? Math.min(0, bilans) : m.wynik[nr] - m.wynik[nr === 0 ? 1 : 0] || bilans);
       poDerbach(s, m, bilans);
       s.ostatniaTaktyka = kluczTaktyki(k.taktyka);
+      zapamietajMecz(s, k.taktyka);
+      s.odprawa = null;
       rozpoznaj(s, klub(s, nr === 0 ? m.gosc : m.dom));
     }
   }
@@ -241,6 +251,7 @@ function zapiszRaport(s: StanGry, m: Mecz, st: StanMeczu): void {
     gole: m.gole.map((g) => ({ minuta: g.minuta, druzyna: g.druzyna, nazwa: nazwaZawodnika(s.zawodnicy[g.zawodnik]!) })),
     przyczyny: przyczynyWyniku(st, ja),
     finanse: [],
+    ...(st.druzyny[ja].odprawa && { odprawa: st.druzyny[ja].odprawa }),
     ...(m.puchar && { puchar: true }), ...(m.europa && { europa: true }),
     ...(m.karne && { karne: m.karne }),
   };
@@ -361,7 +372,11 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   s.gazeta = null;
   tydzienOtoczenia(s, m ?? null);
   tydzienAkademii(s);
+  tydzienKapitana(s);
   tydzienRelacji(s);
+  tydzienNauki(s);
+  tydzienWyprawy(s);
+  tydzienSponsora(s);
   tydzienBudowy(s, moj);
   if (m && s.raport) {
     s.raport.finanse = s.transakcje.slice(odTransakcji).map((t) => ({ opis: t.opis, kwota: t.kwota }));

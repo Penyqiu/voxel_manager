@@ -1,5 +1,6 @@
 import { OSWIETLENIE } from '../config/klub.ts';
 import { pogodaMeczu, stadionMeczowy, type Pogoda } from '../sim/club/finanse.ts';
+import { barwyKlubu } from '../sim/club/sponsorzy.ts';
 import { strojeMeczowe } from '../sim/club/stroje.ts';
 import { NA_DRUZYNE } from '../sim/match/os.ts';
 import type { Barwy, Klub, Mecz, StanGry, StanMeczu } from '../sim/model/typy.ts';
@@ -33,7 +34,7 @@ export function oprawaMeczu(s: StanGry, m: Mecz): OprawaMeczu {
   const budowa = poziom === dom.stadion ? budowaKlubu(dom) : null;
   return {
     stadion: poziom, budowa, pora: poraRoku(s.sezon.tydzien), pogoda: pogodaMeczu(s, s.sezon.tydzien, m.dom),
-    wieczor: poziom >= OSWIETLENIE && m.kolejka % 3 === 0, ...strojeMeczowe(dom.barwy, klub(s, m.gosc).barwy),
+    wieczor: poziom >= OSWIETLENIE && m.kolejka % 3 === 0, ...strojeMeczowe(barwyKlubu(s, dom), barwyKlubu(s, klub(s, m.gosc))),
   };
 }
 

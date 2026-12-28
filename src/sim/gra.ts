@@ -21,13 +21,15 @@ import { KADRA } from '../config/zawodnicy.ts';
 import { losInt, losNormalny, nowyRng, skrot } from './rng/rng.ts';
 import { nowyZawodnik } from './model/zawodnik.ts';
 import { pierwszaAkademia } from './club/juniorzy.ts';
+import { wyznaczKapitana } from './club/kapitan.ts';
+import { nowiSponsorzy } from './club/sponsorzy.ts';
 import { pierwszeRelacje } from './club/relacje.ts';
 import { wyznaczRywala } from './season/derby.ts';
 import { nowyPuchar } from './season/puchar.ts';
 import { odswiezListe } from './club/transfery.ts';
 import { dodajDoKadry, kadra, klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
 
-export const WERSJA_ZAPISU = 5;
+export const WERSJA_ZAPISU = 6;
 
 const otwarcie = (s: Pick<StanGry, 'sezon'>, k: Klub): Transakcja[] =>
   k.saldo ? [{ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: k.saldo, kategoria: 'saldo', opis: 'Saldo początkowe' }] : [];
@@ -46,6 +48,7 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc =
     akademia: [], podOpieka: [], trener: { punkty: 0, umiejetnosci: [] },
     trudnosc, portfel: { gotowka: 0, mnoznik: 1, zakupy: [], grill: 0, prosbaRok: 0 }, zaufanie: 50, umowa: null, sztab: [], stale: 0,
     kibice: { nastroj: 50, ulubieniec: 0 }, gazeta: null, znaniTrenerzy: [], ostatniaTaktyka: '', osiagniecia: [], kronika: pustaKronika(), afera: { slady: 0, zgloszenia: 0 },
+    pamiecRywali: [], odprawa: null, kapitan: 0, watek: null, wyprawa: null, umowaSponsora: null, ofertySponsorow: [],
     europa: null, pucharyEuropy: [], renoma: RYNEK_TRENEROW.start, ofertaPracy: null, dawneKluby: [], odwet: {}, scenariusz: scenariusz ? { typ: scenariusz, stan: 'trwa' } : null,
   };
   const moj = scenariusz ? klubScenariusza(s, scenariusz) : przecietny(s, 8);
@@ -92,6 +95,8 @@ function przejmij(s: StanGry): void {
   s.derby = { rywal: 0, bilanse: {}, serie: {} };
   s.poRozmowie = false;
   noweOtoczenie(s);
+  wyznaczKapitana(s, true);
+  nowiSponsorzy(s);
   pierwszeRelacje(s);
   pierwszaAkademia(s);
   wyznaczRywala(s);
@@ -126,7 +131,7 @@ function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean): void {
   posprzatajEurope(s);
   porzucKlub(s, dobrowolnie);
   delete s.odwet[id];
-  for (const z of mojaKadra(s)) { delete z.trend; delete z.cechyStart; delete z.obietnica; }
+  for (const z of mojaKadra(s)) { delete z.trend; delete z.cechyStart; delete z.obietnica; delete z.nauka; }
   s.klubGracza = id;
   const k = klub(s, id);
   s.transakcje = otwarcie(s, k);

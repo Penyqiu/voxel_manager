@@ -1,5 +1,6 @@
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
 import { RAGDOLL, WIDOK } from '../config/widok3d.ts';
+import { SKORA, WLOSY } from '../config/ludzie.ts';
 import type { AkcjaOsi, OsFazy, TypAkcji } from '../sim/match/os.ts';
 import type { Barwy } from '../sim/model/typy.ts';
 import { iloczyn, KOSCI, norma, podciecie, PUNKT, PUNKTOW, Ragdoll, type Przeszkoda } from './ragdoll.ts';
@@ -11,8 +12,8 @@ export interface Wyglad {
   fryzura: number;
   bramkarz: boolean;
 }
-export const SKORA = ['#f0c8a0', '#e3b48a', '#d9a577', '#b98258'];
-export const WLOSY = ['#2b1d14', '#5a3a1e', '#8a5a2b', '#c99a4b', '#1b1b1b', '#9c9c98'];
+
+
 
 /** Części jednej postaci. Tors z ośmiu kostek pozwala pokazać pasy, połówki i szarfę bez tekstur. */
 const CZESCI = 23;

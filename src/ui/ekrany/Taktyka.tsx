@@ -11,6 +11,8 @@ import { TYPY_ZADAN, type TypZadania } from '../../sim/model/typy.ts';
 import { ZADANIA } from '../../config/zadania.ts';
 import { bledySkladu } from '../../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../../sim/stan.ts';
+import { barwyKlubu } from '../../sim/club/sponsorzy.ts';
+import { SAMOUCZEK } from '../../content/samouczek.ts';
 import { useGra } from '../../state/gra.ts';
 import { polozenie, zamien, type Miejsce } from '../../state/ustawienie.ts';
 import { POZYCJA, przeszkoda, SUWAK } from '../format.ts';
@@ -119,7 +121,7 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
               return (
                 <button type="button" key={nr} className={`gracz ${z ? '' : 'pusty'} ${z && !dostepny(z) ? 'poza-gra' : ''}`} style={{ left: `${x}%`, top: `${y}%` }} {...uchwyty({ typ: 'sklad', nr })}
                   aria-label={z ? `${POZYCJA[p]}: ${z.nazwisko}, siła na tej pozycji ${Math.round(przydatnosc(z, p))}` : `${POZYCJA[p]}: puste miejsce`}>
-                  <Koszulka barwy={k.barwy} rozmiar={46} nr={z ? Math.round(przydatnosc(z, p)) : '?'} />
+                  <Koszulka barwy={barwyKlubu(s, k)} rozmiar={46} nr={z ? Math.round(przydatnosc(z, p)) : '?'} />
                   <span>{z ? z.nazwisko : 'puste'}</span>
                   {z && (naSwoim !== 1 || !dostepny(z)) && <em>{!dostepny(z) ? 'nie zagra' : naSwoim ? `zwykle ${z.pozycja}` : `obca pozycja (${z.pozycja})`}</em>}
                   {z && z.kondycja < 60 && dostepny(z) && naSwoim === 1 && <em>zmęczony {Math.round(z.kondycja)}</em>}
@@ -135,7 +137,7 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
       </div>
       <div className="kolumna">
         {bledy.length > 0 && <section className="panel blad-skladu" role="alert"><h2>Ten skład nie może zagrać</h2><ul>{bledy.map((b) => <li key={b}>{b}</li>)}</ul></section>}
-        <Panel tytul="Styl gry" obok={<button type="button" onClick={() => { zrob({ typ: 'automatycznySklad' }); setWybrane(null); }}>Wybierz skład za mnie</button>}>
+        <Panel tytul="Styl gry" obok={<button type="button" className={bledy.length && s.samouczek < SAMOUCZEK.length ? 'wskazany' : ''} onClick={() => { zrob({ typ: 'automatycznySklad' }); setWybrane(null); }}>Wybierz skład za mnie</button>}>
           <Suwaki t={t} ustaw={ustaw} />
           <label className="wiersz-ust"><span>Rzuty karne</span>
             <select value={t.karny} onChange={(e) => ustaw({ karny: +e.target.value })}><option value={0}>wybiera asystent</option>{t.sklad.filter((id) => id > 0).map((id) => <option key={id} value={id}>{s.zawodnicy[id]!.nazwisko} (strzał {Math.round(s.zawodnicy[id]!.cechy.strzal)})</option>)}</select></label>

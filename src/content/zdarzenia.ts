@@ -16,6 +16,11 @@ export type Skutek = { szansa?: number } & (
   | { typ: 'wyrok'; punkty: number }
   /** Obcy zawodnik o sile względem średniej ligi. */
   | { typ: 'nowyGracz'; sila: number }
+  /** Następny rozdział historii zawodnika za tyle tygodni. */
+  | { typ: 'dalej'; id: string; za: number }
+  | { typ: 'silaZ' | 'potencjalZ' | 'mlodzi'; ile: number }
+  | { typ: 'leczenie'; tygodnie: number }
+  | { typ: 'opaska' }
   | { typ: 'bezDomu' | 'dolacza' | 'odchodzi' | 'pogodz' }
 );
 
@@ -33,7 +38,7 @@ export interface Zdarzenie {
   waga: number;
   /** Najmniej tygodni do powtórki, jeśli nie wystarcza zwykła przerwa. */
   przerwa?: number;
-  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean;
+  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | 'kapitan' | 'weteran' | 'kontuzjowany' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean;
     /** Pierwszy i ostatni rok początku sezonu oraz pierwszy i ostatni tydzień sezonu. */
     lata?: [number, number]; tygodnie?: [number, number] };
   tytul: string;

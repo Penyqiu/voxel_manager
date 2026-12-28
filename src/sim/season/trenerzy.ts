@@ -1,9 +1,10 @@
 import { LIGI } from '../../config/ligi.ts';
 import { KADENCJA, PODGLAD, TRENER_RYWALA } from '../../config/otoczenie.ts';
+import { NAUKA } from '../../config/warsztat.ts';
 import { IMIONA, NAZWISKA } from '../../content/ludzie.ts';
 import { okraglaKwota } from '../liczby.ts';
 import { nowyRng, skrot, wybierz, wybierzWazony } from '../rng/rng.ts';
-import { TYPY_TRENEROW, type Klub, type StanGry, type Taktyka, type TypTrenera } from '../model/typy.ts';
+import { TYPY_TRENEROW, type Klub, type Poziom, type StanGry, type Taktyka, type TypTrenera } from '../model/typy.ts';
 import { klub, ksieguj, mojKlub } from '../stan.ts';
 
 const kadencja = (id: number, rok: number): number => Math.floor((rok + (id % KADENCJA)) / KADENCJA);
@@ -15,6 +16,15 @@ export function trenerRywala(s: Pick<StanGry, 'seed' | 'sezon'>, id: number): { 
 }
 
 export const kluczTaktyki = (t: Pick<Taktyka, 'pressing' | 'tempo' | 'nastawienie'>): string => `${t.pressing},${t.tempo},${t.nastawienie}`;
+
+export const kluczUstawienia = (t: Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie'>): string => `${t.formacja}|${kluczTaktyki(t)}`;
+
+/** Jak pilnie trenerzy danej ligi odrabiają lekcje, od 0 do 1. */
+export const pilnosc = (p: Poziom): number => NAUKA.pilnosc.najnizej + ((NAUKA.pilnosc.najwyzej - NAUKA.pilnosc.najnizej) * (8 - p)) / 7;
+
+/** Ile razy ponad miarę powtórzyliśmy to ustawienie. Zero to żadnej kary. */
+export const znane = (pamiec: readonly string[], klucz: string): number =>
+  Math.max(0, pamiec.filter((x) => x === klucz).length - NAUKA.odPowtorzen + 1);
 
 /** Czy ustawienie uderza w słabość trenera: 1 tak, -1 trener właśnie na nie czekał, 0 bez znaczenia. */
 export function trafienie(p: { trener: TypTrenera; ostatnia: string }, t: Taktyka): -1 | 0 | 1 {

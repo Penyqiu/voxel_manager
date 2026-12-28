@@ -66,6 +66,8 @@ export function usunZKadry(s: StanGry, z: Zawodnik): void {
   const zadanie = zadanieZawodnika(k.taktyka, z.id);
   if (zadanie) delete k.taktyka.zadania![zadanie];
   zerwijRelacje(s, z);
+  if (s.kapitan === z.id) s.kapitan = 0;
+  delete z.nauka;
   z.klubId = null;
   z.naSprzedaz = false;
   z.chceOdejsc = false;

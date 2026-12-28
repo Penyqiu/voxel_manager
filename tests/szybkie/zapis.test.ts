@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { BladZapisu, odczytaj, zapiszTekst } from '../../src/save/zapis.ts';
-import { rozsadny } from '../../scripts/automat.ts';
+import { rozsadny, zamknijEkrany } from '../../scripts/automat.ts';
 import { nowyRng } from '../../src/sim/rng/rng.ts';
 import { zastosujAkcje } from '../../src/state/akcje.ts';
 import type { StanGry } from '../../src/sim/model/typy.ts';
@@ -13,7 +13,7 @@ const graj = (s: StanGry, ile: number) => {
     rozsadny(s, nowyRng(i));
     const w = zastosujAkcje(s, { typ: 'rozegrajKolejke' });
     if (w.blad) throw new Error(w.blad);
-    while (s.ekrany.length) zastosujAkcje(s, { typ: 'zamknijEkran' });
+    zamknijEkrany(s, nowyRng(i));
   }
 };
 

@@ -7,6 +7,7 @@ import type { StanGry } from '../../sim/model/typy.ts';
 import { mojKlub, nazwaSezonu } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { opisTygodnia, zl, zlZnak, liczba, tygodni } from '../format.ts';
+import { UmowaZeSponsorem } from '../warsztat.tsx';
 import { Panel, Potwierdz, Przycisk } from '../wspolne.tsx';
 
 export function Finanse({ s }: { s: StanGry }) {
@@ -41,6 +42,7 @@ export function Finanse({ s }: { s: StanGry }) {
           <Przycisk powod={powodPozyczki} onClick={() => setPytaj(true)}>Poproś prezesa o pożyczkę {zl(-prog)}</Przycisk>
           {s.pozyczka && <p>Do spłaty w sezonie {nazwaSezonu(s.pozyczka.splataW)}: {zl(s.pozyczka.kwota)}</p>}
         </Panel>
+        <UmowaZeSponsorem s={s} />
         <Panel tytul="Cena biletu">
           <label className="wiersz-ust"><span><b>{k.cenaBiletu} zł</b>, zwykle w tej lidze {LIGI[k.poziom].bilet} zł</span>
             <input type="range" min={min} max={max} value={k.cenaBiletu} onChange={(e) => zrob({ typ: 'ustawCeneBiletu', cena: +e.target.value })} aria-label="Cena biletu" /></label>

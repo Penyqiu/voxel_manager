@@ -49,7 +49,7 @@ export function Stan({ z }: { z: Zawodnik }) {
 }
 
 /** Okno z przyciemnionym tłem. Natywny dialog pilnuje fokusu i klawisza Esc. */
-export function Okno({ tytul, zamknij, children, szerokie }: { tytul: string; zamknij: () => void; children: ReactNode; szerokie?: boolean }) {
+export function Okno({ tytul, zamknij, children, szerokie, znak }: { tytul: string; znak?: ReactNode; zamknij: () => void; children: ReactNode; szerokie?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -60,7 +60,7 @@ export function Okno({ tytul, zamknij, children, szerokie }: { tytul: string; za
     <dialog ref={ref} className={szerokie ? 'okno szerokie' : 'okno'} aria-label={tytul}
       onCancel={(e) => { e.preventDefault(); zamknij(); }} onClick={(e) => { if (e.target === ref.current) zamknij(); }}>
       <div className="okno-srodek">
-        <header><h2>{tytul}</h2><button type="button" className="zamknij" onClick={zamknij} aria-label="Zamknij">✕</button></header>
+        <header><h2>{znak}{tytul}</h2><button type="button" className="zamknij" onClick={zamknij} aria-label="Zamknij">✕</button></header>
         {children}
       </div>
     </dialog>

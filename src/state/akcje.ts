@@ -1,7 +1,12 @@
 import { grill, kup, poprosOPodwyzke, wplacDoKlubu, zatrudnij, zwolnijZeSztabu } from '../sim/club/otoczenie.ts';
 import { odpowiedzPrasie } from '../sim/events/gazeta.ts';
+import { ustawOdprawe } from '../sim/season/odprawa.ts';
+import { mianujKapitana } from '../sim/club/kapitan.ts';
+import { przerwijNauke, zacznijNauke, type CelNauki } from '../sim/club/nauka.ts';
+import { wyslijSkauta } from '../sim/club/wyprawy.ts';
+import { podpiszSponsora } from '../sim/club/sponsorzy.ts';
 import { podejrzyj } from '../sim/season/trenerzy.ts';
-import { UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, type Rola, type Umiejetnosc, type Zakup } from '../sim/model/typy.ts';
+import { UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, type Region, type Rola, type TypOdprawy, type Umiejetnosc, type Zakup } from '../sim/model/typy.ts';
 import { opiekaNadJuniorem, sprzedajJuniora, wezDoKadry } from '../sim/club/juniorzy.ts';
 import { pogodz, porozmawiaj } from '../sim/club/relacje.ts';
 import { TRENING } from '../config/zawodnicy.ts';
@@ -43,6 +48,11 @@ export type Akcja =
   | { typ: 'zatrudnij' | 'zwolnijZeSztabu'; rola: Rola }
   | { typ: 'podejrzyjRywala'; klub: number }
   | { typ: 'odpowiedzPrasie'; wybor: number }
+  | { typ: 'ustawOdprawe'; plan: TypOdprawy | null }
+  | { typ: 'mianujKapitana' | 'przerwijNauke'; zawodnik: number }
+  | { typ: 'zacznijNauke'; zawodnik: number; cel: CelNauki }
+  | { typ: 'wyslijSkauta'; region: Region }
+  | { typ: 'podpiszSponsora'; oferta: number }
   | { typ: 'rozbudujStadion' }
   | { typ: 'wezPozyczke' }
   | { typ: 'rozstrzygnijZdarzenie'; wybor: number }
@@ -135,6 +145,12 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'zatrudnij': return jako(zatrudnij(s, a.rola));
     case 'zwolnijZeSztabu': return jako(zwolnijZeSztabu(s, a.rola));
     case 'podejrzyjRywala': return jako(podejrzyj(s, a.klub));
+    case 'ustawOdprawe': return jako(ustawOdprawe(s, a.plan));
+    case 'mianujKapitana': return jako(mianujKapitana(s, a.zawodnik));
+    case 'zacznijNauke': return jako(zacznijNauke(s, a.zawodnik, a.cel));
+    case 'przerwijNauke': return jako(przerwijNauke(s, a.zawodnik));
+    case 'wyslijSkauta': return jako(wyslijSkauta(s, a.region));
+    case 'podpiszSponsora': return jako(podpiszSponsora(s, a.oferta));
     case 'odpowiedzPrasie': return jako(odpowiedzPrasie(s, a.wybor));
     case 'rozbudujStadion': return jako(zacznijBudowe(s, k));
     case 'wezPozyczke': return jako(wezPozyczke(s));

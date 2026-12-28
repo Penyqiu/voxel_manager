@@ -43,6 +43,20 @@ export const WARIANTY_ROZNEGO = ['bliski', 'daleki', 'krotki'] as const;
 export type WariantRoznego = (typeof WARIANTY_ROZNEGO)[number];
 export const WARIANTY_WOLNEGO = ['strzal', 'wrzutka'] as const;
 export type WariantWolnego = (typeof WARIANTY_WOLNEGO)[number];
+/** Plan na jeden mecz, wybierany przed wyjściem na boisko. */
+export const TYPY_ODPRAW = ['skrzydla', 'srodek', 'strzaly', 'mur', 'kontra'] as const;
+export type TypOdprawy = (typeof TYPY_ODPRAW)[number];
+export const REGIONY = ['wsie', 'miasto', 'zagranica'] as const;
+export type Region = (typeof REGIONY)[number];
+export const TYPY_UMOW = ['stala', 'wyniki', 'dziwna'] as const;
+export type TypUmowySponsora = (typeof TYPY_UMOW)[number];
+export const WARUNKI_FIRM = ['rozowe', 'catering', 'reklama'] as const;
+export type FirmaWarunek = (typeof WARUNKI_FIRM)[number];
+export interface UmowaSponsora {
+  typ: TypUmowySponsora;
+  firma: string;
+  warunek?: FirmaWarunek;
+}
 export const ZAKUPY = ['garnitur', 'maluch', 'licencja2', 'telefon', 'licencja1', 'mieszkanie', 'licencjaPro', 'dom', 'willa'] as const;
 export type Zakup = (typeof ZAKUPY)[number];
 
@@ -96,6 +110,10 @@ export interface Zawodnik {
   charakter: Charakter;
   /** Wyszedł z naszej drużyny juniorów. */
   wychowanek?: boolean;
+  /** Nauka indywidualna: nowa pozycja albo zadanie. */
+  nauka?: { pozycja?: Pozycja; zadanie?: TypZadania; postep: number; razem: number };
+  /** Zadania wyćwiczone na treningach indywidualnych. */
+  wyuczone?: TypZadania[];
   kontrakt: Kontrakt;
   wyglad: { skora: number; wlosy: number; fryzura: number };
   stat: StatySezonu;
@@ -431,6 +449,17 @@ export interface StanGry {
   znaniTrenerzy: number[];
   /** Ustawienia suwaków z ostatniego meczu. Kameleon się na nie przygotowuje. */
   ostatniaTaktyka: string;
+  /** Nasze ostatnie mecze oczami trenerów rywali. */
+  pamiecRywali: { ustawienie: string; zadania?: Partial<Record<TypZadania, number>> }[];
+  /** Plan na najbliższy mecz. */
+  odprawa: TypOdprawy | null;
+  /** Kto nosi opaskę; 0, gdy nikt. */
+  kapitan: number;
+  /** Trwająca historia zawodnika. `kiedy` to bezwzględny tydzień następnego rozdziału. */
+  watek: { id: string; zawodnik?: number; zawodnik2?: number; kiedy: number } | null;
+  wyprawa: { region: Region; zostalo: number } | null;
+  umowaSponsora: UmowaSponsora | null;
+  ofertySponsorow: UmowaSponsora[];
   osiagniecia: { id: string; rok: number }[];
   kronika: Kronika;
   /** Ślady po łapówkach i liczba zgłoszonych prób przekupstwa. Idą za trenerem do nowego klubu. */
@@ -534,6 +563,7 @@ export interface ZawodnikMeczu {
   id: number;
   /** Mnożnik cech, gdy ktoś chodzi za nim krok w krok. */
   kryty?: number;
+  wyuczone?: TypZadania[];
   wiek: number;
   pozycja: Pozycja;
   poboczne: Pozycja[];
@@ -580,7 +610,11 @@ export interface DruzynaMeczu {
   umiejetnosci: Umiejetnosc[];
   /** Charakter trenera rywala. Drużyna gracza widzi go jako przeciwnika. */
   trener?: TypTrenera;
-  przeciw?: { trener: TypTrenera; ostatnia: string };
+  /** Po drugiej stronie: trener, nasze ostatnie suwaki, zapamiętane ustawienia i pilność rywala. */
+  przeciw?: { trener: TypTrenera; ostatnia: string; pamiec?: string[]; pilnosc?: number };
+  odprawa?: { typ: TypOdprawy; trafiona: boolean };
+  /** Kogo ma kryć plaster, jeśli trener już rozpracował przeciwnika. */
+  cel?: number;
   /** Wyćwiczenie stałych fragmentów, 0-1. */
   stale?: number;
   trenerBramkarzy?: boolean;
@@ -688,5 +722,6 @@ export interface RaportMeczu {
   oceny: { druzyna: 0 | 1; zawodnik: number; nazwa: string; pozycja: Pozycja; ocena: number; gole: number; asysty: number; minuty: number }[];
   gole: { minuta: number; druzyna: 0 | 1; nazwa: string }[];
   przyczyny: PrzyczynaWyniku[];
+  odprawa?: { typ: TypOdprawy; trafiona: boolean };
   finanse: { opis: string; kwota: number }[];
 }

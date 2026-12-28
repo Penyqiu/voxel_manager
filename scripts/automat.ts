@@ -3,10 +3,13 @@ import { LIGI } from '../src/config/ligi.ts';
 import { JUNIORZY, KADRA } from '../src/config/zawodnicy.ts';
 import { pytanie } from '../src/sim/events/gazeta.ts';
 import { pensjaRoli } from '../src/sim/club/otoczenie.ts';
-import { kluczTaktyki, kosztPodgladu, trenerRywala, znamyTrenera } from '../src/sim/season/trenerzy.ts';
+import { kluczTaktyki, kluczUstawienia, kosztPodgladu, trenerRywala, znamyTrenera, znane } from '../src/sim/season/trenerzy.ts';
 import { meczGracza } from '../src/sim/season/tydzien.ts';
 import type { Skutek } from '../src/content/zdarzenia.ts';
-import { FORMACJE, OKRZYKI, ROLE, TONY, TYPY_ZADAN, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
+import { tropy } from '../src/sim/season/odprawa.ts';
+import { moznaNauczyc, powodBezNauki, uczacySie } from '../src/sim/club/nauka.ts';
+import { kosztWyprawy } from '../src/sim/club/wyprawy.ts';
+import { FORMACJE, OKRZYKI, REGIONY, ROLE, TYPY_ODPRAW, TONY, TYPY_ZADAN, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
 import { dostepny, silaZawodnika } from '../src/sim/model/zawodnik.ts';
 import { powodBezOddania, powodBezWypozyczenia } from '../src/sim/club/wypozyczenia.ts';
 import { jestZawodowa } from '../src/sim/model/generator.ts';
@@ -20,8 +23,8 @@ import { proponowaneZadania } from '../src/sim/match/zadania.ts';
 import { mojaKadra, mojKlub, klub, oknoTransferowe } from '../src/sim/stan.ts';
 import { zastosujAkcje, type Akcja, type WynikAkcji } from '../src/state/akcje.ts';
 
-/** Do pomiaru kariery bez zadań zawodników: `ZADANIA=0` w środowisku. */
-export const UZYWA = { zadan: process.env['ZADANIA'] !== '0' };
+/** Do pomiaru kariery bez zadań zawodników (`ZADANIA=0`) i bez odprawy, nauki, skautów i wyboru sponsora (`WARSZTAT=0`). */
+export const UZYWA = { zadan: process.env['ZADANIA'] !== '0', warsztatu: process.env['WARSZTAT'] !== '0' };
 export type Gracz = (s: StanGry, r: Rng) => void;
 const MIEJSC: Record<Pozycja, number> = { BR: 1, OB: 4, PO: 4, NA: 2 };
 
@@ -56,6 +59,12 @@ function ocenaSkutkow(s: StanGry, skutki: readonly Skutek[]): number {
     if (x.typ === 'wyrok') return a - p * (x.punkty * 2 + 10);
     if (x.typ === 'nowyGracz') return a + p * x.sila * 0.2;
     if (x.typ === 'odwet') return a - x.ile * 1.2;
+    if (x.typ === 'silaZ') return a + p * x.ile * 4;
+    if (x.typ === 'mlodzi') return a + p * x.ile * 12;
+    if (x.typ === 'potencjalZ') return a + p * x.ile * 2;
+    if (x.typ === 'leczenie') return a + x.tygodnie * 1.5;
+    if (x.typ === 'dalej') return a + 1;
+    if (x.typ === 'opaska') return a - p * 3;
     if (x.typ === 'umowa' || x.typ === 'portfel') return a - 1;
     return a - (x.typ === 'odchodzi' ? 12 * p : x.typ === 'bezDomu' ? 3 : 0);
   }, 0);
@@ -161,6 +170,7 @@ export const rozsadny: Gracz = (s, r) => {
     if (z && z.klubId === k.id && dostepny(z) && !sklad.includes(id)) musi(s, { typ: 'ustawTaktyke', taktyka: { sklad: sklad.map((x, i) => (i === 10 ? id : x)), lawka: lawka.filter((x) => x !== id) } });
   }
   if (UZYWA.zadan) musi(s, { typ: 'ustawTaktyke', taktyka: { zadania: proponowaneZadania(k.taktyka, s.zawodnicy) } });
+  if (UZYWA.warsztatu) warsztat(s, rezerwa);
   const m = meczGracza(s);
   if (!m) return;
   const rywal = m.dom === k.id ? m.gosc : m.dom;
@@ -168,8 +178,24 @@ export const rozsadny: Gracz = (s, r) => {
   const typ = znamyTrenera(s, rywal) ? trenerRywala(s, rywal).typ : 'rzemieslnik';
   const gra = { pressing: 0 as Suwak, tempo: (typ === 'murarz' ? -1 : typ === 'ostry' ? 1 : 0) as Suwak, nastawienie: (typ === 'hazardzista' ? -1 : 0) as Suwak };
   if (typ === 'kameleon' && kluczTaktyki(gra) === s.ostatniaTaktyka) gra.tempo = 1;
+  if (UZYWA.warsztatu) {
+    // Gdy rywale znają już ustawienie, gramy innym, prawie równie dobrym.
+    const pamiec = s.pamiecRywali.map((x) => x.ustawienie);
+    if (typ === 'rzemieslnik' && znane(pamiec, kluczUstawienia({ ...k.taktyka, ...gra }))) gra.tempo = znane(pamiec, kluczUstawienia({ ...k.taktyka, ...gra, tempo: -1 })) ? 1 : -1;
+    musi(s, { typ: 'ustawOdprawe', plan: tropy(s, rywal)[0] ?? null });
+  }
   musi(s, { typ: 'ustawTaktyke', taktyka: gra });
 };
+
+/** Umowa ze sponsorem, wyprawy skauta i nauka indywidualna. */
+function warsztat(s: StanGry, rezerwa: number): void {
+  const k = mojKlub(s);
+  if (s.ofertySponsorow.length) musi(s, { typ: 'podpiszSponsora', oferta: silaKlubu(s, k) > LIGI[k.poziom].sila ? 1 : 0 });
+  if (!s.wyprawa && s.sezon.tydzien % 4 === 0 && k.saldo > rezerwa * 2.5 + kosztWyprawy(s, 'miasto')) wykonaj(s, { typ: 'wyslijSkauta', region: 'miasto' });
+  const uczen = uczacySie(s).length ? undefined : mojaKadra(s).filter((z) => z.wiek <= 24 && z.kondycja > 85 && !powodBezNauki(s, z)).sort((a, b) => silaZawodnika(b) - silaZawodnika(a))[0];
+  const zadanie = uczen && moznaNauczyc(uczen).zadania[0];
+  if (uczen && zadanie) musi(s, { typ: 'zacznijNauke', zawodnik: uczen.id, cel: { zadanie } });
+}
 
 /** Gracz losowy: każda decyzja z kostki, byle dozwolona. */
 export const losowy: Gracz = (s, r) => {
@@ -207,6 +233,12 @@ export const losowy: Gracz = (s, r) => {
   if (szansa(r, 0.05)) wykonaj(s, { typ: 'poprosOPodwyzke' });
   if (szansa(r, 0.05)) wykonaj(s, { typ: 'wplacDoKlubu', kwota: Math.ceil(s.portfel.gotowka * los(r)) });
   if (szansa(r, 0.1)) wykonaj(s, { typ: 'podejrzyjRywala', klub: losInt(r, 1, 80) });
+  if (szansa(r, 0.4)) musi(s, { typ: 'ustawOdprawe', plan: wybierz(r, [...TYPY_ODPRAW, null]) });
+  if (szansa(r, 0.05)) wykonaj(s, { typ: 'mianujKapitana', zawodnik: wybierz(r, k.kadra) });
+  if (szansa(r, 0.1)) wykonaj(s, { typ: 'wyslijSkauta', region: wybierz(r, REGIONY) });
+  if (s.ofertySponsorow.length && szansa(r, 0.5)) musi(s, { typ: 'podpiszSponsora', oferta: losInt(r, 0, 2) });
+  if (szansa(r, 0.1)) wykonaj(s, { typ: 'zacznijNauke', zawodnik: wybierz(r, k.kadra), cel: szansa(r, 0.5) ? { pozycja: wybierz(r, ['OB', 'PO', 'NA'] as const) } : { zadanie: wybierz(r, TYPY_ZADAN) } });
+  if (szansa(r, 0.03)) wykonaj(s, { typ: 'przerwijNauke', zawodnik: wybierz(r, k.kadra) });
   const zdrowi = potasuj(r, mojaKadra(s).filter(dostepny).map((z) => z.id));
   const suwak = () => losInt(r, -1, 1) as Suwak;
   const sklad = Array.from({ length: 11 }, (_, i) => zdrowi[i] ?? 0);

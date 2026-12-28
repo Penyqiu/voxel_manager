@@ -47,7 +47,7 @@ test('miejsca zapisu, eksport, import i uszkodzony plik', async ({ page }) => {
   }
   await zmien(page, (s) => { s.wiadomosci = []; });
   await wgraj(tekst);
-  await expect(page.locator('nav [aria-current=page]')).toHaveText('Klub');
+  await expect(page.locator('nav [aria-current=page]')).toHaveText(/^Klub/);
   expect(await stan(page)).toEqual(przed);
 });
 

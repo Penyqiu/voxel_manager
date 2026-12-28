@@ -30,6 +30,7 @@ function wEuropie(seed: string) {
   const s = gra(seed);
   s.klubGracza = klubyLigi(s, 1).sort((a, b) => b.ambicja - a.ambicja)[0]!.id;
   s.relacje = [];
+  s.kapitan = 0;
   s.podOpieka = [];
   s.transakcje = [];
   mojKlub(s).saldo = 0;

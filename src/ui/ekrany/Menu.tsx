@@ -11,6 +11,7 @@ import { AUTOZAPIS, listaZapisow, MIEJSCA_ZAPISU, POPRZEDNI_AUTOZAPIS, usunZapis
 import { useGra } from '../../state/gra.ts';
 import { DOMYSLNE, useUstawienia } from '../../state/ustawienia.ts';
 import { opisTygodnia } from '../format.ts';
+import { Pokoj } from '../obrazki.tsx';
 import { Koszulka, Panel, Potwierdz, Zakladki } from '../wspolne.tsx';
 
 function useZapisy(): [OpisZapisu[] | null, () => void] {
@@ -27,6 +28,7 @@ export function Menu() {
   const auto = zapisy?.find((z) => z.miejsce === AUTOZAPIS);
   return (
     <main className="tytulowa">
+      <div className="pokoj"><Pokoj /><div className="telewizor">
       <div className="teletekst" aria-label="Telegazeta">
         <p className="pasek-tv"><span>P 202</span><span>TELEGAZETA</span><span>1998</span></p>
         <h1>B-KLASA</h1>
@@ -39,6 +41,8 @@ export function Menu() {
         </nav>
         <ul>{ZAJAWKI.slice(0, 3).map((z) => <li key={z}>{z}</li>)}</ul>
       </div>
+      <div className="galki" aria-hidden="true"><i /><i /><b /></div></div></div>
+      <div className="komoda" aria-hidden="true" />
     </main>
   );
 }

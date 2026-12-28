@@ -233,3 +233,31 @@ test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gaz
   await menu('Historia');
   await expect(page.getByRole('heading', { name: 'Osiągnięcia' })).toBeVisible();
 });
+
+test('sponsor, odprawa, kapitan, nauka i wyprawa działają z ekranów', async ({ page }) => {
+  await nowaGra(page, 'warsztat');
+  await zmien(page, (s) => { s.samouczek = 99; s.kluby[s.klubGracza - 1]!.saldo = 5000; });
+  const menu = (n: string) => page.locator('.menu-boczne').getByRole('button', { name: n }).click();
+  await page.locator('.sponsorzy .wybory button').nth(1).click();
+  await expect(page.locator('.sponsorzy')).toHaveCount(0);
+  expect((await stan(page)).umowaSponsora?.typ).toBe('wyniki');
+  await menu('Kadra');
+  await page.getByRole('button', { name: /^Daj opaskę/ }).first().click();
+  await expect(page.locator('.hierarchia .z-opaska')).toHaveCount(1);
+  expect((await stan(page)).kapitan).toBeGreaterThan(0);
+  await page.locator('td .link').nth(6).click();
+  await page.getByRole('button', { name: 'Zacznij naukę' }).click();
+  await expect(page.getByRole('button', { name: 'Przerwij naukę' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await menu('Trening');
+  await expect(page.locator('.nauka li')).toHaveCount(1);
+  await menu('Sztab i kibice');
+  await page.locator('.wyprawy').getByRole('button', { name: 'Wyślij' }).first().click();
+  expect((await stan(page)).wyprawa?.region).toBe('wsie');
+  await zmien(page, (s) => { s.sezon.tydzien = 3; s.zdarzenie = null; });
+  await menu('Klub');
+  await page.getByRole('button', { name: /^Czekamy na kontrę/ }).click();
+  expect((await stan(page)).odprawa).toBe('kontra');
+  await page.getByRole('button', { name: 'Rozegraj bez oglądania' }).click();
+  await expect(page.locator('.przyczyny')).toContainText('Odprawa „Czekamy na kontrę”');
+});

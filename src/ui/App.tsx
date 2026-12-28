@@ -3,6 +3,7 @@ import { LIGI } from '../config/ligi.ts';
 import { SAMOUCZEK } from '../content/samouczek.ts';
 import { dzwiek } from '../audio/dzwiek.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
+import { barwyKlubu } from '../sim/club/sponsorzy.ts';
 import { mojKlub, nazwaSezonu } from '../sim/stan.ts';
 import { UMIEJETNOSCI, type StanGry } from '../sim/model/typy.ts';
 import { useGra } from '../state/gra.ts';
@@ -10,6 +11,7 @@ import { nastepnyKrok, type Ekran } from '../state/krok.ts';
 import { SAMOUCZEK_KONIEC } from '../state/samouczek.ts';
 import { useUstawienia } from '../state/ustawienia.ts';
 import { opisTygodnia, zl } from './format.ts';
+import { Ikona } from './obrazki.tsx';
 import { Koszulka } from './wspolne.tsx';
 import { Finanse } from './ekrany/Finanse.tsx';
 import { Historia } from './ekrany/Historia.tsx';
@@ -81,20 +83,20 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   const stoi = krok.powod && krok.ekran === ekran ? krok.powod : '';
   const cel = SAMOUCZEK[s.samouczek]?.cel;
   const znaczki: Partial<Record<Ekran, string>> = {
-    klub: s.zdarzenie ? 'zdarzenie' : '', transfery: s.oferty.length ? 'oferta' : '', taktyka: krok.typ === 'sklad' ? 'skład' : '',
+    klub: s.zdarzenie ? 'zdarzenie' : s.ofertySponsorow.length ? 'sponsor' : '', transfery: s.oferty.length ? 'oferta' : '', taktyka: krok.typ === 'sklad' ? 'skład' : '',
     trener: s.trener.punkty && s.trener.umiejetnosci.length < UMIEJETNOSCI.length ? 'nauka' : '',
   };
   return (
     <div className="powloka">
       <header className="belka">
-        <div className="tablica"><Koszulka barwy={k.barwy} rozmiar={38} />
+        <div className="tablica"><Koszulka barwy={barwyKlubu(s, k)} rozmiar={44} />
           <div><strong>{k.nazwa} {k.miejscowosc}</strong><span>{LIGI[k.poziom].nazwa}, {s.sezon.mecze.some((m) => m.wynik) ? `miejsce ${miejsceKlubu(s, k.id)}` : 'przed pierwszą kolejką'}</span></div>
         </div>
         <dl>
-          <div><dt>Sezon {nazwaSezonu(s.sezon.rok)}</dt><dd>{opisTygodnia(s.sezon.tydzien)}</dd></div>
-          <div><dt>Kasa klubu</dt><dd className={k.saldo < 0 ? 'minus' : ''}>{zl(k.saldo)}</dd></div>
+          <div><dt><Ikona co="liga" />Sezon {nazwaSezonu(s.sezon.rok)}</dt><dd>{opisTygodnia(s.sezon.tydzien)}</dd></div>
+          <div><dt><Ikona co="finanse" />Kasa klubu</dt><dd className={k.saldo < 0 ? 'minus' : ''}>{zl(k.saldo)}</dd></div>
         </dl>
-        <div className={`dalej ${cel === 'dalej' ? 'wskazany' : ''}`}>
+        <div className={`dalej ${cel === 'dalej' && !stoi ? 'wskazany' : ''}`}>
           <button type="button" className="glowny" aria-disabled={liczy || stoi ? true : undefined} aria-describedby="dalej-powod" onClick={() => { if (!stoi) void dalej(); }}>
             {liczy ? 'Chwila…' : krok.napis}<span aria-hidden="true"> ›</span>
           </button>
@@ -104,14 +106,14 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
       <nav className="menu-boczne" aria-label="Ekrany klubu">
         {MENU.map(([e, n]) => (
           <button type="button" key={e} aria-current={ekran === e ? 'page' : undefined} className={cel === e ? 'wskazany' : ''} onClick={() => przejdz(e)}>
-            {n}{znaczki[e] && <em>{znaczki[e]}</em>}
+            <Ikona co={e} />{n}{znaczki[e] && <em>{znaczki[e]}</em>}
           </button>
         ))}
-        {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => przejdz('raport')}>Ostatni mecz</button>}
+        {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => przejdz('raport')}><Ikona co="raport" />Ostatni mecz</button>}
         <hr />
-        <button type="button" aria-current={ekran === 'zapisy' ? 'page' : undefined} onClick={() => przejdz('zapisy')}>Zapisy</button>
-        <button type="button" aria-current={ekran === 'ustawienia' ? 'page' : undefined} onClick={() => przejdz('ustawienia')}>Ustawienia</button>
-        <button type="button" onClick={doMenu}>Menu główne</button>
+        <button type="button" aria-current={ekran === 'zapisy' ? 'page' : undefined} onClick={() => przejdz('zapisy')}><Ikona co="zapisy" />Zapisy</button>
+        <button type="button" aria-current={ekran === 'ustawienia' ? 'page' : undefined} onClick={() => przejdz('ustawienia')}><Ikona co="ustawienia" />Ustawienia</button>
+        <button type="button" onClick={doMenu}><Ikona co="wyjscie" />Menu główne</button>
       </nav>
       <main key={ekran}>
         <Samouczek s={s} />

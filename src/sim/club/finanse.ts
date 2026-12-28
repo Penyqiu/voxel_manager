@@ -7,7 +7,8 @@ import type { Klub, Mecz, Poziom, StanGry } from '../model/typy.ts';
 import { kadra, ksieguj, kolejkaTygodnia, miesiac } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
 import { miejsceKlubu } from '../season/tabela.ts';
-import { kosztSztabu, mnoznikKibicow, mnoznikSponsora, pensjaTrenera } from './otoczenie.ts';
+import { kosztSztabu, mnoznikKibicow, pensjaTrenera } from './otoczenie.ts';
+import { premiaZaWygrana, rocznaRata, udzialWKielbaskach } from './sponsorzy.ts';
 
 export type Pogoda = keyof typeof FINANSE.pogoda;
 
@@ -86,15 +87,16 @@ export function rozliczTydzien(s: StanGry, k: Klub, m: Mecz | null): void {
   if (m) {
     if (m.dom === k.id) {
       ksieguj(s, k, m.widzow * k.cenaBiletu, 'bilety', `Bilety: ${m.widzow} widzów`);
-      ksieguj(s, k, m.widzow * l.kielbaski, 'kielbaski', 'Kiełbaski i napoje');
+      ksieguj(s, k, m.widzow * l.kielbaski * (k.id === s.klubGracza ? udzialWKielbaskach(s) : 1), 'kielbaski', 'Kiełbaski i napoje');
       ksieguj(s, k, -l.sedziowie, 'sedziowie', 'Sędziowie i ochrona');
       if (naWynajetym(k)) ksieguj(s, k, -(l.przychod * FINANSE.czynsz) / 9, 'czynsz', 'Czynsz za wynajęty stadion');
     } else ksieguj(s, k, -l.wyjazd, 'wyjazd', 'Wyjazd na mecz');
     const [za, przeciw] = m.dom === k.id ? m.wynik! : [m.wynik![1], m.wynik![0]];
     const [karneZa, karnePrzeciw] = m.dom === k.id ? m.karne ?? [0, 0] : [m.karne?.[1] ?? 0, m.karne?.[0] ?? 0];
     if (za > przeciw || karneZa > karnePrzeciw) ksieguj(s, k, -l.premia * FINANSE.premiowanych, 'premie', 'Premie za wygraną');
+    if (k.id === s.klubGracza && !m.puchar && za > przeciw) ksieguj(s, k, premiaZaWygrana(s), 'sponsor', 'Premie od sponsora za wygrane');
   }
-  ksieguj(s, k, r(l.sponsor * k.sponsor * (k.id === s.klubGracza ? mnoznikSponsora(s) : 1)), 'sponsor', 'Rata od sponsora');
+  ksieguj(s, k, r(k.id === s.klubGracza ? rocznaRata(s) : l.sponsor * k.sponsor), 'sponsor', 'Rata od sponsora');
   ksieguj(s, k, r(l.dotacja), 'dotacja', 'Dotacja gminy');
   ksieguj(s, k, r(l.telewizja), 'telewizja', 'Prawa telewizyjne');
   ksieguj(s, k, -r(l.utrzymanie), 'utrzymanie', 'Utrzymanie boiska');
@@ -126,8 +128,9 @@ export function prognoza(s: StanGry, k: Klub): { saldo: number; pozycje: { opis:
   const czesc = (TYGODNI - s.sezon.tydzien) / TYGODNI;
   const splata = s.pozyczka?.splataW === s.sezon.rok ? s.pozyczka.kwota : 0;
   const pozycje = [
-    { opis: `Bilety i kiełbaski (${domowe} meczów u siebie, około ${widzow} widzów)`, kwota: domowe * widzow * (k.cenaBiletu + l.kielbaski) },
-    { opis: 'Sponsor, dotacja i telewizja', kwota: (l.sponsor * k.sponsor * mnoznikSponsora(s) + l.dotacja + l.telewizja) * czesc },
+    { opis: `Bilety i kiełbaski (${domowe} meczów u siebie, około ${widzow} widzów)`, kwota: domowe * widzow * (k.cenaBiletu + l.kielbaski * udzialWKielbaskach(s)) },
+    { opis: 'Sponsor, dotacja i telewizja', kwota: (rocznaRata(s) + l.dotacja + l.telewizja) * czesc },
+    { opis: 'Premie od sponsora za wygrane', kwota: Math.round(szansa * zostalo.length) * premiaZaWygrana(s) },
     { opis: 'Sędziowie i wyjazdy', kwota: -(domowe * l.sedziowie + (zostalo.length - domowe) * l.wyjazd) },
     { opis: 'Utrzymanie boiska, sprzęt i leczenie', kwota: -(l.utrzymanie + l.sprzet) * czesc },
     { opis: `Premie za około ${Math.round(szansa * zostalo.length)} wygranych`, kwota: -Math.round(szansa * zostalo.length) * l.premia * FINANSE.premiowanych },

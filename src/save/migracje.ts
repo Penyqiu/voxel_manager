@@ -27,6 +27,8 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
     ...s, europa: null, pucharyEuropy: [], ofertaPracy: null, dawneKluby: [], odwet: {}, scenariusz: null,
     renoma: Math.min(80, 20 + 8 * ((s.kariera ?? []) as Surowy[]).filter((w) => w.wydarzenie === 'awans' || w.wydarzenie === 'mistrzostwo').length),
   }),
+  // Uczący się rywale, odprawa, kapitan, historie zawodników, wyprawy i umowa ze sponsorem. Kapitana wybierze szatnia.
+  5: (s) => ({ ...s, pamiecRywali: [], odprawa: null, kapitan: 0, watek: null, wyprawa: null, umowaSponsora: null, ofertySponsorow: [] }),
 };
 
 export class BladZapisu extends Error {}

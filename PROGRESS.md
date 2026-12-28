@@ -9,13 +9,13 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 | Co | Cel | Wynik |
 |---|---|---|
 | Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 117, 113, 100 |
-| Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 239, 240 |
+| Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 240, 240 |
 | Wywołania rysowania | poniżej 100 | 18 |
 | Kolejka 40 meczów w workerze (Edge) | poniżej 1 s | mediana 16 ms, najdłuższa 37 ms |
 | Start do menu | poniżej 3 s | do 0,24 s, serwer lokalny |
 | Zapis po 10 sezonach | poniżej 10 MB | 1,60 MB |
-| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 9,8 i 10,8 MB |
-| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 49 z 50, w tym 1 szybciej niż w 10 |
+| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 10,1 i 11,1 MB |
+| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, najszybciej w 10 |
 | Losowy automat w Ekstraklasie | poniżej 5% | 0 z 50 |
 | Utrzymanie beniaminka | 35-65% | 61,5% |
 | Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 2,91 |
@@ -75,6 +75,12 @@ Ziarna są te same. Automat dobiera zadania bezbłędnie co tydzień, więc to g
 
 Zawodnik, który pasuje świetnie, daje 0,6-2,2 punktu, a niepasujący zwykle od -0,9 do 0. Najlepszy kandydat w kadrze często pasuje tylko średnio, dlatego jego średni zysk jest mały.
 
+- Siedem nowości z „kantorka”: uczący się rywale, odprawa, historie zawodników, kapitan i hierarchia, trening indywidualny, wyprawy skauta, umowy ze sponsorami. Liczby są w `src/config/warsztat.ts`, teksty w `src/content/warsztat.ts` i `src/content/watki.ts`. Zapis ma wersję 6, starsze przechodzą migrację.
+- Odprawa: trafiony plan daje 1,5-2,7 punktu procentowego, chybiony zabiera 1,1-2,7. Wskazówka z podglądu jest trafna w 57% przypadków. To samo ustawienie po trzech meczach kosztuje 0,4-1,1 punktu, a po pięciu 1,3-2,3.
+- Z nowościami rozsądny automat doszedł do Ekstraklasy w 14 z 14 karier na spokojnym, 14 z 14 na zwykłym i 10 z 14 na twardym. To mniejsza próba niż w tabeli wyżej, więc porównuj ją ostrożnie. Bez nowości uruchomisz ją ze zmienną `WARSZTAT=0`.
+- Nowy wygląd całej gry: papier, boazeria, cerata, firanka, ikony w menu i twarze zawodników. Kolory są na początku `src/ui/style.css`, rysunki w `src/ui/obrazki.tsx`.
+- Naprawiony samouczek: gdy ktoś ze składu wypadał przed pierwszym meczem, wskazywał zablokowany przycisk. Teraz wskazuje „Wybierz skład za mnie”.
+
 Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
 
 Tabela okrzyków jest sprzed drugiej partii nowości:
@@ -95,6 +101,8 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 
 ## Do sprawdzenia ręcznie
 
+- Czy nowy wygląd jest przytulny i czytelny na Twoim monitorze, także przy największym tekście.
+- Czy odprawa jest ciekawą decyzją, a nie obowiązkiem, i czy historie zawodników nie powtarzają się za często.
 - Czy zadania zawodników są zrozumiałe bez tłumaczenia i czy „pasuje średnio” zniechęca do złego wyboru.
 - Czy kluczowe chwile nie przerywają meczu za często i czy powołania do reprezentacji nie zaśmiecają wiadomości.
 - Czy poziomy trudności czuć tak samo, jak pokazuje automat, i czy żądania zarządu nie wyskakują za często.

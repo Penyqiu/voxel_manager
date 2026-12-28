@@ -601,10 +601,21 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Wyzwania trwają jeden sezon, a potem gra toczy się jak zwykła kariera | przyjęte po wersji 1.0 |
 | Zadania zawodników: sześć, po dwa na formację i najwyżej jedno na zawodnika. Zysk zależy od dwóch cech na tle drużyny, a cena jest stała, więc źle dobrane zadanie szkodzi | przyjęte po wersji 1.0 |
 | Zadań nie używają drużyny komputera. Zadanie należy do zawodnika, a nie do miejsca, i kończy się z jego zejściem | przyjęte po wersji 1.0 |
+| Rywale pamiętają pięć ostatnich ustawień gracza. Kara zaczyna się od trzeciego powtórzenia i ma górną granicę. Gwiazdę z ciągle tym samym zadaniem kryje jeden rywal. Drużyny komputera grają zadania tylko przeciw graczowi i tylko takie, jakie lubi ich trener. Zmienia to wcześniejszą decyzję o zadaniach | przyjęte po wersji 1.0 |
+| Odprawa: jeden plan na mecz. Trafiony pomaga, chybiony szkodzi podobnie mocno. Podgląd daje trop, a skaut w sztabie podaje go dokładnie. Bez planu nic się nie zmienia | przyjęte po wersji 1.0 |
+| Kapitana wybiera gracz, a gdy tego nie zrobi, szatnia. Autorytet rośnie z wiekiem i meczami w klubie. Odejście jednej z trzech najważniejszych osób obniża morale grupy | przyjęte po wersji 1.0 |
+| Historie zawodników korzystają z panelu zdarzeń. Naraz trwa jedna, a kolejne rozdziały zależą od wcześniejszych wyborów | przyjęte po wersji 1.0 |
+| Trening indywidualny: najwyżej dwie osoby naraz. Uczy nowej pozycji albo zadania, a kosztuje kondycję i część zwykłego rozwoju | przyjęte po wersji 1.0 |
+| Wyprawa skauta: jedna naraz, trzy kierunki, szanse widać przed wysłaniem | przyjęte po wersji 1.0 |
+| Sponsor: trzy umowy latem. Nierozstrzygnięty wybór kończy się zwykłą stałą umową. Różowe koszulki widać na ekranach i na boisku | przyjęte po wersji 1.0 |
+| Wygląd to kantorek trenera: papier, boazeria, cerata, firanka i proporczyki, wszystko w CSS i SVG. Telegazeta zostaje, ale w drewnianym telewizorze. Dochodzą dwa kroje pisma na licencji OFL (nagłówki i odręczne notatki), bo dotychczasowe wyglądały zbyt urzędowo | przyjęte po wersji 1.0 |
+| Twarz na ekranie ma te same kolory co postać na boisku, a mina zależy od morale | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
 
 Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby, rozwój trenera, poziomy trudności, prywatny portfel, trenerzy rywali, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika i osiągnięcia, puchary zagraniczne, kluczowe chwile meczu, rynek trenerów, odwet rywali, wypożyczenia, reprezentacja, wyzwania na start, zadania zawodników, nawiązania do popkultury i afera sędziowska.
+
+Zrobione później: uczący się rywale, odprawa, kapitan i hierarchia, historie zawodników, trening indywidualny, wyprawy skauta, umowy ze sponsorami i nowy wygląd całej gry.
 
 Zostało: edytor stadionu, edytor klubów, wersja na telefon.

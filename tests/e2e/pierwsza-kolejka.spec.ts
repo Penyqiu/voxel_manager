@@ -1,4 +1,4 @@
-import { expect, odpowiadajWChwilach, stan, test } from './pomoc.ts';
+import { expect, nowaGra, odpowiadajWChwilach, stan, test, zmien } from './pomoc.ts';
 
 test('nowy gracz kończy pierwszą kolejkę, idąc tylko za samouczkiem', async ({ page }) => {
   await odpowiadajWChwilach(page);
@@ -29,4 +29,17 @@ test('nowy gracz kończy pierwszą kolejkę, idąc tylko za samouczkiem', async 
   await expect(samouczek).toContainText('Dlaczego taki wynik?');
   await samouczek.getByRole('button', { name: 'Rozumiem' }).click();
   await expect(samouczek).toHaveCount(0);
+});
+
+test('samouczek pokazuje wyjście, gdy zawodnik ze składu nie może grać', async ({ page }) => {
+  await nowaGra(page, 'nieobecny');
+  await zmien(page, (s) => {
+    s.samouczek = 5; s.sezon.tydzien = 3; s.zdarzenie = null; s.oferty = [];
+    s.zawodnicy[s.kluby[s.klubGracza - 1]!.taktyka.sklad[4]!]!.nieobecny = 2;
+  });
+  const wskazany = page.locator('.wskazany button, button.wskazany');
+  await wskazany.click();
+  await expect(wskazany).toHaveText('Wybierz skład za mnie');
+  await wskazany.click();
+  await expect(wskazany).toContainText('Zagraj mecz');
 });

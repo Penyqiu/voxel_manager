@@ -33,7 +33,7 @@ test('zmiana i korekta taktyki działają, a wynik na ekranie trafia do ligi', a
   const s = await stan(page);
   expect(s.sezon.mecze.find((x) => x.id === s.raport!.meczId)!.wynik).toEqual(m.wynik);
   expect(s.raport!.przyczyny.length).toBeGreaterThanOrEqual(2);
-  await expect(page.locator('.przyczyny li')).toHaveCount(s.raport!.przyczyny.length);
+  await expect(page.locator('.przyczyny li')).toHaveCount(s.raport!.przyczyny.length + (s.raport!.odprawa ? 1 : 0));
 });
 
 test('bez WebGL mecz idzie jako relacja tekstowa', async ({ page }) => {

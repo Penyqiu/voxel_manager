@@ -9,6 +9,8 @@ import { dostepny, forma, nazwaZawodnika, silaZawodnika } from '../../sim/model/
 import { CECHY, POZYCJE, type Pozycja, type StanGry, type Zawodnik } from '../../sim/model/typy.ts';
 import { mojaKadra, mojKlub, nazwaSezonu, pelnaNazwa, klub } from '../../sim/stan.ts';
 import { srednia } from '../../sim/liczby.ts';
+import { Buzia } from '../obrazki.tsx';
+import { Hierarchia, NaukaZawodnika } from '../warsztat.tsx';
 import { useGra } from '../../state/gra.ts';
 import { CECHA, ile, morale, POZYCJA, x1, zl } from '../format.ts';
 import { Okno, Panel, Pasek, Potwierdz, Przycisk, Stan, Zakladki, ZnakPozycji } from '../wspolne.tsx';
@@ -60,7 +62,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
           {lista.map((z) => (
             <tr key={z.id} className={dostepny(z) ? '' : 'poza-gra'}>
               <td><ZnakPozycji p={z.pozycja} /></td>
-              <td><button type="button" className="link" onClick={() => setKarta(z.id)}>{nazwaZawodnika(z)}</button><small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small></td>
+              <td><div className="z-buzia"><Buzia z={z} /><div><button type="button" className="link" onClick={() => setKarta(z.id)}>{nazwaZawodnika(z)}</button>{z.id === s.kapitan && <em className="opaska" title="Kapitan">C</em>}<small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small></div></div></td>
               <td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td>
               <td><Pasek x={z.kondycja} opis="Kondycja" zle={50} /></td><td><Pasek x={z.morale} opis={`Morale ${morale(z.morale)}`} zle={35} dobrze={55} /></td>
               <td>{z.stat.mecze}</td><td>{z.stat.gole}</td><td>{z.stat.mecze ? x1(sredniaOcena(z)) : '–'}</td><td className="kwota">{zl(wartosc(z, k.poziom, s.sezon.rok))}</td>
@@ -78,6 +80,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
         <tbody>{poza.map((z) => <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}{z.wypozyczenie!.junior && <small>junior</small>}</td><td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td><td>{pelnaNazwa(klub(s, z.klubId!))}</td><td>{z.stat.mecze}</td><td>{z.stat.gole}</td></tr>)}</tbody></table>
       <p className="cichy">Wrócą po sezonie. Pensję płaci im tymczasowy klub.</p>
     </Panel>}
+    <Hierarchia s={s} />
     <Panel tytul="Szatnia" obok={<span className="cichy">{s.poRozmowie ? 'Rozmowa w tym tygodniu już była.' : 'Możesz odbyć jedną rozmowę w tygodniu.'}</span>}>
       {szatnia.length ? <ul className="szatnia-lista">{szatnia.map((r) => (
         <li key={`${r.a}-${r.b}`}>
@@ -97,7 +100,7 @@ export function Cechy({ s, z }: { s: StanGry; z: Zawodnik }) {
         const d = z.cechyStart ? z.cechy[c] - z.cechyStart[c] : 0;
         return (
           <tr key={c}><th scope="row">{CECHA[c]}</th>
-            <td><span className="skala"><span style={{ left: `${a}%`, width: `${Math.max(1.5, b - a)}%` }} /></span></td>
+            <td><span className="skala"><span style={a === b ? { left: 0, width: `${a}%` } : { left: `${a}%`, width: `${Math.max(1.5, b - a)}%` }} /></span></td>
             <td className="wazna">{a === b ? a : `${a}–${b}`}</td>
             <td>{Math.abs(d) >= 0.5 && <span className={d > 0 ? 'plus' : 'minus'}>{d > 0 ? '▲ +' : '▼ '}{x1(d)}</span>}</td></tr>
         );
@@ -115,7 +118,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
   const f = forma(z);
   if (zwolnij) return <Potwierdz tytul={`Zwolnić: ${nazwaZawodnika(z)}?`} tekst="Zawodnik odejdzie od razu i nie dostaniesz za niego pieniędzy. Z ważną umową trzeba wypłacić odprawę: ćwierć pensji za każdy sezon." tak="Zwolnij" naNie={() => setZwolnij(false)} naTak={() => { setZwolnij(false); if (!zrob({ typ: 'zwolnijZawodnika', zawodnik: z.id }).blad) zamknij(); }} />;
   return (
-    <Okno tytul={nazwaZawodnika(z)} zamknij={zamknij} szerokie>
+    <Okno tytul={nazwaZawodnika(z)} zamknij={zamknij} szerokie znak={<Buzia z={z} rozmiar={56} />}>
       <div className="siatka dwie">
         <div>
           <p><ZnakPozycji p={z.pozycja} /> {POZYCJA[z.pozycja]}{z.poboczne.length > 0 && `, może też grać jako ${z.poboczne.map((p) => POZYCJA[p]).join(' i ')}`}. {z.wiek} lat, {z.zawod}. {z.klubId ? pelnaNazwa(klub(s, z.klubId)) : ''}</p>
@@ -145,6 +148,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
           <button type="button" onClick={() => { if (!zrob({ typ: 'przedluzKontrakt', zawodnik: z.id, sezony }).blad) useGra.getState().powiedz(`Umowa podpisana: ${nazwaZawodnika(z)}.`); }}>Przedłuż umowę</button>
         </div>
       )}
+      {!z.wypozyczenie && <NaukaZawodnika s={s} z={z} />}
       <div className="przyciski">
         <Przycisk powod={s.poRozmowie ? 'Następna rozmowa za tydzień.' : null} onClick={() => { if (!zrob({ typ: 'porozmawiaj', zawodnik: z.id }).blad) useGra.getState().powiedz(`${nazwaZawodnika(z)} wychodzi z rozmowy w lepszym humorze.`); }}>Porozmawiaj w cztery oczy</Przycisk>
         {!z.wypozyczenie && <Przycisk powod={powodBezOddania(s, z)} onClick={() => { const gdzie = klubNaOgranie(s, z)!; if (!zrob({ typ: 'oddajNaOgranie', zawodnik: z.id }).blad) { useGra.getState().powiedz(`${nazwaZawodnika(z)} gra do końca sezonu w klubie ${pelnaNazwa(gdzie)}.`); zamknij(); } }}>Wypożycz do końca sezonu{powodBezOddania(s, z) ? '' : `: ${pelnaNazwa(klubNaOgranie(s, z)!)}`}</Przycisk>}

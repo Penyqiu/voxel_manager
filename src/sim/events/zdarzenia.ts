@@ -1,13 +1,16 @@
 import { ZDARZENIA as Z } from '../../config/klub.ts';
-import { KADRA } from '../../config/zawodnicy.ts';
+import { KADRA, WAGI } from '../../config/zawodnicy.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { ZADANIA } from '../../content/zadania.ts';
 import { AFERY, KALENDARZ, NAWIAZANIA, POPKULTURA, SLEDZTWO, WIESCI } from '../../content/nawiazania.ts';
+import { WATEK } from '../../config/warsztat.ts';
+import { WATKI } from '../../content/watki.ts';
+import { hierarchia, kapitan, mianujKapitana } from '../club/kapitan.ts';
 import { ZDARZENIA, type Skutek, type Zdarzenie } from '../../content/zdarzenia.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, losNormalny, nowyRng, skrot, szansa, wybierzWazony, type Rng } from '../rng/rng.ts';
 import { dostepny, nazwaZawodnika, nowyZawodnik, silaZawodnika } from '../model/zawodnik.ts';
-import type { AktywneZdarzenie, StanGry, Zawodnik } from '../model/typy.ts';
+import type { AktywneZdarzenie, Cecha, StanGry, Zawodnik } from '../model/typy.ts';
 import { AFERA, ZADANIA_ZARZADU } from '../../config/otoczenie.ts';
 import { derbyPrzedNami, dodajSiostrzenca, pensjaTrenera, podpiszUmowe, pozegnanie, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { skalujKwote } from '../club/finanse.ts';
@@ -15,7 +18,7 @@ import { rozzlosc } from '../club/odwet.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
-const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA].map((z) => [z.id, z]));
+const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI].map((z) => [z.id, z]));
 const PULA: readonly Zdarzenie[] = [...ZDARZENIA, ...AFERY, ...POPKULTURA];
 
 export const definicja = (id: string): Zdarzenie => WSZYSTKIE.get(id)!;
@@ -32,10 +35,17 @@ function bohaterowie(s: StanGry, z: Zdarzenie): Zawodnik[] {
     const r = s.relacje.find((x) => x.typ === 'klotnia' && [x.a, x.b].every((id) => dostepny(s.zawodnicy[id]!)));
     return r ? [s.zawodnicy[r.a]!, s.zawodnicy[r.b]!] : [];
   }
+  if (b === 'kontuzjowany') return mojaKadra(s).filter((x) => x.kontuzja >= WATEK.uraz && !x.wypozyczenie);
+  if (b === 'kapitan') {
+    const k = kapitan(s);
+    const drugi = hierarchia(s).find((x) => x.z.id !== s.kapitan && dostepny(x.z));
+    return k && drugi && dostepny(k) ? [k, drugi.z] : [];
+  }
   const moi = mojaKadra(s).filter((x) => dostepny(x) && !x.wypozyczenie).sort((x, y) => silaZawodnika(y) - silaZawodnika(x));
   if (b === 'najlepszy') return moi.slice(0, 4);
   if (b === 'mlody') return moi.filter((x) => x.wiek <= 21).slice(0, 5);
   if (b === 'dowolny') return moi;
+  if (b === 'weteran') return moi.filter((x) => x.wiek >= WATEK.weteran);
   if (b === 'BR' || b === 'OB' || b === 'PO' || b === 'NA') return moi.filter((x) => x.pozycja === b).slice(0, 2);
   return moi.filter((x) => x.charakter === b);
 }
@@ -63,21 +73,36 @@ export function losujZdarzenie(s: StanGry): void {
   s.zdarzenie = null;
   const t = s.sezon.tydzien;
   for (const w of WIESCI) if (w.rok === s.sezon.rok && w.tydzien === t) wiadomosc(s, `Ze świata: ${w.tekst}`);
+  if (nastepnyRozdzial(s)) return;
   // Śledztwo i wydarzenia z epoki mają własne losowanie, więc nie przesuwają pozostałych.
   const ra = nowyRng(skrot(s.seed, 'afera', s.sezon.rok, t));
   if (szansa(ra, s.afera.slady * AFERA.sledztwo) && ustaw(s, [SLEDZTWO], ra)) return;
   if (szansa(ra, AFERA.kalendarz) && ustaw(s, KALENDARZ.filter((z) => s.ostatnieZdarzenia[z.id] === undefined), ra)) return;
+  const rw = nowyRng(skrot(s.seed, 'watek', s.sezon.rok, t));
+  if (!s.watek && t >= WATEK.odTygodnia && szansa(rw, WATEK.szansa) && ustaw(s, WATKI.filter((x) => x.waga), rw)) return;
   const rz = nowyRng(skrot(s.seed, 'zadanie', s.sezon.rok, t));
   if (t >= ZADANIA_ZARZADU.odTygodnia && szansa(rz, ZADANIA_ZARZADU.szansa) && ustaw(s, ZADANIA, rz)) return;
   const r = s.strumienie.zdarzenia;
   if (szansa(r, Z.szansa)) ustaw(s, PULA, r);
 }
 
+/** Dalszy ciąg historii. Gdy bohater odszedł, historia się urywa. */
+function nastepnyRozdzial(s: StanGry): boolean {
+  const w = s.watek;
+  if (!w || tydzienBezwzgledny(s) < w.kiedy) return false;
+  s.watek = null;
+  if ([w.zawodnik, w.zawodnik2].some((id) => id !== undefined && s.zawodnicy[id]?.klubId !== s.klubGracza)) return false;
+  s.zdarzenie = { id: w.id, ...(w.zawodnik !== undefined && { zawodnik: w.zawodnik }), ...(w.zawodnik2 !== undefined && { zawodnik2: w.zawodnik2 }) };
+  return true;
+}
+
 function ustaw(s: StanGry, pula: readonly Zdarzenie[], r: Rng): boolean {
   const z = wybierzWazony(r, pula.filter((x) => pasuje(s, x)), (x) => x.waga);
   if (!z) return false;
   const b = bohaterowie(s, z);
-  const i = Math.floor(los(r) * b.length);
+  const los1 = Math.floor(los(r) * b.length);
+  // Kapitan jest zawsze pierwszym bohaterem sporu o opaskę.
+  const i = z.warunek?.bohater === 'kapitan' ? 0 : los1;
   s.zdarzenie = { id: z.id };
   if (b[i]) s.zdarzenie.zawodnik = b[i].id;
   if (z.warunek?.drugi) s.zdarzenie.zawodnik2 = b[(i + 1) % b.length]!.id;
@@ -113,6 +138,11 @@ export function rozstrzygnij(s: StanGry, nr: number): string | null {
 /** Pieniądze trenera: procent rocznej pensji, ale nigdy więcej, niż ma. */
 const zPortfela = (s: StanGry, procent: number): number => Math.max(-s.portfel.gotowka, Math.round((pensjaTrenera(s) * procent) / 100));
 
+/** Trwały przyrost cech ważnych na pozycji zawodnika. */
+function wzmocnij(z: Zawodnik, ile: number): void {
+  for (const c of Object.keys(WAGI[z.pozycja]) as Cecha[]) z.cechy[c] = Math.min(99, z.cechy[c] + ile);
+}
+
 export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytul: string): void {
   const k = mojKlub(s);
   const z = a?.zawodnik !== undefined ? s.zawodnicy[a.zawodnik] : undefined;
@@ -140,6 +170,12 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
       wiadomosc(s, `${nazwaZawodnika(s.zawodnicy[r!.a]!)} i ${nazwaZawodnika(s.zawodnicy[r!.b]!)} podali sobie ręce.`, 'dobra');
       return;
     }
+    case 'dalej': s.watek = { ...(z && { zawodnik: z.id }), ...(z2 && { zawodnik2: z2.id }), id: x.id, kiedy: tydzienBezwzgledny(s) + x.za }; return;
+    case 'silaZ': if (z) wzmocnij(z, x.ile); return;
+    case 'potencjalZ': if (z) z.potencjal = Math.min(99, z.potencjal + x.ile); return;
+    case 'mlodzi': for (const y of mojaKadra(s)) if (y.wiek <= 21) wzmocnij(y, x.ile); return;
+    case 'leczenie': if (z?.kontuzja) z.kontuzja = Math.max(1, z.kontuzja - x.tygodnie); return;
+    case 'opaska': if (z2) mianujKapitana(s, z2.id); return;
     case 'slady': s.afera.slady++; return;
     case 'umorzenie': s.afera.slady = 0; return;
     case 'zgloszenie': s.afera.zgloszenia++; return;
@@ -214,6 +250,12 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
       case 'nieobecny': return `${kto2 ? `${kto} i ${kto2}` : kto}: przerwa ${x.tygodnie} tyg.`;
       case 'kontuzja': return `Uraz${kto ? `: ${kto}` : ''}, ${x.tygodnie} tyg.`;
       case 'pogodz': return s.relacje.some((r) => r.typ === 'klotnia') ? 'Skłóceni się pogodzą' : '';
+      case 'dalej': return 'Ta historia będzie miała ciąg dalszy';
+      case 'silaZ': return `Siła: ${kto} ${znak(x.ile)}`;
+      case 'potencjalZ': return `Talent: ${kto} ${znak(x.ile)}`;
+      case 'mlodzi': return `Siła młodych do 21 lat ${znak(x.ile)}`;
+      case 'leczenie': return `Powrót szybciej o ${x.tygodnie} tyg.`;
+      case 'opaska': return `Nowy kapitan: ${kto2}`;
       case 'slady': return 'Zostaje ślad: ryzyko śledztwa';
       case 'umorzenie': return 'Sprawa zamknięta';
       case 'zgloszenie': return '';

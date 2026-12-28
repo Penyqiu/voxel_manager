@@ -9,6 +9,7 @@ import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, silaZawodnika } from '../m
 import type { Mecz, Poziom, Rola, StanGry, Umowa, Zakup, Zawodnik } from '../model/typy.ts';
 import { dodajDoKadry, ksieguj, mojaKadra, mojKlub, tydzienBezwzgledny, wiadomosc, zmienMorale } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
+import { odejscieLidera } from './kapitan.ts';
 import { skalujKwote } from './finanse.ts';
 
 export const ma = (s: StanGry, z: Zakup): boolean => s.portfel.zakupy.includes(z);
@@ -25,6 +26,11 @@ export function noweOtoczenie(s: StanGry): void {
   s.gazeta = null;
   s.znaniTrenerzy = [];
   s.ostatniaTaktyka = '';
+  s.pamiecRywali = [];
+  s.odprawa = null;
+  s.kapitan = 0;
+  s.watek = null;
+  s.wyprawa = null;
 }
 
 /* ---------- Zaufanie zarządu ---------- */
@@ -148,6 +154,7 @@ function wybierzIdola(s: StanGry): void {
 
 /** Klub sam pozbył się zawodnika. Jeśli był ulubieńcem kibiców, będzie protest. */
 export function pozegnanie(s: StanGry, z: Zawodnik): void {
+  odejscieLidera(s, z);
   if (!z.id || z.id !== s.kibice.ulubieniec) return;
   const k = mojKlub(s);
   s.kibice.ulubieniec = 0;

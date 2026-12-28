@@ -6,6 +6,7 @@ import { ROLE, type StanGry } from '../../sim/model/typy.ts';
 import { mojKlub } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { zl } from '../format.ts';
+import { Wyprawy } from '../warsztat.tsx';
 import { Panel, Pasek, Przycisk } from '../wspolne.tsx';
 
 const nastroj = (n: number): string => (n >= KIBICE.doping.od ? 'Śpiewają od pierwszej minuty.' : n >= 45 ? 'Przychodzą, klaszczą i narzekają. Jak zawsze.' : n > KIBICE.gwizdy.od ? 'Coraz częściej wychodzą przed końcem.' : 'Gwiżdżą, zanim piłka się potoczy.');
@@ -34,6 +35,7 @@ export function Sztab({ s }: { s: StanGry }) {
         })}</ul>
       </Panel>
       <div className="kolumna">
+        <Wyprawy s={s} />
         <Panel tytul="Kibice">
           <p><Pasek x={s.kibice.nastroj} opis="Nastrój kibiców" zle={30} dobrze={60} /> {nastroj(s.kibice.nastroj)}</p>
           <p>{frekwencja > 0 ? `Na mecze przychodzi o ${frekwencja}% ludzi więcej niż zwykle.` : frekwencja < 0 ? `Na mecze przychodzi o ${-frekwencja}% ludzi mniej niż zwykle.` : 'Na mecze przychodzi tyle ludzi, co zwykle.'} {d > 0 ? 'Doping dodaje drużynie sił u siebie.' : d < 0 ? 'Gwizdy odbierają drużynie siły u siebie.' : 'Na doping trzeba jeszcze zapracować.'}</p>
