@@ -617,6 +617,7 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Obóz: jeden na przerwę, latem i zimą. Darmowy wyjazd za remizę jest zawsze dostępny. Premia działa przez sześć kolejek | przyjęte po wersji 1.0 |
 | Układ na telefon włącza się poniżej 1200 px. Cztery główne ekrany są w dolnym pasku, a reszta pod „Więcej”. Szerokie tabele przewijają się w bok. Telefon zaczyna od niskiej grafiki | przyjęte po wersji 1.0 |
 | Gra jest publikowana na GitHub Pages z gałęzi `main`, automatycznie i dopiero po przejściu testów | przyjęte po wersji 1.0 |
+| Następna partia to karne i wolne z wyborem gracza, wieś, turniej w hali i budżet na głupoty. Karne są wyborem, a nie zręcznością, więc sterowanie zawodnikami nadal jest poza zakresem | zaplanowane, opis w 18.1 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -627,4 +628,46 @@ Zrobione później: uczący się rywale, odprawa, kapitan i hierarchia, historie
 
 Zrobione jeszcze później: sędziowie z charakterem, stan murawy i pory roku na boisku, transparenty kibiców, powracający rywal, obozy przygotowawcze i wersja na telefon.
 
-Zostało: edytor stadionu, edytor klubów.
+### 18.1 Następna partia: zaplanowana, nierozpoczęta
+
+Wybrane przez właściciela projektu. Praca rusza dopiero na jego znak. Szczegóły poniżej są propozycją do sprawdzenia w pomiarach.
+
+Kolejność: 1. karne i wolne, 2. budżet na głupoty, 3. wieś, 4. hala. Wieś korzysta z wydatków, a hala jest największa i najmniej zależy od reszty.
+
+**1. Rzut karny i wolny w rękach gracza**
+
+- Przy swoim karnym i groźnym wolnym mecz staje. Gracz wybiera miejsce (lewo, środek, prawo) i sposób (pewnie, mocno, podcinka). Przy karnym rywala wybiera, gdzie rzuca się bramkarz.
+- To wybór, a nie zręczność: liczą się cechy strzelca i bramkarza, a rywal ma nawyki, które da się poznać z podglądu albo od skauta.
+- Dotyczy też serii karnych w pucharach. Tam gracz wybiera przy każdym strzale.
+- Bez odpowiedzi, przy przewijaniu i po wyłączeniu w ustawieniach strzał liczy się tak jak dziś. Wybór trafia do silnika jak kluczowe chwile, więc ten sam seed i te same decyzje dają ten sam wynik.
+- W 3D kamera staje za strzelcem, a piłka i bramkarz lecą tam, gdzie wskazuje wynik.
+- Gotowe, gdy: przypadkowe wybory dają taką samą skuteczność jak dzisiejsze karne, dobre czytanie rywala daje najwyżej kilka punktów procentowych na strzał, a całość działa myszą, klawiaturą i dotykiem.
+
+**2. Szatniany budżet na głupoty**
+
+- Drobne zakupy z kasy klubu: grill, głośnik, autokar z duszą, ekspres, stół do piłkarzyków. Najwyżej jeden na miesiąc.
+- Każdy ma mały stały skutek, np. morale, kondycję po wyjeździe albo zgranie, i własne zabawne zdarzenia. Może się zepsuć albo skłócić szatnię.
+- Rzeczy zostają w klubie po odejściu trenera.
+- Gotowe, gdy: żaden zakup nie jest obowiązkowy, komplet daje mniej niż jeden punkt siły, a klub B-klasy nadal nie bankrutuje przez grilla.
+
+**3. Wieś żyje klubem**
+
+- Okolica ma stopnie zależne od ligi, wyników i lat gracza w klubie: sklep, mural, nowa droga, przystanek, plac zabaw. Po spadku coś się zamyka albo blaknie, ale nie od razu.
+- Zmiany widać w 3D za boiskiem i na ekranie „Klub”, a gazeta o nich pisze.
+- Skutki są małe: trochę więcej kibiców, lepsi juniorzy, hojniejszy lokalny sponsor.
+- Dotyczy tylko klubu gracza, żeby nie zmieniać równowagi całego świata. Po zmianie pracy zaczyna się od stopnia pasującego do ligi nowego klubu.
+- Gotowe, gdy: finanse poziomów mieszczą się w dotychczasowych granicach, a najbogatsza okolica trzyma 60 FPS i mniej niż 100 wywołań rysowania. Dziś jest ich 19.
+
+**4. Turniej w hali zimą**
+
+- Jeden weekend w zimowej przerwie, osiem drużyn z okolicy: dwie grupy, półfinały i finał. Mecze pięciu na pięciu, dwa razy po kilka minut, z bandami i zmianami w locie.
+- Gracz wybiera piątkę i styl. Premiowane są technika i szybkość, więc błysnąć może rezerwowy albo junior.
+- Udział jest dobrowolny. Nagrody: kiełbasa, puchar do kroniki, morale i trochę pieniędzy. Ryzyko: zmęczenie i drobne urazy. W tym samym tygodniu nie ma obozu ani pucharu gminnego.
+- Potrzebny jest osobny, prosty silnik krótkich meczów i scena hali w 3D. Jeśli scena nie wyjdzie po trzech próbach, zostaje relacja tekstowa z planszą.
+- Gotowe, gdy: cały turniej trwa do pięciu minut, można go rozegrać bez oglądania, a wyniki nie wchodzą do ligi ani jej statystyk.
+
+**Wspólne dla całej partii:** nowa wersja zapisu z migracją i jednym wzorcem starego zapisu, ekrany sprawdzone przy 1280 i 375 px, automat umie używać nowości i można je w nim wyłączyć, a poziomy trudności są zmierzone na nowo. Ostatni pomiar sugeruje, że twardy trochę złagodniał (13 z 14 karier zamiast 10 z 14), więc przy tej okazji trzeba go sprawdzić na większej próbie.
+
+### 18.2 Bez terminu
+
+Edytor stadionu, edytor klubów.

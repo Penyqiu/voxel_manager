@@ -120,4 +120,4 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 - Firefox i Safari. Testy szły tylko w Edge.
 
 **Znane błędy:** brak znanych.
-**Następny krok:** testy ręczne.
+**Następny krok:** testy ręczne. Następna partia nowości jest opisana w rozdziale 18.1 PLAN.md. Nie zaczynaj jej bez wyraźnej prośby.
