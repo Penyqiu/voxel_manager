@@ -1,0 +1,567 @@
+# B-klasa: plan projektu
+
+Voxelowy menedżer piłkarski: od B-klasy do Ekstraklasy, start w sezonie 1998/99.
+Tytuł roboczy. Dokument jest źródłem prawdy dla Claude Code.
+
+## Jak pracować z tym planem
+
+1. Przeczytaj cały dokument i `PROGRESS.md` przed pierwszą zmianą w kodzie.
+2. Realizuj etapy w kolejności z rozdziału 14, bez czekania na akceptację.
+3. Po etapie: testy, lint, kontrola typów, kryterium „Gotowe, gdy”, odhaczenie tutaj, commit.
+4. Wątpliwości i sprzeczności rozstrzygaj samodzielnie: prostsze rozwiązanie zgodne z filarami. Decyzję zapisz w rozdziale 17.
+5. Po 3 nieudanych próbach zastosuj prostszy wariant i zapisz to. Nie osłabiaj testów.
+6. Nie dodawaj funkcji spoza zakresu. Nową zależność najpierw uzasadnij w rozdziale 17.
+7. `PROGRESS.md` mówi, co działa, co zostało, jakie są błędy i jaki jest następny krok.
+
+---
+
+## 1. Wizja
+
+Prowadzisz klub, w którym napastnik ma w sobotę wesele, a budżet zależy od sprzedaży kiełbasek.
+Wybierasz skład i taktykę, oglądasz mecz, liczysz pieniądze i patrzysz, jak boisko za remizą zmienia się w stadion.
+
+**Filary, które rozstrzygają spory projektowe:**
+
+1. **Decyzja ma widoczny skutek.** Gracz rozumie, dlaczego wygrał lub przegrał.
+2. **Mały klub, konkretni ludzie.** Lepiej 20 zawodników, których się pamięta, niż 2000 rekordów.
+3. **Stadion pokazuje postęp.** Rozwój klubu widać w 3D, nie tylko w tabeli.
+4. **Szybka kolejka.** Od meczu do meczu 5-10 minut.
+
+**Pętla tygodnia:** trening → zdarzenie → skład i taktyka → mecz → raport → pieniądze → transfery i stadion
+
+**Cel gracza:** mistrzostwo Ekstraklasy. Po nim można grać dalej.
+**Porażka:** bankructwo albo rozwiązanie klubu po dwóch ostatnich miejscach z rzędu w B-klasie.
+**Potknięcia, po których gra trwa:** spadek i zwolnienie przez zarząd.
+
+## 2. Zakres wersji 1.0
+
+| W zakresie | Poza zakresem |
+|---|---|
+| 8 lig po 10 stałych klubów, 18 kolejek, awanse i spadki | Puchary krajowe i europejskie |
+| Kadra 18-22 zawodników | Drużyny młodzieżowe, sztab |
+| 3 formacje, 3 suwaki taktyki | Indywidualne role i rozkazy |
+| Mecz tekstowy i voxelowy 3D | Sterowanie zawodnikami |
+| Trening, transfery, kontrakty, finanse | Skauting, agenci, wypożyczenia |
+| 7 rozbudów stadionu | Swobodny edytor stadionu |
+| 15 zdarzeń dla niskich lig i co najmniej 10 dla poziomów 5-1 | Rozgałęziona fabuła |
+| Komputer, przeglądarka, język polski | Telefon, multiplayer, inne języki |
+
+Kluby, zawodnicy, miejscowości i sponsorzy są zmyśleni. Bez prawdziwych nazw, herbów i nazwisk znanych osób.
+
+## 3. Technologia
+
+| Obszar | Wybór | Powód |
+|---|---|---|
+| Język | TypeScript, tryb strict | Dużo danych i reguł |
+| Budowanie | Vite | Szybki start |
+| Interfejs | React | Tabele i formularze |
+| Stan interfejsu | Zustand | Mało kodu, działa poza Reactem |
+| 3D | Three.js bez nakładki na React | Pełna kontrola nad pętlą renderowania |
+| Zapis | IndexedDB przez `idb` | Miejsce na historię sezonów |
+| Walidacja zapisu | Zod | Wykrywa uszkodzone pliki |
+| Testy | Vitest, Playwright | Logika oraz główne ścieżki |
+
+Bez backendu, kont i silnika fizyki. Tor piłki wynika z osi czasu meczu.
+
+## 4. Architektura
+
+```text
+src/
+  sim/          czysta logika, zero importów z React, Three.js i DOM
+    rng/        losowość z seedem
+    model/      typy i generator danych
+    match/      silnik meczu
+    season/     terminarz, tabela, kalendarz
+    club/       finanse, trening, transfery, stadion
+    events/     zdarzenia
+    ai/         decyzje innych klubów
+  config/       wszystkie liczby balansu
+  state/        stan gry i akcje gracza
+  save/         zapis, odczyt, migracje
+  worker/       symulacja w Web Workerze
+  view3d/       scena, modele, animacje, kamery
+  ui/           ekrany i komponenty
+  content/      teksty, imiona, nazwy, zdarzenia
+scripts/        balans meczu i ekonomii
+tests/
+```
+
+**Twarde reguły:**
+
+- `sim/` nie importuje niczego z `ui/`, `view3d/` ani `state/`. Pilnuje tego lint.
+- W `sim/` nie wolno używać `Math.random()` ani `Date.now()`.
+- Widok 3D i relacja tekstowa tylko odtwarzają wynik. Nigdy go nie zmieniają.
+- Stan gry zmienia się wyłącznie przez akcje, np. `ustawSklad`, `zlozOferte`, `rozegrajKolejke`.
+- Kwoty są liczbami całkowitymi w złotych.
+
+**Losowość:** osobne strumienie dla generatora, meczu, zdarzeń i transferów, wyprowadzane z seeda gry. Dodanie losowania w zdarzeniach nie może zmienić wyników meczów.
+
+## 5. Model danych
+
+| Typ | Najważniejsze pola |
+|---|---|
+| `Zawodnik` | id, imię, nazwisko, wiek, pozycja główna i poboczne, cechy, potencjał, kondycja, morale, forma, kontuzja, kartki, zawód, premia, kontrakt, wygląd |
+| `Klub` | id, nazwa, miejscowość, poziom ligi, barwy, kadra, taktyka, saldo, reputacja, stadion, styl AI, historia miejsc |
+| `Taktyka` | formacja, pressing, tempo, nastawienie, skład 11, rezerwowi, wykonawca karnych |
+| `Mecz` | id, kolejka, gospodarz, gość, seed, wynik, statystyki, zdarzenia |
+| `OsCzasu` | zdarzenia i klatki pozycji, tylko dla meczu gracza |
+| `Sezon` | rok, terminarze i wyniki 8 lig, bieżący tydzień |
+| `Transakcja` | tydzień, kwota, kategoria, opis |
+| `StanGry` | wersja zapisu, seed, stan strumieni losowości, sezon, 80 klubów, zawodnicy, cel zarządu, historia |
+
+**Cechy w skali 1-100:** szybkość, technika, podania, strzał, obrona, bramkarstwo, wytrzymałość.
+W B-klasie typowy zawodnik ma 30-50 w cechach ważnych dla swojej pozycji, w Ekstraklasie 72-92.
+
+**Pozycje:** bramkarz, obrońca, pomocnik, napastnik. Gra na pobocznej pozycji daje -10% do cech, na obcej -25%.
+
+**Stany:**
+
+| Stan | Skala | Działanie |
+|---|---|---|
+| Kondycja | 0-100 | Spada w meczu, wraca w tygodniu |
+| Morale | 0-100, środek 50 | Od -5% do +5% do cech |
+| Forma | średnia ocen z 5 meczów | Od -5% do +5% do cech |
+
+## 6. Silnik meczu
+
+### 6.1 Przebieg
+
+Mecz to 120 faz posiadania, około 45 sekund każda. Każda faza przechodzi przez kroki:
+
+```text
+kto ma piłkę → rozegranie → atak → strzał → gol / obrona / pudło
+                    ↓          ↓
+                  strata    faul lub stały fragment
+```
+
+Szansa powodzenia kroku:
+
+```text
+szansa = sigmoid( logit(baza) + k * (siła atakujących - siła broniących) )
+```
+
+### 6.2 Liczby startowe
+
+| Parametr | Wartość |
+|---|---|
+| Liczba faz | 120 |
+| Rozegranie, baza | 0,50 |
+| Atak do strzału, baza | 0,36 |
+| Strzał do gola, baza | 0,175 |
+| Współczynnik `k` | 0,02 |
+| Przewaga gospodarza | +2 punkty siły |
+
+Wartości sprawdzono uproszczoną symulacją: 10 000 meczów na wiersz, jedna ogólna siła drużyny, bez taktyki, zmęczenia i kartek, gospodarz na zmianę.
+
+| Różnica siły | Wygrana silniejszego | Remis | Porażka | Gole na mecz |
+|---|---|---|---|---|
+| 0 | 39% | 21% | 40% | 3,8 |
+| 5 | 56% | 19% | 25% | 3,9 |
+| 10 | 72% | 15% | 13% | 4,1 |
+| 15 | 85% | 10% | 6% | 4,5 |
+
+Średnia goli maleje z poziomem ligi: 3-4,5 w B-klasie, 2,3-3,2 w Ekstraklasie. Baza strzału zależy więc od poziomu.
+
+To punkt wyjścia. Po dodaniu taktyki, zmęczenia i kartek zestrojenie trzeba powtórzyć w etapie 6.
+
+### 6.3 Siła w poszczególnych krokach
+
+| Krok | Atakujący | Broniący |
+|---|---|---|
+| Posiadanie | podania i technika pomocy | podania i technika pomocy |
+| Rozegranie | podania, technika obrony i pomocy | obrona i szybkość pomocy |
+| Atak | szybkość, technika ataku i pomocy | obrona i szybkość obrońców |
+| Strzał | strzał wykonawcy | bramkarstwo, w mniejszym stopniu obrona |
+
+### 6.4 Taktyka
+
+| Ustawienie | Zysk | Koszt |
+|---|---|---|
+| 4-4-2 | Równowaga | Brak wyraźnej przewagi |
+| 4-3-3 | Silniejszy atak | Słabszy środek i boki obrony |
+| 5-3-2 | Silniejsza obrona | Mniej strzałów |
+| Wysoki pressing | Więcej odbiorów | Szybsze zmęczenie, luki za obroną |
+| Szybkie tempo | Więcej faz dla obu drużyn | Więcej strat |
+| Wolne tempo | Mniej faz, mniej ryzyka | Trudniej odrobić wynik |
+| Ofensywne nastawienie | Więcej strzałów | Groźniejsze kontry |
+| Defensywne nastawienie | Mniej strzałów rywala | Mniej własnych |
+
+Suwaki mają trzy poziomy. Pojedyncze ustawienie zmienia siłę kroku o najwyżej 4 punkty.
+
+### 6.5 Zmęczenie, faule, kontuzje
+
+- Poniżej 70 kondycji cechy zaczynają spadać, przy 40 są niższe o 20%.
+- Cel na drużynę i mecz: 8-14 fauli, 1-3 żółte kartki.
+- Czerwona kartka lub druga żółta: gra w osłabieniu i pauza w następnym meczu.
+- Cztery żółte kartki w sezonie: jeden mecz pauzy.
+- Cel: jedna kontuzja drużyny na 4-5 meczów, zwykle na 1-4 tygodnie.
+- Karny: baza 0,75. Rzuty rożne i wolne to osobne fazy ze strzałem.
+- Ławka: do 7 rezerwowych, do 5 zmian. To reguła gry, nie odtworzenie przepisów z epoki.
+- Kontuzja bez dostępnej zmiany oznacza grę w osłabieniu. Gdy wypada bramkarz, do bramki wchodzi zawodnik z pola.
+- Poniżej 7 zawodników na boisku mecz kończy się walkowerem 0:3.
+
+### 6.6 Zmiany w trakcie meczu
+
+- Silnik zapisuje pełny stan po każdej fazie, razem ze stanem losowości.
+- Korekta gracza działa od początku następnej fazy. Wcześniejszy przebieg się nie zmienia.
+- Ten sam seed i te same decyzje w tych samych fazach dają identyczny mecz.
+- Interfejs nie zdradza przyszłości: wynik obliczony na zapas nie trafia do widoku.
+
+### 6.7 Oś czasu dla 3D
+
+- Silnik zwraca zdarzenia. Osobny moduł zamienia je na pozycje 22 zawodników i piłki, 4 klatki na sekundę czasu odtwarzania.
+- Pozycje wynikają z formacji, strefy piłki i zdarzenia. Mają własny strumień losowości.
+- Mecz trwa około 6 minut przy x1. Tryb ważnych akcji skraca go do około 90 sekund.
+- Mecze innych klubów nie tworzą pozycji.
+
+### 6.8 Raport po meczu
+
+Każdy mecz zapisuje wkład czynników w powodzenie faz: siła formacji, taktyka, zmęczenie, osłabienie, skuteczność, bramkarz.
+Raport pokazuje 2-3 największe odchylenia od oczekiwań. Przykład: „Po 70. minucie pomoc miała średnio 48 kondycji, rywal oddał wtedy 6 z 11 strzałów”.
+Jeśli zdecydował głównie los, raport mówi to wprost.
+
+## 7. Ligi i sezon
+
+### 7.1 Osiem lig
+
+Każda liga ma jedną grupę, 10 klubów i 18 kolejek. Razem 80 zmyślonych klubów i 40 meczów w kolejce. Wszystkie ligi są symulowane równolegle. Kluby są stałe, mają historię i przechodzą między ligami.
+
+| Poziom | Liga | Średnia siła | Widzów | Przychód klubu na sezon |
+|---|---|---|---|---|
+| 8 | B-klasa | 40 | 120 | 16 tys. zł |
+| 7 | A-klasa | 46 | 200 | 30 tys. zł |
+| 6 | Okręgówka | 52 | 350 | 60 tys. zł |
+| 5 | IV liga | 58 | 600 | 150 tys. zł |
+| 4 | III liga | 64 | 1 000 | 400 tys. zł |
+| 3 | II liga | 70 | 2 000 | 1,2 mln zł |
+| 2 | I liga | 76 | 4 000 | 4 mln zł |
+| 1 | Ekstraklasa | 82 | 8 000 | 15 mln zł |
+
+To założenia do gry, a nie dane historyczne. Kluby w lidze różnią się siłą o około ±4 punkty.
+
+### 7.2 Kalendarz i tabela
+
+| Element | Reguła |
+|---|---|
+| Terminarz | Każdy z każdym, mecz i rewanż: 18 kolejek, 90 meczów w lidze |
+| Lato | 3 tygodnie: transfery, trening, remonty |
+| Jesień | 9 kolejek, sierpień-październik |
+| Zima | 5 tygodni przerwy: transfery, trening, remonty |
+| Wiosna | 9 kolejek, kwiecień-czerwiec |
+| Punkty | 3 / 1 / 0 |
+| Kolejność w tabeli | punkty, mecze bezpośrednie, różnica goli, gole strzelone, losowanie z seedem |
+| Tydzień gry | Jedna kolejka to jeden tydzień |
+
+### 7.3 Awanse i spadki
+
+- Z każdej ligi awansują 2 najlepsze kluby, a spadają 2 ostatnie. Każda liga zawsze ma 10 klubów.
+- Z Ekstraklasy nie ma awansu. Mistrzostwo to główny cel gry.
+- Z B-klasy nie ma dokąd spaść. Ostatnie miejsce oznacza utratę sponsora i reputacji, a dwa razy z rzędu: rozwiązanie klubu.
+- Spadek obniża przychody i morale, najlepsi mogą chcieć odejść. Klauzule spadkowe obniżają pensje, więc spadek nie oznacza automatycznie bankructwa.
+- Beniaminek utrzymuje się w 35-65% przypadków.
+- Tabela pokazuje strefy awansu i spadku kolorem, znakiem i podpisem. Gracz może przeglądać wszystkie 8 lig.
+
+### 7.4 Zarząd
+
+Zarząd stawia cel na sezon. Dwa wyraźnie niespełnione cele z rzędu to zwolnienie. Gracz wybiera wtedy jeden z 3 słabszych klubów.
+
+**Koniec sezonu:** awanse i spadki, ocena zarządu, nagrody, starzenie, odejścia, juniorzy, nowy terminarz, streszczenie statystyk.
+
+## 8. Rozwój zawodników
+
+**Trening tygodnia, jeden do wyboru:**
+
+| Trening | Efekt | Koszt kondycji |
+|---|---|---|
+| Kondycja | wytrzymałość, szybkość | wysoki |
+| Technika | technika, podania | średni |
+| Atak | strzał | średni |
+| Obrona | obrona, bramkarstwo | średni |
+| Taktyka | premia do zgrania formacji w następnym meczu | niski |
+| Luz | morale, szybsza regeneracja | brak |
+
+- Wzrost zależy od wieku, różnicy do potencjału i minut na boisku.
+- Do 23 lat rozwój szybki, 24-29 powolny, od 31 spadek zaczyna się od szybkości.
+- Frekwencja na treningu zależy od zawodu i morale. Kto pracuje na zmiany, czasem nie przyjdzie.
+- Zmiany są ułamkowe, ale interfejs pokazuje strzałkę trendu, żeby efekt był widoczny.
+- Po każdym sezonie odchodzi 1-3 zawodników i przychodzi 2-4 juniorów.
+- Kadra nie może spaść poniżej 14. W razie potrzeby zgłasza się ktoś z wioski.
+
+**Morale** rośnie po wygranych, grze w składzie i wypłacie premii. Spada po seriach porażek, siedzeniu na ławce i złamanych obietnicach.
+
+## 9. Finanse
+
+**Poziomy 8-6:** zawodnicy są amatorami i mają tylko premię za wygraną.
+**Poziomy 5-1:** dochodzą pensje i kontrakty na 1-3 sezony.
+Przeciętny klub kończy sezon z wynikiem od 0 do +15% przychodu na poziomach 7-1. W B-klasie obowiązują liczby poniżej, stawki pozostałych lig są w `config/`.
+
+| Pozycja | Kwota startowa |
+|---|---|
+| Saldo początkowe | 3000 zł |
+| Bilet | 5 zł |
+| Zysk z kiełbasek na widza | 1 zł |
+| Sponsor | 6000 zł na sezon, w ratach |
+| Dotacja gminy | 4000 zł na sezon |
+| Sędziowie, mecz u siebie | 250 zł |
+| Wyjazd | 200 zł |
+| Utrzymanie boiska | 300 zł miesięcznie |
+| Premia za wygraną | 30 zł na zawodnika, 14 osób |
+| Sprzęt i leczenie | 1000 zł na sezon |
+
+**B-klasa, wynik całego sezonu bez transferów, zdarzeń i rozbudowy:**
+
+| Scenariusz | Widzów na mecz | Wygrane | Przychód | Koszt | Wynik |
+|---|---|---|---|---|---|
+| Słaby | 80 | 3 | 14 320 zł | 9 910 zł | +4 410 zł |
+| Średni | 120 | 7 | 16 480 zł | 11 590 zł | +4 890 zł |
+| Dobry | 200 | 12 | 20 800 zł | 13 690 zł | +7 110 zł |
+
+Samo trwanie nie prowadzi do bankructwa. Prowadzą do niego inwestycje ponad stan, transfery i skutki zdarzeń.
+
+- **Frekwencja** zależy od miejsca w tabeli, reputacji, pogody, rywala, ceny biletu i stadionu.
+- **Cena biletu:** 3-10 zł w B-klasie, wyżej proporcjonalnie do stawki ligi. Za drogo oznacza puste ławki.
+- **Bankructwo:** saldo poniżej progu przez 4 kolejne tygodnie. Próg to -3000 zł w B-klasie i skaluje się z przychodami ligi. Ostrzeżenie pojawia się w każdym z nich.
+- **Ratunek:** raz w grze pożyczka od prezesa, 3000 zł w B-klasie i proporcjonalnie więcej wyżej, spłacana w następnym sezonie.
+- Każda zmiana salda tworzy transakcję. Suma transakcji zawsze równa się saldu.
+
+## 10. Transfery i inne kluby
+
+- Okna: przed sezonem i zimą. Wolnych zawodników można brać zawsze.
+- Na liście jest 15-25 zawodników. Cechy obcych są widoczne jako przedziały, które zwężają się po meczu przeciwko nim.
+- Kwota zależy od siły, wieku, kontraktu i ligi. W B-klasie typowo 200-3000 zł. Do tego premia lub pensja i obietnica, np. gra w pierwszym składzie.
+- Klub i zawodnik odpowiadają osobno, z powodem odmowy.
+- Inne kluby kupują, gdy brakuje im pozycji. Nie schodzą poniżej 16 zawodników, 2 bramkarzy i zera na koncie.
+- Kluby z wyższych lig mogą podkupić zawodników gracza, ale nigdy bez jego zgody.
+- AI wybiera skład według siły, kondycji i kar, a taktykę według swojego stylu i różnicy siły. Nie zna ustawień gracza.
+- AI reaguje w meczu: gdy przegrywa po 60. minucie, gra odważniej.
+
+## 11. Stadion
+
+| Rozbudowa | Koszt | Wymagana od | Budowa | Efekt |
+|---|---|---|---|---|
+| Start | - | B-klasa | - | Murawa z łatami, lina wokół boiska |
+| Ławki | 1 500 zł | A-klasa | 1 tydzień | frekwencja |
+| Trybuna | 8 000 zł | Okręgówka | 6 tygodni | frekwencja, przewaga gospodarza +1 |
+| Szatnia | 15 000 zł | IV liga | 4 tygodnie | szybsza regeneracja, łatwiejsze transfery |
+| Oświetlenie | 40 000 zł | III liga | 8 tygodni | mecze wieczorne, frekwencja |
+| Krzesełka i druga trybuna | 150 000 zł | II liga | 8 tygodni | frekwencja |
+| Zadaszenie | 600 000 zł | I liga | 10 tygodni | pogoda mniej szkodzi frekwencji |
+| Cztery trybuny | 2,5 mln zł | Ekstraklasa | 12 tygodni | frekwencja, przewaga gospodarza +1 |
+
+- Kolejność jest stała. Dokładne premie są w `config/`.
+- Brak wymaganej rozbudowy nie blokuje awansu. Klub gra u siebie na wynajętym stadionie: płaci czynsz i traci przewagę gospodarza.
+- W trakcie budowy widać rusztowanie, stos cegieł i betoniarkę.
+- Stadion w meczu 3D zawsze odpowiada faktycznemu poziomowi obiektu, na którym odbywa się mecz.
+
+## 12. Zdarzenia
+
+Najwyżej jedno na tydzień, średnio co drugi tydzień. Każde ma 2-3 wybory, a przed decyzją widać prawdopodobny skutek.
+To samo zdarzenie nie wraca przez co najmniej 10 tygodni.
+
+1. Napastnik ma w dniu meczu wesele.
+2. Bramkarz dostał nocną zmianę w tartaku.
+3. Krowy weszły na boisko.
+4. Sponsor chce logo na całych plecach koszulek.
+5. Sędzia nie dojechał, zastępstwo proponuje miejscowy leśniczy.
+6. Zawodnik prosi o miejsce w składzie dla brata.
+7. Kosiarka padła w piątek.
+8. Rywal proponuje przełożenie meczu.
+9. Kibice chcą orkiestry strażackiej na trybunie.
+10. Dwóch zawodników pokłóciło się o pożyczoną wiertarkę.
+11. Lokalna gazeta prosi o wywiad.
+12. Ulewa zalała murawę.
+13. Kapitan dostał ofertę pracy za granicą.
+14. Ktoś ukradł siatki z bramek.
+15. Szkoła prosi o wspólny trening z dziećmi.
+
+Te 15 zdarzeń występuje na niskich poziomach. Dla poziomów 5-1 jest co najmniej 10 osobnych, np. telewizja, premie, presja mediów.
+
+Zdarzenia są danymi: warunki, waga, wybory, skutki. Dodanie nowego nie wymaga zmiany kodu.
+
+## 13. Interfejs, 3D, dźwięk, zapis
+
+### 13.1 Ekrany
+
+| Ekran | Zawartość |
+|---|---|
+| Menu | Nowa gra, wczytaj, ustawienia, import i eksport |
+| Nowa gra | Nazwa klubu, miejscowość, barwy, opcjonalny seed |
+| Klub | Następny mecz, wiadomości, saldo, najważniejsze braki, przycisk „Dalej” |
+| Kadra | Sortowana tabela, filtry, karta zawodnika |
+| Taktyka | Boisko z przeciąganiem, suwaki, ławka, automatyczny wybór |
+| Mecz | Widok 3D lub tekst, wynik, statystyki, pauza, zmiany |
+| Raport | Statystyki, oceny, przyczyny wyniku |
+| Liga | Tabela, terminarz, wyniki, strzelcy każdej z 8 lig |
+| Historia | Sezony klubu, kariera trenera, mistrzowie |
+| Ekrany przełomowe | Awans, spadek, mistrzostwo, zwolnienie, bankructwo, rozwiązanie klubu |
+| Trening | Wybór tygodnia, trendy |
+| Transfery | Lista, oferta, historia |
+| Finanse | Saldo, transakcje, prognoza do końca sezonu |
+| Stadion | Widok 3D, rozbudowa, postęp prac |
+| Ustawienia | Głośność, grafika, tempo meczu, rozmiar tekstu |
+
+**Zasady:** „Dalej” prowadzi do następnej wymaganej decyzji. Zablokowany przycisk mówi dlaczego. Nieodwracalne decyzje wymagają potwierdzenia. Całość da się obsłużyć klawiaturą, a kolor nigdy nie jest jedynym nośnikiem informacji. Przy podobnych barwach drużyn gość dostaje strój zapasowy. Minimalna szerokość okna: 1280 px.
+
+### 13.2 Mecz w 3D
+
+- Modele z brył generowanych w kodzie: zawodnik ma głowę, tułów, ręce i nogi jako osobne części.
+- `InstancedMesh` dla części ciała, kibiców, drzew i płotu. Bez osobnego materiału na zawodnika.
+- Animacje w kodzie: postój, bieg, podanie, strzał, wślizg, interwencja, radość, upadek.
+- Kamery: telewizyjna z boku i taktyczna z góry. Powtórka gola z bliska.
+- Prędkość x1, x2, x4, pauza i tryb ważnych akcji.
+- Otoczenie: remiza, kościół w tle, pola, maluchy na parkingu. Pora roku i pogoda zmieniają wygląd.
+- Gdy WebGL nie działa, gra przechodzi na mecz tekstowy.
+
+| Cel wydajności | Wartość |
+|---|---|
+| Płynność meczu 3D | 60 FPS w 1080p na zintegrowanej grafice |
+| Wywołania rysowania | poniżej 100 |
+| Cała kolejka, 40 meczów | poniżej 1 s w workerze |
+| 10 000 meczów w skrypcie | poniżej 60 s |
+| Start gry | poniżej 3 s |
+| Plik zapisu po 10 sezonach | poniżej 10 MB |
+
+Wyniki trzeba zmierzyć i podać razem ze sprzętem. Jeśli pomiar jest niemożliwy, napisz to wprost.
+
+### 13.3 Dźwięk
+
+Gwizdek, kopnięcie, siatka, tłum zależny od frekwencji i przebiegu, kliknięcia, krótki motyw w menu.
+Pliki własne albo na licencji pozwalającej na użycie komercyjne. Źródła spisane w `CREDITS.md`.
+Dźwięk startuje po pierwszym kliknięciu gracza, bo tego wymagają przeglądarki.
+
+### 13.4 Zapis
+
+- Trzy miejsca zapisu i osobny autozapis po każdej kolejce oraz przed meczem.
+- Zapis zawiera numer wersji. Każda zmiana formatu ma migrację i test na starym pliku.
+- Nowy zapis nie nadpisuje poprzedniego, dopóki nie przejdzie walidacji.
+- Uszkodzony plik daje czytelny komunikat i propozycję poprzedniego autozapisu.
+- Eksport i import do pliku JSON chroni przed wyczyszczeniem przeglądarki.
+- Osie czasu nie są zapisywane. Mecz odtwarza się z seeda i decyzji tylko w tej samej wersji silnika.
+- Zamknięcie gry w trakcie meczu wraca do autozapisu sprzed meczu.
+
+---
+
+## 14. Etapy
+
+Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdziału 15.
+
+### A. Silnik meczu w konsoli
+
+- [x] **1. Szkielet.** Vite, TypeScript, React, Vitest, lint z granicami modułów, CI, losowość z seedem i strumieniami.
+  **Gotowe, gdy:** ten sam seed daje te same liczby, a import Reacta w `sim/` psuje lint.
+- [ ] **2. Dane i generator.** Typy z rozdziału 5, imiona, nazwy, 8 lig i 80 klubów, plik balansu.
+  **Gotowe, gdy:** skrypt wypisuje ligi, każda kadra ma 18-22 osoby i co najmniej 2 bramkarzy.
+- [ ] **3. Prosty mecz.** Fazy, kroki, strzały, gole, zdarzenia, statystyki.
+  **Gotowe, gdy:** konsola pokazuje przebieg, a suma goli ze zdarzeń równa się wynikowi.
+- [ ] **4. Taktyka i zmęczenie.** Formacje, suwaki, kondycja, gra na obcej pozycji.
+  **Gotowe, gdy:** każde ustawienie mierzalnie poprawia jedną statystykę i pogarsza inną.
+- [ ] **5. Przerwania gry.** Faule, kartki, kontuzje, karne, rożne, wolne, zmiany, stan po fazie, wznowienie.
+  **Gotowe, gdy:** testy obejmują osłabienie, brak zmian, kontuzję bramkarza i walkower, a wznowiony mecz bez zmian ma ten sam wynik.
+- [ ] **6. Balans.** Skrypt na 10 000 meczów z raportem, strojenie.
+  **Gotowe, gdy:** pada 3-4,5 gola na mecz w B-klasie i 2,3-3,2 w Ekstraklasie, przewaga 10 punktów daje 65-80% wygranych, a żadne z ustawień nie wygrywa ponad 55% meczów przeciwko wszystkim innym przy równych kadrach.
+
+### B. Pierwsza grywalna wersja
+
+- [ ] **7. Kadra i taktyka.** Szkielet interfejsu, nowa gra, ekrany kadry i taktyki, automatyczny skład.
+  **Gotowe, gdy:** nie da się zatwierdzić składu z zawodnikiem kontuzjowanym, zawieszonym lub wystawionym dwa razy.
+- [ ] **8. Mecz tekstowy.** Relacja, prędkość, pauza, zmiany, korekta taktyki, raport.
+  **Gotowe, gdy:** korekta zmienia tylko dalszą część meczu, a raport podaje przyczyny z danych.
+- [ ] **9. Ligi.** Osiem równoległych lig, terminarz, tabela, kolejki, AI składu, worker, kary między meczami, przerwa zimowa.
+  **Gotowe, gdy:** da się rozegrać 18 kolejek, a każda para gra raz u siebie i raz na wyjeździe.
+- [ ] **10. Zapis.** Miejsca zapisu, autozapis, walidacja, migracje, eksport i import.
+  **Gotowe, gdy:** po odświeżeniu strony stan jest identyczny, a uszkodzony plik nie zawiesza gry.
+
+> **Bramka 1.** Automat rozgrywa pełne sezony, a test w przeglądarce robi zrzuty ekranów do obejrzenia.
+
+### C. Mecz w voxelach
+
+- [ ] **11. Boisko.** Scena, murawa, linie, bramki, otoczenie, dwie kamery, licznik wydajności.
+  **Gotowe, gdy:** scena osiąga cele z rozdziału 13.2, a wejście i wyjście z meczu 20 razy nie zwiększa zużycia pamięci.
+- [ ] **12. Zawodnicy i piłka.** Oś pozycji, 22 postacie, bieg, stroje zapasowe.
+  **Gotowe, gdy:** nikt się nie teleportuje, a formację da się rozpoznać z góry.
+- [ ] **13. Akcje.** Animacje, tor piłki, stałe fragmenty, kartki, zmiany.
+  **Gotowe, gdy:** z samego obrazu widać, skąd padł gol.
+- [ ] **14. Transmisja.** Prędkości, ważne akcje, powtórki, komentarz, pauza ze zmianami, wersja tekstowa bez WebGL.
+  **Gotowe, gdy:** w 100 automatycznych meczach wynik na ekranie zgadza się z silnikiem.
+
+> **Bramka 2.** Automat ogląda mecze w przeglądarce, zrzuty ekranu są sprawdzone. Test z człowiekiem trafia na listę „do sprawdzenia ręcznie”.
+
+### D. Prowadzenie klubu
+
+- [ ] **15. Trening i ludzie.** Treningi, rozwój, morale, forma, frekwencja na treningach.
+  **Gotowe, gdy:** po 6 tygodniach jednego treningu trend jest widoczny, a po 5 sezonach średnia siła ligi zmienia się o mniej niż 5 punktów.
+- [ ] **16. Finanse.** Transakcje, frekwencja, cena biletu, prognoza, bankructwo, pożyczka, pensje od IV ligi.
+  **Gotowe, gdy:** suma transakcji równa się saldu, a skrypt 1000 sezonów mieści się blisko tabeli z rozdziału 9.
+- [ ] **17. Transfery.** Lista, przedziały cech, oferty, kontrakty, obietnice, okna, AI klubów.
+  **Gotowe, gdy:** po 10 sezonach symulacji każdy klub ma poprawną kadrę i nieujemne saldo.
+- [ ] **18. Stadion.** Siedem rozbudów, wynajem, prace w toku, efekty, widok 3D.
+  **Gotowe, gdy:** każdy poziom widać w meczu, a jego efekt w liczbach.
+
+### E. Domknięcie
+
+- [ ] **19. Zdarzenia i kolejne sezony.** Co najmniej 25 zdarzeń, awanse, spadki, zarząd, mistrzostwo, koniec sezonu, juniorzy, odejścia, historia klubu.
+  **Gotowe, gdy:** automat rozgrywa 20 sezonów bez błędu, 100 sezonów bez gracza spełnia rozdział 15, a każdy ekran przełomowy ma test.
+- [ ] **20. Szlif i wydanie.** Samouczek, dźwięk, ustawienia, dostępność, balans całości, wersja statyczna gotowa do publikacji (bez publikowania).
+  **Gotowe, gdy:** test w przeglądarce kończy pierwszą kolejkę, idąc tylko za samouczkiem, i nie ma otwartych błędów blokujących grę. Test z 3 osobami: do sprawdzenia ręcznie.
+
+> **Bramka 3.** Wydanie po teście z rozdziału 15.
+
+**Zależności:** 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10. Po etapie 10 bloki C i D mogą zamienić się kolejnością. Etap 18 wymaga 11 i 16, a etap 19 wymaga 15-17.
+
+## 15. Jakość
+
+**Definicja ukończenia każdego etapu:**
+
+- kryterium etapu spełnione i pokazane,
+- testy, lint i kontrola typów przechodzą,
+- liczby balansu są w `config/`, teksty w `content/`,
+- stary zapis się wczytuje, od etapu 10,
+- brak błędów w konsoli przeglądarki.
+
+| Rodzaj testu | Co sprawdza |
+|---|---|
+| Jednostkowe | Tabela, terminarz, transakcje, kary, kwoty |
+| Niezmienniki | 11 zawodników, brak duplikatów, saldo równe transakcjom |
+| Powtarzalność | Ten sam seed i decyzje dają ten sam wynik |
+| Statystyczne | Balans meczu i ekonomii w ustalonych widełkach |
+| Migracje | Zapisy z każdej wcześniejszej wersji |
+| Przeglądarkowe | Nowa gra, mecz, zapis, wczytanie |
+| Długie | Automat rozgrywa 20 sezonów |
+| Świat | 100 sezonów bez gracza: 10 klubów w lidze, żaden dwa razy, poprawne kadry, nieujemne salda |
+| Stabilność | Średnia siła ligi po 100 sezonach różni się o mniej niż 5 punktów, kolejność poziomów bez zmian |
+| Beniaminek | Utrzymuje się w 35-65% przypadków |
+| Kariera | Automat rozsądny dochodzi do Ekstraklasy w 10-20 sezonów w co najmniej 25 z 50 prób, losowy w mniej niż 5% |
+| Przełomy | Zwolnienie, spadek, awans, mistrzostwo, bankructwo, rozwiązanie: testy i ekrany |
+
+**Test przed wydaniem:** pełny sezon ręcznie w Chrome, Firefox i Safari, świeża gra bez zapisu, import starego zapisu, gra bez WebGL, okno 1280 px.
+
+## 16. Ryzyka
+
+| Ryzyko | Sygnał | Reakcja |
+|---|---|---|
+| Mecz wygląda losowo | Gracz nie rozumie porażek | Najpierw raport, potem silnik |
+| Jedna najlepsza taktyka | Jedno ustawienie powyżej 55% | Zwiększyć jego koszt, powtórzyć etap 6 |
+| 3D pochłania projekt | Etap 13 trwa dłużej niż cały blok A | Uciąć animacje do biegu, strzału i interwencji |
+| 3D nie zgadza się z wynikiem | Gol bez piłki w siatce | Naprawiać oś pozycji, nigdy wynik |
+| Ekonomia się rozjeżdża | Skrypt sezonów poza widełkami | Stroić jedną liczbę naraz |
+| Zakres puchnie | Pomysły spoza tabeli | Lista „po 1.0” |
+| Zepsute zapisy | Zmiana typu bez migracji | Test migracji blokuje połączenie zmian |
+| Claude Code gubi kontekst | Powielone moduły, sprzeczne reguły | Aktualne `PLAN.md` i `PROGRESS.md` |
+
+**Cięcia, gdy brakuje czasu, w tej kolejności:** powtórki goli → pogoda → oświetlenie → obietnice transferowe → przedziały cech → 15 zdarzeń do 8.
+**Nie wolno ciąć:** balansu, raportu po meczu, zapisu.
+
+## 17. Decyzje
+
+| Decyzja | Stan |
+|---|---|
+| Osobna gra, nie część Samowolki | przyjęte |
+| Start w sezonie 1998/99 | przyjęte |
+| Osiem lig symulowanych równolegle, 80 stałych klubów | przyjęte, zastępuje „awans tworzy nowych rywali” |
+| Awans i spadek po 2 kluby | przyjęte, zastępuje „bez spadku” |
+| Pensje od IV ligi, niżej tylko premie | przyjęte |
+| Sezon ma 26 tygodni gry: 3 lata, 9 jesieni, 5 zimy, 9 wiosny. Koszty miesięczne są rozłożone na te tygodnie | przyjęte |
+
+## 18. Po wersji 1.0
+
+Puchar gminny, drużyny juniorów, trener asystent, edytor stadionu, edytor klubów, wersja na telefon, osiągnięcia.
