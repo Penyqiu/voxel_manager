@@ -25,7 +25,7 @@ export function Trening({ s }: { s: StanGry }) {
               return (
                 <button type="button" key={t} aria-pressed={k.trening === t} onClick={() => zrob({ typ: 'ustawTrening', trening: t })}>
                   <strong>{TRENING_NAZWA[t]}</strong><span>{OPIS_TRENINGU[t]}</span>
-                  <small>{c > 0 ? `Kondycja −${c}` : `Kondycja +${-c}`}{TRENING[t].morale > 0 && `, morale +${TRENING[t].morale}`}{t === 'taktyka' && `, siła w meczu +${x1(ZGRANIE)}`}</small>
+                  <small>{c > 0 ? `Kondycja −${c}` : `Kondycja +${-c}`}{TRENING[t].morale > 0 && `, morale +${TRENING[t].morale}`}{t === 'taktyka' && `, siła w meczu +${x1(ZGRANIE)}`}{t === 'stale' && `, wyćwiczenie ${Math.round(s.stale)} na 100`}</small>
                 </button>
               );
             })}

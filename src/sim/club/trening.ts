@@ -1,5 +1,7 @@
 import { CHARAKTER, ROZWOJ, STAN, TRENING, TRENING_OGOLNY, WAGI, ZGRANIE } from '../../config/zawodnicy.ts';
 import { SZATNIA, TRENER } from '../../config/klub.ts';
+import { SZTAB } from '../../config/otoczenie.ts';
+import { maWSztabie } from './otoczenie.ts';
 import { ZAWODY } from '../../content/ludzie.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, type Rng } from '../rng/rng.ts';
@@ -40,13 +42,16 @@ export function rozwinZawodnika(z: Zawodnik, trening: RodzajTreningu, minuty: nu
 export function tydzienTreningu(s: StanGry, k: Klub, minuty: Map<number, number>, r: Rng): void {
   const t = TRENING[k.trening];
   const moj = k.id === s.klubGracza;
-  k.zgranie = k.trening === 'taktyka' ? ZGRANIE * (moj && s.trener.umiejetnosci.includes('taktyk') ? TRENER.taktyk : 1) : 0;
+  k.zgranie = (k.trening === 'taktyka' ? ZGRANIE * (moj && s.trener.umiejetnosci.includes('taktyk') ? TRENER.taktyk : 1) : 0)
+    + (moj && maWSztabie(s, 'asystent') ? SZTAB.role.asystent.sila : 0);
+  const masaz = moj && maWSztabie(s, 'masazysta') ? SZTAB.role.masazysta.regeneracja : 0;
+  const bramkarze = moj && maWSztabie(s, 'bramkarze') ? SZTAB.role.bramkarze.rozwoj : 1;
   const szatnia = (['lider', 'dusza'] as const).filter((c) => k.kadra.some((id) => s.zawodnicy[id]!.charakter === c)).length * CHARAKTER.szatnia;
   for (const z of kadra(s, k)) {
     const obecny = los(r) < szansaObecnosci(z) && z.nieobecny === 0;
     const zdrowy = z.kontuzja === 0;
-    rozwinZawodnika(z, k.trening, minuty.get(z.id) ?? 0, obecny && zdrowy);
-    const reg = STAN.regeneracja + STAN.regeneracjaWytrzymalosc * z.cechy.wytrzymalosc + (k.stadion >= SZATNIA ? STAN.regeneracjaSzatnia : 0);
+    rozwinZawodnika(z, k.trening, minuty.get(z.id) ?? 0, obecny && zdrowy, z.pozycja === 'BR' ? bramkarze : 1);
+    const reg = STAN.regeneracja + STAN.regeneracjaWytrzymalosc * z.cechy.wytrzymalosc + (k.stadion >= SZATNIA ? STAN.regeneracjaSzatnia : 0) + masaz;
     z.kondycja = ogranicz(z.kondycja + reg - (obecny && zdrowy ? t.koszt : t.koszt < 0 ? t.koszt : 0), 5, 100);
     z.morale = ogranicz(z.morale + (50 - z.morale) * STAN.powrot + t.morale + szatnia, 0, 100);
     if (moj) z.trend = [...(z.trend ?? []), silaZawodnika(z)].slice(-7);

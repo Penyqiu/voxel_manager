@@ -47,10 +47,10 @@ Testy w przeglądarce używają zainstalowanego Edge. Dla Chrome ustaw `PRZEGLAD
 
 Uruchamiane przez `node scripts/<nazwa>.ts`:
 
-- `balans-meczu`, `balans-lawki`, `kariery`, `stabilnosc`, `proby`: liczby balansu,
+- `balans-meczu`, `balans-lawki`, `balans-otoczenia`, `kariery`, `stabilnosc`, `proby`: liczby balansu,
 - `ligi`: podgląd wygenerowanego świata,
 - `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,
-- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`: zrzuty ekranu do folderu `zrzuty/`.
+- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`: zrzuty ekranu do folderu `zrzuty/`.
 
 ## Publikacja
 

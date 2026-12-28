@@ -2,6 +2,9 @@ import { FINANSE } from '../../config/klub.ts';
 import { definicja, opisSkutku, wypelnij } from '../../sim/events/zdarzenia.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
 import { meczeRundy, RUNDY, rundaTygodnia } from '../../sim/season/puchar.ts';
+import { OPIS_TRENERA } from '../../content/otoczenie.ts';
+import { cierpliwosc, opisUmowy } from '../../sim/club/otoczenie.ts';
+import { kosztPodgladu, trenerRywala, znamyTrenera } from '../../sim/season/trenerzy.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { naWynajetym, pogodaMeczu, prognoza, progBankructwa } from '../../sim/club/finanse.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
@@ -35,11 +38,13 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   for (const r of s.relacje) if (r.typ === 'klotnia') w.push({ tekst: `${r.bracia ? 'Skłóceni bracia' : 'Kłótnia'}: ${nazwaZawodnika(s.zawodnicy[r.a]!)} i ${nazwaZawodnika(s.zawodnicy[r.b]!)}. Razem na boisku grają gorzej.`, zle: false });
   if (obrazeni.length) w.push({ tekst: `Fatalne nastroje: ${obrazeni.slice(0, 3).map((z) => z.nazwisko).join(', ')}.`, zle: false });
   if (naWynajetym(k)) w.push({ tekst: 'Stadion nie spełnia wymogów ligi. Gramy na wynajętym: płacimy czynsz i nie mamy przewagi własnego boiska.', zle: true });
+  if (cierpliwosc(s) === 1 && !s.niespelnione) w.push({ tekst: 'Zarząd stracił do Ciebie zaufanie. Zwolni Cię już po jednym wyraźnie nieudanym sezonie.', zle: true });
+  if (s.umowa) w.push({ tekst: opisUmowy(s, s.umowa), zle: false });
   const p = prognoza(s, k).saldo;
   const prog = progBankructwa(k.poziom);
   if (s.tygodniePodProgiem) w.push({ tekst: `Dług przekroczył ${zl(prog)}. Do bankructwa: ${tygodni(FINANSE.tygodniDoBankructwa - s.tygodniePodProgiem)}.`, zle: true });
   else if (p < 0) w.push({ tekst: `Prognoza na koniec sezonu: ${zl(p)}. Trzeba ciąć wydatki albo zarobić.`, zle: true });
-  if (s.niespelnione) w.push({ tekst: 'Zarząd jest niezadowolony po poprzednim sezonie. Druga wyraźna porażka oznacza zwolnienie.', zle: true });
+  if (s.niespelnione) w.push({ tekst: `Zarząd jest niezadowolony po poprzednim sezonie. ${cierpliwosc(s) - s.niespelnione > 1 ? 'Jeszcze dwie takie wpadki oznaczają' : 'Kolejna wyraźna porażka oznacza'} zwolnienie.`, zle: true });
   if (k.poziom === 8 && k.ostatniWBKlasie) w.push({ tekst: 'Klub był ostatni w lidze. Drugie ostatnie miejsce z rzędu oznacza jego rozwiązanie.', zle: true });
   if (jestZawodowa(k.poziom)) {
     const n = kz.filter((z) => z.kontrakt.doSezonu <= s.sezon.rok).length;
@@ -60,6 +65,9 @@ export function KlubEkran({ s }: { s: StanGry }) {
   const derby = s.derby.rywal ? klub(s, s.derby.rywal) : null;
   const [dw, dr, dp] = s.derby.bilanse[s.derby.rywal] ?? [0, 0, 0];
   const seria = s.derby.serie[s.derby.rywal] ?? 0;
+  const trener = rywal && trenerRywala(s, rywal.id);
+  const znany = rywal && znamyTrenera(s, rywal.id);
+  const koszt = kosztPodgladu(s);
   return (
     <div className="siatka klub">
       <div className="kolumna">
@@ -86,6 +94,11 @@ export function KlubEkran({ s }: { s: StanGry }) {
                 <div><dt>Rywal</dt><dd>{rywal.poziom === k.poziom ? `${miejsceKlubu(s, rywal.id)}. w tabeli` : LIGI[rywal.poziom].nazwa}, siła {x1(silaKlubu(s, rywal))}</dd></div>
                 <div><dt>My</dt><dd>{miejsceKlubu(s, k.id)}. w tabeli, siła {x1(silaKlubu(s, k))}</dd></div>
               </dl>
+              {trener && <div className="trener-rywala">
+                <p><b>Trener rywala: {trener.nazwa}{znany && `, ${OPIS_TRENERA[trener.typ].nazwa.toLowerCase()}`}.</b> {znany ? OPIS_TRENERA[trener.typ].opis : 'Nie wiemy, jak gra jego drużyna.'}</p>
+                {znany ? <p className="rada"><b>Rada: </b>{OPIS_TRENERA[trener.typ].rada}</p>
+                  : <button type="button" onClick={() => zrob({ typ: 'podejrzyjRywala', klub: rywal.id })}>Wyślij kogoś na podgląd ({koszt ? zl(koszt) : 'za darmo'})</button>}
+              </div>}
               {!s.zdarzenie && !s.oferty.length && <button type="button" className="lekki" disabled={liczy} onClick={() => void bezOgladania()}>Rozegraj bez oglądania</button>}
             </>
           ) : (
@@ -104,7 +117,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
         </Panel>
       </div>
       <div className="kolumna waska">
-        <Panel tytul="Zarząd"><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Reputacja klubu: {Math.round(k.reputacja)} na 100</p></Panel>
+        <Panel tytul="Zarząd"><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
         {derby && <Panel tytul="Rywal zza miedzy"><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>
           <p className="cichy">{seria < 0 ? 'Ostatnio górą byli oni, więc nasi wyjdą na boisko z zadrą.' : seria > 0 ? 'Ostatnio wygraliśmy my. Oni to pamiętają i będą groźniejsi.' : 'Derby mocniej zmieniają nastroje i reputację niż zwykły mecz.'}</p></Panel>}
         <TabelaLigowa s={s} poziom={k.poziom} wiersze={tabelaLigi(s, k.poziom)} skrocona />

@@ -1,4 +1,7 @@
-import { UMIEJETNOSCI, type Umiejetnosc } from '../sim/model/typy.ts';
+import { grill, kup, poprosOPodwyzke, wplacDoKlubu, zatrudnij, zwolnijZeSztabu } from '../sim/club/otoczenie.ts';
+import { odpowiedzPrasie } from '../sim/events/gazeta.ts';
+import { podejrzyj } from '../sim/season/trenerzy.ts';
+import { UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, type Rola, type Umiejetnosc, type Zakup } from '../sim/model/typy.ts';
 import { opiekaNadJuniorem, sprzedajJuniora, wezDoKadry } from '../sim/club/juniorzy.ts';
 import { pogodz, porozmawiaj } from '../sim/club/relacje.ts';
 import { TRENING } from '../config/zawodnicy.ts';
@@ -28,6 +31,12 @@ export type Akcja =
   | { typ: 'juniorDoKadry' | 'sprzedajJuniora'; junior: number }
   | { typ: 'opiekaNadJuniorem'; junior: number; wlacz: boolean }
   | { typ: 'nauczTrenera'; umiejetnosc: Umiejetnosc }
+  | { typ: 'kup'; zakup: Zakup }
+  | { typ: 'wplacDoKlubu'; kwota: number }
+  | { typ: 'grill' | 'poprosOPodwyzke' }
+  | { typ: 'zatrudnij' | 'zwolnijZeSztabu'; rola: Rola }
+  | { typ: 'podejrzyjRywala'; klub: number }
+  | { typ: 'odpowiedzPrasie'; wybor: number }
   | { typ: 'rozbudujStadion' }
   | { typ: 'wezPozyczke' }
   | { typ: 'rozstrzygnijZdarzenie'; wybor: number }
@@ -39,7 +48,7 @@ export type Akcja =
 export interface WynikAkcji {
   blad: string | null;
   odpowiedz?: Odpowiedz;
-  /** Czy skłóceni się pogodzili. */
+  /** Czy skłóceni się pogodzili albo zarząd zgodził się na podwyżkę. */
   zgoda?: boolean;
 }
 
@@ -55,6 +64,7 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
       const t = { ...k.taktyka, ...a.taktyka };
       if (!FORMACJE.includes(t.formacja) || t.sklad.length !== 11) return jako('Nieprawidłowe ustawienie.');
       if (![t.pressing, t.tempo, t.nastawienie].every((x) => [-1, 0, 1].includes(x))) return jako('Nieprawidłowy suwak.');
+      if (!WARIANTY_ROZNEGO.includes(t.wariantRoznego) || !WARIANTY_WOLNEGO.includes(t.wariantWolnego)) return jako('Nieprawidłowy wariant stałego fragmentu.');
       k.taktyka = t;
       return ok;
     }
@@ -99,6 +109,17 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
       s.trener.punkty--;
       s.trener.umiejetnosci.push(a.umiejetnosc);
       return ok;
+    case 'kup': return jako(kup(s, a.zakup));
+    case 'wplacDoKlubu': return jako(wplacDoKlubu(s, a.kwota));
+    case 'grill': return jako(grill(s));
+    case 'poprosOPodwyzke': {
+      const w = poprosOPodwyzke(s);
+      return 'blad' in w ? jako(w.blad) : { blad: null, zgoda: w.zgoda };
+    }
+    case 'zatrudnij': return jako(zatrudnij(s, a.rola));
+    case 'zwolnijZeSztabu': return jako(zwolnijZeSztabu(s, a.rola));
+    case 'podejrzyjRywala': return jako(podejrzyj(s, a.klub));
+    case 'odpowiedzPrasie': return jako(odpowiedzPrasie(s, a.wybor));
     case 'rozbudujStadion': return jako(zacznijBudowe(s, k));
     case 'wezPozyczke': return jako(wezPozyczke(s));
     case 'rozstrzygnijZdarzenie': return jako(rozstrzygnij(s, a.wybor));

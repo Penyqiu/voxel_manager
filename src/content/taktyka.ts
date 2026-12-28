@@ -28,5 +28,6 @@ export const OPIS_TRENINGU: Record<RodzajTreningu, string> = {
   atak: 'Strzał i trochę techniki.',
   obrona: 'Obrona, a u bramkarzy bramkarstwo.',
   taktyka: 'Drużyna gra lepiej w najbliższym meczu. Prawie nie rozwija cech.',
+  stale: 'Rożne i wolne. Forma stałych fragmentów rośnie, a bez ćwiczeń powoli ucieka.',
   luz: 'Odpoczynek i lepsze nastroje. Bez rozwoju.',
 };

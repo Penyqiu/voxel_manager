@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
-import { CHARAKTERY, TONY, UMIEJETNOSCI, type StanGry } from '../sim/model/typy.ts';
+import { PYTANIA } from '../content/gazeta.ts';
+import { OSIAGNIECIA } from '../content/osiagniecia.ts';
+import { CHARAKTERY, ROLE, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
 const int = z.number().int();
@@ -29,7 +31,8 @@ const zawodnik = z.object({
 
 const taktyka = z.object({
   formacja: z.enum(['4-4-2', '4-3-3', '5-3-2']), pressing: suwak, tempo: suwak, nastawienie: suwak,
-  sklad: z.array(id).length(11), lawka: z.array(id), karny: id, autoZmiany: z.boolean(),
+  sklad: z.array(id).length(11), lawka: z.array(id), karny: id, rozny: id, wolny: id,
+  wariantRoznego: z.enum(WARIANTY_ROZNEGO), wariantWolnego: z.enum(WARIANTY_WOLNEGO), autoZmiany: z.boolean(),
 });
 
 const klub = z.object({
@@ -37,7 +40,7 @@ const klub = z.object({
   barwy: z.object({ koszulka: z.string(), dodatek: z.string(), spodenki: z.string(), wzor: z.enum(['gladkie', 'pasy', 'polowki', 'szarfa']) }),
   kadra: z.array(id), taktyka, saldo: int, reputacja: z.number(), stadion: int.min(0).max(7),
   budowa: z.object({ cel: int, zostalo: int, razem: int }).nullable(), cenaBiletu: int,
-  trening: z.enum(['kondycja', 'technika', 'atak', 'obrona', 'taktyka', 'luz']), zgranie: z.number(),
+  trening: z.enum(['kondycja', 'technika', 'atak', 'obrona', 'taktyka', 'stale', 'luz']), zgranie: z.number(),
   styl: z.enum(['wyrownany', 'ofensywny', 'defensywny', 'pressing']), ambicja: z.number(), ostatniWBKlasie: z.boolean(),
   sponsor: z.number(), historia: z.array(z.object({ rok: int, poziom, miejsce: int, punkty: int })), tytuly: id,
 });
@@ -80,8 +83,10 @@ const raport = z.object({
   finanse: z.array(z.object({ opis: z.string(), kwota: int })),
 });
 
-const kategoria = z.enum(['saldo', 'bilety', 'kielbaski', 'sponsor', 'dotacja', 'telewizja', 'nagroda', 'sedziowie', 'wyjazd', 'utrzymanie', 'sprzet', 'premie', 'pensje', 'czynsz', 'transfer', 'stadion', 'zdarzenie', 'pozyczka']);
+const kategoria = z.enum(['saldo', 'bilety', 'kielbaski', 'sponsor', 'dotacja', 'telewizja', 'nagroda', 'sedziowie', 'wyjazd', 'utrzymanie', 'sprzet', 'premie', 'pensje', 'czynsz', 'transfer', 'stadion', 'zdarzenie', 'pozyczka', 'trener', 'sztab']);
 const czas = { rok: int, tydzien: int };
+
+const rekord = z.object({ rok: int, klub: z.string(), rywal: z.string(), wynik: z.string(), liczba: int }).nullable();
 
 export const schematStanu = z.object({
   wersja: z.literal(WERSJA_ZAPISU), seed: z.string(),
@@ -105,6 +110,19 @@ export const schematStanu = z.object({
   relacje: z.array(z.object({ a: id, b: id, typ: z.enum(['klotnia', 'przyjazn']), bracia: z.boolean().optional() })),
   poRozmowie: z.boolean(), tony: z.array(z.enum(TONY)).max(2), akademia: z.array(zawodnik), podOpieka: z.array(id),
   trener: z.object({ punkty: id, umiejetnosci: z.array(z.enum(UMIEJETNOSCI)) }),
+  trudnosc: z.enum(TRUDNOSCI),
+  portfel: z.object({ gotowka: id, mnoznik: z.number(), zakupy: z.array(z.enum(ZAKUPY)), grill: int, prosbaRok: int }),
+  zaufanie: z.number().min(0).max(100),
+  umowa: z.object({ typ: z.enum(['siostrzeniec', 'derby', 'gole']), zawodnik: id.optional(), cel: int, licznik: id, zostalo: id }).nullable(),
+  sztab: z.array(z.object({ rola: z.enum(ROLE), nazwa: z.string() })), stale: z.number().min(0).max(100),
+  kibice: z.object({ nastroj: z.number().min(0).max(100), ulubieniec: id }),
+  gazeta: z.enum(PYTANIA.map((p) => p.id) as [string, ...string[]]).nullable(),
+  znaniTrenerzy: z.array(id), ostatniaTaktyka: z.string(),
+  osiagniecia: z.array(z.object({ id: z.enum(Object.keys(OSIAGNIECIA) as [string, ...string[]]), rok: int })),
+  kronika: z.object({
+    zwyciestwo: rekord, porazka: rekord, widownia: rekord, seria: id, najSeria: id, slowa: id,
+    ludzie: z.record(z.string(), z.object({ nazwa: z.string(), klub: z.string(), mecze: id, gole: id })),
+  }),
 });
 
 /** Zgodność danych między sobą, której sam kształt nie wykryje. Zwraca opis pierwszego problemu. */

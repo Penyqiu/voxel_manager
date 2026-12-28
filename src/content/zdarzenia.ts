@@ -2,6 +2,11 @@ import type { Charakter, Poziom, Pozycja } from '../sim/model/typy.ts';
 
 /** Skutek wyboru. `szansa` poniżej 1 oznacza, że skutek może nie wystąpić. Kwoty podane są dla B-klasy i skalują się z ligą. */
 export type Skutek = { szansa?: number } & (
+  | { typ: 'zaufanie' | 'kibice' | 'stawkaSponsora'; ile: number }
+  /** Procent rocznej pensji trenera, z jego prywatnych pieniędzy. */
+  | { typ: 'portfel'; ile: number }
+  | { typ: 'siostrzeniec'; wystepy: number }
+  | { typ: 'umowa'; umowa: 'derby' | 'gole' }
   | { typ: 'saldo' | 'morale' | 'moraleZ' | 'moraleZ2' | 'kondycja' | 'reputacja' | 'sila'; ile: number }
   | { typ: 'frekwencja'; mnoznik: number }
   | { typ: 'nieobecny' | 'kontuzja'; tygodnie: number }
@@ -20,7 +25,7 @@ export interface Zdarzenie {
   /** Od najniższej do najwyższej ligi, w której występuje: [8, 6] to B-klasa do okręgówki. */
   poziomy: [Poziom, Poziom];
   waga: number;
-  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | Exclude<Charakter, 'zwykly'>; drugi?: boolean };
+  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean };
   tytul: string;
   /** {z} i {z2} to zawodnicy, {rywal} to najbliższy przeciwnik, {klub} to nasz klub. */
   opis: string;

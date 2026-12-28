@@ -1,7 +1,12 @@
 import { ROZBUDOWY } from '../src/config/klub.ts';
 import { LIGI } from '../src/config/ligi.ts';
 import { JUNIORZY, KADRA } from '../src/config/zawodnicy.ts';
-import { FORMACJE, OKRZYKI, TONY, UMIEJETNOSCI, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
+import { pytanie } from '../src/sim/events/gazeta.ts';
+import { pensjaRoli } from '../src/sim/club/otoczenie.ts';
+import { kluczTaktyki, kosztPodgladu, trenerRywala, znamyTrenera } from '../src/sim/season/trenerzy.ts';
+import { meczGracza } from '../src/sim/season/tydzien.ts';
+import type { Skutek } from '../src/content/zdarzenia.ts';
+import { FORMACJE, OKRZYKI, ROLE, TONY, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
 import { dostepny, silaZawodnika } from '../src/sim/model/zawodnik.ts';
 import { jestZawodowa } from '../src/sim/model/generator.ts';
 import { progBankructwa, wymaganyStadion, zakresCeny } from '../src/sim/club/finanse.ts';
@@ -27,25 +32,36 @@ function ogniwo(kz: Zawodnik[], p: Pozycja): number {
   return kz.filter((z) => z.pozycja === p).map(silaZawodnika).sort((a, b) => b - a)[MIEJSC[p] - 1] ?? 15;
 }
 
+function ocenaSkutkow(s: StanGry, skutki: readonly Skutek[]): number {
+  const k = mojKlub(s);
+  return skutki.reduce((a, x) => {
+    const p = x.szansa ?? 1;
+    if (x.typ === 'saldo') return a + p * x.ile * (k.saldo < LIGI[k.poziom].przychod * 0.1 ? 0.03 : 0.012);
+    if (x.typ === 'morale') return a + p * x.ile * 0.8;
+    if (x.typ === 'moraleZ' || x.typ === 'reputacja') return a + p * x.ile * 0.25;
+    if (x.typ === 'kondycja') return a + p * x.ile * 0.3;
+    if (x.typ === 'sila') return a + p * x.ile * 2;
+    if (x.typ === 'frekwencja') return a + p * (x.mnoznik - 1) * 8;
+    if (x.typ === 'nieobecny' || x.typ === 'kontuzja') return a - p * x.tygodnie * 1.5;
+    if (x.typ === 'pogodz') return a + p * 2;
+    if (x.typ === 'zaufanie') return a + x.ile * (s.zaufanie < 40 ? 0.7 : 0.25);
+    if (x.typ === 'kibice') return a + x.ile * 0.35;
+    if (x.typ === 'stawkaSponsora') return a + x.ile * 40;
+    if (x.typ === 'siostrzeniec') return a - x.wystepy * 1.5;
+    if (x.typ === 'umowa' || x.typ === 'portfel') return a - 1;
+    return a - (x.typ === 'odchodzi' ? 12 * p : x.typ === 'bezDomu' ? 3 : 0);
+  }, 0);
+}
+const najlepszy = (t: number[]): number => t.indexOf(Math.max(...t));
+
 /** Gracz rozsądny: używa tylko tego, co widać na ekranach, i tych samych akcji co człowiek. */
 export const rozsadny: Gracz = (s) => {
   const k = mojKlub(s);
   const liga = LIGI[k.poziom];
   if (s.zdarzenie) {
-    const oceny = definicja(s.zdarzenie.id).wybory.map((w) => w.skutki.reduce((a, x) => {
-      const p = x.szansa ?? 1;
-      if (x.typ === 'saldo') return a + p * x.ile * (k.saldo < liga.przychod * 0.1 ? 0.03 : 0.012);
-      if (x.typ === 'morale') return a + p * x.ile * 0.8;
-      if (x.typ === 'moraleZ' || x.typ === 'reputacja') return a + p * x.ile * 0.25;
-      if (x.typ === 'kondycja') return a + p * x.ile * 0.3;
-      if (x.typ === 'sila') return a + p * x.ile * 2;
-      if (x.typ === 'frekwencja') return a + p * (x.mnoznik - 1) * 8;
-      if (x.typ === 'nieobecny' || x.typ === 'kontuzja') return a - p * x.tygodnie * 1.5;
-      if (x.typ === 'pogodz') return a + p * 2;
-      return a - (x.typ === 'odchodzi' ? 12 * p : x.typ === 'bezDomu' ? 3 : 0);
-    }, 0));
-    musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: oceny.indexOf(Math.max(...oceny)) });
+    musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: najlepszy(definicja(s.zdarzenie.id).wybory.map((w) => ocenaSkutkow(s, w.skutki))) });
   }
+  if (s.gazeta) musi(s, { typ: 'odpowiedzPrasie', wybor: najlepszy(pytanie(s.gazeta)!.odpowiedzi.map((o) => ocenaSkutkow(s, o.skutki))) });
   for (const o of [...s.oferty]) {
     const z = s.zawodnicy[o.zawodnik]!;
     const moi = mojaKadra(s);
@@ -118,6 +134,24 @@ export const rozsadny: Gracz = (s) => {
   const trening = kondycja < 72 || morale < 38 ? 'luz' : cel.sort((a, b) => b[1] - a[1])[s.sezon.tydzien % 2]![0];
   musi(s, { typ: 'ustawTrening', trening });
   musi(s, { typ: 'automatycznySklad' });
+  // Sztab, prywatne pieniądze i sposób na trenera rywala.
+  for (const rola of ['masazysta', 'asystent'] as const) if (!s.sztab.some((x) => x.rola === rola) && k.saldo > rezerwa * 2 + pensjaRoli(rola, k.poziom)) wykonaj(s, { typ: 'zatrudnij', rola });
+  for (const zakup of ZAKUPY) if (zakup !== 'willa' && !s.portfel.zakupy.includes(zakup)) { if (wykonaj(s, { typ: 'kup', zakup }).blad) break; }
+  if (s.portfel.prosbaRok !== s.sezon.rok && s.zaufanie > 60) wykonaj(s, { typ: 'poprosOPodwyzke' });
+  if (s.umowa?.typ === 'siostrzeniec') {
+    const { sklad, lawka } = k.taktyka;
+    const id = s.umowa.zawodnik!;
+    const z = s.zawodnicy[id];
+    if (z && z.klubId === k.id && dostepny(z) && !sklad.includes(id)) musi(s, { typ: 'ustawTaktyke', taktyka: { sklad: sklad.map((x, i) => (i === 10 ? id : x)), lawka: lawka.filter((x) => x !== id) } });
+  }
+  const m = meczGracza(s);
+  if (!m) return;
+  const rywal = m.dom === k.id ? m.gosc : m.dom;
+  if (!znamyTrenera(s, rywal) && k.saldo > rezerwa + kosztPodgladu(s)) musi(s, { typ: 'podejrzyjRywala', klub: rywal });
+  const typ = znamyTrenera(s, rywal) ? trenerRywala(s, rywal).typ : 'rzemieslnik';
+  const gra = { pressing: 0 as Suwak, tempo: (typ === 'murarz' ? -1 : typ === 'ostry' ? 1 : 0) as Suwak, nastawienie: (typ === 'hazardzista' ? -1 : 0) as Suwak };
+  if (typ === 'kameleon' && kluczTaktyki(gra) === s.ostatniaTaktyka) gra.tempo = 1;
+  musi(s, { typ: 'ustawTaktyke', taktyka: gra });
 };
 
 /** Gracz losowy: każda decyzja z kostki, byle dozwolona. */
@@ -144,11 +178,19 @@ export const losowy: Gracz = (s, r) => {
     const junior = wybierz(r, s.akademia).id;
     wykonaj(s, szansa(r, 0.5) ? { typ: 'opiekaNadJuniorem', junior, wlacz: szansa(r, 0.7) } : { typ: szansa(r, 0.6) ? 'juniorDoKadry' : 'sprzedajJuniora', junior });
   }
-  musi(s, { typ: 'ustawTrening', trening: wybierz(r, ['kondycja', 'technika', 'atak', 'obrona', 'taktyka', 'luz'] as const) });
+  musi(s, { typ: 'ustawTrening', trening: wybierz(r, ['kondycja', 'technika', 'atak', 'obrona', 'taktyka', 'stale', 'luz'] as const) });
+  if (s.gazeta && szansa(r, 0.7)) musi(s, { typ: 'odpowiedzPrasie', wybor: losInt(r, 0, 2) });
+  if (szansa(r, 0.1)) wykonaj(s, { typ: 'zatrudnij', rola: wybierz(r, ROLE) });
+  if (szansa(r, 0.05)) wykonaj(s, { typ: 'zwolnijZeSztabu', rola: wybierz(r, ROLE) });
+  if (szansa(r, 0.1)) wykonaj(s, { typ: 'kup', zakup: wybierz(r, ZAKUPY) });
+  if (szansa(r, 0.1)) wykonaj(s, { typ: 'grill' });
+  if (szansa(r, 0.05)) wykonaj(s, { typ: 'poprosOPodwyzke' });
+  if (szansa(r, 0.05)) wykonaj(s, { typ: 'wplacDoKlubu', kwota: Math.ceil(s.portfel.gotowka * los(r)) });
+  if (szansa(r, 0.1)) wykonaj(s, { typ: 'podejrzyjRywala', klub: losInt(r, 1, 80) });
   const zdrowi = potasuj(r, mojaKadra(s).filter(dostepny).map((z) => z.id));
   const suwak = () => losInt(r, -1, 1) as Suwak;
   const sklad = Array.from({ length: 11 }, (_, i) => zdrowi[i] ?? 0);
-  musi(s, { typ: 'ustawTaktyke', taktyka: { formacja: wybierz(r, FORMACJE), pressing: suwak(), tempo: suwak(), nastawienie: suwak(), sklad, lawka: zdrowi.slice(11, 18), karny: 0, autoZmiany: szansa(r, 0.5) } });
+  musi(s, { typ: 'ustawTaktyke', taktyka: { formacja: wybierz(r, FORMACJE), pressing: suwak(), tempo: suwak(), nastawienie: suwak(), sklad, lawka: zdrowi.slice(11, 18), karny: 0, rozny: wybierz(r, sklad), wolny: 0, wariantRoznego: wybierz(r, WARIANTY_ROZNEGO), wariantWolnego: wybierz(r, WARIANTY_WOLNEGO), autoZmiany: szansa(r, 0.5) } });
 };
 
 /** Obsługuje ekrany przełomowe. Po zwolnieniu rozsądny bierze najsilniejszy klub, losowy dowolny. */
@@ -162,8 +204,8 @@ export function zamknijEkrany(s: StanGry, r: Rng, losowo = false): void {
   }
 }
 
-export const testowaGra = (seed: string): StanGry =>
-  nowaGra(seed, { nazwa: 'Kiełbaska', miejscowosc: 'Testowo', barwy: { koszulka: '#c62828', dodatek: '#ffffff', spodenki: '#1b1b1b', wzor: 'pasy' } });
+export const testowaGra = (seed: string, trudnosc?: Trudnosc): StanGry =>
+  nowaGra(seed, { nazwa: 'Kiełbaska', miejscowosc: 'Testowo', barwy: { koszulka: '#c62828', dodatek: '#ffffff', spodenki: '#1b1b1b', wzor: 'pasy' } }, trudnosc);
 
 /** Okrzyki o losowych porach i losowy ton w przerwie. Silnik bierze rozmowę tylko z fazy, która zaczyna drugą połowę. */
 function losoweDecyzje(r: Rng): DecyzjaMeczu[] {
@@ -175,14 +217,15 @@ export interface OpcjeKariery {
   seed: string;
   gracz: Gracz;
   losowo?: boolean;
+  trudnosc?: Trudnosc;
   sezony: number;
   poTygodniu?: (s: StanGry) => void;
   poSezonie?: (s: StanGry) => boolean | void;
 }
 
 /** Rozgrywa karierę akcjami gracza. `poSezonie` może ją zakończyć, zwracając true. */
-export function kariera({ seed, gracz, losowo = false, sezony, poTygodniu, poSezonie }: OpcjeKariery): StanGry {
-  const s = testowaGra(seed);
+export function kariera({ seed, gracz, losowo = false, trudnosc, sezony, poTygodniu, poSezonie }: OpcjeKariery): StanGry {
+  const s = testowaGra(seed, trudnosc);
   const r = nowyRng(skrot(seed, 'automat'));
   for (let i = 0; i < sezony && !s.koniecGry; i++) {
     const rok = s.sezon.rok;

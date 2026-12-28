@@ -16,6 +16,8 @@ import { klub, pelnaNazwa } from '../../sim/stan.ts';
 import { komentarz } from '../../state/komentarz.ts';
 import { useGra } from '../../state/gra.ts';
 import type { Transmisja } from '../../state/transmisja.ts';
+import { OPIS_TRENERA } from '../../content/otoczenie.ts';
+import { trenerRywala, znamyTrenera } from '../../sim/season/trenerzy.ts';
 import { useUstawienia } from '../../state/ustawienia.ts';
 import { oprawaMeczu, wygladLudzi } from '../../state/widokMeczu.ts';
 import { maWebGL, type Kamera, type Scena } from '../../view3d/scena.ts';
@@ -193,6 +195,7 @@ function Szatnia({ t, odswiez }: { t: Transmisja; odswiez: () => void }) {
 function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () => void; odswiez: () => void }) {
   const powiedz = useGra((g) => g.powiedz);
   const d = t.stan.druzyny[t.strona];
+  const rywalId = t.stan.druzyny[t.strona === 0 ? 1 : 0].klubId;
   const czekaja = t.decyzje.filter((x) => x.faza === t.fazaDecyzji);
   const obecna: Taktyka = Object.assign({ ...d.taktyka }, ...czekaja.map((x) => x.taktyka ?? {}));
   const [plan, setPlan] = useState<Partial<Taktyka>>({});
@@ -226,6 +229,7 @@ function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () =
       </div>
       <h3>Taktyka</h3>
       <Zakladki nazwa="Formacja" opcje={FORMACJE.map((f) => [f, f] as const)} wybrana={nowa.formacja} ustaw={(formacja) => setPlan({ ...plan, formacja })} />
+      {znamyTrenera(s, rywalId) && <p className="rada"><b>Trener rywala, {OPIS_TRENERA[trenerRywala(s, rywalId).typ].nazwa.toLowerCase()}: </b>{OPIS_TRENERA[trenerRywala(s, rywalId).typ].rada}</p>}
       <Suwaki t={nowa} ustaw={(x) => setPlan({ ...plan, ...x })} />
       <div className="przyciski">
         <button type="button" className="glowny" onClick={() => {

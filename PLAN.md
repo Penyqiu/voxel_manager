@@ -577,10 +577,20 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Puchar gminny: 16 klubów z czterech sąsiednich lig, cztery rundy zimą, bez dogrywki. Gole i żółte kartki nie liczą się do ligi, a czerwone i kontuzje tak | przyjęte po wersji 1.0 |
 | Nowi juniorzy trafiają do akademii, a nie od razu do kadry. W wieku 20 lat odchodzą, jeśli nie dostali szansy | przyjęte po wersji 1.0, zastępuje „juniorzy latem w kadrze” |
 | Jeden punkt nauki trenera na sezon, osiem umiejętności, bez cofania | przyjęte po wersji 1.0 |
+| Trzy poziomy trudności wybierane na starcie. Zmieniają kasę, sponsora, zaufanie zarządu i siłę rywali, ale tylko w meczach z graczem. Świat z tego samego seeda jest ten sam, a stare zapisy dostają poziom zwykły | przyjęte po wersji 1.0 |
+| Pensja trenera to 2,5% przychodu przeciętnego klubu ligi i płaci ją klub. Prywatne pieniądze przechodzą z trenerem do nowego klubu, można je też wpłacić do kasy klubu | przyjęte po wersji 1.0 |
+| Charakter trenera rywala wynika z numeru klubu i trzyletniej kadencji. Działa tylko w meczach z graczem. Poznaje się go z podglądu, od skauta albo po pierwszym meczu | przyjęte po wersji 1.0 |
+| Żądania zarządu i sponsorów używają panelu zdarzeń. Naraz może trwać jedna obietnica | przyjęte po wersji 1.0 |
+| Zaufanie zarządu decyduje, ile nieudanych sezonów wystarczy do zwolnienia. Zastępuje stałą liczbę dwóch | przyjęte po wersji 1.0 |
+| Sztab: cztery role, najwyżej dwie osoby. Kluby komputera sztabu nie mają | przyjęte po wersji 1.0 |
+| Stałe fragmenty: trzy warianty rożnego i dwa wolnego. Bez treningu wyćwiczenie spada | przyjęte po wersji 1.0 |
+| Kibice protestują tylko wtedy, gdy klub sam pozbywa się ulubieńca | przyjęte po wersji 1.0 |
+| Pytanie z gazety można pominąć. Przepada z następnym meczem | przyjęte po wersji 1.0 |
+| Kronika liczy dokonania z całej kariery gracza, także w poprzednich klubach. Osiągnięcia nic nie dają w grze | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
 
-Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby i rozwój trenera.
+Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby, rozwój trenera, poziomy trudności, prywatny portfel, trenerzy rywali, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika i osiągnięcia.
 
-Zostało: trener asystent, edytor stadionu, edytor klubów, wersja na telefon, osiągnięcia.
+Zostało: edytor stadionu, edytor klubów, wersja na telefon.

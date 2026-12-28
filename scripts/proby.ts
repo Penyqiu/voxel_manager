@@ -1,11 +1,11 @@
-import type { Poziom } from '../src/sim/model/typy.ts';
+import type { Poziom, Trudnosc } from '../src/sim/model/typy.ts';
 import { mojKlub } from '../src/sim/stan.ts';
 import { silaKlubu } from '../src/sim/club/transfery.ts';
 import { LIGI } from '../src/config/ligi.ts';
 import { kariera, losowy, rozsadny } from './automat.ts';
 import { obslugujZadania } from './rownolegle.ts';
 
-export interface ZadanieProby { seed: string; gracz: 'rozsadny' | 'losowy'; sezony: number }
+export interface ZadanieProby { seed: string; gracz: 'rozsadny' | 'losowy'; sezony: number; trudnosc?: Trudnosc }
 export interface WynikProby {
   /** Po ilu sezonach klub gracza znalazł się w Ekstraklasie; null, jeśli nie zdążył. */
   ekstraklasa: number | null;
@@ -19,11 +19,11 @@ export interface WynikProby {
   przewaga: number[];
 }
 
-export function proba({ seed, gracz, sezony }: ZadanieProby): WynikProby {
+export function proba({ seed, gracz, sezony, trudnosc }: ZadanieProby): WynikProby {
   let ekstraklasa: number | null = null;
   const przewaga: number[] = [];
   const s = kariera({
-    seed, sezony, gracz: gracz === 'rozsadny' ? rozsadny : losowy, losowo: gracz === 'losowy',
+    seed, sezony, ...(trudnosc && { trudnosc }), gracz: gracz === 'rozsadny' ? rozsadny : losowy, losowo: gracz === 'losowy',
     poSezonie: (x) => {
       if (x.koniecGry) return true;
       przewaga.push(silaKlubu(x, mojKlub(x)) - LIGI[mojKlub(x).poziom].sila);

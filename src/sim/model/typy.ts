@@ -32,6 +32,20 @@ export type Okrzyk = (typeof OKRZYKI)[number];
 export const UMIEJETNOSCI = ['motywator', 'krzykacz', 'taktyk', 'fizjo', 'wychowawca', 'oko', 'negocjator', 'mediator'] as const;
 export type Umiejetnosc = (typeof UMIEJETNOSCI)[number];
 
+export const TRUDNOSCI = ['spokojny', 'zwykly', 'twardy'] as const;
+export type Trudnosc = (typeof TRUDNOSCI)[number];
+/** Charakter trenera rywala. Każdy oprócz rzemieślnika ma słabość, którą da się wykorzystać. */
+export const TYPY_TRENEROW = ['rzemieslnik', 'murarz', 'ostry', 'hazardzista', 'kameleon'] as const;
+export type TypTrenera = (typeof TYPY_TRENEROW)[number];
+export const ROLE = ['asystent', 'bramkarze', 'masazysta', 'skaut'] as const;
+export type Rola = (typeof ROLE)[number];
+export const WARIANTY_ROZNEGO = ['bliski', 'daleki', 'krotki'] as const;
+export type WariantRoznego = (typeof WARIANTY_ROZNEGO)[number];
+export const WARIANTY_WOLNEGO = ['strzal', 'wrzutka'] as const;
+export type WariantWolnego = (typeof WARIANTY_WOLNEGO)[number];
+export const ZAKUPY = ['garnitur', 'maluch', 'licencja2', 'telefon', 'licencja1', 'mieszkanie', 'licencjaPro', 'dom', 'willa'] as const;
+export type Zakup = (typeof ZAKUPY)[number];
+
 export interface StatySezonu {
   mecze: number;
   gole: number;
@@ -111,6 +125,11 @@ export interface Taktyka {
   sklad: number[];
   lawka: number[];
   karny: number;
+  /** Wykonawcy stałych fragmentów; 0 to wybór asystenta. */
+  rozny: number;
+  wolny: number;
+  wariantRoznego: WariantRoznego;
+  wariantWolnego: WariantWolnego;
   /** Asystent sam robi zmiany w trakcie meczu. */
   autoZmiany: boolean;
 }
@@ -124,7 +143,7 @@ export interface Barwy {
   wzor: Wzor;
 }
 
-export type RodzajTreningu = 'kondycja' | 'technika' | 'atak' | 'obrona' | 'taktyka' | 'luz';
+export type RodzajTreningu = 'kondycja' | 'technika' | 'atak' | 'obrona' | 'taktyka' | 'stale' | 'luz';
 
 export interface Budowa {
   /** Numer rozbudowy 1-7. */
@@ -204,7 +223,7 @@ export interface Sezon {
 export type KategoriaTransakcji =
   | 'saldo' | 'bilety' | 'kielbaski' | 'sponsor' | 'dotacja' | 'telewizja' | 'nagroda'
   | 'sedziowie' | 'wyjazd' | 'utrzymanie' | 'sprzet' | 'premie' | 'pensje' | 'czynsz'
-  | 'transfer' | 'stadion' | 'zdarzenie' | 'pozyczka';
+  | 'transfer' | 'stadion' | 'zdarzenie' | 'pozyczka' | 'trener' | 'sztab';
 
 export interface Transakcja {
   rok: number;
@@ -312,7 +331,56 @@ export interface Derby {
   serie: Record<number, number>;
 }
 
+/** Obietnica złożona prezesowi albo sponsorowi. Rozlicza się w meczach ligowych. */
+export interface Umowa {
+  typ: 'siostrzeniec' | 'derby' | 'gole';
+  zawodnik?: number;
+  cel: number;
+  licznik: number;
+  /** Ile meczów zostało do rozliczenia. */
+  zostalo: number;
+}
+
+export interface RekordMeczu {
+  rok: number;
+  klub: string;
+  rywal: string;
+  wynik: string;
+  liczba: number;
+}
+
+export interface Kronika {
+  zwyciestwo: RekordMeczu | null;
+  porazka: RekordMeczu | null;
+  widownia: RekordMeczu | null;
+  /** Mecze ligowe bez porażki: obecna i najdłuższa seria. */
+  seria: number;
+  najSeria: number;
+  /** Dotrzymane obietnice dla prezesa i sponsora. */
+  slowa: number;
+  /** Dorobek zawodników w klubach prowadzonych przez gracza. */
+  ludzie: Record<number, { nazwa: string; klub: string; mecze: number; gole: number }>;
+}
+
 export interface StanGry {
+  trudnosc: Trudnosc;
+  /** Prywatne pieniądze trenera, oddzielne od kasy klubu. */
+  portfel: { gotowka: number; mnoznik: number; zakupy: Zakup[]; grill: number; prosbaRok: number };
+  /** Zaufanie zarządu, 0-100. */
+  zaufanie: number;
+  umowa: Umowa | null;
+  sztab: { rola: Rola; nazwa: string }[];
+  /** Wyćwiczenie stałych fragmentów, 0-100. */
+  stale: number;
+  kibice: { nastroj: number; ulubieniec: number };
+  /** Pytanie dziennikarza po ostatnim meczu. Bez odpowiedzi przepada. */
+  gazeta: string | null;
+  /** Kluby, których trenera już rozpoznaliśmy. */
+  znaniTrenerzy: number[];
+  /** Ustawienia suwaków z ostatniego meczu. Kameleon się na nie przygotowuje. */
+  ostatniaTaktyka: string;
+  osiagniecia: { id: string; rok: number }[];
+  kronika: Kronika;
   wersja: number;
   seed: string;
   strumienie: Strumienie;
@@ -451,6 +519,12 @@ export interface DruzynaMeczu {
   tony: Ton[];
   rozmowa: { ton: Ton; wGore: number; wDol: number } | null;
   umiejetnosci: Umiejetnosc[];
+  /** Charakter trenera rywala. Drużyna gracza widzi go jako przeciwnika. */
+  trener?: TypTrenera;
+  przeciw?: { trener: TypTrenera; ostatnia: string };
+  /** Wyćwiczenie stałych fragmentów, 0-1. */
+  stale?: number;
+  trenerBramkarzy?: boolean;
   staty: StatyDruzyny;
   /** Wkład czynników w oczekiwane gole bilansu tej drużyny. */
   wklad: Record<StrefaCzynnika, number>;
@@ -471,6 +545,9 @@ export interface OpisFazy {
   wynik: 'strataRozegranie' | 'strataAtak' | 'faul' | 'gol' | 'obrona' | 'pudlo' | 'blok' | 'brak';
   strzelec?: number;
   asysta?: number;
+  /** Rożny i wolny: kto podchodzi do piłki i jak ją rozgrywa. */
+  wykonawca?: number;
+  wariant?: WariantRoznego | WariantWolnego;
   faulujacy?: number;
   faulowany?: number;
   /** Kto był na boisku w tej fazie: indeksy w `zawodnicy` dla miejsc formacji. */

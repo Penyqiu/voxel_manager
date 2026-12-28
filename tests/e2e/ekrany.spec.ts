@@ -1,7 +1,7 @@
 import type { EkranPrzelomowy } from '../../src/sim/model/typy.ts';
 import { dalej, expect, nowaGra, stan, test, zalatw, zmien } from './pomoc.ts';
 
-const EKRANY = ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Juniorzy', 'Liga', 'Transfery', 'Finanse', 'Stadion', 'Trener', 'Historia', 'Zapisy', 'Ustawienia'];
+const EKRANY = ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Juniorzy', 'Liga', 'Transfery', 'Finanse', 'Stadion', 'Sztab i kibice', 'Trener', 'Historia', 'Zapisy', 'Ustawienia'];
 
 for (const tekst of ['normalny', 'najwiekszy']) {
   test(`okno 1280 px mieści każdy ekran, tekst ${tekst}`, async ({ page }) => {
@@ -128,4 +128,50 @@ test('szatnia, juniorzy i rozwój trenera działają z ekranów', async ({ page 
   await page.getByRole('button', { name: /^Wychowawca/ }).click();
   await expect(page.getByText('Już to umiesz')).toHaveCount(1);
   expect((await stan(page)).trener).toEqual({ punkty: 0, umiejetnosci: ['wychowawca'] });
+});
+
+test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gazeta działają z ekranów', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('b-klasa-ustawienia', '{"glosnosc":0}'));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Nowa gra' }).click();
+  await page.getByRole('button', { name: 'Twardy' }).click();
+  await expect(page.getByText('Na koncie 1500 zł')).toBeVisible();
+  await page.getByText('Ustawienia zaawansowane').click();
+  await page.getByLabel('Seed świata').fill('otoczenie');
+  await page.getByRole('button', { name: 'Zacznij karierę' }).click();
+  await expect(page.locator('.powloka')).toBeVisible();
+  await zmien(page, (s) => { s.samouczek = 99; s.sezon.tydzien = 3; s.zdarzenie = null; s.oferty = []; s.portfel.gotowka = 5000; });
+  expect((await stan(page)).trudnosc).toBe('twardy');
+  const menu = (n: string) => page.locator('.menu-boczne').getByRole('button', { name: n }).click();
+
+  await page.getByRole('button', { name: /^Wyślij kogoś na podgląd/ }).click();
+  await expect(page.locator('.trener-rywala .rada')).toBeVisible();
+
+  await menu('Sztab i kibice');
+  await page.getByRole('button', { name: 'Zatrudnij' }).first().click();
+  await page.getByRole('button', { name: 'Zatrudnij' }).first().click();
+  await expect(page.getByText('Klub stać najwyżej na 2 osoby w sztabie.')).toHaveCount(2);
+  expect((await stan(page)).sztab).toHaveLength(2);
+
+  await menu('Trener');
+  await page.getByRole('button', { name: /^Mały fiat/ }).click();
+  await page.getByRole('button', { name: /^Postaw drużynie grilla/ }).click();
+  await page.getByLabel('Wpłać do kasy klubu').fill('1000');
+  await page.getByRole('button', { name: 'Wpłać', exact: true }).click();
+  const s = await stan(page);
+  expect(s.portfel.zakupy).toEqual(['maluch']);
+  expect(s.transakcje.at(-1)).toMatchObject({ kategoria: 'trener', kwota: 1000 });
+
+  await menu('Taktyka');
+  await page.getByRole('button', { name: 'Krótko' }).click();
+  await page.getByRole('button', { name: 'Wrzutka' }).click();
+  expect((await stan(page)).kluby[s.klubGracza - 1]!.taktyka).toMatchObject({ wariantRoznego: 'krotki', wariantWolnego: 'wrzutka' });
+
+  await menu('Klub');
+  await page.getByRole('button', { name: 'Rozegraj bez oglądania' }).click();
+  await expect(page.locator('.gazeta')).toBeVisible();
+  await page.locator('.gazeta .wybory button').first().click();
+  await expect(page.locator('.gazeta')).toHaveCount(0);
+  await menu('Historia');
+  await expect(page.getByRole('heading', { name: 'Osiągnięcia' })).toBeVisible();
 });

@@ -57,7 +57,7 @@ export function Transfery({ s }: { s: StanGry }) {
         <table className="dane"><tbody>{s.historiaTransferow.slice(0, 15).map((h, i) => <tr key={i}><td>{nazwaSezonu(h.rok)}</td><td>{h.zawodnik}</td><td>{h.z} → {h.do}</td><td className="kwota">{h.kwota ? zl(h.kwota) : 'bez opłaty'}</td></tr>)}</tbody></table>
       </Panel>}
       {oferta !== null && s.zawodnicy[oferta] && <Oferta s={s} z={s.zawodnicy[oferta]} zamknij={() => setOferta(null)} />}
-      {sp && <Potwierdz tytul="Sprzedać zawodnika?" tak="Sprzedaj" tekst={<p>{nazwaZawodnika(s.zawodnicy[sp.zawodnik]!)} odejdzie od razu. Na konto wpłynie {zl(sp.kwota)}. Tego nie da się cofnąć.</p>} naNie={() => setSprzedaz(null)}
+      {sp && <Potwierdz tytul="Sprzedać zawodnika?" tak="Sprzedaj" tekst={<p>{nazwaZawodnika(s.zawodnicy[sp.zawodnik]!)} odejdzie od razu. Na konto wpłynie {zl(sp.kwota)}. Tego nie da się cofnąć.{sp.zawodnik === s.kibice.ulubieniec && <b> To ulubieniec kibiców: jego sprzedaż wywoła protest i odstraszy ludzi od meczów.</b>}</p>} naNie={() => setSprzedaz(null)}
         naTak={() => { setSprzedaz(null); if (!zrob({ typ: 'odpowiedzNaOferte', oferta: sp.id, zgoda: true }).blad) powiedz('Zawodnik sprzedany.'); }} />}
     </>
   );

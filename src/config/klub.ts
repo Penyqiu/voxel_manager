@@ -104,7 +104,6 @@ export const ZARZAD = {
   ],
   /** O tyle miejsc trzeba zawieść, żeby cel był wyraźnie niespełniony. */
   wyraznie: 3,
-  zwolnieniePo: 2,
 };
 
 export const REPUTACJA = { awans: 6, spadek: -8, mistrz: 10, naMiejsce: 0.8, ostatniWBKlasie: -20, powrot: 0.15 };

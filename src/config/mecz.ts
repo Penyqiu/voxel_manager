@@ -32,8 +32,6 @@ export const MECZ = {
   celnyBezGola: 0.31,
   zablokowany: 0.22,
   roznyPoStrzale: 0.42,
-  rozny: { strzal: 0.3, mnoznikGola: 0.62 },
-  wolny: { strzal: 0.6, mnoznikGola: 0.55 },
   karny: 0.75,
   karnychWSerii: 5,
   faul: 0.175,

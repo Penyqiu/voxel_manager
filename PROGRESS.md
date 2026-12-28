@@ -13,13 +13,13 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 | Wywołania rysowania | poniżej 100 | 18 |
 | Kolejka 40 meczów w workerze (Edge) | poniżej 1 s | mediana 16 ms, najdłuższa 37 ms |
 | Start do menu | poniżej 3 s | do 0,24 s, serwer lokalny |
-| Zapis po 10 sezonach | poniżej 10 MB | 1,54 MB |
-| Pamięć po 5 i 20 wejściach w mecz | bez wzrostu | 8,9 i 9,7 MB |
-| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 30 z 50 |
+| Zapis po 10 sezonach | poniżej 10 MB | 1,60 MB |
+| Pamięć po 5 i 20 wejściach w mecz | bez wzrostu | 9,5 i 10,4 MB |
+| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 45 z 50 |
 | Losowy automat w Ekstraklasie | poniżej 5% | 0 z 50 |
-| Utrzymanie beniaminka | 35-65% | 60,9% |
-| Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 3,17 |
-| Wynik klubu na poziomach 7-1 | 0-15% przychodu | 11,6-13,5% |
+| Utrzymanie beniaminka | 35-65% | 61,5% |
+| Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 2,91 |
+| Wynik klubu na poziomach 7-1 | 0-15% przychodu | 10,8-13,4% |
 
 Sprzęt: i7-10875H, 16 GB RAM, Windows 11.
 
@@ -32,7 +32,20 @@ Sprzęt: i7-10875H, 16 GB RAM, Windows 11.
 - Siedem nowości w rozgrywce: rozmowa w przerwie, okrzyki, charaktery i relacje, derby, puchar gminny z karnymi, juniorzy, rozwój trenera. Decyzje są w rozdziale 17 planu.
 - Zapis ma wersję 2. Stare zapisy przechodzą migrację: puchar rusza w nich od następnego sezonu, a za każdy skończony sezon trener dostaje punkt.
 - Po nowościach rozsądny automat dochodzi do Ekstraklasy w 48 z 50 prób (wcześniej 30), najszybciej w 11 sezonów. Losowy nadal w 0 z 50.
-- Pozostałe liczby w tabeli są sprzed nowości. Długie testy pilnują ich progów i przechodzą. Płynności 3D nie mierzono ponownie.
+- Dziewięć kolejnych nowości: poziomy trudności, pensja i wydatki trenera, trenerzy rywali z podglądem, żądania zarządu i sponsorów, sztab, stałe fragmenty, kibice, gazeta, kronika z osiągnięciami. Liczby są w `src/config/otoczenie.ts`, teksty w `src/content/`.
+- Zapis ma wersję 3. Zapisy z wersji 1 i 2 przechodzą migrację i dostają poziom zwykły.
+- Przy okazji: próbki kolorów na ekranie nowej gry układały się w słupek, a wykonawca rożnego odchodził z piłką od narożnika. Oba błędy są naprawione.
+- Płynności 3D, startu i czasu kolejki nie mierzono ponownie po nowościach. Reszta tabeli jest aktualna.
+
+| Poziom, rozsądny automat, 36 karier | w Ekstraklasie w 20 sezonów | zwolnienia | spadki |
+|---|---|---|---|
+| spokojny | 36, w tym 5 szybciej niż w 10 | 0 | 4 |
+| zwykły | 33 | 12 | 21 |
+| twardy | 20 | 34 | 22 |
+
+Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
+
+Tabela okrzyków jest sprzed drugiej partii nowości:
 
 | Okrzyk, punkty w % (8000 prób) | cały mecz | od 70. minuty przy -1 | przy 0 | przy +1 |
 |---|---|---|---|---|
@@ -43,13 +56,14 @@ Sprzęt: i7-10875H, 16 GB RAM, Windows 11.
 
 ## Uwagi do balansu
 
-- Gra jest dla rozsądnego gracza łatwiejsza niż w wersji 1.0. Jeśli okaże się za łatwa, zacznij od `TRENER` i `PUCHAR` w `src/config/klub.ts` oraz `JUNIORZY` w `src/config/zawodnicy.ts`.
-- B-klasa odbiega od wzoru finansów z planu o 683 zł na sezon przy granicy 700 zł. Po zmianie frekwencji lub premii sprawdź to najpierw.
+- Trudność poziomów ustawia `TRUDNOSC` w `src/config/otoczenie.ts`. Najmocniej działa `rywal`: na twardym zmiana z 2 na 2,5 zauważalnie zmniejsza liczbę awansów do Ekstraklasy.
+- B-klasa odbiega od wzoru finansów z planu o 671 zł na sezon przy granicy 700 zł. Po zmianie frekwencji lub premii sprawdź to najpierw.
 - Losowy automat zawsze kończy rozwiązaniem klubu.
 - Komentarz ma po kilka wariantów na zdarzenie, więc przy faulach się powtarza.
 
 ## Do sprawdzenia ręcznie
 
+- Czy poziomy trudności czuć tak samo, jak pokazuje automat, i czy żądania zarządu nie wyskakują za często.
 - Test z 3 osobami: czy rozumieją grę bez pomocy i czy chcą grać dalej.
 - Pięć meczów z rzędu oglądanych przez człowieka.
 - Dźwięk na słuch.

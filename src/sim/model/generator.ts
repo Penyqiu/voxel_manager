@@ -33,7 +33,7 @@ export function nowaKadra(r: Rng, id: () => number, sila: number, poziom: Poziom
 
 export const pustaTaktyka = (): Taktyka => ({
   formacja: '4-4-2', pressing: 0, tempo: 0, nastawienie: 0,
-  sklad: Array<number>(11).fill(0), lawka: [], karny: 0, autoZmiany: true,
+  sklad: Array<number>(11).fill(0), lawka: [], karny: 0, rozny: 0, wolny: 0, wariantRoznego: 'bliski', wariantWolnego: 'strzal', autoZmiany: true,
 });
 
 const STYLE: { s: StylAI; w: number }[] = [

@@ -55,6 +55,7 @@ export const TRENING = {
   atak: { cechy: { strzal: 1.3, technika: 0.2 }, koszt: 8, morale: 0 },
   obrona: { cechy: { obrona: 1, bramkarstwo: 1.1 }, koszt: 8, morale: 0 },
   taktyka: { cechy: { podania: 0.3 }, koszt: 3, morale: 0 },
+  stale: { cechy: { strzal: 0.35, podania: 0.35 }, koszt: 5, morale: 0 },
   luz: { cechy: {}, koszt: -12, morale: 4 },
 } as const satisfies Record<string, { cechy: Partial<Record<Cecha, number>>; koszt: number; morale: number }>;
 

@@ -1,7 +1,7 @@
 import { MECZ, MIEJSCA } from '../../config/mecz.ts';
 import { mnoznikKondycji, mnoznikPozycji } from '../match/silnik.ts';
 import { dostepny, mnoznikStanu, silaZCech } from '../model/zawodnik.ts';
-import type { Formacja, Klub, Pozycja, StylAI, Suwak, Taktyka, Zawodnik } from '../model/typy.ts';
+import { WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, type Formacja, type Klub, type Pozycja, type StylAI, type Suwak, type Taktyka, type Zawodnik } from '../model/typy.ts';
 
 /** Ile zawodnik jest dziś wart na danym miejscu. */
 export const przydatnosc = (z: Zawodnik, p: Pozycja): number =>
@@ -11,6 +11,8 @@ export interface Wybor {
   sklad: number[];
   lawka: number[];
   karny: number;
+  rozny: number;
+  wolny: number;
 }
 
 /** Automatyczny wybór składu. Bierze tylko zawodników zdolnych do gry, każdego raz. */
@@ -62,7 +64,8 @@ export function wybierzSklad(kadra: readonly Zawodnik[], formacja: Formacja): Wy
   for (const z of reszta) if (lawka.length < MECZ.lawka && !lawka.includes(z.id) && z.pozycja !== 'BR') lawka.push(z.id);
   const wPolu = wolni.filter((z) => sklad.includes(z.id));
   const karny = wPolu.length ? wPolu.reduce((a, z) => (z.cechy.strzal > a.cechy.strzal ? z : a)).id : 0;
-  return { sklad, lawka, karny };
+  const naj = (c: 'podania' | 'strzal') => (wPolu.length ? wPolu.reduce((a, z) => (z.cechy[c] > a.cechy[c] ? z : a)).id : 0);
+  return { sklad, lawka, karny, rozny: naj('podania'), wolny: naj('strzal') };
 }
 
 const STYL: Record<StylAI, { formacja: Formacja; pressing: Suwak; tempo: Suwak; nastawienie: Suwak }> = {
@@ -73,9 +76,14 @@ const STYL: Record<StylAI, { formacja: Formacja; pressing: Suwak; tempo: Suwak; 
 };
 
 /** Taktyka klubu AI: styl klubu poprawiony o różnicę siły. Nie zna ustawień gracza. */
-export function taktykaAI(klub: Klub, kadra: readonly Zawodnik[], roznicaSily: number): Taktyka {
-  const s = { ...STYL[klub.styl] };
+export function taktykaAI(klub: Klub, kadra: readonly Zawodnik[], roznicaSily: number, wymuszone: Partial<typeof STYL[StylAI]> = {}): Taktyka {
+  const s = { ...STYL[klub.styl], ...wymuszone };
+  if (wymuszone.nastawienie !== undefined) return zeSkladem(klub, kadra, s);
   if (roznicaSily < -5) s.nastawienie = -1;
   else if (roznicaSily > 5 && s.nastawienie < 1) s.nastawienie = (s.nastawienie + 1) as Suwak;
-  return { ...s, ...wybierzSklad(kadra, s.formacja), autoZmiany: true };
+  return zeSkladem(klub, kadra, s);
+}
+
+function zeSkladem(klub: Klub, kadra: readonly Zawodnik[], s: (typeof STYL)[StylAI]): Taktyka {
+  return { ...s, ...wybierzSklad(kadra, s.formacja), wariantRoznego: WARIANTY_ROZNEGO[klub.id % 3]!, wariantWolnego: WARIANTY_WOLNEGO[klub.id % 2]!, autoZmiany: true };
 }

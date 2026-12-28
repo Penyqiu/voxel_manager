@@ -2,6 +2,8 @@ import {
   AI_MECZ, AWANTURNIK, FIZJO, FORMACJA, KONTRA, KONTUZJE, MECZ, MIEJSCA, NASTAWIENIE, OCENY, OKRZYK, PRESSING, TEMPO, USTAWIENIE_OKRZYKU, WIEZ, type Kroki,
 } from '../../config/mecz.ts';
 import { LIGI } from '../../config/ligi.ts';
+import { RECEPTA, ROZCZYTANI, STALE, SZTAB, TRENER_RYWALA } from '../../config/otoczenie.ts';
+import { trafienie } from '../season/trenerzy.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { logit, ogranicz, sigmoid } from '../liczby.ts';
 import { los, losInt, losNormalny, losZakres, nowyRng, szansa, wybierzWazony } from '../rng/rng.ts';
@@ -9,7 +11,7 @@ import { mnoznikStanu, silaZCech } from '../model/zawodnik.ts';
 import { przeprowadzRozmowe } from './rozmowa.ts';
 import type {
   DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Okrzyk, Poziom, Pozycja, Relacja, StanMeczu, StatyDruzyny, StrefaCzynnika,
-  Suwak, Ton, TypZdarzeniaMeczu, Umiejetnosc, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
+  Suwak, Ton, TypTrenera, TypZdarzeniaMeczu, Umiejetnosc, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
 } from '../model/typy.ts';
 
 type Strona = 0 | 1;
@@ -51,12 +53,12 @@ interface Sily {
 type Druzyna = DruzynaMeczu & { sily?: Sily };
 
 type SumaUstawien = Pick<Sily, 't' | 'czas' | 'zmeczenie' | 'kontra'>;
-/** Suma ustawień zależy tylko od taktyki i okrzyku, a kombinacji jest 324, więc liczymy każdą raz. */
+/** Suma ustawień zależy tylko od taktyki, okrzyku i trenerów, więc każdą kombinację liczymy raz. */
 const PAMIEC = new Map<string, SumaUstawien>();
 
 function ustawienia(d: Druzyna): SumaUstawien {
   const { formacja, pressing, tempo, nastawienie } = d.taktyka;
-  const klucz = formacja + pressing + tempo + nastawienie + (d.okrzyk?.typ ?? '');
+  const klucz = formacja + pressing + tempo + nastawienie + (d.okrzyk?.typ ?? '') + (d.trener ?? '') + (d.przeciw ? trafienie(d.przeciw, d.taktyka) : '') + (d.trenerBramkarzy ? 'b' : '');
   let u = PAMIEC.get(klucz);
   if (!u) PAMIEC.set(klucz, (u = sumujUstawienia(d)));
   return u;
@@ -68,7 +70,9 @@ function sumujUstawienia(d: Druzyna): SumaUstawien {
   let zmeczenie = 1;
   let kontra = 0;
   const k = d.taktyka;
-  for (const u of [FORMACJA[k.formacja], PRESSING[k.pressing], TEMPO[k.tempo], NASTAWIENIE[k.nastawienie], d.okrzyk ? USTAWIENIE_OKRZYKU[d.okrzyk.typ] : {}]) {
+  const traf = d.przeciw ? trafienie(d.przeciw, k) : 0;
+  for (const u of [FORMACJA[k.formacja], PRESSING[k.pressing], TEMPO[k.tempo], NASTAWIENIE[k.nastawienie], d.okrzyk ? USTAWIENIE_OKRZYKU[d.okrzyk.typ] : {},
+    d.trener ? TRENER_RYWALA[d.trener].ustawienie : {}, traf > 0 ? RECEPTA : traf < 0 ? ROZCZYTANI : {}, d.trenerBramkarzy ? { obrStrzalu: SZTAB.role.bramkarze.obrona } : {}]) {
     t.posiadanie += u.posiadanie ?? 0;
     t.rozegranie += u.rozegranie ?? 0;
     t.atak += u.atak ?? 0;
@@ -207,6 +211,12 @@ export interface StronaMeczu {
   relacje?: readonly Relacja[];
   tony?: readonly Ton[];
   umiejetnosci?: readonly Umiejetnosc[];
+  /** Trener rywala, gdy ta drużyna gra przeciwko graczowi. */
+  trener?: TypTrenera;
+  /** Trener po drugiej stronie, gdy to drużyna gracza. */
+  przeciw?: { trener: TypTrenera; ostatnia: string };
+  stale?: number;
+  trenerBramkarzy?: boolean;
 }
 
 function druzyna(s: StronaMeczu): Druzyna {
@@ -229,6 +239,7 @@ function druzyna(s: StronaMeczu): Druzyna {
     relacje: (s.relacje ?? []).map((r): [number, number, number] => [nr(r.a), nr(r.b), WIEZ[r.typ]]).filter(([a, b]) => a >= 0 && b >= 0),
     okrzyk: null, okrzykow: OKRZYK.naMecz + (umiejetnosci.includes('krzykacz') ? 1 : 0), okrzykOd: 0, uzyteOkrzyki: [],
     tony: [...(s.tony ?? [])], rozmowa: null, umiejetnosci,
+    ...(s.trener && { trener: s.trener }), ...(s.przeciw && { przeciw: s.przeciw }), ...(s.stale !== undefined && { stale: s.stale }), ...(s.trenerBramkarzy && { trenerBramkarzy: true }),
   };
   przelicz(d);
   return d;
@@ -452,10 +463,38 @@ function losujNaBoisku(st: StanMeczu, strona: Strona, waga: (z: ZawodnikMeczu, p
   return ostatni;
 }
 
-function wykonawcaStrzalu(st: StanMeczu, strona: Strona, typ: 'gra' | 'rozny'): number {
+/** Wariant stałego fragmentu z taktyki drużyny. */
+const wariant = (d: DruzynaMeczu, typ: 'rozny' | 'wolny' | 'karny'): { strzal: number; gol: number } =>
+  typ === 'rozny' ? STALE.rozny[d.taktyka.wariantRoznego] : STALE.wolny[d.taktyka.wariantWolnego];
+
+/** Kto podchodzi do piłki: wyznaczony, jeśli jest na boisku, a inaczej najlepszy z pozostałych. */
+function wykonawcaStalego(d: DruzynaMeczu, typ: 'rozny' | 'wolny'): ZawodnikMeczu {
+  const cecha = typ === 'wolny' && d.taktyka.wariantWolnego === 'strzal' ? 'strzal' : 'podania';
+  const pole = d.boisko.slice(1).filter((i) => i >= 0).map((i) => d.zawodnicy[i]!);
+  const wyznaczony = pole.find((z) => z.id === d.taktyka[typ]);
+  return wyznaczony ?? pole.reduce((a, z) => (z.cechy[cecha] > a.cechy[cecha] ? z : a));
+}
+
+function stalyFragment(st: StanMeczu, strona: Strona, typ: 'rozny' | 'wolny', opis: OpisFazy): void {
+  const d = st.druzyny[strona];
+  const w = wariant(d, typ);
+  const kto = wykonawcaStalego(d, typ);
+  opis.wykonawca = kto.id;
+  opis.wariant = typ === 'rozny' ? d.taktyka.wariantRoznego : d.taktyka.wariantWolnego;
+  if (szansa(st.rng, w.strzal * (1 + STALE.wplyw * ((d.stale ?? STALE.przecietny) - STALE.przecietny)))) {
+    // Przy strzale z wolnego cecha strzelca liczy się już w samym strzale.
+    const dodatek = opis.wariant === 'strzal' ? 0 : ogranicz((kto.cechy.podania - LIGI[st.poziom].sila) * STALE.cecha, -STALE.cechaMax, STALE.cechaMax);
+    return oddajStrzal(st, strona, typ, opis, dodatek);
+  }
+  opis.wynik = 'strataAtak';
+  if (opis.wariant === 'krotki' && szansa(st.rng, STALE.krotkiZostaje)) st.nastepna = { typ: 'gra', druzyna: strona, kontra: 0 };
+  else st.druzyny[rywal(strona)].staty.odbiory++;
+}
+
+function wykonawcaStrzalu(st: StanMeczu, strona: Strona, typ: 'gra' | 'rozny', bez = -1): number {
   const d = st.druzyny[strona];
   const wagi = MECZ.strzelcy[typ];
-  const kto = losujNaBoisku(st, strona, (z, p) => wagi[p] * (0.4 + z.cechy.strzal / 100));
+  const kto = losujNaBoisku(st, strona, (z, p) => (z.id === bez ? 0 : wagi[p] * (0.4 + z.cechy.strzal / 100)));
   return kto >= 0 ? kto : d.boisko.find((i) => i >= 0)!;
 }
 
@@ -478,10 +517,10 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
   if (typ === 'karny') {
     const wyznaczony = d.boisko.find((i) => i >= 0 && d.zawodnicy[i]!.id === d.taktyka.karny);
     idx = wyznaczony ?? d.boisko.filter((i) => i >= 0).reduce((a, b) => (d.zawodnicy[b]!.cechy.strzal > d.zawodnicy[a]!.cechy.strzal ? b : a));
-  } else idx = wykonawcaStrzalu(st, strona, typ === 'rozny' ? 'rozny' : 'gra');
+  } else if (typ === 'wolny' && opis.wariant === 'strzal' && opis.wykonawca !== undefined) idx = d.boisko.find((i) => i >= 0 && d.zawodnicy[i]!.id === opis.wykonawca)!;
+  else idx = wykonawcaStrzalu(st, strona, typ === 'gra' ? 'gra' : 'rozny', opis.wykonawca);
   const strzelec = d.zawodnicy[idx]!;
-  const baza = typ === 'karny' ? MECZ.karny
-    : LIGI[st.poziom].strzal * (typ === 'rozny' ? MECZ.rozny.mnoznikGola : typ === 'wolny' ? MECZ.wolny.mnoznikGola : 1);
+  const baza = typ === 'karny' ? MECZ.karny : LIGI[st.poziom].strzal * (typ === 'gra' ? 1 : wariant(d, typ).gol);
   const p = szansaKroku(st, strona, 'strzal', baza, { wykonawca: silaStrzalu(d, idx), dodatek });
   const pCelnyBezGola = typ === 'karny' ? (1 - p) * 0.7 : (1 - p) * MECZ.celnyBezGola;
   const pCelny = p + pCelnyBezGola;
@@ -495,10 +534,7 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
   if (typ === 'gra' && szansa(r, 0.72)) {
     const as = losujNaBoisku(st, strona, (z, p2, i) => (i === idx ? 0 : WAGA_ASYSTY[p2] * z.cechy.podania));
     if (as >= 0) opis.asysta = d.zawodnicy[as]!.id;
-  } else if (typ === 'rozny') {
-    const as = d.boisko.filter((i) => i >= 0 && i !== idx && i !== d.boisko[0]).reduce((a, b) => (d.zawodnicy[b]!.cechy.podania > d.zawodnicy[a]!.cechy.podania ? b : a));
-    opis.asysta = d.zawodnicy[as]!.id;
-  }
+  } else if (opis.wykonawca !== undefined && opis.wykonawca !== strzelec.id) opis.asysta = opis.wykonawca;
   if (x < pCelny) {
     d.staty.celne++;
     d.wklad.skutecznosc += golZCelnego - p;
@@ -666,17 +702,12 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
   d.staty.posiadanie += czas;
 
   if (typ === 'karny') oddajStrzal(st, strona, 'karny', opis, 0);
-  else if (typ === 'rozny' || typ === 'wolny') {
-    if (szansa(r, MECZ[typ].strzal)) oddajStrzal(st, strona, typ, opis, 0);
-    else {
-      opis.wynik = 'strataAtak';
-      o.staty.odbiory++;
-    }
-  } else {
+  else if (typ === 'rozny' || typ === 'wolny') stalyFragment(st, strona, typ, opis);
+  else {
     d.staty.rozegrania++;
     const pr = kontra ? 1 : szansaKroku(st, strona, 'rozegranie', MECZ.rozegranie);
     const f = los(r);
-    const ostro = o.okrzyk?.typ === 'faulowac' ? OKRZYK.faule : 1;
+    const ostro = (o.okrzyk?.typ === 'faulowac' ? OKRZYK.faule : 1) * (o.trener ? TRENER_RYWALA[o.trener].faule : 1);
     if (f < MECZ.faul * (1 + 0.15 * o.taktyka.pressing) * ostro) faul(st, strona, false, opis);
     else if (szansa(r, pr)) {
       d.staty.udaneRozegrania++;

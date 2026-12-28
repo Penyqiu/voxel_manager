@@ -21,6 +21,7 @@ import { Menu, NowaGra, UstawieniaEkran, Zapisy } from './ekrany/Menu.tsx';
 import { Przelom } from './ekrany/Przelom.tsx';
 import { Raport } from './ekrany/Raport.tsx';
 import { TaktykaEkran } from './ekrany/Taktyka.tsx';
+import { Sztab } from './ekrany/Sztab.tsx';
 import { Trening } from './ekrany/Trening.tsx';
 import { TrenerEkran } from './ekrany/Trener.tsx';
 import { Transfery } from './ekrany/Transfery.tsx';
@@ -31,7 +32,7 @@ const Stadion = lazy(() => import('./ekrany/Stadion.tsx').then((m) => ({ default
 
 const MENU: readonly (readonly [Ekran, string])[] = [
   ['klub', 'Klub'], ['kadra', 'Kadra'], ['taktyka', 'Taktyka'], ['trening', 'Trening'], ['juniorzy', 'Juniorzy'], ['liga', 'Liga'],
-  ['transfery', 'Transfery'], ['finanse', 'Finanse'], ['stadion', 'Stadion'], ['trener', 'Trener'], ['historia', 'Historia'],
+  ['transfery', 'Transfery'], ['finanse', 'Finanse'], ['stadion', 'Stadion'], ['sztab', 'Sztab i kibice'], ['trener', 'Trener'], ['historia', 'Historia'],
 ];
 
 export function App() {
@@ -120,6 +121,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
         {ekran === 'trening' && <Trening s={s} />}
         {ekran === 'juniorzy' && <Juniorzy s={s} />}
         {ekran === 'trener' && <TrenerEkran s={s} />}
+        {ekran === 'sztab' && <Sztab s={s} />}
         {ekran === 'liga' && <Liga s={s} />}
         {ekran === 'transfery' && <Transfery s={s} />}
         {ekran === 'finanse' && <Finanse s={s} />}

@@ -233,6 +233,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     cel.set(doKogo, [x, z]);
     // Podający czeka, aż odbiorca zbliży się do miejsca podania.
     for (let t = 0; t < OS.dojscie && odl(doKogo, x, z) > 9; t += DT) krok(przyNodze(od));
+    cel.delete(od);
     akcje.push({ t: czas(), typ, kto: od });
     const [sx, sy, sz] = os.pilka;
     const d0 = odl(doKogo, sx, sz);
@@ -332,7 +333,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     cel.set(wykonawca, [x - ka * 1.2, z]);
     nacisk = false;
     const gotowe = () => odl(wykonawca, x, z) < 2.5 && Math.hypot(os.pilka[0] - x, os.pilka[2] - z) < 0.3;
-    for (let t = 0; t < 4.5 && !gotowe(); t += DT) {
+    for (let t = 0; t < 10 && !gotowe(); t += DT) {
       krok(() => {
         const d = Math.hypot(x - os.pilka[0], z - os.pilka[2]);
         const m = Math.min(1, (OS.toczenie * DT) / Math.max(d, 1e-6));
@@ -355,8 +356,10 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     const rozny = opis.typ === 'rozny';
     const v = rozny ? stronaV * (BOK - 0.4) : ogranicz(os.pilka[2] * ka, -22, 22);
     const [x, z] = pkt(rozny ? POL - 0.4 : ogranicz(pilkaU(), 26, 33), v);
-    const bity = asysta >= 0 && asysta !== strzelec ? asysta : najblizszy(at, x, z, (o) => wPolu(o) && o.nr !== strzelec);
-    const wykonawca = !rozny && strzelec >= 0 ? strzelec : bity;
+    const wyznaczony = nrZawodnika(at, opis.wykonawca);
+    const wykonawca = wyznaczony >= 0 ? wyznaczony : najblizszy(at, x, z, (o) => wPolu(o) && o.nr !== strzelec);
+    // Krótko rozegrany rożny: piłkę bierze najbliższy kolega i dopiero on dośrodkowuje.
+    const bliski = opis.wariant === 'krotki' ? najblizszy(at, x, z, (o) => wPolu(o) && o.nr !== strzelec && o.nr !== wykonawca) : -1;
     let i = 0;
     for (const o of ludzie) {
       if (o.p === 'BR' || o.nr === wykonawca) continue;
@@ -365,17 +368,31 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       else if (o.druzyna === ob) cel.set(o.nr, pkt(POL - 5 - (i % 4) * 2.4, ((i * 7) % 19) - 9));
     }
     przygotujStaly(wykonawca, x, z);
-    if (strzal && rozny && strzelec >= 0) {
-      const [sx, sz] = pkt(POL - losZakres(r, 6, 10), losZakres(r, -5, 5));
-      podaj(wykonawca, strzelec, sx, sz);
+    // Do kopnięcia stoi przy piłce, nawet gdy koledzy dopiero dobiegają.
+    const czeka = () => cel.set(wykonawca, [x - ka * 1.2, z]);
+    czeka();
+    let podajacy = wykonawca;
+    if (rozny && bliski >= 0) {
+      podaj(wykonawca, bliski, ...pkt(POL - 8, stronaV * 23));
+      podajacy = bliski;
+    }
+    /** Miejsce dośrodkowania: bliższy albo dalszy słupek, licząc od narożnika. */
+    const slupek = (): [number, number] => (opis.wariant === 'bliski' ? pkt(POL - losZakres(r, 4, 6), stronaV * losZakres(r, 2.5, 5))
+      : opis.wariant === 'daleki' ? pkt(POL - losZakres(r, 6, 9), -stronaV * losZakres(r, 3.5, 6.5)) : pkt(POL - losZakres(r, 6, 10), losZakres(r, -5, 5)));
+    if (strzal && strzelec >= 0 && strzelec !== wykonawca) {
+      const [sx, sz] = slupek();
+      podaj(podajacy, strzelec, sx, sz);
       strzel(strzelec, true);
-    } else if (strzal) strzel(wykonawca, false);
-    else {
-      const [sx, sz] = pkt(POL - 9, losZakres(r, -6, 6));
+    } else if (strzal) {
+      cel.delete(wykonawca);
+      strzel(wykonawca, false);
+    } else {
+      const [sx, sz] = rozny ? slupek() : pkt(POL - 9, losZakres(r, -6, 6));
       const obronca = najblizszy(ob, sx, sz, wPolu);
       cel.clear();
+      if (podajacy === wykonawca) czeka();
       nacisk = true;
-      podaj(wykonawca, obronca >= 0 ? obronca : wykonawca, sx, sz);
+      podaj(podajacy, obronca >= 0 ? obronca : podajacy, sx, sz);
       tSkutku = czas();
     }
   } else {

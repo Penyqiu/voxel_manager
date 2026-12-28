@@ -3,7 +3,8 @@ import { MECZ, MIEJSCA } from '../../config/mecz.ts';
 import { WPLYW_SUWAKOW, OPIS_FORMACJI } from '../../content/taktyka.ts';
 import { przydatnosc, wybierzSklad } from '../../sim/ai/sklad.ts';
 import { dostepny, silaZawodnika } from '../../sim/model/zawodnik.ts';
-import { FORMACJE, type Formacja, type StanGry, type Suwak, type Taktyka } from '../../sim/model/typy.ts';
+import { OPIS_ROZNEGO, OPIS_WOLNEGO } from '../../content/otoczenie.ts';
+import { FORMACJE, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, type Formacja, type StanGry, type Suwak, type Taktyka } from '../../sim/model/typy.ts';
 import { bledySkladu } from '../../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
@@ -58,8 +59,14 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
     // Ta sama jedenastka na nowych miejscach, a gdy się nie da, asystent wybiera od nowa.
     const nasi = t.sklad.map((id) => s.zawodnicy[id]).filter((z) => z && dostepny(z)) as typeof kz;
     const w = nasi.length === 11 ? wybierzSklad(nasi, f) : wybierzSklad(kz, f);
-    ustaw({ formacja: f, sklad: w.sklad, ...(nasi.length === 11 ? {} : { lawka: w.lawka, karny: w.karny }) });
+    ustaw({ formacja: f, sklad: w.sklad, ...(nasi.length === 11 ? {} : { lawka: w.lawka, karny: w.karny, rozny: w.rozny, wolny: w.wolny }) });
   };
+
+  const wykonawca = (pole: 'rozny' | 'wolny', nazwa: string, cecha: 'podania' | 'strzal') => (
+    <label className="wiersz-ust"><span>{nazwa}</span>
+      <select value={t.sklad.includes(t[pole]) ? t[pole] : 0} onChange={(e) => ustaw({ [pole]: +e.target.value })}><option value={0}>wybiera asystent</option>
+        {t.sklad.slice(1).filter((id) => id > 0).map((id) => s.zawodnicy[id]!).sort((a, b) => b.cechy[cecha] - a.cechy[cecha]).map((z) => <option key={z.id} value={z.id}>{z.nazwisko} ({cecha === 'podania' ? 'podania' : 'strzał'} {Math.round(z.cechy[cecha])})</option>)}</select></label>
+  );
 
   const kafel = (m: Miejsce) => {
     const z = zawodnik(m);
@@ -103,6 +110,14 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
           <label className="wiersz-ust"><span>Rzuty karne</span>
             <select value={t.karny} onChange={(e) => ustaw({ karny: +e.target.value })}><option value={0}>wybiera asystent</option>{t.sklad.filter((id) => id > 0).map((id) => <option key={id} value={id}>{s.zawodnicy[id]!.nazwisko} (strzał {Math.round(s.zawodnicy[id]!.cechy.strzal)})</option>)}</select></label>
           <label className="wiersz-ust"><span>Asystent sam robi zmiany w meczu</span><input type="checkbox" checked={t.autoZmiany} onChange={(e) => ustaw({ autoZmiany: e.target.checked })} /></label>
+        </Panel>
+        <Panel tytul="Stałe fragmenty" obok={<span>wyćwiczenie {Math.round(s.stale)} na 100</span>}>
+          {wykonawca('rozny', 'Rzuty rożne', 'podania')}
+          <Zakladki nazwa="Wariant rożnego" opcje={WARIANTY_ROZNEGO.map((w) => [w, OPIS_ROZNEGO[w].nazwa] as const)} wybrana={t.wariantRoznego} ustaw={(wariantRoznego) => ustaw({ wariantRoznego })} />
+          <p className="cichy">{OPIS_ROZNEGO[t.wariantRoznego].opis}</p>
+          {wykonawca('wolny', 'Rzuty wolne', t.wariantWolnego === 'strzal' ? 'strzal' : 'podania')}
+          <Zakladki nazwa="Wariant wolnego" opcje={WARIANTY_WOLNEGO.map((w) => [w, OPIS_WOLNEGO[w].nazwa] as const)} wybrana={t.wariantWolnego} ustaw={(wariantWolnego) => ustaw({ wariantWolnego })} />
+          <p className="cichy">{OPIS_WOLNEGO[t.wariantWolnego].opis} Wyćwiczenie rośnie na treningu „Stałe fragmenty”.</p>
         </Panel>
         <Panel tytul={`Ławka: ${t.lawka.length} z ${MECZ.lawka}`}><div className="kafle">{Array.from({ length: MECZ.lawka }, (_, nr) => <span key={nr}>{kafel({ typ: 'lawka', nr })}</span>)}</div></Panel>
         <Panel tytul="Poza składem"><div className="kafle">{rezerwa.length ? rezerwa.map((z) => <span key={z.id}>{kafel({ typ: 'rezerwa', id: z.id })}</span>) : <p className="cichy">Wszyscy są w składzie albo na ławce.</p>}</div></Panel>

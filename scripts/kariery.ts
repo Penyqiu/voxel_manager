@@ -1,12 +1,16 @@
-/** Próby kariery automatów: node scripts/kariery.ts [rozsadny|losowy|oba] [prób] */
+/** Próby kariery automatów: node scripts/kariery.ts [rozsadny|losowy|oba|trudnosci] [prób] */
 import { rownolegle } from './rownolegle.ts';
+import { TRUDNOSCI, type Trudnosc } from '../src/sim/model/typy.ts';
 import type { WynikProby, ZadanieProby } from './proby.ts';
 
 const kto = process.argv[2] ?? 'oba';
 const n = Number(process.argv[3] ?? 50);
 const t = performance.now();
-const gracze = (kto === 'oba' ? ['rozsadny', 'losowy'] : [kto]) as ZadanieProby['gracz'][];
-const zadania = gracze.flatMap((gracz) => Array.from({ length: n }, (_, i) => ({ seed: `${gracz}${i}`, gracz, sezony: 20 })));
+const trudnosci = kto === 'trudnosci';
+const gracze: string[] = trudnosci ? [...TRUDNOSCI] : kto === 'oba' ? ['rozsadny', 'losowy'] : [kto];
+const zadania = gracze.flatMap((gracz) => Array.from({ length: n }, (_, i) => (trudnosci
+  ? { seed: `rozsadny${i}`, gracz: 'rozsadny' as const, sezony: 20, trudnosc: gracz as Trudnosc }
+  : { seed: `${gracz}${i}`, gracz: gracz as ZadanieProby['gracz'], sezony: 20 })));
 const w = await rownolegle<ZadanieProby, WynikProby>(new URL('./proby.ts', import.meta.url), zadania);
 gracze.forEach((g, i) => {
   const moje = w.slice(i * n, (i + 1) * n);

@@ -12,6 +12,14 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
     puchar: null, puchary: [], derby: { rywal: 0, bilanse: {}, serie: {} }, relacje: [], poRozmowie: false, tony: [],
     akademia: [], podOpieka: [], trener: { punkty: ((s.kariera ?? []) as unknown[]).length, umiejetnosci: [] },
   }),
+  // Trudność, portfel, zarząd, sztab, stałe fragmenty, kibice, gazeta i kronika.
+  2: (s) => ({
+    ...s,
+    kluby: ((s.kluby ?? []) as Surowy[]).map((k) => ({ ...k, taktyka: { ...(k.taktyka as Surowy), rozny: 0, wolny: 0, wariantRoznego: 'bliski', wariantWolnego: 'strzal' } })),
+    trudnosc: 'zwykly', portfel: { gotowka: 0, mnoznik: 1, zakupy: [], grill: 0, prosbaRok: 0 }, zaufanie: 50, umowa: null, sztab: [], stale: 30,
+    kibice: { nastroj: 50, ulubieniec: 0 }, gazeta: null, znaniTrenerzy: [], ostatniaTaktyka: '', osiagniecia: [],
+    kronika: { zwyciestwo: null, porazka: null, widownia: null, seria: 0, najSeria: 0, slowa: 0, ludzie: {} },
+  }),
 };
 
 export class BladZapisu extends Error {}

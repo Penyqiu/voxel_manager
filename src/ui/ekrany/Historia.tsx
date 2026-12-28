@@ -1,5 +1,8 @@
 import { LIGI } from '../../config/ligi.ts';
 import type { StanGry, WpisKariery } from '../../sim/model/typy.ts';
+import { OSIAGNIECIA, type Osiagniecie } from '../../content/osiagniecia.ts';
+import type { RekordMeczu } from '../../sim/model/typy.ts';
+import { liczba } from '../format.ts';
 import { klub, mojKlub, nazwaSezonu, pelnaNazwa } from '../../sim/stan.ts';
 import { Panel } from '../wspolne.tsx';
 
@@ -21,18 +24,50 @@ function Droga({ wpisy }: { wpisy: WpisKariery[] }) {
   );
 }
 
+function Kronika({ s }: { s: StanGry }) {
+  const kr = s.kronika;
+  const rekord = (nazwa: string, r: RekordMeczu | null, opis: (r: RekordMeczu) => string) =>
+    <tr key={nazwa}><th scope="row">{nazwa}</th><td>{r ? <>{opis(r)}<small>{nazwaSezonu(r.rok)}, {r.klub}</small></> : <span className="cichy">jeszcze nic</span>}</td></tr>;
+  const ludzie = Object.entries(kr.ludzie).map(([id, x]) => ({ id, ...x }));
+  const lista = (tytul: string, pole: 'mecze' | 'gole') => (
+    <div><h3>{tytul}</h3><ol className="krotka">{ludzie.filter((x) => x[pole] > 0).sort((a, b) => b[pole] - a[pole]).slice(0, 5).map((x) => <li key={x.id}>{x.nazwa} <b>{x[pole]}</b></li>)}</ol></div>
+  );
+  return (
+    <Panel tytul="Kronika klubu">
+      <table className="dane rekordy"><tbody>
+        {rekord('Najwyższa wygrana', kr.zwyciestwo, (r) => `${r.wynik}, ${r.rywal}`)}
+        {rekord('Najwyższa porażka', kr.porazka, (r) => `${r.wynik}, ${r.rywal}`)}
+        {rekord('Rekord widowni', kr.widownia, (r) => `${liczba(r.liczba)} widzów, ${r.rywal}`)}
+        <tr><th scope="row">Bez porażki</th><td>najdłużej {kr.najSeria}, teraz {kr.seria}</td></tr>
+      </tbody></table>
+      {ludzie.length ? <div className="siatka dwie">{lista('Najwięcej meczów', 'mecze')}{lista('Najwięcej goli', 'gole')}</div> : <p className="cichy">Legendy klubu pojawią się po pierwszym sezonie.</p>}
+    </Panel>
+  );
+}
+
+function Osiagniecia({ s }: { s: StanGry }) {
+  const kiedy = new Map(s.osiagniecia.map((o) => [o.id, o.rok]));
+  return (
+    <Panel tytul="Osiągnięcia" obok={<b>{kiedy.size} z {Object.keys(OSIAGNIECIA).length}</b>}>
+      <ul className="osiagniecia">{(Object.keys(OSIAGNIECIA) as Osiagniecie[]).map((id) => (
+        <li key={id} className={kiedy.has(id) ? 'zdobyte' : ''}><strong>{OSIAGNIECIA[id].nazwa}</strong><span>{OSIAGNIECIA[id].opis}</span><small>{kiedy.has(id) ? `Zdobyte w sezonie ${nazwaSezonu(kiedy.get(id)!)}` : 'Jeszcze nie'}</small></li>
+      ))}</ul>
+    </Panel>
+  );
+}
+
 export function Historia({ s }: { s: StanGry }) {
   const k = mojKlub(s);
   const mistrzowie = [...s.archiwum].reverse().map((a) => ({ rok: a.rok, liga: a.ligi.find((l) => l.poziom === 1)! })).filter((x) => x.liga);
   return (
     <div className="siatka historia">
-      <Panel tytul="Kariera trenera">
+      <div className="kolumna"><Panel tytul="Kariera trenera">
         {s.kariera.length ? <><Droga wpisy={s.kariera} />
           <table className="dane"><thead><tr><th scope="col">Sezon</th><th scope="col">Klub</th><th scope="col">Liga</th><th scope="col">Miejsce</th><th scope="col">Punkty</th><th scope="col">Wydarzenie</th></tr></thead>
             <tbody>{[...s.kariera].reverse().map((w, i) => <tr key={i}><td>{nazwaSezonu(w.rok)}</td><td>{w.klub}</td><td>{LIGI[w.poziom].nazwa}</td><td className="wazna">{w.miejsce}</td><td>{w.punkty}</td><td>{WYDARZENIE[w.wydarzenie]}</td></tr>)}</tbody></table></>
           : <p>Pierwszy sezon jeszcze trwa. Tutaj pojawi się droga klubu przez ligi.</p>}
-      </Panel>
-      <div className="kolumna">
+      </Panel><Osiagniecia s={s} /></div>
+      <div className="kolumna"><Kronika s={s} />
         <Panel tytul={`${pelnaNazwa(k)}`}><p>Mistrzostwa Polski: {k.tytuly}. Reputacja: {Math.round(k.reputacja)} na 100.</p>
           <p>Puchary gminne: {s.puchary.length ? s.puchary.map((p) => `${nazwaSezonu(p.rok)} (${p.klub})`).join(', ') : 'jeszcze żadnego'}.</p></Panel>
         <Panel tytul="Mistrzowie Polski">

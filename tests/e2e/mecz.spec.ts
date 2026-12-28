@@ -95,7 +95,7 @@ test('mecz pucharowy pokazuje rundę, a wynik i karne trafiają do raportu', asy
     return { wynik: t.wynik, karne: t.karne };
   });
   await page.getByRole('button', { name: 'Zobacz raport' }).click();
-  await expect(page.locator('.raport').getByText('PUCHAR GMINNY')).toBeVisible();
+  await expect(page.locator('.raport').getByText('PUCHAR GMINNY', { exact: true })).toBeVisible();
   const s = await stan(page);
   expect({ wynik: s.raport!.wynik, karne: s.raport!.karne ?? null }).toEqual(w);
   expect(s.puchar!.runda).toBe(2);

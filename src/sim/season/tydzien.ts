@@ -4,6 +4,11 @@ import { MECZ, MIEJSCA, OKRZYK } from '../../config/mecz.ts';
 import { CHARAKTER, STAN } from '../../config/zawodnicy.ts';
 import { tydzienAkademii } from '../club/juniorzy.ts';
 import { tydzienRelacji } from '../club/relacje.ts';
+import { TRUDNOSC } from '../../config/otoczenie.ts';
+import { doping, maWSztabie, tydzienOtoczenia, umowaPoMeczu } from '../club/otoczenie.ts';
+import { sprawdzOsiagniecia, wpiszMecz } from '../club/kronika.ts';
+import { zadajPytanie } from '../events/gazeta.ts';
+import { kluczTaktyki, rozpoznaj, STYL_TRENERA, trenerRywala } from './trenerzy.ts';
 import { ogranicz } from '../liczby.ts';
 import { taktykaAI } from '../ai/sklad.ts';
 import { skrot } from '../rng/rng.ts';
@@ -57,18 +62,29 @@ export function meczGracza(s: StanGry): Mecz | undefined {
 
 /** Przewaga własnego boiska z uwzględnieniem wynajmu i zdarzeń. */
 export const bonusDomu = (s: StanGry, k: Klub): number =>
-  k.id === s.klubGracza && s.efekty.bezDomu ? 0 : przewagaGospodarza(k);
+  k.id !== s.klubGracza ? przewagaGospodarza(k) : (s.efekty.bezDomu ? 0 : przewagaGospodarza(k)) + doping(s);
 
 function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
   const gracz = k.id === s.klubGracza;
   const zawodnicy = Object.fromEntries(kadra(s, k).map((z) => [z.id, z]));
-  const bonus = (dom ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz ? s.efekty.sila : 0);
-  return { klub: k, zawodnicy, gracz, bonus, ...(gracz && { relacje: s.relacje, tony: s.tony, umiejetnosci: s.trener.umiejetnosci }) };
+  const rywal = m.dom === k.id ? m.gosc : m.dom;
+  const przeciwNam = s.klubGracza > 0 && rywal === s.klubGracza;
+  const bonus = (dom ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz ? s.efekty.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal : 0);
+  return {
+    klub: k, zawodnicy, gracz, bonus,
+    ...(przeciwNam && { trener: trenerRywala(s, k.id).typ }),
+    ...(gracz && {
+      relacje: s.relacje, tony: s.tony, umiejetnosci: s.trener.umiejetnosci, stale: s.stale / 100, trenerBramkarzy: maWSztabie(s, 'bramkarze'),
+      przeciw: { trener: trenerRywala(s, rywal).typ, ostatnia: s.ostatniaTaktyka },
+    }),
+  };
 }
 
 /** Ustawia taktykę klubu AI na najbliższy mecz. Nie zależy od ustawień gracza. */
 function przygotujAI(s: StanGry, k: Klub, rywal: Klub, sily: Map<number, number>): void {
-  if (k.id !== s.klubGracza) k.taktyka = taktykaAI(k, kadra(s, k), sily.get(k.id)! - sily.get(rywal.id)!);
+  if (k.id === s.klubGracza) return;
+  const styl = rywal.id === s.klubGracza ? STYL_TRENERA[trenerRywala(s, k.id).typ] : undefined;
+  k.taktyka = taktykaAI(k, kadra(s, k), sily.get(k.id)! - sily.get(rywal.id)!, styl);
 }
 
 /**
@@ -167,7 +183,15 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
         k.reputacja = ogranicz(k.reputacja + naCzas * OKRZYK.reputacja, 0, 100);
         wiadomosc(s, 'Kibice wygwizdali grę na czas. Reputacja klubu spadła.', 'zla');
       }
+      if (!m.puchar) {
+        const odPoczatku = new Set(d.zawodnicy.filter((x) => x.wszedl === 0).map((x) => x.id));
+        // Umowa o derby musi zobaczyć mecz, zanim pamięć derbów się zmieni.
+        umowaPoMeczu(s, m, m.wynik[nr], bilans, odPoczatku);
+        wpiszMecz(s, m);
+      }
       poDerbach(s, m, bilans);
+      s.ostatniaTaktyka = kluczTaktyki(k.taktyka);
+      rozpoznaj(s, klub(s, nr === 0 ? m.gosc : m.dom));
     }
   }
 }
@@ -280,8 +304,9 @@ function tydzienKlubow(s: StanGry, rozegrane: readonly Mecz[], minuty: Map<numbe
     if (k.id !== s.klubGracza && k.saldo < 0) ratujKlubAI(s, k);
   }
   transferyAI(s, s.strumienie.transfery);
+  const masaz = s.klubGracza > 0 && s.sezon.tydzien % 2 === 0 && maWSztabie(s, 'masazysta');
   for (const z of Object.values(s.zawodnicy)) {
-    if (z.kontuzja > 0) z.kontuzja--;
+    if (z.kontuzja > 0) z.kontuzja -= masaz && z.klubId === s.klubGracza && z.kontuzja > 1 ? 2 : 1;
     if (z.nieobecny > 0) z.nieobecny--;
   }
 }
@@ -316,6 +341,8 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   if (puchar.length) rozegrajRunde(s, puchar, decyzje, minuty);
   tydzienKlubow(s, kolejka ? meczeKolejki(s.sezon.mecze, kolejka) : puchar, minuty, obserwuj);
   if (puchar.length) zamknijRunde(s);
+  s.gazeta = null;
+  tydzienOtoczenia(s, m ?? null);
   tydzienAkademii(s);
   tydzienRelacji(s);
   tydzienBudowy(s, moj);
@@ -326,11 +353,13 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   }
   s.efekty = { frekwencja: 1, sila: 0, bezDomu: false };
   if (sprawdzBankructwo(s)) return null;
+  if (m) zadajPytanie(s, m);
   if (s.sezon.tydzien === TYGODNI - 1) zakonczSezon(s);
   else {
     s.sezon.tydzien++;
     if (s.sezon.tydzien === TYGODNI - 8 && moj.poziom <= POZIOM_KONTRAKTOW) przypomnijKontrakty(s);
   }
+  sprawdzOsiagniecia(s);
   if (!s.koniecGry) nowyTydzien(s);
   return null;
 }
@@ -347,6 +376,8 @@ export function nowyTydzien(s: StanGry): void {
   if (oknoTransferowe(s.sezon.tydzien) || s.sezon.tydzien % 4 === 0 || !s.lista.length) odswiezListe(s);
   else s.lista = s.lista.filter((id) => s.zawodnicy[id]?.klubId === null);
   losujZdarzenie(s);
+  const m = maWSztabie(s, 'skaut') && meczGracza(s);
+  if (m) rozpoznaj(s, klub(s, m.dom === s.klubGracza ? m.gosc : m.dom));
 }
 
 function sprawdzBankructwo(s: StanGry): boolean {

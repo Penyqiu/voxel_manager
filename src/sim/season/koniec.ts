@@ -10,6 +10,9 @@ import { POZIOMY, POZYCJE, type ArchiwumLigi, type CelZarzadu, type EkranPrzelom
 import { sponsorZaMiejsce, wymaganyStadion } from '../club/finanse.ts';
 import { latoAkademii, nowyJunior } from '../club/juniorzy.ts';
 import { silaKlubu } from '../club/transfery.ts';
+import { cierpliwosc, poAwansie, sezonOtoczenia } from '../club/otoczenie.ts';
+import { dopiszSezon, osiagnieciaSezonu } from '../club/kronika.ts';
+import { zapomnijZwolnionych } from './trenerzy.ts';
 import { dodajDoKadry, kadra, klubyLigi, ksieguj, mojKlub, mojaKadra, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { wyznaczRywala } from './derby.ts';
 import { nowyPuchar } from './puchar.ts';
@@ -300,7 +303,10 @@ export function zakonczSezon(s: StanGry): void {
     const rozwiazany = rozwiazane.has(moj.id);
     const cel = ruchy.get(moj.id);
     s.niespelnione = ocena === 'wyraznieNiespelniony' ? s.niespelnione + 1 : 0;
-    zwolniony = !rozwiazany && s.niespelnione >= ZARZAD.zwolnieniePo;
+    sezonOtoczenia(s, ocena);
+    zwolniony = !rozwiazany && s.niespelnione > 0 && s.niespelnione >= cierpliwosc(s);
+    dopiszSezon(s);
+    osiagnieciaSezonu(s, !!cel && cel < moj.poziom);
     const wydarzenie = rozwiazany ? 'rozwiazanie' : zwolniony ? 'zwolnienie' : moj.poziom === 1 && miejsce === 1 ? 'mistrzostwo'
       : cel ? (cel < moj.poziom ? 'awans' : 'spadek') : '';
     s.kariera.push({ rok, klub: pelnaNazwa(moj), poziom: moj.poziom, miejsce, punkty: wiersz.punkty, wydarzenie });
@@ -331,6 +337,8 @@ export function zakonczSezon(s: StanGry): void {
   for (const z of mojaKadra(s)) z.cechyStart = { ...z.cechy };
   s.cel = wyznaczCel(s);
   s.trener.punkty += TRENER.naSezon;
+  if (moj.poziom < mojPoziom!) poAwansie(s);
+  zapomnijZwolnionych(s);
   wyznaczRywala(s);
   s.puchar = nowyPuchar(s);
   if (zwolniony) ekrany.push({ typ: 'zwolnienie', rok, klub: pelnaNazwa(moj), poziom: moj.poziom, propozycje: propozycjePracy(s, r) });

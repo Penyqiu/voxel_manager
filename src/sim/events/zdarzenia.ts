@@ -1,16 +1,19 @@
 import { ZDARZENIA as Z } from '../../config/klub.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { LIGI } from '../../config/ligi.ts';
+import { ZADANIA } from '../../content/zadania.ts';
 import { ZDARZENIA, type Skutek, type Zdarzenie } from '../../content/zdarzenia.ts';
 import { ogranicz } from '../liczby.ts';
-import { los, losNormalny, szansa, wybierzWazony } from '../rng/rng.ts';
+import { los, losNormalny, nowyRng, skrot, szansa, wybierzWazony, type Rng } from '../rng/rng.ts';
 import { dostepny, nazwaZawodnika, nowyZawodnik, silaZawodnika } from '../model/zawodnik.ts';
-import type { StanGry, Zawodnik } from '../model/typy.ts';
+import type { AktywneZdarzenie, StanGry, Zawodnik } from '../model/typy.ts';
+import { ZADANIA_ZARZADU } from '../../config/otoczenie.ts';
+import { derbyPrzedNami, dodajSiostrzenca, pensjaTrenera, podpiszUmowe, pozegnanie, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { skalujKwote } from '../club/finanse.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
-export const definicja = (id: string): Zdarzenie => ZDARZENIA.find((z) => z.id === id)!;
+export const definicja = (id: string): Zdarzenie => (ZDARZENIA.find((z) => z.id === id) ?? ZADANIA.find((z) => z.id === id))!;
 
 const meczTygodnia = (s: StanGry) => {
   const k = kolejkaTygodnia(s.sezon.tydzien);
@@ -42,22 +45,32 @@ export function pasuje(s: StanGry, z: Zdarzenie): boolean {
   if (w?.mecz && !m) return false;
   if (w?.mecz === 'dom' && m!.dom !== s.klubGracza) return false;
   if (w?.mecz === 'wyjazd' && m!.gosc !== s.klubGracza) return false;
+  if (w?.bezUmowy && s.umowa) return false;
+  if (w?.derbyPrzedNami && !derbyPrzedNami(s)) return false;
+  if (w?.miejsceWKadrze && mojKlub(s).kadra.length >= KADRA.maksimum) return false;
   return !w?.bohater || bohaterowie(s, z).length >= (w.drugi ? 2 : 1);
 }
 
 /** Najwyżej jedno zdarzenie na początku tygodnia. */
 export function losujZdarzenie(s: StanGry): void {
   s.zdarzenie = null;
+  const t = s.sezon.tydzien;
+  const rz = nowyRng(skrot(s.seed, 'zadanie', s.sezon.rok, t));
+  if (t >= ZADANIA_ZARZADU.odTygodnia && szansa(rz, ZADANIA_ZARZADU.szansa) && ustaw(s, ZADANIA, rz)) return;
   const r = s.strumienie.zdarzenia;
-  if (!szansa(r, Z.szansa)) return;
-  const z = wybierzWazony(r, ZDARZENIA.filter((x) => pasuje(s, x)), (x) => x.waga);
-  if (!z) return;
+  if (szansa(r, Z.szansa)) ustaw(s, ZDARZENIA, r);
+}
+
+function ustaw(s: StanGry, pula: readonly Zdarzenie[], r: Rng): boolean {
+  const z = wybierzWazony(r, pula.filter((x) => pasuje(s, x)), (x) => x.waga);
+  if (!z) return false;
   const b = bohaterowie(s, z);
   const i = Math.floor(los(r) * b.length);
   s.zdarzenie = { id: z.id };
   if (b[i]) s.zdarzenie.zawodnik = b[i].id;
   if (z.warunek?.drugi) s.zdarzenie.zawodnik2 = b[(i + 1) % b.length]!.id;
   s.ostatnieZdarzenia[z.id] = tydzienBezwzgledny(s);
+  return true;
 }
 
 export function wypelnij(s: StanGry, tekst: string, a = s.zdarzenie): string {
@@ -79,18 +92,27 @@ export function rozstrzygnij(s: StanGry, nr: number): string | null {
   const epilog = wypelnij(s, w.epilog);
   const r = s.strumienie.zdarzenia;
   // Losujemy dla każdego skutku, żeby kolejność w danych nie zmieniała późniejszych zdarzeń.
-  for (const x of w.skutki) if (los(r) < (x.szansa ?? 1)) zastosuj(s, x);
+  for (const x of w.skutki) if (los(r) < (x.szansa ?? 1)) zastosuj(s, x, a, definicja(a.id).tytul);
   wiadomosc(s, epilog);
   s.zdarzenie = null;
   return null;
 }
 
-function zastosuj(s: StanGry, x: Skutek): void {
+/** Pieniądze trenera: procent rocznej pensji, ale nigdy więcej, niż ma. */
+const zPortfela = (s: StanGry, procent: number): number => Math.max(-s.portfel.gotowka, Math.round((pensjaTrenera(s) * procent) / 100));
+
+export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytul: string): void {
   const k = mojKlub(s);
-  const z = s.zdarzenie?.zawodnik !== undefined ? s.zawodnicy[s.zdarzenie.zawodnik] : undefined;
-  const z2 = s.zdarzenie?.zawodnik2 !== undefined ? s.zawodnicy[s.zdarzenie.zawodnik2] : undefined;
+  const z = a?.zawodnik !== undefined ? s.zawodnicy[a.zawodnik] : undefined;
+  const z2 = a?.zawodnik2 !== undefined ? s.zawodnicy[a.zawodnik2] : undefined;
   switch (x.typ) {
-    case 'saldo': return ksieguj(s, k, skalujKwote(x.ile, k.poziom), 'zdarzenie', definicja(s.zdarzenie!.id).tytul);
+    case 'saldo': return ksieguj(s, k, skalujKwote(x.ile, k.poziom), 'zdarzenie', tytul);
+    case 'zaufanie': return zmienZaufanie(s, x.ile);
+    case 'kibice': return zmienNastroj(s, x.ile);
+    case 'stawkaSponsora': k.sponsor = Math.max(0, k.sponsor + x.ile); return;
+    case 'portfel': s.portfel.gotowka += zPortfela(s, x.ile); return;
+    case 'siostrzeniec': return dodajSiostrzenca(s, x.wystepy);
+    case 'umowa': return podpiszUmowe(s, x.umowa);
     case 'morale': for (const y of mojaKadra(s)) zmienMorale(y, x.ile); return;
     case 'moraleZ': if (z) zmienMorale(z, x.ile); return;
     case 'moraleZ2': if (z2) zmienMorale(z2, x.ile); return;
@@ -114,7 +136,7 @@ function zastosuj(s: StanGry, x: Skutek): void {
       return;
     }
     case 'odchodzi':
-      if (z && k.kadra.length > KADRA.minimum) { usunZKadry(s, z); wiadomosc(s, `${nazwaZawodnika(z)} odszedł z klubu.`, 'zla'); }
+      if (z && k.kadra.length > KADRA.minimum) { pozegnanie(s, z); usunZKadry(s, z); wiadomosc(s, `${nazwaZawodnika(z)} odszedł z klubu.`, 'zla'); }
       return;
     case 'dolacza': {
       if (!z || k.kadra.length >= KADRA.maksimum) return;
@@ -140,12 +162,18 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
   const t = (() => {
     switch (x.typ) {
       case 'saldo': { const q = skalujKwote(x.ile, mojKlub(s).poziom); return `Kasa ${q > 0 ? '+' : '−'}${Math.abs(q).toLocaleString('pl-PL')} zł`; }
+      case 'zaufanie': return `Zaufanie zarządu ${znak(x.ile)}`;
+      case 'kibice': return `Nastrój kibiców ${znak(x.ile)}`;
+      case 'stawkaSponsora': return `Raty sponsora ${znak(Math.round(x.ile * 100))}% do końca sezonu`;
+      case 'portfel': { const q = zPortfela(s, x.ile); return q ? `Twój portfel ${q > 0 ? '+' : '−'}${Math.abs(q).toLocaleString('pl-PL')} zł` : ''; }
+      case 'siostrzeniec': return `Słaby zawodnik w kadrze. Obietnica: ${x.wystepy} mecze od początku z ${ZADANIA_ZARZADU.siostrzeniec.mecze}`;
+      case 'umowa': return x.umowa === 'derby' ? 'Obietnica: wygrać najbliższe derby. Nagroda albo kara' : `Obietnica: ${ZADANIA_ZARZADU.gole.cel} goli w ${ZADANIA_ZARZADU.gole.mecze} meczach. Nagroda albo kara`;
       case 'morale': return `Morale drużyny ${znak(x.ile)}`;
       case 'moraleZ': return x.ile ? `Morale: ${kto} ${znak(x.ile)}` : '';
       case 'moraleZ2': return `Morale: ${kto2} ${znak(x.ile)}`;
       case 'kondycja': return `Kondycja drużyny ${znak(x.ile)}`;
       case 'reputacja': return `Reputacja ${znak(x.ile)}`;
-      case 'sila': return `Siła w tym meczu ${znak(x.ile)}`;
+      case 'sila': return `Siła w najbliższym meczu ${znak(x.ile)}`;
       case 'frekwencja': return `Kibice ${znak(Math.round((x.mnoznik - 1) * 100))}%`;
       case 'nieobecny': return `${kto2 ? `${kto} i ${kto2}` : kto}: przerwa ${x.tygodnie} tyg.`;
       case 'kontuzja': return `Uraz${kto ? `: ${kto}` : ''}, ${x.tygodnie} tyg.`;

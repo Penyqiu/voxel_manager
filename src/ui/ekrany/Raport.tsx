@@ -1,3 +1,7 @@
+import { TYTUL_GAZETY } from '../../content/gazeta.ts';
+import { pytanie, skutkiOdpowiedzi } from '../../sim/events/gazeta.ts';
+import { opisSkutku } from '../../sim/events/zdarzenia.ts';
+import { useGra } from '../../state/gra.ts';
 import type { StanGry, StatyDruzyny } from '../../sim/model/typy.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
 import { liczba, x1, zlZnak } from '../format.ts';
@@ -15,6 +19,24 @@ export function Porownanie({ staty: [a, b] }: { staty: readonly [StatyDruzyny, S
     <table className="porownanie"><tbody>{w.map(([n, x, y, j = '']) => (
       <tr key={n}><td>{x}{j}</td><th scope="row">{n}<span className="proporcja" aria-hidden="true"><i style={{ flex: x || 0.02 }} /><i style={{ flex: y || 0.02 }} /></span></th><td>{y}{j}</td></tr>
     ))}</tbody></table>
+  );
+}
+
+/** Jedno pytanie po meczu. Można je pominąć: przepada z następnym tygodniem. */
+function Gazeta({ s }: { s: StanGry }) {
+  const { zrob, powiedz } = useGra();
+  const p = s.gazeta ? pytanie(s.gazeta) : undefined;
+  if (!p) return null;
+  return (
+    <section className="panel gazeta" aria-label="Pytanie z gazety">
+      <header><h2>{TYTUL_GAZETY}</h2><span>pytanie do trenera</span></header>
+      <p className="opowiesc">{p.pytanie}</p>
+      <div className="wybory">{p.odpowiedzi.map((o, i) => (
+        <button type="button" key={o.tekst} onClick={() => { if (!zrob({ typ: 'odpowiedzPrasie', wybor: i }).blad) powiedz(o.epilog); }}>
+          <strong>{o.tekst}</strong><span>{skutkiOdpowiedzi(s, o.skutki).map((x) => opisSkutku(s, x)).filter(Boolean).join(' · ') || 'Bez skutków'}</span>
+        </button>
+      ))}</div>
+    </section>
   );
 }
 
@@ -40,10 +62,11 @@ export function Raport({ s }: { s: StanGry }) {
         <Panel tytul="Statystyki"><Porownanie staty={r.staty} /></Panel>
         <Panel tytul={`Finanse tygodnia: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>
       </div>
+      <div className="kolumna"><Gazeta s={s} />
       <Panel tytul="Oceny naszych zawodników">
         <table className="dane"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Min.</th><th scope="col">Gole</th><th scope="col">Asysty</th><th scope="col">Ocena</th></tr></thead>
           <tbody>{r.oceny.filter((o) => o.druzyna === ja).sort((a, b) => b.ocena - a.ocena).map((o) => <tr key={o.zawodnik}><td><ZnakPozycji p={o.pozycja} /></td><td>{o.nazwa}</td><td>{o.minuty}</td><td>{o.gole || ''}</td><td>{o.asysty || ''}</td><td className="wazna">{x1(o.ocena)}</td></tr>)}</tbody></table>
-      </Panel>
+      </Panel></div>
     </div>
   );
 }
