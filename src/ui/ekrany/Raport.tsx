@@ -23,13 +23,14 @@ export function Raport({ s }: { s: StanGry }) {
   if (!r) return <p>Nie ma jeszcze raportu. Najpierw trzeba zagrać mecz.</p>;
   const ja = r.dom === s.klubGracza ? 0 : 1;
   const [dom, gosc] = [klub(s, r.dom), klub(s, r.gosc)];
-  const roznica = (r.wynik[0] - r.wynik[1]) * (ja === 0 ? 1 : -1);
+  const [a, b] = r.karne ?? r.wynik;
+  const roznica = (a - b) * (ja === 0 ? 1 : -1);
   const kasa = r.finanse.reduce((a, f) => a + f.kwota, 0);
   return (
     <div className="siatka raport">
       <div className="kolumna">
         <section className="teletekst wynik-tv">
-          <p className="pasek-tv"><span>KOLEJKA {r.kolejka}</span><span>{r.walkower ? 'WALKOWER' : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
+          <p className="pasek-tv"><span>{r.puchar ? 'PUCHAR GMINNY' : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
           <div className="wielki-wynik"><div><Koszulka barwy={dom.barwy} rozmiar={48} />{pelnaNazwa(dom)}</div><strong>{r.wynik[0]}:{r.wynik[1]}</strong><div><Koszulka barwy={gosc.barwy} rozmiar={48} />{pelnaNazwa(gosc)}</div></div>
           <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>
         </section>

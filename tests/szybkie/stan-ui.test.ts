@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BARWY } from '../../src/content/kluby.ts';
 import { SAMOUCZEK } from '../../src/content/samouczek.ts';
+import { KOMENTARZ_LAWKI } from '../../src/content/lawka.ts';
 import { KOMENTARZ } from '../../src/content/komentarz.ts';
 import { odleglosc, podobne, strojeMeczowe } from '../../src/sim/club/stroje.ts';
 import { mojKlub, mojaKadra } from '../../src/sim/stan.ts';
@@ -130,9 +131,9 @@ describe('ustawienia i samouczek', () => {
     expect(postepSamouczka({ ...s, samouczek: SAMOUCZEK_KONIEC }, 'kadra').samouczek).toBe(SAMOUCZEK_KONIEC);
   });
   it('każde zdarzenie meczu ma komentarz, a znaczniki są znane', () => {
-    for (const teksty of Object.values(KOMENTARZ)) {
+    for (const teksty of [...Object.values(KOMENTARZ), ...Object.values(KOMENTARZ_LAWKI)]) {
       expect(teksty.length).toBeGreaterThan(0);
-      for (const t of teksty) for (const [z] of t.matchAll(/\{.*?\}/g)) expect(['{z}', '{z2}', '{d}', '{w}']).toContain(z);
+      for (const t of teksty) for (const [z] of t.matchAll(/\{.*?\}/g)) expect(['{z}', '{z2}', '{d}', '{w}', '{k}']).toContain(z);
     }
   });
 });

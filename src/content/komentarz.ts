@@ -1,6 +1,6 @@
 import type { TypZdarzeniaMeczu } from '../sim/model/typy.ts';
 
-/** {z} zawodnik, {z2} drugi zawodnik, {d} drużyna, {w} wynik. Nazwa klubu stoi zawsze w mianowniku i bez czasownika, bo bywa w liczbie mnogiej. */
+/** {z} zawodnik, {z2} drugi zawodnik, {d} drużyna, {w} wynik, {k} stan karnych. Nazwa klubu stoi zawsze w mianowniku i bez czasownika, bo bywa w liczbie mnogiej. */
 export const KOMENTARZ: Record<TypZdarzeniaMeczu, readonly string[]> = {
   poczatek: ['Gramy! Sędzia schował kanapkę i gwiżdże początek.', 'Pierwszy gwizdek. Ostatni kibic kończy parkować ciągnik.', 'Zaczynamy! Kapitanowie wylosowali połowy, wiatr wylosował resztę.'],
   przerwa: ['Przerwa, {w}. Kolejka po kiełbasę sięga chorągiewki.', 'Koniec pierwszej połowy, {w}. W szatni herbata i rozmowa wychowawcza.', 'Do przerwy {w}. Trawa odpoczywa.'],
@@ -18,6 +18,11 @@ export const KOMENTARZ: Record<TypZdarzeniaMeczu, readonly string[]> = {
   rozny: ['Rzut rożny: {d}.', 'Rożny, {d}. W pole karne idą wszyscy powyżej metra osiemdziesiąt.'],
   wolny: ['Rzut wolny w groźnym miejscu: {d}.', 'Wolny, {d}. Mur ustawia się dłużej niż ten na budowie u wójta.'],
   taktyka: ['{d}: nowe ustawienie.', 'Trener krzyczy z ławki. {d} po nowemu.'],
+  okrzyk: ['{d}: trener krzyczy z ławki.'],
+  rozmowa: ['{d}: rozmowa w szatni zakończona.'],
+  seria: ['Remis, a w pucharze ktoś musi odpaść. RZUTY KARNE!', '{w} po 90 minutach. O awansie zdecydują karne, a o zdrowiu kibiców nic już nie zdecyduje.'],
+  karnyGol: ['{z} trafia! W karnych {k}.', '{z} pewnie, bramkarz w drugą stronę. Karne: {k}.', 'Siedzi! {z}, karne {k}.'],
+  karnyPudlo: ['{z} nie trafia! Karne: {k}.', '{z} i jęk trybun. W karnych {k}.', 'Nie ma gola! {z} patrzy w ziemię. Karne: {k}.'],
   walkower: ['Za mało zawodników na boisku. Sędzia kończy mecz: walkower, {w}.'],
 };
 

@@ -1,3 +1,4 @@
+import { RELACJE } from '../config/zawodnicy.ts';
 import { TYGODNI, ZIMA, LATO, JESIEN, WIOSNA } from '../config/ligi.ts';
 import type { KategoriaTransakcji, Klub, Poziom, StanGry, Wiadomosc, Zawodnik } from './model/typy.ts';
 
@@ -44,6 +45,16 @@ export const zmienMorale = (z: Zawodnik, ile: number): void => {
   z.morale = Math.max(0, Math.min(100, z.morale + ile));
 };
 
+/** Odchodzący zabiera swoje więzi: przyjaciel tęskni, wróg oddycha z ulgą. */
+function zerwijRelacje(s: StanGry, z: Zawodnik): void {
+  for (const r of s.relacje) {
+    if (r.a !== z.id && r.b !== z.id) continue;
+    const drugi = s.zawodnicy[r.a === z.id ? r.b : r.a];
+    if (drugi) zmienMorale(drugi, r.typ === 'przyjazn' ? RELACJE.odejsciePrzyjaciela : RELACJE.odejscieWroga);
+  }
+  s.relacje = s.relacje.filter((r) => r.a !== z.id && r.b !== z.id);
+}
+
 export function usunZKadry(s: StanGry, z: Zawodnik): void {
   if (z.klubId === null) return;
   const k = klub(s, z.klubId);
@@ -51,6 +62,7 @@ export function usunZKadry(s: StanGry, z: Zawodnik): void {
   k.taktyka.sklad = k.taktyka.sklad.map((id) => (id === z.id ? 0 : id));
   k.taktyka.lawka = k.taktyka.lawka.filter((id) => id !== z.id);
   if (k.taktyka.karny === z.id) k.taktyka.karny = 0;
+  zerwijRelacje(s, z);
   z.klubId = null;
   z.naSprzedaz = false;
   z.chceOdejsc = false;

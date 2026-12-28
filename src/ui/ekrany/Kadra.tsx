@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { KADRA } from '../../config/zawodnicy.ts';
+import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
+import { relacjeZawodnika, szansaZgody } from '../../sim/club/relacje.ts';
 import { przedzial, wartosc, zadaniePrzedluzenia } from '../../sim/club/transfery.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { dostepny, forma, nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
@@ -26,6 +28,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
   const [malejaco, setMalejaco] = useState(false);
   const [filtr, setFiltr] = useState<'wszyscy' | Pozycja | 'zdolni'>('wszyscy');
   const [karta, setKarta] = useState<number | null>(null);
+  const { zrob, powiedz } = useGra();
   const k = mojKlub(s);
   const zawodowa = jestZawodowa(k.poziom);
   const kz = mojaKadra(s);
@@ -45,7 +48,8 @@ export function KadraEkran({ s }: { s: StanGry }) {
     </th>
   );
   const wybrany = karta !== null ? s.zawodnicy[karta] : undefined;
-  return (
+  const szatnia = s.relacje.map((r) => ({ ...r, kto: [s.zawodnicy[r.a]!, s.zawodnicy[r.b]!] }));
+  return (<>
     <Panel tytul={`Kadra: ${ile(kz.length, 'zawodnik', 'zawodników', 'zawodników')}`} obok={
       <Zakladki nazwa="Filtr kadry" wybrana={filtr} ustaw={setFiltr} opcje={[['wszyscy', 'Wszyscy'], ['BR', 'Bramkarze'], ['OB', 'Obrońcy'], ['PO', 'Pomocnicy'], ['NA', 'Napastnicy'], ['zdolni', 'Zdolni do gry']] as const} />}>
       <table className="dane">
@@ -54,7 +58,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
           {lista.map((z) => (
             <tr key={z.id} className={dostepny(z) ? '' : 'poza-gra'}>
               <td><ZnakPozycji p={z.pozycja} /></td>
-              <td><button type="button" className="link" onClick={() => setKarta(z.id)}>{nazwaZawodnika(z)}</button><small>{z.zawod}</small></td>
+              <td><button type="button" className="link" onClick={() => setKarta(z.id)}>{nazwaZawodnika(z)}</button><small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small></td>
               <td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td>
               <td><Pasek x={z.kondycja} opis="Kondycja" zle={50} /></td><td><Pasek x={z.morale} opis={`Morale ${morale(z.morale)}`} zle={35} dobrze={55} /></td>
               <td>{z.stat.mecze}</td><td>{z.stat.gole}</td><td>{z.stat.mecze ? x1(sredniaOcena(z)) : '–'}</td><td className="kwota">{zl(wartosc(z, k.poziom, s.sezon.rok))}</td>
@@ -67,7 +71,15 @@ export function KadraEkran({ s }: { s: StanGry }) {
       <p className="cichy">Minimum to {KADRA.minimum} zawodników, maksimum {KADRA.maksimum}. {zawodowa ? 'Pensje podane są za cały sezon.' : 'W tej lidze gra się za premie, bez pensji.'}</p>
       {wybrany && <KartaZawodnika s={s} z={wybrany} zamknij={() => setKarta(null)} />}
     </Panel>
-  );
+    <Panel tytul="Szatnia" obok={<span className="cichy">{s.poRozmowie ? 'Rozmowa w tym tygodniu już była.' : 'Możesz odbyć jedną rozmowę w tygodniu.'}</span>}>
+      {szatnia.length ? <ul className="szatnia-lista">{szatnia.map((r) => (
+        <li key={`${r.a}-${r.b}`}>
+          <span><b>{r.typ === 'przyjazn' ? 'Kumple' : r.bracia ? 'Skłóceni bracia' : 'Kłótnia'}:</b> {r.kto.map(nazwaZawodnika).join(' i ')}<small>{r.typ === 'przyjazn' ? 'Razem na boisku grają trochę lepiej. Gdy jeden odejdzie, drugi posmutnieje.' : 'Razem na boisku grają gorzej. Pogódź ich albo nie wystawiaj obu naraz.'}</small></span>
+          {r.typ === 'klotnia' && <Przycisk powod={s.poRozmowie ? 'Następna rozmowa za tydzień.' : null} onClick={() => { const w = zrob({ typ: 'pogodz', a: r.a, b: r.b }); if (!w.blad) powiedz(w.zgoda ? 'Podali sobie ręce.' : 'Nie pomogło. Spróbuj za tydzień.', w.zgoda ? 'dobry' : 'zly'); }}>Pogódź (szansa {Math.round(szansaZgody(s) * 100)}%)</Przycisk>}
+        </li>
+      ))}</ul> : <p className="cichy">W szatni spokój. Nikt się nie kłóci i nikt nikogo szczególnie nie lubi.</p>}
+    </Panel>
+  </>);
 }
 
 export function Cechy({ s, z }: { s: StanGry; z: Zawodnik }) {
@@ -105,6 +117,9 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
             <div><dt>Rozwój</dt><dd>{z.potencjal - silaZawodnika(z) > 8 ? 'duży zapas' : z.potencjal - silaZawodnika(z) > 3 ? 'może jeszcze urosnąć' : 'blisko szczytu'}</dd></div>
             <div><dt>Forma</dt><dd>{f > 0.01 ? 'rośnie' : f < -0.01 ? 'spada' : 'zwykła'}{z.oceny.length > 0 && ` (${z.oceny.map(x1).join(' · ')})`}</dd></div>
             <div><dt>Morale</dt><dd>{morale(z.morale)}, {Math.round(z.morale)}</dd></div>
+            <div><dt>Charakter</dt><dd>{OPIS_CHARAKTERU[z.charakter].nazwa}<small>{OPIS_CHARAKTERU[z.charakter].opis}</small></dd></div>
+            {relacjeZawodnika(s, z.id).map((r) => <div key={r.drugi}><dt>{r.typ === 'klotnia' ? 'Skłócony z' : 'Kumpel'}</dt><dd>{nazwaZawodnika(s.zawodnicy[r.drugi]!)}{r.bracia && ' (brat)'}</dd></div>)}
+            {z.wychowanek && <div><dt>Pochodzenie</dt><dd>nasz wychowanek</dd></div>}
             <div><dt>Stan</dt><dd><Stan z={z} /></dd></div>
             <div><dt>Kariera</dt><dd>{ile(z.meczeKariera + z.stat.mecze, 'mecz', 'mecze', 'meczów')}, {ile(z.goleKariera + z.stat.gole, 'gol', 'gole', 'goli')}</dd></div>
             <div><dt>Ten sezon</dt><dd>{z.stat.gole} goli, {z.stat.asysty} asyst, {z.stat.zolte} żółtych, {z.stat.czerwone} czerwonych{z.stat.mecze > 0 && `, średnia ${x1(srednia([sredniaOcena(z)]))}`}</dd></div>
@@ -121,6 +136,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
         </div>
       )}
       <div className="przyciski">
+        <Przycisk powod={s.poRozmowie ? 'Następna rozmowa za tydzień.' : null} onClick={() => { if (!zrob({ typ: 'porozmawiaj', zawodnik: z.id }).blad) useGra.getState().powiedz(`${nazwaZawodnika(z)} wychodzi z rozmowy w lepszym humorze.`); }}>Porozmawiaj w cztery oczy</Przycisk>
         <button type="button" onClick={() => zrob({ typ: 'wystawNaSprzedaz', zawodnik: z.id, naSprzedaz: !z.naSprzedaz })}>{z.naSprzedaz ? 'Zdejmij z listy sprzedaży' : 'Wystaw na sprzedaż'}</button>
         <Przycisk klasa="grozny" powod={k.kadra.length <= KADRA.minimum ? 'Kadra jest za mała, żeby kogoś zwolnić.' : null} onClick={() => setZwolnij(true)}>Zwolnij z klubu</Przycisk>
       </div>

@@ -1,14 +1,15 @@
 import {
-  AI_MECZ, FORMACJA, KONTRA, KONTUZJE, MECZ, MIEJSCA, NASTAWIENIE, OCENY, PRESSING, TEMPO, type Kroki,
+  AI_MECZ, AWANTURNIK, FIZJO, FORMACJA, KONTRA, KONTUZJE, MECZ, MIEJSCA, NASTAWIENIE, OCENY, OKRZYK, PRESSING, TEMPO, USTAWIENIE_OKRZYKU, WIEZ, type Kroki,
 } from '../../config/mecz.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { logit, ogranicz, sigmoid } from '../liczby.ts';
 import { los, losInt, losNormalny, losZakres, nowyRng, szansa, wybierzWazony } from '../rng/rng.ts';
 import { mnoznikStanu, silaZCech } from '../model/zawodnik.ts';
+import { przeprowadzRozmowe } from './rozmowa.ts';
 import type {
-  DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Poziom, Pozycja, StanMeczu, StatyDruzyny, StrefaCzynnika,
-  Suwak, TypZdarzeniaMeczu, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
+  DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Okrzyk, Poziom, Pozycja, Relacja, StanMeczu, StatyDruzyny, StrefaCzynnika,
+  Suwak, Ton, TypZdarzeniaMeczu, Umiejetnosc, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
 } from '../model/typy.ts';
 
 type Strona = 0 | 1;
@@ -50,12 +51,12 @@ interface Sily {
 type Druzyna = DruzynaMeczu & { sily?: Sily };
 
 type SumaUstawien = Pick<Sily, 't' | 'czas' | 'zmeczenie' | 'kontra'>;
-/** Suma ustawień zależy tylko od taktyki, a kombinacji jest 81, więc liczymy każdą raz. */
+/** Suma ustawień zależy tylko od taktyki i okrzyku, a kombinacji jest 324, więc liczymy każdą raz. */
 const PAMIEC = new Map<string, SumaUstawien>();
 
 function ustawienia(d: Druzyna): SumaUstawien {
   const { formacja, pressing, tempo, nastawienie } = d.taktyka;
-  const klucz = formacja + pressing + tempo + nastawienie;
+  const klucz = formacja + pressing + tempo + nastawienie + (d.okrzyk?.typ ?? '');
   let u = PAMIEC.get(klucz);
   if (!u) PAMIEC.set(klucz, (u = sumujUstawienia(d)));
   return u;
@@ -67,7 +68,7 @@ function sumujUstawienia(d: Druzyna): SumaUstawien {
   let zmeczenie = 1;
   let kontra = 0;
   const k = d.taktyka;
-  for (const u of [FORMACJA[k.formacja], PRESSING[k.pressing], TEMPO[k.tempo], NASTAWIENIE[k.nastawienie]]) {
+  for (const u of [FORMACJA[k.formacja], PRESSING[k.pressing], TEMPO[k.tempo], NASTAWIENIE[k.nastawienie], d.okrzyk ? USTAWIENIE_OKRZYKU[d.okrzyk.typ] : {}]) {
     t.posiadanie += u.posiadanie ?? 0;
     t.rozegranie += u.rozegranie ?? 0;
     t.atak += u.atak ?? 0;
@@ -80,6 +81,13 @@ function sumujUstawienia(d: Druzyna): SumaUstawien {
     kontra += u.kontra ?? 0;
   }
   return { t, czas, zmeczenie, kontra };
+}
+
+/** Kłótnia albo przyjaźń działa tylko wtedy, gdy obaj są na boisku. */
+function wplywRelacji(d: DruzynaMeczu, idx: number): number {
+  let w = 1;
+  for (const [a, b, x] of d.relacje) if ((a === idx || b === idx) && d.boisko.includes(a === idx ? b : a)) w += x;
+  return w;
 }
 
 function przelicz(d: Druzyna): void {
@@ -97,7 +105,7 @@ function przelicz(d: Druzyna): void {
     gra++;
     const z = d.zawodnicy[idx]!;
     const p = miejsca[i]!;
-    const m0 = mnoznikPozycji(z, p) * z.mnoznik;
+    const m0 = mnoznikPozycji(z, p) * z.mnoznik * (d.relacje.length ? wplywRelacji(d, idx) : 1);
     const m = m0 * mnoznikKondycji(z.kondycja);
     const c = z.cechy;
     if (p === 'BR') {
@@ -185,7 +193,7 @@ function szansaKroku(
 function zawodnikMeczu(z: Zawodnik): ZawodnikMeczu {
   return {
     id: z.id, pozycja: z.pozycja, poboczne: z.poboczne, cechy: z.cechy, kondycja: z.kondycja,
-    mnoznik: mnoznikStanu(z), ocena: OCENY.start, gole: 0, asysty: 0, zolte: 0, czerwona: false,
+    mnoznik: mnoznikStanu(z), morale: z.morale, charakter: z.charakter, ocena: OCENY.start, gole: 0, asysty: 0, zolte: 0, czerwona: false,
     kontuzja: 0, wszedl: -1, zszedl: -1,
   };
 }
@@ -196,6 +204,9 @@ export interface StronaMeczu {
   zawodnicy: Record<number, Zawodnik>;
   gracz: boolean;
   bonus: number;
+  relacje?: readonly Relacja[];
+  tony?: readonly Ton[];
+  umiejetnosci?: readonly Umiejetnosc[];
 }
 
 function druzyna(s: StronaMeczu): Druzyna {
@@ -209,21 +220,26 @@ function druzyna(s: StronaMeczu): Druzyna {
   const boisko = s.klub.taktyka.sklad.map(dodaj);
   const lawka = s.klub.taktyka.lawka.slice(0, MECZ.lawka).map(dodaj).filter((i) => i >= 0);
   for (const i of boisko) if (i >= 0) zawodnicy[i]!.wszedl = 0;
+  const nr = (id: number) => zawodnicy.findIndex((z) => z.id === id);
+  const umiejetnosci = [...(s.umiejetnosci ?? [])];
   const d: Druzyna = {
     klubId: s.klub.id, nazwa: s.klub.nazwa, gracz: s.gracz,
     taktyka: { ...s.klub.taktyka, sklad: [], lawka: [] },
     zawodnicy, boisko, lawka, zmiany: MECZ.zmian, bonus: s.bonus, staty: puste(), wklad: pustyWklad(), pomoc70: 0,
+    relacje: (s.relacje ?? []).map((r): [number, number, number] => [nr(r.a), nr(r.b), WIEZ[r.typ]]).filter(([a, b]) => a >= 0 && b >= 0),
+    okrzyk: null, okrzykow: OKRZYK.naMecz + (umiejetnosci.includes('krzykacz') ? 1 : 0), okrzykOd: 0, uzyteOkrzyki: [],
+    tony: [...(s.tony ?? [])], rozmowa: null, umiejetnosci,
   };
   przelicz(d);
   return d;
 }
 
-export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: StronaMeczu): StanMeczu {
+export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: StronaMeczu, puchar = false): StanMeczu {
   const st: StanMeczu = {
     poziom, rng: nowyRng(seed), faza: 0, sekunda: 0,
     druzyny: [druzyna(dom), druzyna(gosc)], dom: dom.klub.id,
     nastepna: { typ: 'gra', druzyna: -1, kontra: 0 },
-    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null,
+    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null,
   };
   zdarzenie(st, 'poczatek', 0);
   for (const d of [0, 1] as const) sprawdzWalkower(st, d);
@@ -232,10 +248,12 @@ export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: S
 
 export const wynikMeczu = (st: StanMeczu): [number, number] => [st.druzyny[0].staty.gole, st.druzyny[1].staty.gole];
 
-function zdarzenie(st: StanMeczu, typ: TypZdarzeniaMeczu, druzyna: Strona, zawodnik?: number, zawodnik2?: number): void {
+function zdarzenie(st: StanMeczu, typ: TypZdarzeniaMeczu, druzyna: Strona, zawodnik?: number, zawodnik2?: number, co?: ZdarzenieMeczu['co']): void {
   const z: ZdarzenieMeczu = { faza: st.faza, sekunda: Math.round(st.sekunda), typ, druzyna, wynik: wynikMeczu(st) };
   if (zawodnik !== undefined) z.zawodnik = zawodnik;
   if (zawodnik2 !== undefined) z.zawodnik2 = zawodnik2;
+  if (co) z.co = co;
+  if (st.seria) z.karne = [...st.seria.gole];
   st.zdarzenia.push(z);
 }
 
@@ -337,6 +355,23 @@ export function sprawdzZmiane(d: DruzynaMeczu, schodzi: number, wchodzi: number)
   return null;
 }
 
+export type BladOkrzyku = 'brak' | 'trwa' | 'zaWczesnie';
+export function sprawdzOkrzyk(d: DruzynaMeczu, sekunda: number): BladOkrzyku | null {
+  if (d.okrzykow <= 0) return 'brak';
+  if (d.okrzyk) return 'trwa';
+  return sekunda < d.okrzykOd ? 'zaWczesnie' : null;
+}
+
+function krzyknij(st: StanMeczu, strona: Strona, typ: Okrzyk): void {
+  const d = st.druzyny[strona];
+  if (st.seria || sprawdzOkrzyk(d, st.sekunda)) return;
+  d.okrzyk = { typ, do: st.sekunda + OKRZYK.trwa };
+  d.okrzykOd = st.sekunda + OKRZYK.przerwa;
+  d.okrzykow--;
+  d.uzyteOkrzyki.push(typ);
+  zdarzenie(st, 'okrzyk', strona, undefined, undefined, typ);
+}
+
 function zastosuj(st: StanMeczu, strona: Strona, dec: DecyzjaMeczu): void {
   const d = st.druzyny[strona] as Druzyna;
   if (dec.zmiana && !sprawdzZmiane(d, dec.zmiana.schodzi, dec.zmiana.wchodzi)) {
@@ -346,6 +381,7 @@ function zastosuj(st: StanMeczu, strona: Strona, dec: DecyzjaMeczu): void {
     wpusc(st, strona, zejdz(st, d, kto), nowy, kto);
     if (d.boisko[0] !== nowy) rozstaw(d);
   }
+  if (dec.okrzyk) krzyknij(st, strona, dec.okrzyk);
   if (dec.taktyka) {
     const formacja = d.taktyka.formacja;
     Object.assign(d.taktyka, dec.taktyka);
@@ -511,7 +547,7 @@ function faul(st: StanMeczu, strona: Strona, wAtaku: boolean, opis: OpisFazy): v
   const r = st.rng;
   const obr = rywal(strona);
   const o = st.druzyny[obr] as Druzyna;
-  const winny = losujZPola(st, obr, (x, p) => WAGA_FAULU[p] * (x.zolte ? MECZ.ostroznosc : 1));
+  const winny = losujZPola(st, obr, (x, p) => WAGA_FAULU[p] * (x.zolte ? MECZ.ostroznosc : 1) * (x.charakter === 'awanturnik' ? AWANTURNIK.faule : 1));
   const ofiara = losujZPola(st, strona, (_, p) => WAGA_FAULOWANEGO[p]);
   const z = o.zawodnicy[winny]!;
   o.staty.faule++;
@@ -529,7 +565,7 @@ function faul(st: StanMeczu, strona: Strona, wAtaku: boolean, opis: OpisFazy): v
   if (typ === 'wolny') zdarzenie(st, 'wolny', strona);
   const k = los(r);
   if (k < MECZ.czerwona) z.czerwona = true;
-  else if (k < MECZ.czerwona + MECZ.zolta) {
+  else if (k < MECZ.czerwona + MECZ.zolta * (z.charakter === 'awanturnik' ? AWANTURNIK.kartki : 1) * (o.okrzyk?.typ === 'faulowac' ? OKRZYK.kartki : 1)) {
     z.zolte++;
     z.ocena += OCENY.zolta;
     o.staty.zolte++;
@@ -578,6 +614,7 @@ function zmecz(st: StanMeczu): void {
 /** Rozgrywa jedną fazę. Decyzje z numerem tej fazy działają od jej początku. */
 export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], stronaGracza: Strona = 0): OpisFazy | null {
   if (st.koniec) return null;
+  if (st.seria) return strzalSerii(st);
   const r = st.rng;
   for (const dec of decyzje) if (dec.faza === st.faza) zastosuj(st, stronaGracza, dec);
   if (!st.poPrzerwie && st.sekunda >= MECZ.sekund / 2) {
@@ -585,9 +622,18 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     st.nastepna = { typ: 'gra', druzyna: 1, kontra: 0 };
     zdarzenie(st, 'przerwa', 0);
     for (const d of st.druzyny) for (const i of d.boisko) if (i >= 0) d.zawodnicy[i]!.kondycja = Math.min(100, d.zawodnicy[i]!.kondycja + MECZ.odpoczynekWPrzerwie);
+    const ton = decyzje.find((x) => x.faza === st.faza && x.rozmowa)?.rozmowa;
+    if (ton) {
+      const w = wynikMeczu(st);
+      const d = st.druzyny[stronaGracza];
+      przeprowadzRozmowe(d, ton, w[stronaGracza] - w[rywal(stronaGracza)]);
+      zdarzenie(st, 'rozmowa', stronaGracza, undefined, undefined, ton);
+      przelicz(d);
+    }
   }
   for (const s of [0, 1] as const) {
     const d = st.druzyny[s] as Druzyna;
+    if (d.okrzyk && st.sekunda >= d.okrzyk.do) { d.okrzyk = null; przelicz(d); }
     taktykaAI(st, s);
     if (!d.gracz || d.taktyka.autoZmiany) zmianyAutomatyczne(st, s);
     if (!d.sily || st.faza % MECZ.przeliczCo === 0) przelicz(d);
@@ -630,12 +676,13 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     d.staty.rozegrania++;
     const pr = kontra ? 1 : szansaKroku(st, strona, 'rozegranie', MECZ.rozegranie);
     const f = los(r);
-    if (f < MECZ.faul * (1 + 0.15 * o.taktyka.pressing)) faul(st, strona, false, opis);
+    const ostro = o.okrzyk?.typ === 'faulowac' ? OKRZYK.faule : 1;
+    if (f < MECZ.faul * (1 + 0.15 * o.taktyka.pressing) * ostro) faul(st, strona, false, opis);
     else if (szansa(r, pr)) {
       d.staty.udaneRozegrania++;
       d.staty.ataki++;
       const pa = szansaKroku(st, strona, 'atak', MECZ.atak, { dodatek: kontra });
-      if (szansa(r, MECZ.faulWAtaku)) faul(st, strona, true, opis);
+      if (szansa(r, MECZ.faulWAtaku * ostro)) faul(st, strona, true, opis);
       else if (szansa(r, pa)) oddajStrzal(st, strona, 'gra', opis, 0);
       else {
         opis.wynik = 'strataAtak';
@@ -652,19 +699,63 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
 
   if (!st.koniec && szansa(r, MECZ.kontuzja)) {
     const s: Strona = szansa(r, 0.5) ? 0 : 1;
-    kontuzja(st, s, losujZPola(st, s, (z, p) => (p === 'BR' ? 0.3 : 1) * (1.6 - z.kondycja / 100)));
+    const kto = losujZPola(st, s, (z, p) => (p === 'BR' ? 0.3 : 1) * (1.6 - z.kondycja / 100));
+    if (!st.druzyny[s].umiejetnosci.includes('fizjo') || !szansa(r, FIZJO)) kontuzja(st, s, kto);
   }
   zmecz(st);
   st.sekunda = opis.doSekundy;
   st.faza++;
   st.ostatnia = opis;
-  if (!st.koniec && st.sekunda >= MECZ.sekund) zakoncz(st);
+  if (!st.koniec && st.sekunda >= MECZ.sekund) {
+    if (st.puchar && st.druzyny[0].staty.gole === st.druzyny[1].staty.gole) {
+      st.sekunda = MECZ.sekund;
+      for (const d of st.druzyny) d.okrzyk = null;
+      st.seria = { pierwsza: szansa(r, 0.5) ? 0 : 1, strzaly: [0, 0], gole: [0, 0] };
+      zdarzenie(st, 'seria', st.seria.pierwsza);
+    } else zakoncz(st);
+  }
+  return opis;
+}
+
+/** Czy seria jest rozstrzygnięta: najpierw po pięć strzałów, potem do pierwszej pomyłki. */
+export function koniecSerii(strzaly: readonly [number, number], gole: readonly [number, number]): boolean {
+  const n = MECZ.karnychWSerii;
+  if (Math.min(...strzaly) < n) return gole[0] + n - strzaly[0] < gole[1] || gole[1] + n - strzaly[1] < gole[0];
+  return strzaly[0] === strzaly[1] && gole[0] !== gole[1];
+}
+
+/** Kolejność strzelców: wyznaczony do karnych, potem najlepsi strzelcy, bramkarz na końcu. */
+function strzelecSerii(d: DruzynaMeczu, nr: number): ZawodnikMeczu {
+  const waga = (i: number) => (d.zawodnicy[i]!.id === d.taktyka.karny ? 200 : 0) + d.zawodnicy[i]!.cechy.strzal - (i === d.boisko[0] ? 300 : 0);
+  const kto = d.boisko.filter((i) => i >= 0).sort((a, b) => waga(b) - waga(a) || a - b);
+  return d.zawodnicy[kto[nr % kto.length]!]!;
+}
+
+function strzalSerii(st: StanMeczu): OpisFazy {
+  const s = st.seria!;
+  const strona: Strona = s.strzaly[0] === s.strzaly[1] ? s.pierwsza : rywal(s.pierwsza);
+  const d = st.druzyny[strona];
+  const o = st.druzyny[rywal(strona)];
+  const z = strzelecSerii(d, s.strzaly[strona]);
+  const br = o.boisko[0]! >= 0 ? o.zawodnicy[o.boisko[0]!]! : null;
+  const p = sigmoid(logit(MECZ.karny) + MECZ.k * (z.cechy.strzal * z.mnoznik - (br ? br.cechy.bramkarstwo * br.mnoznik : 10)));
+  const x = los(st.rng);
+  const wynik = x < p ? 'gol' : x < p + (1 - p) * 0.7 ? 'obrona' : 'pudlo';
+  s.strzaly[strona]++;
+  if (wynik === 'gol') s.gole[strona]++;
+  zdarzenie(st, wynik === 'gol' ? 'karnyGol' : 'karnyPudlo', strona, z.id, br?.id);
+  const opis: OpisFazy = {
+    nr: st.faza++, odSekundy: st.sekunda, doSekundy: st.sekunda, typ: 'karny', druzyna: strona, kontra: false, wynik, strzelec: z.id,
+    boisko: [[...st.druzyny[0].boisko], [...st.druzyny[1].boisko]], drugaPolowa: true, seria: true,
+  };
+  st.ostatnia = opis;
+  if (koniecSerii(s.strzaly, s.gole)) zakoncz(st);
   return opis;
 }
 
 function zakoncz(st: StanMeczu): void {
   st.koniec = true;
-  const w = wynikMeczu(st);
+  const w = st.seria?.gole ?? wynikMeczu(st);
   for (const s of [0, 1] as const) {
     const bilans = Math.sign(w[s] - w[rywal(s)]);
     for (const z of st.druzyny[s].zawodnicy) {

@@ -569,8 +569,18 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Klub prowadzony przez komputer nie bankrutuje na stałe: ratuje go właściciel, a rozwiązany klub B-klasy zakłada się na nowo pod tą samą nazwą. Dzięki temu zawsze jest 80 stałych klubów | przyjęte w etapie 17 |
 | Dźwięki powstają w kodzie, bez plików, więc nie ma obcych licencji | przyjęte w etapie 20 |
 | Kolizje i ragdoll są tylko w widoku 3D. Silnik o nich nie wie, więc nie zmieniają wyniku, zapisów ani balansu. Przewraca się tylko faulowany, żeby upadek zawsze oznaczał gwizdek | przyjęte po wersji 1.0 |
+| Rozmowa w przerwie ma trzy tony. Reakcja zależy od wyniku, morale i charakteru, bez losowania. Kluby komputera nie rozmawiają | przyjęte po wersji 1.0 |
+| Okrzyki: trzy na mecz, 10 minut działania, 15 minut odstępu. Każdy jest najlepszy w innej sytuacji, a używane bez zastanowienia nie dają przewagi | przyjęte po wersji 1.0 |
+| Charakter wynika z numeru zawodnika, więc stare zapisy dostają go bez losowania. Rolę kapitana pełni lider w kadrze, bez osobnego wyboru opaski | przyjęte po wersji 1.0 |
+| Relacje ma tylko klub gracza. Jedna rozmowa w cztery oczy na tydzień | przyjęte po wersji 1.0 |
+| Rywal derbowy zostaje, dopóki gra w tej samej lidze. Potem wraca najczęstszy znajomy albo nowy klub | przyjęte po wersji 1.0 |
+| Puchar gminny: 16 klubów z czterech sąsiednich lig, cztery rundy zimą, bez dogrywki. Gole i żółte kartki nie liczą się do ligi, a czerwone i kontuzje tak | przyjęte po wersji 1.0 |
+| Nowi juniorzy trafiają do akademii, a nie od razu do kadry. W wieku 20 lat odchodzą, jeśli nie dostali szansy | przyjęte po wersji 1.0, zastępuje „juniorzy latem w kadrze” |
+| Jeden punkt nauki trenera na sezon, osiem umiejętności, bez cofania | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
 
-Puchar gminny, drużyny juniorów, trener asystent, edytor stadionu, edytor klubów, wersja na telefon, osiągnięcia.
+Zrobione: puchar gminny, drużyna juniorów, rozmowy w szatni, okrzyki, charaktery, derby i rozwój trenera.
+
+Zostało: trener asystent, edytor stadionu, edytor klubów, wersja na telefon, osiągnięcia.

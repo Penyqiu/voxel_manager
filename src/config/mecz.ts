@@ -1,4 +1,4 @@
-import type { Formacja, Pozycja, Suwak } from '../sim/model/typy.ts';
+import type { Charakter, Formacja, Okrzyk, Pozycja, Suwak, Ton } from '../sim/model/typy.ts';
 
 /** Punkty siły dodawane do kroków. Pojedyncze ustawienie zmienia krok o najwyżej 4. */
 export interface Kroki {
@@ -35,6 +35,7 @@ export const MECZ = {
   rozny: { strzal: 0.3, mnoznikGola: 0.62 },
   wolny: { strzal: 0.6, mnoznikGola: 0.55 },
   karny: 0.75,
+  karnychWSerii: 5,
   faul: 0.175,
   faulWAtaku: 0.11,
   faulWolny: 0.4,
@@ -89,6 +90,52 @@ export const NASTAWIENIE: Record<Suwak, Ustawienie> = {
 };
 
 export const KONTRA = 2;
+
+/** Okrzyki z ławki: każdy pomaga w jednym i kosztuje w drugim. */
+export const OKRZYK = {
+  naMecz: 3,
+  trwa: 600,
+  przerwa: 900,
+  naprzod: { atak: 7, strzal: 2, obrAtaku: -4, kontra: 2, czas: 0.86, zmeczenie: 1.6 } as Ustawienie,
+  faulowac: { obrRozegrania: 2.5, obrAtaku: 2, posiadanie: -1 } as Ustawienie,
+  czas: { czas: 1.45, atak: -3 } as Ustawienie,
+  /** Mnożniki przy „Faulować!”. */
+  faule: 1.8,
+  kartki: 1.6,
+  /** Strata reputacji za każdą grę na czas. */
+  reputacja: -1,
+};
+export const USTAWIENIE_OKRZYKU: Record<Okrzyk, Ustawienie> = { naprzod: OKRZYK.naprzod, faulowac: OKRZYK.faulowac, czas: OKRZYK.czas };
+
+/**
+ * Rozmowa w przerwie: zmiana cech zawodnika w procentach na drugą połowę.
+ * Wynik do przerwy: wysokie prowadzenie, prowadzenie, remis, strata gola, wysoka strata.
+ */
+export const ROZMOWA = {
+  wynik: {
+    spokojna: [0, 0.5, 1.5, 1, 2],
+    ostra: [-1, -0.5, 1.5, 3, 0.5],
+    zart: [2, 2, 0.5, -1.5, -2],
+  } as Record<Ton, readonly [number, number, number, number, number]>,
+  charakter: {
+    spokojna: { wrazliwy: 1.5, awanturnik: -1, len: -1.5 },
+    ostra: { len: 2, awanturnik: -2, wrazliwy: -3.5, ambitny: 1 },
+    zart: { dusza: 1.5, ambitny: -1.5, wrazliwy: 1 },
+  } as Record<Ton, Partial<Record<Charakter, number>>>,
+  /** Dodatek dla zawodników o morale poniżej 40 i powyżej 60. */
+  slabeMorale: { spokojna: 1, ostra: -1.5, zart: 0.5 } as Record<Ton, number>,
+  dobreMorale: { spokojna: 0, ostra: 0.5, zart: 0.5 } as Record<Ton, number>,
+  /** Lider w szatni łagodzi złe reakcje, powtarzany ton słabnie, motywator wzmacnia dobre reakcje. */
+  lider: 0.5,
+  powtorka: 0.4,
+  motywator: 1.5,
+};
+
+/** Wpływ więzi na obu zawodników, gdy są razem na boisku. */
+export const WIEZ = { klotnia: -0.03, przyjazn: 0.015 };
+export const AWANTURNIK = { faule: 1.8, kartki: 1.35 };
+/** Część kontuzji, którą zatrzymuje trener z umiejętnością „fizjo”. */
+export const FIZJO = 0.35;
 
 export const AI_MECZ = {
   zmianyOd: 3300,

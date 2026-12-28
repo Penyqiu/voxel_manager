@@ -105,13 +105,15 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   const at = opis.druzyna;
   const ob: 0 | 1 = at === 0 ? 1 : 0;
   const kier = (d: number) => kierunek(d, opis.drugaPolowa);
-  const ka = kier(at);
+  // Seria rzutów karnych odbywa się na jedną bramkę.
+  const seria = opis.seria === true;
+  const ka = seria ? 1 : kier(at);
   const nrZawodnika = (d: 0 | 1, id: number | undefined): number => {
     const i = id === undefined ? -1 : st.druzyny[d].zawodnicy.findIndex((z) => z.id === id);
     return i >= 0 && osoba.has(numer(d, i)) ? numer(d, i) : -1;
   };
 
-  const odGwizdka = os.start || os.drugaPolowa !== opis.drugaPolowa || os.posiadacz === -2;
+  const odGwizdka = seria || os.start || os.drugaPolowa !== opis.drugaPolowa || os.posiadacz === -2;
   const przesuniecie = new Map(ludzie.map((o) => [o.nr, [losZakres(r, -2.5, 2.5), losZakres(r, -2.5, 2.5)] as const]));
   const cel = new Map<number, [number, number]>();
   let nacisk = true;
@@ -137,6 +139,19 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     }
     os.start = false;
     os.drugaPolowa = opis.drugaPolowa;
+  }
+  if (seria) {
+    // Drużyny czekają w środku boiska, przy piłce jest tylko strzelec i bramkarz.
+    os.pilka = [POL - BOISKO.karny, 0.2, 0];
+    for (const o of ludzie) {
+      const bramkarze = o.p === 'BR';
+      const [x, z] = o.nr === nrZawodnika(at, opis.strzelec) ? [POL - BOISKO.karny - 5, 1.5]
+        : bramkarze ? (o.druzyna === ob ? [POL - 0.4, 0] : [POL - 14, 24])
+          : [(o.druzyna === 0 ? -1 : 1) * 2.5 + (o.idx % 2) * 0.9, (o.druzyna === 0 ? -1 : 1) * (2 + (o.idx % 11) * 1.4)];
+      os.x[o.nr] = x!;
+      os.z[o.nr] = z!;
+      cel.set(o.nr, [x!, z!]);
+    }
   }
   for (const o of ludzie) {
     if (os.naBoisku[o.nr] || !Number.isNaN(os.x[o.nr]!)) { os.naBoisku[o.nr] = 1; continue; }
@@ -288,11 +303,11 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       const mety: [number, number] = [bramka - 6 * ka, (Math.sign(sz) || stronaV) * (BOK - 6)];
       akcje.push({ t: czas() + 0.25, typ: 'radosc', kto: nr });
       cel.set(nr, mety);
-      ludzie.filter((o) => o.druzyna === at && o.p !== 'BR' && o.nr !== nr).slice(-6).forEach((o, i) => {
+      ludzie.filter((o) => !seria && o.druzyna === at && o.p !== 'BR' && o.nr !== nr).slice(-6).forEach((o, i) => {
         cel.set(o.nr, [mety[0] - ka * (2 + (i % 3) * 1.6), mety[1] - Math.sign(mety[1]) * (1.5 + Math.floor(i / 3) * 2)]);
         akcje.push({ t: czas() + 1, typ: 'radosc', kto: o.nr });
       });
-      for (let t = 0; t < OS.radosc; t += DT) krok(() => { os.pilka = [os.pilka[0], Math.max(0.2, os.pilka[1] - 1.2), os.pilka[2]]; });
+      for (let t = 0; t < (seria ? OS.radoscSerii : OS.radosc); t += DT) krok(() => { os.pilka = [os.pilka[0], Math.max(0.2, os.pilka[1] - 1.2), os.pilka[2]]; });
       os.posiadacz = -2;
     } else {
       const wyjdzie = dobitka || opis.wynik === 'pudlo';
@@ -332,7 +347,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   const strzal = ['gol', 'obrona', 'pudlo', 'blok'].includes(opis.wynik);
   if (opis.typ === 'karny') {
     const [x, z] = pkt(POL - BOISKO.karny, 0);
-    for (const o of ludzie) if (o.p !== 'BR' && o.nr !== strzelec) cel.set(o.nr, pkt(POL - 19 - (o.idx % 3) * 1.5, ((o.idx + (o.druzyna === at ? 0.5 : 0)) / 11 - 0.5) * 34));
+    if (!seria) for (const o of ludzie) if (o.p !== 'BR' && o.nr !== strzelec) cel.set(o.nr, pkt(POL - 19 - (o.idx % 3) * 1.5, ((o.idx + (o.druzyna === at ? 0.5 : 0)) / 11 - 0.5) * 34));
     if (bramkarz >= 0) cel.set(bramkarz, pkt(POL - 0.4, 0));
     przygotujStaly(strzelec, x, z);
     strzel(strzelec, false);
@@ -474,10 +489,10 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   const znaczniki = zdarzenia.map((zdarzenie) => {
     const t = ((): number => {
       switch (zdarzenie.typ) {
-        case 'poczatek': case 'przerwa': case 'taktyka': return 0;
+        case 'poczatek': case 'przerwa': case 'taktyka': case 'okrzyk': case 'rozmowa': return 0;
         // Zmiana sprzed fazy widoczna jest od razu, wymuszona kontuzją dopiero po niej.
         case 'zmiana': return zdarzenie.sekunda <= opis.odSekundy ? 0 : koniec;
-        case 'gol': case 'obrona': case 'pudlo': case 'blok': case 'faul': return skutek;
+        case 'gol': case 'obrona': case 'pudlo': case 'blok': case 'faul': case 'karnyGol': case 'karnyPudlo': return skutek;
         case 'zolta': return Math.min(koniec, skutek + 0.7);
         case 'czerwona': return Math.min(koniec, skutek + 0.9);
         case 'rozny': case 'wolny': case 'karny': return Math.min(koniec, skutek + 0.5);

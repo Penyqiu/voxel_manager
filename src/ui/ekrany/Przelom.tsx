@@ -17,7 +17,7 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
   const [praca, setPraca] = useState<number | null>(null);
   const [zwin, setZwin] = useState(true);
   const t = PRZELOMY[e.typ];
-  useEffect(() => { if (e.typ === 'awans' || e.typ === 'mistrzostwo') dzwiek.fanfara(); }, [e]);
+  useEffect(() => { if (e.typ === 'awans' || e.typ === 'mistrzostwo' || e.typ === 'puchar') dzwiek.fanfara(); }, [e]);
   const tekst = e.typ === 'koniecSezonu' ? '' : t.tekst.replaceAll('{klub}', e.klub).replaceAll('{liga}', LIGI[e.poziom].nazwa);
   const lista = (x: string[], pusto: string) => (x.length ? <ul>{(zwin ? x.slice(0, 8) : x).map((o) => <li key={o}>{o}</li>)}{x.length > 8 && zwin && <li><button type="button" className="link" onClick={() => setZwin(false)}>i jeszcze {x.length - 8}</button></li>}</ul> : <p className="cichy">{pusto}</p>);
   return (
@@ -39,6 +39,7 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
           </>
         )}
         {(e.typ === 'awans' || e.typ === 'spadek' || e.typ === 'mistrzostwo') && <p className="miejsce"><b>{e.miejsce}.</b> miejsce, {e.punkty} punktów</p>}
+        {e.typ === 'puchar' && <p className="miejsce">Finał: {e.rywal}, wynik <b>{e.wynik}</b></p>}
         {(e.typ === 'bankructwo' || e.typ === 'rozwiazanie') && <p>Stan kasy na koniec: {zl(e.saldo)}. Sezonów w karierze: {s.kariera.length}.</p>}
         {e.typ === 'zwolnienie' ? (
           <>

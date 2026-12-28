@@ -11,6 +11,27 @@ export type Cechy = Record<Cecha, number>;
 export type Poziom = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export const POZIOMY: readonly Poziom[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
+export const CHARAKTERY = ['zwykly', 'lider', 'len', 'awanturnik', 'wrazliwy', 'dusza', 'ambitny'] as const;
+export type Charakter = (typeof CHARAKTERY)[number];
+
+/** Więź dwóch zawodników klubu gracza. Działa, gdy obaj są na boisku. */
+export interface Relacja {
+  a: number;
+  b: number;
+  typ: 'klotnia' | 'przyjazn';
+  bracia?: boolean;
+}
+
+/** Ton rozmowy w przerwie meczu. */
+export const TONY = ['spokojna', 'ostra', 'zart'] as const;
+export type Ton = (typeof TONY)[number];
+/** Okrzyki z ławki działające przez kilka minut. */
+export const OKRZYKI = ['naprzod', 'faulowac', 'czas'] as const;
+export type Okrzyk = (typeof OKRZYKI)[number];
+
+export const UMIEJETNOSCI = ['motywator', 'krzykacz', 'taktyk', 'fizjo', 'wychowawca', 'oko', 'negocjator', 'mediator'] as const;
+export type Umiejetnosc = (typeof UMIEJETNOSCI)[number];
+
 export interface StatySezonu {
   mecze: number;
   gole: number;
@@ -58,6 +79,9 @@ export interface Zawodnik {
   /** Żółte kartki od ostatniej pauzy. */
   zolte: number;
   zawod: string;
+  charakter: Charakter;
+  /** Wyszedł z naszej drużyny juniorów. */
+  wychowanek?: boolean;
   kontrakt: Kontrakt;
   wyglad: { skora: number; wlosy: number; fryzura: number };
   stat: StatySezonu;
@@ -160,6 +184,9 @@ export interface Mecz {
   gosc: number;
   wynik: [number, number] | null;
   walkower?: boolean;
+  puchar?: boolean;
+  /** Wynik serii rzutów karnych, tylko w pucharze. */
+  karne?: [number, number];
   gole: GolMeczu[];
   strzaly: [number, number];
   kartki: { zawodnik: number; czerwona: boolean }[];
@@ -219,6 +246,7 @@ export interface CelZarzadu {
 export type EkranPrzelomowy =
   | { typ: 'koniecSezonu'; dane: PodsumowanieSezonu }
   | { typ: 'awans' | 'spadek' | 'mistrzostwo'; rok: number; klub: string; poziom: Poziom; miejsce: number; punkty: number }
+  | { typ: 'puchar'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string }
   | { typ: 'zwolnienie'; rok: number; klub: string; poziom: Poziom; propozycje: number[] }
   | { typ: 'bankructwo' | 'rozwiazanie'; rok: number; klub: string; poziom: Poziom; saldo: number };
 
@@ -268,6 +296,22 @@ export interface Pozyczka {
   splataW: number;
 }
 
+/** Puchar gminny: 16 klubów, cztery rundy w przerwie zimowej. */
+export interface Puchar {
+  /** Runda do rozegrania, 1-4; 5 po finale. */
+  runda: number;
+  mecze: Mecz[];
+  zwyciezca: number | null;
+}
+
+export interface Derby {
+  /** Klub zza miedzy w tym sezonie; 0, gdy jeszcze nie wyznaczony. */
+  rywal: number;
+  bilanse: Record<number, [wygrane: number, remisy: number, porazki: number]>;
+  /** Dodatnia: tyle derbów z rzędu wygraliśmy. Ujemna: tyle przegraliśmy. */
+  serie: Record<number, number>;
+}
+
 export interface StanGry {
   wersja: number;
   seed: string;
@@ -302,6 +346,20 @@ export interface StanGry {
   koniecGry: 'bankructwo' | 'rozwiazanie' | null;
   archiwum: ArchiwumSezonu[];
   kariera: WpisKariery[];
+  puchar: Puchar | null;
+  /** Zdobyte puchary gminne. */
+  puchary: { rok: number; klub: string }[];
+  derby: Derby;
+  relacje: Relacja[];
+  /** Czy trener wykorzystał już rozmowę w cztery oczy w tym tygodniu. */
+  poRozmowie: boolean;
+  /** Tony dwóch ostatnich rozmów w przerwie. */
+  tony: Ton[];
+  /** Juniorzy czekający na miejsce w kadrze. */
+  akademia: Zawodnik[];
+  /** Juniorzy pod szczególną opieką trenera. */
+  podOpieka: number[];
+  trener: { punkty: number; umiejetnosci: Umiejetnosc[] };
   samouczek: number;
 }
 
@@ -311,7 +369,8 @@ export type StrefaCzynnika = 'sila' | 'taktyka' | 'zmeczenie' | 'oslabienie' | '
 
 export type TypZdarzeniaMeczu =
   | 'poczatek' | 'przerwa' | 'koniec' | 'gol' | 'obrona' | 'pudlo' | 'blok' | 'faul'
-  | 'zolta' | 'czerwona' | 'kontuzja' | 'zmiana' | 'karny' | 'rozny' | 'wolny' | 'taktyka' | 'walkower';
+  | 'zolta' | 'czerwona' | 'kontuzja' | 'zmiana' | 'karny' | 'rozny' | 'wolny' | 'taktyka' | 'walkower'
+  | 'okrzyk' | 'rozmowa' | 'seria' | 'karnyGol' | 'karnyPudlo';
 
 export interface ZdarzenieMeczu {
   faza: number;
@@ -323,6 +382,10 @@ export interface ZdarzenieMeczu {
   zawodnik2?: number;
   /** Wynik po tym zdarzeniu. */
   wynik: [number, number];
+  /** Który okrzyk albo ton rozmowy. */
+  co?: Okrzyk | Ton;
+  /** Stan serii rzutów karnych. */
+  karne?: [number, number];
 }
 
 export interface StatyDruzyny {
@@ -349,8 +412,10 @@ export interface ZawodnikMeczu {
   poboczne: Pozycja[];
   cechy: Cechy;
   kondycja: number;
-  /** Łączny mnożnik morale i formy. */
+  /** Łączny mnożnik morale, formy i rozmowy w przerwie. */
   mnoznik: number;
+  morale: number;
+  charakter: Charakter;
   ocena: number;
   gole: number;
   asysty: number;
@@ -375,6 +440,17 @@ export interface DruzynaMeczu {
   lawka: number[];
   zmiany: number;
   bonus: number;
+  /** Pary indeksów w `zawodnicy` i wpływ na obu, gdy grają razem. */
+  relacje: [number, number, number][];
+  okrzyk: { typ: Okrzyk; do: number } | null;
+  okrzykow: number;
+  /** Od której sekundy wolno krzyknąć znowu. */
+  okrzykOd: number;
+  uzyteOkrzyki: Okrzyk[];
+  /** Tony wcześniejszych meczów: ten sam ton trzeci raz z rzędu słabnie. */
+  tony: Ton[];
+  rozmowa: { ton: Ton; wGore: number; wDol: number } | null;
+  umiejetnosci: Umiejetnosc[];
   staty: StatyDruzyny;
   /** Wkład czynników w oczekiwane gole bilansu tej drużyny. */
   wklad: Record<StrefaCzynnika, number>;
@@ -401,6 +477,8 @@ export interface OpisFazy {
   boisko: [number[], number[]];
   /** Czy drużyny grają już drugą połowę, po zmianie stron. */
   drugaPolowa: boolean;
+  /** Strzał w serii rzutów karnych po meczu pucharowym. */
+  seria?: boolean;
 }
 
 export interface StanMeczu {
@@ -416,12 +494,18 @@ export interface StanMeczu {
   koniec: boolean;
   walkower: -1 | 0 | 1;
   ostatnia: OpisFazy | null;
+  /** Mecz pucharowy: po remisie decydują rzuty karne. */
+  puchar: boolean;
+  seria: { pierwsza: 0 | 1; strzaly: [number, number]; gole: [number, number] } | null;
 }
 
 /** Decyzja gracza w meczu: działa od początku podanej fazy. */
 export interface DecyzjaMeczu {
   faza: number;
   zmiana?: { schodzi: number; wchodzi: number };
+  okrzyk?: Okrzyk;
+  /** Działa tylko w fazie, która zaczyna drugą połowę. */
+  rozmowa?: Ton;
   taktyka?: Partial<Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie' | 'autoZmiany'>>;
 }
 
@@ -440,6 +524,8 @@ export interface RaportMeczu {
   gosc: number;
   wynik: [number, number];
   walkower: boolean;
+  puchar?: boolean;
+  karne?: [number, number];
   widzow: number;
   staty: [StatyDruzyny, StatyDruzyny];
   oceny: { druzyna: 0 | 1; zawodnik: number; nazwa: string; pozycja: Pozycja; ocena: number; gole: number; asysty: number; minuty: number }[];

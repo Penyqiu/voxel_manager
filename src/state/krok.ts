@@ -3,7 +3,7 @@ import type { StanGry } from '../sim/model/typy.ts';
 
 export type Ekran =
   | 'menu' | 'nowa' | 'zapisy' | 'ustawienia' | 'klub' | 'kadra' | 'taktyka' | 'trening' | 'mecz' | 'raport'
-  | 'liga' | 'transfery' | 'finanse' | 'stadion' | 'historia';
+  | 'liga' | 'transfery' | 'finanse' | 'stadion' | 'historia' | 'juniorzy' | 'trener';
 
 export interface Krok {
   typ: 'przelom' | 'zdarzenie' | 'oferty' | 'sklad' | 'mecz' | 'tydzien' | 'koniec';

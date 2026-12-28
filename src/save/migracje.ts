@@ -1,9 +1,18 @@
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
+import { charakterZId } from '../sim/model/zawodnik.ts';
 
 type Surowy = Record<string, unknown>;
 
 /** Migracja o numerze n zamienia zapis w wersji n na wersję n + 1. */
-export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {};
+export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
+  // Charaktery, derby, puchar, akademia i rozwój trenera. Puchar rusza od następnego sezonu, a rywala wyznacza najbliższy tydzień.
+  1: (s) => ({
+    ...s,
+    zawodnicy: Object.fromEntries(Object.entries((s.zawodnicy ?? {}) as Record<string, Surowy>).map(([id, z]) => [id, { ...z, charakter: charakterZId(Number(id)) }])),
+    puchar: null, puchary: [], derby: { rywal: 0, bilanse: {}, serie: {} }, relacje: [], poRozmowie: false, tony: [],
+    akademia: [], podOpieka: [], trener: { punkty: ((s.kariera ?? []) as unknown[]).length, umiejetnosci: [] },
+  }),
+};
 
 export class BladZapisu extends Error {}
 

@@ -34,8 +34,8 @@ export const TEKSTY_RAPORTU = {
     return plus ? `Graliśmy w przewadze: ${powod} u rywala.` : `Graliśmy w osłabieniu: ${powod}.`;
   },
   boisko: (plus: boolean) => plus
-    ? 'Pomogły własne boisko i zgranie z treningu.'
-    : 'Rywalowi pomogły własne boisko i zgranie.',
+    ? 'Pomogły własne boisko, zgranie z treningu i zawziętość.'
+    : 'Rywalowi pomogły własne boisko, zgranie i zawziętość.',
   skutecznosc: (plus: boolean, { ja, rywal }: Dane) => {
     // Wkład dotyczy obu drużyn, więc opisujemy tę, która odbiegła od normy bardziej.
     const nasza = Math.abs(ja.wklad.skutecznosc) >= Math.abs(rywal.wklad.skutecznosc);

@@ -6,10 +6,14 @@ import type { Klub, StanGry, Transakcja } from './model/typy.ts';
 import { noweStrumienie } from './rng/rng.ts';
 import { nowyTerminarz } from './season/terminarz.ts';
 import { wyznaczCel } from './season/koniec.ts';
+import { pierwszaAkademia } from './club/juniorzy.ts';
+import { pierwszeRelacje } from './club/relacje.ts';
+import { wyznaczRywala } from './season/derby.ts';
+import { nowyPuchar } from './season/puchar.ts';
 import { odswiezListe } from './club/transfery.ts';
 import { kadra, klub, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
 
-export const WERSJA_ZAPISU = 1;
+export const WERSJA_ZAPISU = 2;
 
 const otwarcie = (s: Pick<StanGry, 'sezon'>, k: Klub): Transakcja[] =>
   k.saldo ? [{ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: k.saldo, kategoria: 'saldo', opis: 'Saldo początkowe' }] : [];
@@ -28,6 +32,8 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza): StanGry {
     lista: [], oferty: [], historiaTransferow: [], wiedza: {}, zdarzenie: null, ostatnieZdarzenia: {},
     efekty: { frekwencja: 1, sila: 0, bezDomu: false }, tygodniePodProgiem: 0, pozyczka: null, pozyczkaUzyta: false,
     ekrany: [], raport: null, koniecGry: null, archiwum: [], kariera: [], samouczek: 0,
+    puchar: null, puchary: [], derby: { rywal: 0, bilanse: {}, serie: {} }, relacje: [], poRozmowie: false, tony: [],
+    akademia: [], podOpieka: [], trener: { punkty: 0, umiejetnosci: [] },
   };
   s.transakcje = otwarcie(s, moj);
   przejmij(s);
@@ -37,6 +43,12 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza): StanGry {
 
 function przejmij(s: StanGry): void {
   const k = mojKlub(s);
+  s.derby = { rywal: 0, bilanse: {}, serie: {} };
+  s.poRozmowie = false;
+  pierwszeRelacje(s);
+  pierwszaAkademia(s);
+  wyznaczRywala(s);
+  s.puchar = nowyPuchar(s);
   for (const z of mojaKadra(s)) z.cechyStart = { ...z.cechy };
   k.taktyka = { ...k.taktyka, formacja: '4-4-2', pressing: 0, tempo: 0, nastawienie: 0, ...wybierzSklad(kadra(s, k), '4-4-2'), autoZmiany: true };
   s.cel = wyznaczCel(s);

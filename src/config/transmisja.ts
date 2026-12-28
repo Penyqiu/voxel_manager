@@ -15,6 +15,7 @@ export const OS = {
   dojscieFaul: 4,
   minFaza: 1.2,
   radosc: 3,
+  radoscSerii: 1.2,
   /** Szansa, że zwykła akcja dostanie dodatkowe podanie w środku pola. */
   dluzszeRozegranie: 0.35,
 };

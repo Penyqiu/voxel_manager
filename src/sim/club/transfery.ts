@@ -1,4 +1,4 @@
-import { SZATNIA, TRANSFERY as T, SWIAT } from '../../config/klub.ts';
+import { SZATNIA, TRANSFERY as T, SWIAT, TRENER } from '../../config/klub.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { ogranicz, okraglaKwota } from '../liczby.ts';
@@ -46,12 +46,14 @@ export interface WarunkiOferty {
   obietnica: boolean;
 }
 
+const negocjator = (s: StanGry): number => (s.trener.umiejetnosci.includes('negocjator') ? TRENER.negocjator : 1);
+
 /** Czego zażąda zawodnik, żeby do nas przyjść. */
 export function oczekiwania(s: StanGry, z: Zawodnik, obietnica: boolean): number {
   const k = mojKlub(s);
   const sila = silaZawodnika(z);
   const gwiazda = 1 + Math.max(0, sila - LIGI[k.poziom].sila) * T.dodatekZaGwiazde;
-  const ulga = (obietnica ? T.obietnica : 1) * (k.stadion >= SZATNIA ? T.szatnia : 1);
+  const ulga = (obietnica ? T.obietnica : 1) * (k.stadion >= SZATNIA ? T.szatnia : 1) * negocjator(s);
   const baza = jestZawodowa(k.poziom) ? pensjaRynkowa(sila, k.poziom) : wartosc(z, k.poziom, s.sezon.rok) * T.podpis;
   return okraglaKwota(baza * gwiazda * ulga);
 }
@@ -125,7 +127,7 @@ export function zlozOferte(s: StanGry, o: WarunkiOferty): { blad: string } | Odp
 
 /** Kwota, za którą zawodnik przedłuży umowę. */
 export const zadaniePrzedluzenia = (s: StanGry, z: Zawodnik): number =>
-  okraglaKwota(pensjaRynkowa(silaZawodnika(z), mojKlub(s).poziom) * (z.chceOdejsc ? 1.25 : 1) * (z.morale < 40 ? 1.1 : 1));
+  okraglaKwota(pensjaRynkowa(silaZawodnika(z), mojKlub(s).poziom) * (z.chceOdejsc ? 1.25 : 1) * (z.morale < 40 ? 1.1 : 1) * negocjator(s));
 
 export function przedluzKontrakt(s: StanGry, id: number, sezony: 1 | 2 | 3): string | null {
   const z = s.zawodnicy[id];
@@ -282,7 +284,7 @@ export function transferyAI(s: StanGry, r: Rng): void {
 /** Przedział, w jakim widzimy cechę obcego zawodnika. Zawsze zawiera prawdziwą wartość. */
 export function przedzial(s: StanGry, z: Zawodnik, wartoscCechy: number, klucz: string): [number, number] {
   if (z.klubId === s.klubGracza) return [Math.round(wartoscCechy), Math.round(wartoscCechy)];
-  const w = T.niepewnosc[Math.min(2, s.wiedza[z.id] ?? 0)]!;
+  const w = T.niepewnosc[Math.min(2, (s.wiedza[z.id] ?? 0) + (s.trener.umiejetnosci.includes('oko') ? 1 : 0))]!;
   const przesuniecie = ((skrot(s.seed, z.id, klucz) / 4294967296) * 2 - 1) * w * 0.8;
   return [Math.max(1, Math.round(wartoscCechy + przesuniecie - w)), Math.min(99, Math.round(wartoscCechy + przesuniecie + w))];
 }

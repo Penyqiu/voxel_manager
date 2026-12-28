@@ -1,11 +1,12 @@
 import { TRANSMISJA } from '../config/transmisja.ts';
 import { interpoluj, klatkiFazy, LUDZI, nowaOs, type OsFazy, type StanOsi } from '../sim/match/os.ts';
-import { krokMeczu, sprawdzZmiane } from '../sim/match/silnik.ts';
-import type { DecyzjaMeczu, OpisFazy, StanMeczu, StatyDruzyny, ZdarzenieMeczu } from '../sim/model/typy.ts';
+import { MECZ } from '../config/mecz.ts';
+import { krokMeczu, sprawdzOkrzyk, sprawdzZmiane } from '../sim/match/silnik.ts';
+import type { DecyzjaMeczu, OpisFazy, StanMeczu, StatyDruzyny, Ton, ZdarzenieMeczu } from '../sim/model/typy.ts';
 
-const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja']);
+const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo']);
 
-const SPOKOJNE = new Set(['faul', 'rozny', 'wolny', 'poczatek', 'taktyka']);
+const SPOKOJNE = new Set(['faul', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa']);
 
 export interface WidokTransmisji {
   ludzie: Float32Array;
@@ -32,6 +33,12 @@ export class Transmisja {
   predkosc = 1;
   waznyTryb = true;
   powtorki = true;
+  /** Stan serii rzutów karnych, gdy już trwa. */
+  karne: [number, number] | null = null;
+  /** Czy przed drugą połową czekać na rozmowę w szatni. Włącza to ekran meczu. */
+  zSzatnia = false;
+  /** Trwa przerwa i gra czeka na wybór tonu rozmowy. */
+  szatnia = false;
   /** Statystyki sprzed bieżącej fazy, żeby liczby nie zdradzały strzału przed strzałem. */
   staty: [StatyDruzyny, StatyDruzyny];
   /** Rośnie przy każdej zmianie widocznej w interfejsie. */
@@ -51,6 +58,7 @@ export class Transmisja {
   private znaczniki: { t: number; zdarzenie: ZdarzenieMeczu }[] = [];
   private powtorka: { t: number; do: number } | null = null;
   private poSkoku = false;
+  private poPrzerwie = false;
   private readonly bufor = new Float32Array(LUDZI * 2);
 
   constructor(stan: StanMeczu, strona: 0 | 1, seed: number, bezKlatek = false) {
@@ -80,6 +88,7 @@ export class Transmisja {
     if (nr >= this.najpozniejsze) {
       this.najpozniejsze = nr;
       this.wynik = [...z.wynik];
+      if (z.karne) this.karne = [...z.karne];
       this.sekunda = Math.min(5400, Math.max(this.sekunda, z.sekunda));
     }
     this.wersja++;
@@ -91,6 +100,11 @@ export class Transmisja {
   }
 
   private nastepnaFaza(): void {
+    if (this.zSzatnia && !this.poPrzerwie && !this.stan.koniec && this.stan.sekunda >= MECZ.sekund / 2) {
+      this.szatnia = true;
+      this.wersja++;
+      return;
+    }
     this.staty = this.kopiaStatow();
     const od = this.stan.zdarzenia.length;
     const opis = krokMeczu(this.stan, this.decyzje, this.strona);
@@ -128,9 +142,9 @@ export class Transmisja {
 
   /** Posuwa odtwarzanie o `dt` sekund rzeczywistych. */
   tik(dt: number): void {
-    if (this.pauza || this.koniec) return;
+    if (this.pauza || this.koniec || this.szatnia) return;
     let zostalo = dt * this.predkosc;
-    while (zostalo > 0 && !this.koniec) {
+    while (zostalo > 0 && !this.koniec && !this.szatnia) {
       if (this.powtorka) {
         const krok = Math.min(zostalo * TRANSMISJA.powtorkaTempo, this.powtorka.do - this.powtorka.t);
         this.powtorka.t += krok;
@@ -174,10 +188,22 @@ export class Transmisja {
   /** Dogrywa mecz do końca bez oglądania. */
   doKonca(): void {
     this.pauza = false;
+    if (this.szatnia) this.wyjdzZSzatni(null);
+    this.zSzatnia = false;
     this.waznyTryb = true;
     this.powtorki = false;
     this.powtorka = null;
     while (!this.koniec) this.tik(1000);
+  }
+
+  /** Kończy przerwę. Bez wybranego tonu drużyna wychodzi na drugą połowę bez rozmowy. */
+  wyjdzZSzatni(ton: Ton | null): void {
+    if (!this.szatnia) return;
+    if (ton) this.decyzje.push({ faza: this.fazaDecyzji, rozmowa: ton });
+    this.szatnia = false;
+    this.poPrzerwie = true;
+    this.wersja++;
+    this.nastepnaFaza();
   }
 
   get trwaPowtorka(): boolean {
@@ -208,6 +234,12 @@ export class Transmisja {
       if (czekajace.some((x) => x.schodzi === d.zmiana!.schodzi || x.wchodzi === d.zmiana!.wchodzi)) return 'Ten zawodnik już czeka na zmianę.';
       const blad = sprawdzZmiane(moja, d.zmiana.schodzi, d.zmiana.wchodzi);
       if (blad) return { brakZmian: 'Nie masz już zmian.', niedostepny: 'Tego zawodnika nie ma na ławce.', nieNaBoisku: 'Tego zawodnika nie ma na boisku.' }[blad];
+    }
+    if (d.okrzyk) {
+      if (this.stan.seria) return 'W karnych krzyk nie pomoże.';
+      if (this.decyzje.some((x) => x.faza === this.fazaDecyzji && x.okrzyk)) return 'Drużyna już to słyszała.';
+      const blad = sprawdzOkrzyk(this.stan.druzyny[this.strona], this.stan.sekunda);
+      if (blad) return { brak: 'Głos już zdarty: nie masz więcej okrzyków w tym meczu.', trwa: 'Poprzedni okrzyk jeszcze działa.', zaWczesnie: 'Drużyna musi odetchnąć. Spróbuj za kilka minut.' }[blad];
     }
     this.decyzje.push({ faza: this.fazaDecyzji, ...d });
     this.wersja++;

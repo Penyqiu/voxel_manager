@@ -20,11 +20,16 @@ const meczTygodnia = (s: StanGry) => {
 function bohaterowie(s: StanGry, z: Zdarzenie): Zawodnik[] {
   const b = z.warunek?.bohater;
   if (!b) return [];
+  if (b === 'skloceni') {
+    const r = s.relacje.find((x) => x.typ === 'klotnia' && [x.a, x.b].every((id) => dostepny(s.zawodnicy[id]!)));
+    return r ? [s.zawodnicy[r.a]!, s.zawodnicy[r.b]!] : [];
+  }
   const moi = mojaKadra(s).filter(dostepny).sort((x, y) => silaZawodnika(y) - silaZawodnika(x));
   if (b === 'najlepszy') return moi.slice(0, 4);
   if (b === 'mlody') return moi.filter((x) => x.wiek <= 21).slice(0, 5);
   if (b === 'dowolny') return moi;
-  return moi.filter((x) => x.pozycja === b).slice(0, 2);
+  if (b === 'BR' || b === 'OB' || b === 'PO' || b === 'NA') return moi.filter((x) => x.pozycja === b).slice(0, 2);
+  return moi.filter((x) => x.charakter === b);
 }
 
 export function pasuje(s: StanGry, z: Zdarzenie): boolean {
@@ -93,6 +98,14 @@ function zastosuj(s: StanGry, x: Skutek): void {
     case 'reputacja': k.reputacja = ogranicz(k.reputacja + x.ile, 0, 100); return;
     case 'sila': s.efekty.sila += x.ile; return;
     case 'frekwencja': s.efekty.frekwencja *= x.mnoznik; return;
+    case 'pogodz': {
+      // Zdarzenie o konkretnej parze godzi właśnie ją, a ogólne pierwszą skłóconą.
+      const i = s.relacje.findIndex((r) => r.typ === 'klotnia' && (!z2 || (z && [r.a, r.b].includes(z.id) && [r.a, r.b].includes(z2.id))));
+      if (i < 0) return;
+      const [r] = s.relacje.splice(i, 1);
+      wiadomosc(s, `${nazwaZawodnika(s.zawodnicy[r!.a]!)} i ${nazwaZawodnika(s.zawodnicy[r!.b]!)} podali sobie ręce.`, 'dobra');
+      return;
+    }
     case 'bezDomu': s.efekty.bezDomu = true; return;
     case 'nieobecny': for (const y of [z, z2]) if (y) y.nieobecny = Math.max(y.nieobecny, x.tygodnie); return;
     case 'kontuzja': {
@@ -136,6 +149,7 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
       case 'frekwencja': return `Kibice ${znak(Math.round((x.mnoznik - 1) * 100))}%`;
       case 'nieobecny': return `${kto2 ? `${kto} i ${kto2}` : kto}: przerwa ${x.tygodnie} tyg.`;
       case 'kontuzja': return `Uraz${kto ? `: ${kto}` : ''}, ${x.tygodnie} tyg.`;
+      case 'pogodz': return s.relacje.some((r) => r.typ === 'klotnia') ? 'Skłóceni się pogodzą' : '';
       case 'bezDomu': return 'Bez przewagi własnego boiska';
       case 'dolacza': return 'Nowy zawodnik w kadrze';
       case 'odchodzi': return `${kto} odchodzi z klubu`;

@@ -1,3 +1,6 @@
+import { UMIEJETNOSCI, type Umiejetnosc } from '../sim/model/typy.ts';
+import { opiekaNadJuniorem, sprzedajJuniora, wezDoKadry } from '../sim/club/juniorzy.ts';
+import { pogodz, porozmawiaj } from '../sim/club/relacje.ts';
 import { TRENING } from '../config/zawodnicy.ts';
 import { zacznijBudowe } from '../sim/club/stadion.ts';
 import { zakresCeny } from '../sim/club/finanse.ts';
@@ -20,6 +23,11 @@ export type Akcja =
   | { typ: 'przedluzKontrakt'; zawodnik: number; sezony: 1 | 2 | 3 }
   | { typ: 'zwolnijZawodnika'; zawodnik: number }
   | { typ: 'wystawNaSprzedaz'; zawodnik: number; naSprzedaz: boolean }
+  | { typ: 'porozmawiaj'; zawodnik: number }
+  | { typ: 'pogodz'; a: number; b: number }
+  | { typ: 'juniorDoKadry' | 'sprzedajJuniora'; junior: number }
+  | { typ: 'opiekaNadJuniorem'; junior: number; wlacz: boolean }
+  | { typ: 'nauczTrenera'; umiejetnosc: Umiejetnosc }
   | { typ: 'rozbudujStadion' }
   | { typ: 'wezPozyczke' }
   | { typ: 'rozstrzygnijZdarzenie'; wybor: number }
@@ -31,6 +39,8 @@ export type Akcja =
 export interface WynikAkcji {
   blad: string | null;
   odpowiedz?: Odpowiedz;
+  /** Czy skłóceni się pogodzili. */
+  zgoda?: boolean;
 }
 
 const ok: WynikAkcji = { blad: null };
@@ -74,6 +84,21 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
       z.naSprzedaz = a.naSprzedaz;
       return ok;
     }
+    case 'porozmawiaj': return jako(porozmawiaj(s, a.zawodnik));
+    case 'pogodz': {
+      const w = pogodz(s, a.a, a.b);
+      return 'blad' in w ? jako(w.blad) : { blad: null, zgoda: w.zgoda };
+    }
+    case 'juniorDoKadry': return jako(wezDoKadry(s, a.junior));
+    case 'sprzedajJuniora': return jako(sprzedajJuniora(s, a.junior));
+    case 'opiekaNadJuniorem': return jako(opiekaNadJuniorem(s, a.junior, a.wlacz));
+    case 'nauczTrenera':
+      if (!UMIEJETNOSCI.includes(a.umiejetnosc)) return jako('Nie ma takiej umiejętności.');
+      if (s.trener.umiejetnosci.includes(a.umiejetnosc)) return jako('Już to umiesz.');
+      if (s.trener.punkty < 1) return jako('Punkt nauki dostaniesz po zakończonym sezonie.');
+      s.trener.punkty--;
+      s.trener.umiejetnosci.push(a.umiejetnosc);
+      return ok;
     case 'rozbudujStadion': return jako(zacznijBudowe(s, k));
     case 'wezPozyczke': return jako(wezPozyczke(s));
     case 'rozstrzygnijZdarzenie': return jako(rozstrzygnij(s, a.wybor));

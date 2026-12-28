@@ -4,7 +4,7 @@ import { SAMOUCZEK } from '../content/samouczek.ts';
 import { dzwiek } from '../audio/dzwiek.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { mojKlub, nazwaSezonu } from '../sim/stan.ts';
-import type { StanGry } from '../sim/model/typy.ts';
+import { UMIEJETNOSCI, type StanGry } from '../sim/model/typy.ts';
 import { useGra } from '../state/gra.ts';
 import { nastepnyKrok, type Ekran } from '../state/krok.ts';
 import { SAMOUCZEK_KONIEC } from '../state/samouczek.ts';
@@ -13,6 +13,7 @@ import { opisTygodnia, zl } from './format.ts';
 import { Koszulka } from './wspolne.tsx';
 import { Finanse } from './ekrany/Finanse.tsx';
 import { Historia } from './ekrany/Historia.tsx';
+import { Juniorzy } from './ekrany/Juniorzy.tsx';
 import { KadraEkran } from './ekrany/Kadra.tsx';
 import { KlubEkran } from './ekrany/Klub.tsx';
 import { Liga } from './ekrany/Liga.tsx';
@@ -21,6 +22,7 @@ import { Przelom } from './ekrany/Przelom.tsx';
 import { Raport } from './ekrany/Raport.tsx';
 import { TaktykaEkran } from './ekrany/Taktyka.tsx';
 import { Trening } from './ekrany/Trening.tsx';
+import { TrenerEkran } from './ekrany/Trener.tsx';
 import { Transfery } from './ekrany/Transfery.tsx';
 
 // Three.js jest duży, więc ekrany z 3D ładują się dopiero przy pierwszym wejściu.
@@ -28,8 +30,8 @@ const MeczEkran = lazy(() => import('./ekrany/Mecz.tsx').then((m) => ({ default:
 const Stadion = lazy(() => import('./ekrany/Stadion.tsx').then((m) => ({ default: m.Stadion })));
 
 const MENU: readonly (readonly [Ekran, string])[] = [
-  ['klub', 'Klub'], ['kadra', 'Kadra'], ['taktyka', 'Taktyka'], ['trening', 'Trening'], ['liga', 'Liga'],
-  ['transfery', 'Transfery'], ['finanse', 'Finanse'], ['stadion', 'Stadion'], ['historia', 'Historia'],
+  ['klub', 'Klub'], ['kadra', 'Kadra'], ['taktyka', 'Taktyka'], ['trening', 'Trening'], ['juniorzy', 'Juniorzy'], ['liga', 'Liga'],
+  ['transfery', 'Transfery'], ['finanse', 'Finanse'], ['stadion', 'Stadion'], ['trener', 'Trener'], ['historia', 'Historia'],
 ];
 
 export function App() {
@@ -79,6 +81,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   const cel = SAMOUCZEK[s.samouczek]?.cel;
   const znaczki: Partial<Record<Ekran, string>> = {
     klub: s.zdarzenie ? 'zdarzenie' : '', transfery: s.oferty.length ? 'oferta' : '', taktyka: krok.typ === 'sklad' ? 'skład' : '',
+    trener: s.trener.punkty && s.trener.umiejetnosci.length < UMIEJETNOSCI.length ? 'nauka' : '',
   };
   return (
     <div className="powloka">
@@ -115,6 +118,8 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
         {ekran === 'kadra' && <KadraEkran s={s} />}
         {ekran === 'taktyka' && <TaktykaEkran s={s} />}
         {ekran === 'trening' && <Trening s={s} />}
+        {ekran === 'juniorzy' && <Juniorzy s={s} />}
+        {ekran === 'trener' && <TrenerEkran s={s} />}
         {ekran === 'liga' && <Liga s={s} />}
         {ekran === 'transfery' && <Transfery s={s} />}
         {ekran === 'finanse' && <Finanse s={s} />}

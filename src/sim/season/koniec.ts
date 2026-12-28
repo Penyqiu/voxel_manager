@@ -1,6 +1,6 @@
-import { FINANSE, REPUTACJA, ROZBUDOWY, SWIAT, ZARZAD } from '../../config/klub.ts';
+import { FINANSE, REPUTACJA, ROZBUDOWY, SWIAT, TRENER, ZARZAD } from '../../config/klub.ts';
 import { AWANSUJE, KLUBOW_W_LIDZE, LIGI, SPADA } from '../../config/ligi.ts';
-import { JUNIORZY, KADRA, ODEJSCIA } from '../../config/zawodnicy.ts';
+import { KADRA, ODEJSCIA } from '../../config/zawodnicy.ts';
 import { ZAWOD_ZAWODOWIEC } from '../../content/ludzie.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, losInt, losNormalny, szansa, wybierz, type Rng } from '../rng/rng.ts';
@@ -8,8 +8,11 @@ import { jestZawodowa, nowaKadra, silaKadry } from '../model/generator.ts';
 import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, pusteStaty, silaZawodnika } from '../model/zawodnik.ts';
 import { POZIOMY, POZYCJE, type ArchiwumLigi, type CelZarzadu, type EkranPrzelomowy, type Klub, type PodsumowanieSezonu, type Poziom, type Pozycja, type StanGry, type Zawodnik } from '../model/typy.ts';
 import { sponsorZaMiejsce, wymaganyStadion } from '../club/finanse.ts';
+import { latoAkademii, nowyJunior } from '../club/juniorzy.ts';
 import { silaKlubu } from '../club/transfery.ts';
 import { dodajDoKadry, kadra, klubyLigi, ksieguj, mojKlub, mojaKadra, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
+import { wyznaczRywala } from './derby.ts';
+import { nowyPuchar } from './puchar.ts';
 import { nowyTerminarz } from './terminarz.ts';
 import { strzelcy, tabelaLigi, type WierszTabeli } from './tabela.ts';
 
@@ -102,25 +105,13 @@ const konczyKariere = (z: Zawodnik, r: Rng): boolean => {
   return z.wiek >= ODEJSCIA.najpozniej || (z.wiek >= ODEJSCIA.odWieku && x < ODEJSCIA.szansa + (z.wiek - ODEJSCIA.odWieku) * ODEJSCIA.naRok);
 };
 
-export function nowyJunior(s: StanGry, k: Klub, r: Rng, pozycja?: Pozycja): Zawodnik {
-  const sila = LIGI[k.poziom].sila - JUNIORZY.slabszy + (k.reputacja - 50) / 25 + losNormalny(r, 0, JUNIORZY.rozrzut);
-  const z = nowyZawodnik(r, s.nastepnyId++, {
-    pozycja: pozycja ?? wybierz(r, ['BR', 'OB', 'OB', 'OB', 'PO', 'PO', 'PO', 'NA', 'NA'] as const),
-    sila, potencjal: sila + Math.max(2, losNormalny(r, JUNIORZY.zapas, JUNIORZY.rozrzutZapasu)),
-    wiek: losInt(r, JUNIORZY.wiekMin, JUNIORZY.wiekMax), poziom: k.poziom, rok: s.sezon.rok,
-  });
-  z.kontrakt = { pensja: Math.round(pensjaRynkowa(silaZawodnika(z), k.poziom) * 0.6), doSezonu: s.sezon.rok + 3 };
-  s.zawodnicy[z.id] = z;
-  return z;
-}
-
 function usunZGry(s: StanGry, z: Zawodnik): void {
   usunZKadry(s, z);
   delete s.zawodnicy[z.id];
   delete s.wiedza[z.id];
 }
 
-/** Lato w klubie gracza: 1-3 odejścia (plus wygasłe umowy) i 2-4 juniorów. */
+/** Lato w klubie gracza: 1-3 odejścia (plus wygasłe umowy) i 2-4 nowych juniorów w akademii. */
 function latoGracza(s: StanGry, k: Klub, r: Rng): { odeszli: string[]; juniorzy: string[] } {
   const odeszli: string[] = [];
   for (const z of kadra(s, k)) {
@@ -143,15 +134,9 @@ function latoGracza(s: StanGry, k: Klub, r: Rng): { odeszli: string[]; juniorzy:
     odeszli.push(`${nazwaZawodnika(z)} (przeprowadzka)`);
     usunZGry(s, z);
   }
-  const juniorzy: string[] = [];
-  const ile = losInt(r, JUNIORZY.min, JUNIORZY.max);
-  for (let i = 0; i < ile && k.kadra.length < KADRA.maksimum; i++) {
-    const z = nowyJunior(s, k, r);
-    dodajDoKadry(s, z, k);
-    juniorzy.push(`${nazwaZawodnika(z)}, ${z.wiek} lat`);
-  }
+  const akademia = latoAkademii(s, k, r);
   uzupelnijDoMinimum(s, k, r);
-  return { odeszli, juniorzy };
+  return { odeszli: [...odeszli, ...akademia.odeszli], juniorzy: akademia.juniorzy };
 }
 
 /** Kadra gracza nie może spaść poniżej 14 ani zostać bez bramkarza. Zgłasza się ktoś z okolicy. */
@@ -191,7 +176,9 @@ function latoAI(s: StanGry, k: Klub, r: Rng): void {
     s.zawodnicy[z.id] = z;
     dodajDoKadry(s, z, k);
   };
-  dodajDoKadry(s, nowyJunior(s, k, r), k);
+  const junior = nowyJunior(s, k, r);
+  s.zawodnicy[junior.id] = junior;
+  dodajDoKadry(s, junior, k);
   for (const p of POZYCJE) {
     while (kadra(s, k).filter((z) => z.pozycja === p).length < KADRA.uklad[p]) dodaj(p, losNormalny(r, cel - 1.5, 2.6));
   }
@@ -343,6 +330,9 @@ export function zakonczSezon(s: StanGry): void {
   s.transakcje = streszczTransakcje(s);
   for (const z of mojaKadra(s)) z.cechyStart = { ...z.cechy };
   s.cel = wyznaczCel(s);
+  s.trener.punkty += TRENER.naSezon;
+  wyznaczRywala(s);
+  s.puchar = nowyPuchar(s);
   if (zwolniony) ekrany.push({ typ: 'zwolnienie', rok, klub: pelnaNazwa(moj), poziom: moj.poziom, propozycje: propozycjePracy(s, r) });
   s.ekrany = ekrany;
 }

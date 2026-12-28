@@ -1,5 +1,5 @@
-import { ROZWOJ, STAN, TRENING, TRENING_OGOLNY, WAGI, ZGRANIE } from '../../config/zawodnicy.ts';
-import { SZATNIA } from '../../config/klub.ts';
+import { CHARAKTER, ROZWOJ, STAN, TRENING, TRENING_OGOLNY, WAGI, ZGRANIE } from '../../config/zawodnicy.ts';
+import { SZATNIA, TRENER } from '../../config/klub.ts';
 import { ZAWODY } from '../../content/ludzie.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, type Rng } from '../rng/rng.ts';
@@ -16,14 +16,14 @@ const CECHY_TRENINGU = Object.fromEntries(
 const WAZNE = Object.fromEntries(Object.entries(WAGI).map(([p, w]) => [p, Object.keys(w)])) as unknown as Record<Zawodnik['pozycja'], Cecha[]>;
 
 export const szansaObecnosci = (z: Zawodnik): number =>
-  (pracujeNaZmiany(z) ? 0.75 : 0.96) - (z.morale < 35 ? 0.25 : 0);
+  (pracujeNaZmiany(z) ? 0.75 : 0.96) - (z.charakter === 'len' ? CHARAKTER.len : 0) - (z.morale < 35 ? 0.25 : 0);
 
-/** Zmiana cech zawodnika w jednym tygodniu. `minuty` pochodzą z ostatniego meczu. */
-export function rozwinZawodnika(z: Zawodnik, trening: RodzajTreningu, minuty: number, obecny: boolean): void {
+/** Zmiana cech zawodnika w jednym tygodniu. `minuty` pochodzą z ostatniego meczu, `tempo` to dodatkowy mnożnik. */
+export function rozwinZawodnika(z: Zawodnik, trening: RodzajTreningu, minuty: number, obecny: boolean, tempo = 1): void {
   const zapas = ogranicz((z.potencjal - silaZawodnika(z)) / ROZWOJ.dystans, 0, 1);
   const wiek = ROZWOJ.wiek.find((w) => z.wiek <= w.do)!.x;
   if (obecny && zapas > 0) {
-    const baza = ROZWOJ.tempo * wiek * zapas * (ROZWOJ.bezGry + (1 - ROZWOJ.bezGry) * Math.min(1, minuty / 90));
+    const baza = tempo * (CHARAKTER.rozwoj[z.charakter] ?? 1) * ROZWOJ.tempo * wiek * zapas * (ROZWOJ.bezGry + (1 - ROZWOJ.bezGry) * Math.min(1, minuty / 90));
     for (const [c, w] of CECHY_TRENINGU[trening]) {
       if (c === 'bramkarstwo' && z.pozycja !== 'BR') continue;
       z.cechy[c] = Math.min(99, z.cechy[c] + baza * w);
@@ -40,14 +40,15 @@ export function rozwinZawodnika(z: Zawodnik, trening: RodzajTreningu, minuty: nu
 export function tydzienTreningu(s: StanGry, k: Klub, minuty: Map<number, number>, r: Rng): void {
   const t = TRENING[k.trening];
   const moj = k.id === s.klubGracza;
-  k.zgranie = k.trening === 'taktyka' ? ZGRANIE : 0;
+  k.zgranie = k.trening === 'taktyka' ? ZGRANIE * (moj && s.trener.umiejetnosci.includes('taktyk') ? TRENER.taktyk : 1) : 0;
+  const szatnia = (['lider', 'dusza'] as const).filter((c) => k.kadra.some((id) => s.zawodnicy[id]!.charakter === c)).length * CHARAKTER.szatnia;
   for (const z of kadra(s, k)) {
     const obecny = los(r) < szansaObecnosci(z) && z.nieobecny === 0;
     const zdrowy = z.kontuzja === 0;
     rozwinZawodnika(z, k.trening, minuty.get(z.id) ?? 0, obecny && zdrowy);
     const reg = STAN.regeneracja + STAN.regeneracjaWytrzymalosc * z.cechy.wytrzymalosc + (k.stadion >= SZATNIA ? STAN.regeneracjaSzatnia : 0);
     z.kondycja = ogranicz(z.kondycja + reg - (obecny && zdrowy ? t.koszt : t.koszt < 0 ? t.koszt : 0), 5, 100);
-    z.morale = ogranicz(z.morale + (50 - z.morale) * STAN.powrot + t.morale, 0, 100);
+    z.morale = ogranicz(z.morale + (50 - z.morale) * STAN.powrot + t.morale + szatnia, 0, 100);
     if (moj) z.trend = [...(z.trend ?? []), silaZawodnika(z)].slice(-7);
     else delete z.trend;
   }

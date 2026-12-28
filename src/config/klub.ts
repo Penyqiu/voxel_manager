@@ -109,4 +109,20 @@ export const ZARZAD = {
 
 export const REPUTACJA = { awans: 6, spadek: -8, mistrz: 10, naMiejsce: 0.8, ostatniWBKlasie: -20, powrot: 0.15 };
 
+export const DERBY = { frekwencja: 1.35, reputacja: 1.5, morale: 1, zadra: 0.5, zadraMax: 1.5 };
+
+export const PUCHAR = {
+  /** Tygodnie kolejnych rund, wszystkie w przerwie zimowej. */
+  tygodnie: [12, 13, 15, 16] as const,
+  poKlubow: 4,
+  frekwencja: [1, 1.1, 1.3, 1.6] as const,
+  /** Nagroda za wygraną rundę jako część przychodu ligi. */
+  nagrody: [0.01, 0.015, 0.025, 0.05] as const,
+  sensacjaReputacja: 2,
+  sensacjaMorale: 5,
+  zwyciestwoReputacja: 5,
+};
+
+export const TRENER = { naSezon: 1, negocjator: 0.9, taktyk: 1.6, wychowawca: 1.3 };
+
 export const ZDARZENIA = { szansa: 0.5, przerwaPowtorki: 10 };

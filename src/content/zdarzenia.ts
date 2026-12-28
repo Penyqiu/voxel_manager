@@ -1,11 +1,11 @@
-import type { Poziom, Pozycja } from '../sim/model/typy.ts';
+import type { Charakter, Poziom, Pozycja } from '../sim/model/typy.ts';
 
 /** Skutek wyboru. `szansa` poniżej 1 oznacza, że skutek może nie wystąpić. Kwoty podane są dla B-klasy i skalują się z ligą. */
 export type Skutek = { szansa?: number } & (
   | { typ: 'saldo' | 'morale' | 'moraleZ' | 'moraleZ2' | 'kondycja' | 'reputacja' | 'sila'; ile: number }
   | { typ: 'frekwencja'; mnoznik: number }
   | { typ: 'nieobecny' | 'kontuzja'; tygodnie: number }
-  | { typ: 'bezDomu' | 'dolacza' | 'odchodzi' }
+  | { typ: 'bezDomu' | 'dolacza' | 'odchodzi' | 'pogodz' }
 );
 
 export interface Wybor {
@@ -20,7 +20,7 @@ export interface Zdarzenie {
   /** Od najniższej do najwyższej ligi, w której występuje: [8, 6] to B-klasa do okręgówki. */
   poziomy: [Poziom, Poziom];
   waga: number;
-  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy'; drugi?: boolean };
+  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | Exclude<Charakter, 'zwykly'>; drugi?: boolean };
   tytul: string;
   /** {z} i {z2} to zawodnicy, {rywal} to najbliższy przeciwnik, {klub} to nasz klub. */
   opis: string;
@@ -28,6 +28,46 @@ export interface Zdarzenie {
 }
 
 export const ZDARZENIA: readonly Zdarzenie[] = [
+  /* ---------- Charaktery i szatnia, wszystkie ligi ---------- */
+  {
+    id: 'klotnia', poziomy: [8, 1], waga: 4, warunek: { bohater: 'skloceni', drugi: true },
+    tytul: 'Awantura w szatni',
+    opis: '{z} i {z2} znów się kłócą. Poszło o to, kto komu nie podał piłki. I o szampon.',
+    wybory: [
+      { tekst: 'Zamknij ich razem w magazynku', skutki: [{ typ: 'pogodz', szansa: 0.6 }, { typ: 'moraleZ', ile: -4 }, { typ: 'moraleZ2', ile: -4 }], epilog: 'Po godzinie wyszli. Policzyli przy okazji wszystkie pachołki.' },
+      { tekst: 'Postaw całej drużynie obiad', skutki: [{ typ: 'saldo', ile: -150 }, { typ: 'pogodz', szansa: 0.4 }, { typ: 'morale', ile: 4 }], epilog: 'Schabowy łagodzi obyczaje. Kompot trochę mniej.' },
+      { tekst: 'To dorośli ludzie, niech radzą sobie sami', skutki: [{ typ: 'morale', ile: -2 }], epilog: 'Radzą sobie tak, że trzeba wymienić drzwi do szatni.' },
+    ],
+  },
+  {
+    id: 'spoznialski', poziomy: [8, 1], waga: 2, warunek: { bohater: 'len' },
+    tytul: 'Znowu zaspał',
+    opis: '{z} spóźnił się na trening trzeci raz w tym miesiącu. Mówi, że budzik ma słabą formę.',
+    wybory: [
+      { tekst: 'Karne kółka wokół boiska', skutki: [{ typ: 'moraleZ', ile: -8 }, { typ: 'morale', ile: 3 }], epilog: 'Biegał do zmroku. Reszta drużyny liczyła okrążenia na głos.' },
+      { tekst: 'Kup mu porządny budzik', skutki: [{ typ: 'saldo', ile: -40 }, { typ: 'moraleZ', ile: 8 }], epilog: 'Budzik ma dwa dzwonki i słychać go w sąsiedniej wsi.' },
+    ],
+  },
+  {
+    id: 'bojka', poziomy: [8, 1], waga: 2, warunek: { bohater: 'awanturnik' },
+    tytul: 'Bójka po dyskotece',
+    opis: '{z} wdał się w szarpaninę pod remizą. Twierdzi, że bronił honoru klubu. Honor klubu był wtedy w domu.',
+    wybory: [
+      { tekst: 'Odsuń go od drużyny na tydzień', skutki: [{ typ: 'nieobecny', tygodnie: 1 }, { typ: 'reputacja', ile: 2 }], epilog: 'Siedział w domu i pisał przeprosiny. Trzy zdania, dwa z błędami.' },
+      { tekst: 'Zapłać za szkody i zamknij sprawę', skutki: [{ typ: 'saldo', ile: -200 }, { typ: 'moraleZ', ile: 8 }], epilog: 'Remiza dostała nową szybę. Lepszą niż poprzednia.' },
+      { tekst: 'Stań po jego stronie', skutki: [{ typ: 'reputacja', ile: -3 }, { typ: 'morale', ile: 4 }], epilog: 'Drużyna doceniła. Sołtys nie.' },
+    ],
+  },
+  {
+    id: 'skladka', poziomy: [8, 1], waga: 2, warunek: { bohater: 'lider' },
+    tytul: 'Pomysł lidera',
+    opis: '{z} chce zorganizować dodatkowe spotkanie drużyny. Bez trenera, za to z listą spraw.',
+    wybory: [
+      { tekst: 'Niech rozmawiają', skutki: [{ typ: 'morale', ile: 6 }, { typ: 'pogodz', szansa: 0.3 }], epilog: 'Rozmawiali trzy godziny. Lista spraw skróciła się do ciepłej wody.' },
+      { tekst: 'Zamiast tego dodatkowy trening', skutki: [{ typ: 'sila', ile: 1.5 }, { typ: 'moraleZ', ile: -8 }, { typ: 'kondycja', ile: -5 }], epilog: 'Potrenowali. Lista spraw wisi teraz na drzwiach trenera.' },
+    ],
+  },
+
   /* ---------- Niskie ligi ---------- */
   {
     id: 'wesele', poziomy: [8, 6], waga: 3, warunek: { mecz: 'dowolny', bohater: 'NA' },

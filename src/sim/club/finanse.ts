@@ -1,10 +1,11 @@
-import { FINANSE, ROZBUDOWY, TRYBUNA, CZTERY_TRYBUNY, ZADASZENIE } from '../../config/klub.ts';
+import { DERBY, FINANSE, ROZBUDOWY, TRYBUNA, CZTERY_TRYBUNY, ZADASZENIE } from '../../config/klub.ts';
 import { LIGI, TYGODNI } from '../../config/ligi.ts';
 import { MECZ } from '../../config/mecz.ts';
 import { ogranicz, okraglaKwota, rata } from '../liczby.ts';
 import { losZakres, nowyRng, skrot } from '../rng/rng.ts';
 import type { Klub, Mecz, Poziom, StanGry } from '../model/typy.ts';
 import { kadra, ksieguj, kolejkaTygodnia, miesiac } from '../stan.ts';
+import { jestDerby } from '../season/derby.ts';
 import { miejsceKlubu } from '../season/tabela.ts';
 
 export type Pogoda = keyof typeof FINANSE.pogoda;
@@ -38,6 +39,7 @@ export function pogodaMeczu(s: Pick<StanGry, 'seed' | 'sezon'>, tydzien: number,
   const m = miesiac(tydzien);
   if (m === 'kwiecień' && x > 0.95) return 'snieg';
   if (m === 'październik' && x > 0.82) return 'mgla';
+  if ((m === 'styczeń' || m === 'luty') && x > 0.5) return 'snieg';
   return x < 0.4 ? 'slonce' : x < 0.75 ? 'chmury' : 'deszcz';
 }
 
@@ -68,7 +70,7 @@ export function widzowieMeczu(s: StanGry, k: Klub, m: Mecz, miejsca: Map<number,
     miejsce,
     miejsceRywala: m.kolejka > 3 ? miejsca.get(m.gosc) ?? 5 : 5,
     pogoda: pogodaMeczu(s, s.sezon.tydzien, k.id),
-    mnoznik: k.id === s.klubGracza ? s.efekty.frekwencja : 1,
+    mnoznik: (k.id === s.klubGracza ? s.efekty.frekwencja : 1) * (jestDerby(s, m) ? DERBY.frekwencja : 1),
   }) * losZakres(r, 1 - FINANSE.szum, 1 + FINANSE.szum)));
 }
 
@@ -88,7 +90,8 @@ export function rozliczTydzien(s: StanGry, k: Klub, m: Mecz | null): void {
       if (naWynajetym(k)) ksieguj(s, k, -(l.przychod * FINANSE.czynsz) / 9, 'czynsz', 'Czynsz za wynajęty stadion');
     } else ksieguj(s, k, -l.wyjazd, 'wyjazd', 'Wyjazd na mecz');
     const [za, przeciw] = m.dom === k.id ? m.wynik! : [m.wynik![1], m.wynik![0]];
-    if (za > przeciw) ksieguj(s, k, -l.premia * FINANSE.premiowanych, 'premie', 'Premie za wygraną');
+    const [karneZa, karnePrzeciw] = m.dom === k.id ? m.karne ?? [0, 0] : [m.karne?.[1] ?? 0, m.karne?.[0] ?? 0];
+    if (za > przeciw || karneZa > karnePrzeciw) ksieguj(s, k, -l.premia * FINANSE.premiowanych, 'premie', 'Premie za wygraną');
   }
   ksieguj(s, k, r(l.sponsor * k.sponsor), 'sponsor', 'Rata od sponsora');
   ksieguj(s, k, r(l.dotacja), 'dotacja', 'Dotacja gminy');

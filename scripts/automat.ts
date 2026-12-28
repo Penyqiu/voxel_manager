@@ -1,12 +1,13 @@
 import { ROZBUDOWY } from '../src/config/klub.ts';
 import { LIGI } from '../src/config/ligi.ts';
-import { KADRA } from '../src/config/zawodnicy.ts';
-import { FORMACJE, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
+import { JUNIORZY, KADRA } from '../src/config/zawodnicy.ts';
+import { FORMACJE, OKRZYKI, TONY, UMIEJETNOSCI, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
 import { dostepny, silaZawodnika } from '../src/sim/model/zawodnik.ts';
 import { jestZawodowa } from '../src/sim/model/generator.ts';
 import { progBankructwa, wymaganyStadion, zakresCeny } from '../src/sim/club/finanse.ts';
 import { cenaKlubu, oczekiwania, odpowiedzNaOferte, silaKlubu, wartosc, zadaniePrzedluzenia } from '../src/sim/club/transfery.ts';
 import { definicja } from '../src/sim/events/zdarzenia.ts';
+import { cenaJuniora } from '../src/sim/club/juniorzy.ts';
 import { nowaGra } from '../src/sim/gra.ts';
 import { potasuj, los, losInt, nowyRng, skrot, szansa, wybierz, type Rng } from '../src/sim/rng/rng.ts';
 import { mojaKadra, mojKlub, klub, oknoTransferowe } from '../src/sim/stan.ts';
@@ -40,6 +41,7 @@ export const rozsadny: Gracz = (s) => {
       if (x.typ === 'sila') return a + p * x.ile * 2;
       if (x.typ === 'frekwencja') return a + p * (x.mnoznik - 1) * 8;
       if (x.typ === 'nieobecny' || x.typ === 'kontuzja') return a - p * x.tygodnie * 1.5;
+      if (x.typ === 'pogodz') return a + p * 2;
       return a - (x.typ === 'odchodzi' ? 12 * p : x.typ === 'bezDomu' ? 3 : 0);
     }, 0));
     musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: oceny.indexOf(Math.max(...oceny)) });
@@ -64,6 +66,18 @@ export const rozsadny: Gracz = (s) => {
         musi(s, { typ: 'przedluzKontrakt', zawodnik: z.id, sezony: z.wiek > 29 ? 1 : 3 });
       }
     }
+  }
+  for (const u of ['oko', 'negocjator', 'wychowawca', 'taktyk', 'fizjo', 'mediator', 'motywator', 'krzykacz'] as const) if (s.trener.punkty && !s.trener.umiejetnosci.includes(u)) musi(s, { typ: 'nauczTrenera', umiejetnosc: u });
+  const spor = s.relacje.find((x) => x.typ === 'klotnia');
+  if (spor && !s.poRozmowie) musi(s, { typ: 'pogodz', a: spor.a, b: spor.b });
+  // Juniorzy: dwaj najzdolniejsi pod opieką, gotowi do kadry, nadmiar bez talentu na sprzedaż.
+  const talenty = [...s.akademia].sort((a, b) => b.potencjal - a.potencjal);
+  for (const z of talenty.slice(JUNIORZY.podOpieka)) if (s.podOpieka.includes(z.id)) musi(s, { typ: 'opiekaNadJuniorem', junior: z.id, wlacz: false });
+  for (const z of talenty.slice(0, JUNIORZY.podOpieka)) if (!s.podOpieka.includes(z.id)) musi(s, { typ: 'opiekaNadJuniorem', junior: z.id, wlacz: true });
+  for (const z of talenty) {
+    const przydatny = silaZawodnika(z) > ogniwo(mojaKadra(s), z.pozycja) - 6 || (z.potencjal > liga.sila && z.wiek >= 18);
+    if (przydatny && mojaKadra(s).length < 21) wykonaj(s, { typ: 'juniorDoKadry', junior: z.id });
+    else if (z.wiek >= JUNIORZY.odchodziOd - 1 && s.sezon.tydzien > 20 && cenaJuniora(s, z) > 0) musi(s, { typ: 'sprzedajJuniora', junior: z.id });
   }
   // Za długa kadra blokuje transfery: najpierw odchodzą najsłabsi bez perspektyw.
   const perspektywa = (z: Zawodnik) => silaZawodnika(z) + (z.wiek <= 23 ? (z.potencjal - silaZawodnika(z)) * 0.6 : z.wiek > 30 ? -2 : 0);
@@ -123,6 +137,13 @@ export const losowy: Gracz = (s, r) => {
   if (szansa(r, 0.05)) wykonaj(s, { typ: 'zwolnijZawodnika', zawodnik: wybierz(r, k.kadra) });
   if (szansa(r, 0.05)) wykonaj(s, { typ: 'wystawNaSprzedaz', zawodnik: wybierz(r, k.kadra), naSprzedaz: true });
   if (szansa(r, 0.1)) wykonaj(s, { typ: 'przedluzKontrakt', zawodnik: wybierz(r, k.kadra), sezony: losInt(r, 1, 3) as 1 | 2 | 3 });
+  if (szansa(r, 0.3)) wykonaj(s, { typ: 'nauczTrenera', umiejetnosc: wybierz(r, UMIEJETNOSCI) });
+  if (szansa(r, 0.2)) wykonaj(s, { typ: 'porozmawiaj', zawodnik: wybierz(r, k.kadra) });
+  if (s.relacje.length && szansa(r, 0.3)) { const x = wybierz(r, s.relacje); wykonaj(s, { typ: 'pogodz', a: x.a, b: x.b }); }
+  if (s.akademia.length && szansa(r, 0.2)) {
+    const junior = wybierz(r, s.akademia).id;
+    wykonaj(s, szansa(r, 0.5) ? { typ: 'opiekaNadJuniorem', junior, wlacz: szansa(r, 0.7) } : { typ: szansa(r, 0.6) ? 'juniorDoKadry' : 'sprzedajJuniora', junior });
+  }
   musi(s, { typ: 'ustawTrening', trening: wybierz(r, ['kondycja', 'technika', 'atak', 'obrona', 'taktyka', 'luz'] as const) });
   const zdrowi = potasuj(r, mojaKadra(s).filter(dostepny).map((z) => z.id));
   const suwak = () => losInt(r, -1, 1) as Suwak;
@@ -144,6 +165,12 @@ export function zamknijEkrany(s: StanGry, r: Rng, losowo = false): void {
 export const testowaGra = (seed: string): StanGry =>
   nowaGra(seed, { nazwa: 'Kiełbaska', miejscowosc: 'Testowo', barwy: { koszulka: '#c62828', dodatek: '#ffffff', spodenki: '#1b1b1b', wzor: 'pasy' } });
 
+/** Okrzyki o losowych porach i losowy ton w przerwie. Silnik bierze rozmowę tylko z fazy, która zaczyna drugą połowę. */
+function losoweDecyzje(r: Rng): DecyzjaMeczu[] {
+  const rozmowa = wybierz(r, TONY);
+  return Array.from({ length: 200 }, (_, faza) => ({ faza, rozmowa, ...(szansa(r, 0.03) && { okrzyk: wybierz(r, OKRZYKI) }) }));
+}
+
 export interface OpcjeKariery {
   seed: string;
   gracz: Gracz;
@@ -161,7 +188,7 @@ export function kariera({ seed, gracz, losowo = false, sezony, poTygodniu, poSez
     const rok = s.sezon.rok;
     while (s.sezon.rok === rok && !s.koniecGry) {
       gracz(s, r);
-      musi(s, { typ: 'rozegrajKolejke' });
+      musi(s, { typ: 'rozegrajKolejke', ...(losowo && { decyzje: losoweDecyzje(r) }) });
       poTygodniu?.(s);
       zamknijEkrany(s, r, losowo);
     }

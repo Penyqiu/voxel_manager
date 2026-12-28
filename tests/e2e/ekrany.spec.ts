@@ -1,7 +1,7 @@
 import type { EkranPrzelomowy } from '../../src/sim/model/typy.ts';
 import { dalej, expect, nowaGra, stan, test, zalatw, zmien } from './pomoc.ts';
 
-const EKRANY = ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Liga', 'Transfery', 'Finanse', 'Stadion', 'Historia', 'Zapisy', 'Ustawienia'];
+const EKRANY = ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Juniorzy', 'Liga', 'Transfery', 'Finanse', 'Stadion', 'Trener', 'Historia', 'Zapisy', 'Ustawienia'];
 
 for (const tekst of ['normalny', 'najwiekszy']) {
   test(`okno 1280 px mieści każdy ekran, tekst ${tekst}`, async ({ page }) => {
@@ -13,8 +13,9 @@ for (const tekst of ['normalny', 'najwiekszy']) {
       k.poziom = 2; k.saldo = 12345678;
       for (const id of k.kadra) s.zawodnicy[id]!.kontrakt = { pensja: 234567, doSezonu: 1999 };
     });
-    for (const e of EKRANY) {
-      await page.locator('.menu-boczne').getByRole('button', { name: e }).first().click();
+    for (const e of [...EKRANY, 'Puchar gminny']) {
+      if (e === 'Puchar gminny') await page.locator('.menu-boczne').getByRole('button', { name: 'Liga' }).click();
+      await page.locator(e === 'Puchar gminny' ? 'main' : '.menu-boczne').getByRole('button', { name: e }).first().click();
       const w = await page.evaluate(() => {
         const nad = document.documentElement.scrollWidth - document.documentElement.clientWidth;
         const poza = [...document.querySelectorAll('main .panel, main .teletekst')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
@@ -34,6 +35,7 @@ test('każdy ekran przełomowy da się przeczytać i zamknąć', async ({ page }
   }, [e, koniec] as const);
   for (const [e, tytul] of [
     [{ typ: 'awans', poziom: 7, ...w }, 'Awans!'], [{ typ: 'spadek', poziom: 8, ...w }, 'Spadek'], [{ typ: 'mistrzostwo', poziom: 1, ...w }, 'Mistrz Polski!'],
+    [{ typ: 'puchar', rok: 1998, klub: w.klub, poziom: 8, rywal: 'Orkan Wólka', wynik: '1:1, karne 4:3' }, 'Puchar jest nasz!'],
   ] as const) {
     await pokaz(e);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(tytul);
@@ -106,4 +108,24 @@ test('grę da się prowadzić samą klawiaturą', async ({ page }) => {
   const po = (await stan(page)).kluby[(await stan(page)).klubGracza - 1]!.taktyka.sklad;
   expect(po).not.toEqual(przed);
   expect([...po].sort()).toEqual([...przed].sort());
+});
+
+test('szatnia, juniorzy i rozwój trenera działają z ekranów', async ({ page }) => {
+  await nowaGra(page, 'nowosci');
+  await zmien(page, (s) => { s.samouczek = 99; s.trener.punkty = 1; });
+  const menu = (n: string) => page.locator('.menu-boczne').getByRole('button', { name: n }).click();
+  await menu('Kadra');
+  await page.getByRole('button', { name: /^Pogódź/ }).first().click();
+  await expect(page.getByText('Rozmowa w tym tygodniu już była.')).toBeVisible();
+  await menu('Juniorzy');
+  await page.getByRole('checkbox').first().check();
+  expect((await stan(page)).podOpieka).toHaveLength(1);
+  await page.getByRole('button', { name: 'Do kadry' }).first().click();
+  await page.getByRole('button', { name: /^Sprzedaj za/ }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sprzedaj', exact: true }).click();
+  expect((await stan(page)).akademia).toHaveLength(1);
+  await menu('Trener');
+  await page.getByRole('button', { name: /^Wychowawca/ }).click();
+  await expect(page.getByText('Już to umiesz')).toHaveCount(1);
+  expect((await stan(page)).trener).toEqual({ punkty: 0, umiejetnosci: ['wychowawca'] });
 });

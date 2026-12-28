@@ -1,5 +1,8 @@
 import { FINANSE } from '../../config/klub.ts';
 import { definicja, opisSkutku, wypelnij } from '../../sim/events/zdarzenia.ts';
+import { jestDerby } from '../../sim/season/derby.ts';
+import { meczeRundy, RUNDY, rundaTygodnia } from '../../sim/season/puchar.ts';
+import { LIGI } from '../../config/ligi.ts';
 import { naWynajetym, pogodaMeczu, prognoza, progBankructwa } from '../../sim/club/finanse.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { dostepny, nazwaZawodnika } from '../../sim/model/zawodnik.ts';
@@ -29,6 +32,7 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   const zmeczeni = kz.filter((z) => dostepny(z) && z.kondycja < 60).length;
   if (zmeczeni > 3) w.push({ tekst: `${ile(zmeczeni, 'zawodnik ma', 'zawodników ma', 'zawodników ma')} kondycję poniżej 60. Pomoże lekki tydzień.`, zle: false });
   const obrazeni = kz.filter((z) => z.morale < 30);
+  for (const r of s.relacje) if (r.typ === 'klotnia') w.push({ tekst: `${r.bracia ? 'Skłóceni bracia' : 'Kłótnia'}: ${nazwaZawodnika(s.zawodnicy[r.a]!)} i ${nazwaZawodnika(s.zawodnicy[r.b]!)}. Razem na boisku grają gorzej.`, zle: false });
   if (obrazeni.length) w.push({ tekst: `Fatalne nastroje: ${obrazeni.slice(0, 3).map((z) => z.nazwisko).join(', ')}.`, zle: false });
   if (naWynajetym(k)) w.push({ tekst: 'Stadion nie spełnia wymogów ligi. Gramy na wynajętym: płacimy czynsz i nie mamy przewagi własnego boiska.', zle: true });
   const p = prognoza(s, k).saldo;
@@ -52,6 +56,10 @@ export function KlubEkran({ s }: { s: StanGry }) {
   const zd = s.zdarzenie && definicja(s.zdarzenie.id);
   const lista = braki(s);
   const nastepny = s.sezon.mecze.filter((x) => !x.wynik && (x.dom === k.id || x.gosc === k.id)).sort((a, b) => a.kolejka - b.kolejka)[0];
+  const pucharowy = s.puchar && meczeRundy(s.puchar, s.puchar.runda).find((x) => !x.wynik && (x.dom === k.id || x.gosc === k.id));
+  const derby = s.derby.rywal ? klub(s, s.derby.rywal) : null;
+  const [dw, dr, dp] = s.derby.bilanse[s.derby.rywal] ?? [0, 0, 0];
+  const seria = s.derby.serie[s.derby.rywal] ?? 0;
   return (
     <div className="siatka klub">
       <div className="kolumna">
@@ -68,14 +76,14 @@ export function KlubEkran({ s }: { s: StanGry }) {
             </div>
           </section>
         )}
-        <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia">
+        <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.puchar && <span className="znacznik uwaga">Puchar gminny, {RUNDY[rundaTygodnia(s.sezon.tydzien)]}</span>}</span>}>
           {m && rywal ? (
             <>
               <div className="afisz"><NazwaKlubu k={klub(s, m.dom)} rozmiar={44} /><b>–</b><NazwaKlubu k={klub(s, m.gosc)} rozmiar={44} /></div>
               <dl className="fakty">
                 <div><dt>Miejsce</dt><dd>{m.dom === k.id ? (naWynajetym(k) || s.efekty.bezDomu ? 'u siebie, bez przewagi boiska' : 'u siebie') : 'wyjazd'}</dd></div>
                 <div><dt>Pogoda</dt><dd>{POGODA[pogodaMeczu(s, s.sezon.tydzien, m.dom)]}</dd></div>
-                <div><dt>Rywal</dt><dd>{miejsceKlubu(s, rywal.id)}. w tabeli, siła {x1(silaKlubu(s, rywal))}</dd></div>
+                <div><dt>Rywal</dt><dd>{rywal.poziom === k.poziom ? `${miejsceKlubu(s, rywal.id)}. w tabeli` : LIGI[rywal.poziom].nazwa}, siła {x1(silaKlubu(s, rywal))}</dd></div>
                 <div><dt>My</dt><dd>{miejsceKlubu(s, k.id)}. w tabeli, siła {x1(silaKlubu(s, k))}</dd></div>
               </dl>
               {!s.zdarzenie && !s.oferty.length && <button type="button" className="lekki" disabled={liczy} onClick={() => void bezOgladania()}>Rozegraj bez oglądania</button>}
@@ -83,7 +91,8 @@ export function KlubEkran({ s }: { s: StanGry }) {
           ) : (
             <>
               <p>{opisTygodnia(s.sezon.tydzien)}. To czas na trening, transfery i rozbudowę stadionu.</p>
-              {nastepny && <p>Następny mecz: kolejka {nastepny.kolejka}, <NazwaKlubu k={klub(s, nastepny.dom)} /> – <NazwaKlubu k={klub(s, nastepny.gosc)} />.</p>}
+              {pucharowy && <p>Puchar gminny, {RUNDY[pucharowy.kolejka]}: <NazwaKlubu k={klub(s, pucharowy.dom)} /> – <NazwaKlubu k={klub(s, pucharowy.gosc)} />.</p>}
+              {nastepny && <p>Następny mecz ligowy: kolejka {nastepny.kolejka}, <NazwaKlubu k={klub(s, nastepny.dom)} /> – <NazwaKlubu k={klub(s, nastepny.gosc)} />.</p>}
             </>
           )}
         </Panel>
@@ -96,6 +105,8 @@ export function KlubEkran({ s }: { s: StanGry }) {
       </div>
       <div className="kolumna waska">
         <Panel tytul="Zarząd"><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Reputacja klubu: {Math.round(k.reputacja)} na 100</p></Panel>
+        {derby && <Panel tytul="Rywal zza miedzy"><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>
+          <p className="cichy">{seria < 0 ? 'Ostatnio górą byli oni, więc nasi wyjdą na boisko z zadrą.' : seria > 0 ? 'Ostatnio wygraliśmy my. Oni to pamiętają i będą groźniejsi.' : 'Derby mocniej zmieniają nastroje i reputację niż zwykły mecz.'}</p></Panel>}
         <TabelaLigowa s={s} poziom={k.poziom} wiersze={tabelaLigi(s, k.poziom)} skrocona />
         <button type="button" className="lekki" onClick={() => przejdz('liga')}>Zobacz wszystkie osiem lig</button>
         {k.trening && mojaKadra(s).some((z) => z.goleKariera > 0) && <Panel tytul="Najskuteczniejsi">

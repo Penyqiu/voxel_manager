@@ -1,9 +1,9 @@
-import { PROFIL, STAN, WAGI } from '../../config/zawodnicy.ts';
+import { CHARAKTER, PROFIL, STAN, WAGI } from '../../config/zawodnicy.ts';
 import { LIGI, POZIOM_KONTRAKTOW } from '../../config/ligi.ts';
 import { IMIONA, NAZWISKA, ZAWODY, ZAWOD_UCZEN, ZAWOD_ZAWODOWIEC } from '../../content/ludzie.ts';
 import { ogranicz } from '../liczby.ts';
-import { los, losInt, losNormalny, szansa, wybierz, type Rng } from '../rng/rng.ts';
-import { CECHY, type Cecha, type Cechy, type Poziom, type Pozycja, type StanGry, type StatySezonu, type Zawodnik } from './typy.ts';
+import { los, losInt, losNormalny, skrot, szansa, wybierz, type Rng } from '../rng/rng.ts';
+import { CECHY, CHARAKTERY, type Cecha, type Charakter, type Cechy, type Poziom, type Pozycja, type StanGry, type StatySezonu, type Zawodnik } from './typy.ts';
 
 /** Pełne wiersze wag. Suma jest rozpisana ręcznie, bo to najczęściej liczone wyrażenie w grze. */
 const WAGI_PELNE = Object.fromEntries(
@@ -46,6 +46,14 @@ export function dopasujSile(c: Cechy, p: Pozycja, cel: number): void {
   }
 }
 
+const SUMA_CHARAKTEROW = CHARAKTERY.reduce((a, c) => a + CHARAKTER.wagi[c], 0);
+/** Charakter wynika z numeru zawodnika, więc nie zużywa losów świata, a stare zapisy dostają go tak samo. */
+export function charakterZId(id: number): Charakter {
+  let x = skrot('charakter', id) % SUMA_CHARAKTEROW;
+  for (const c of CHARAKTERY) if ((x -= CHARAKTER.wagi[c]) < 0) return c;
+  return 'zwykly';
+}
+
 export interface OpcjeZawodnika {
   pozycja: Pozycja;
   sila: number;
@@ -84,6 +92,7 @@ export function nowyZawodnik(r: Rng, id: number, o: OpcjeZawodnika): Zawodnik {
     nieobecny: 0,
     zolte: 0,
     zawod: wiek < 19 ? ZAWOD_UCZEN : zawodowiec ? ZAWOD_ZAWODOWIEC : wybierz(r, ZAWODY).nazwa,
+    charakter: charakterZId(id),
     kontrakt: { pensja: 0, doSezonu: o.rok + losInt(r, 0, 2) },
     wyglad: { skora: Math.floor(los(r) * 4), wlosy: Math.floor(los(r) * 6), fryzura: Math.floor(los(r) * 5) },
     stat: pusteStaty(),

@@ -13,6 +13,7 @@ test('nowy gracz kończy pierwszą kolejkę, idąc tylko za samouczkiem', async 
     const oferta = page.getByRole('button', { name: 'Odrzuć ofertę' });
     if (await page.locator('.mecz').count()) {
       await page.getByRole('button', { name: 'x4' }).click();
+      await page.getByLabel('Rozmowa w szatni').getByRole('button', { name: 'Spokojnie' }).click({ timeout: 90_000 });
       await page.getByRole('button', { name: 'Zobacz raport' }).click({ timeout: 90_000 });
       await expect(page.getByRole('heading', { name: /^Dlaczego (wygraliśmy|przegraliśmy)|Skąd ten remis/ })).toBeVisible();
     } else if (await wybor.count()) await wybor.first().click();

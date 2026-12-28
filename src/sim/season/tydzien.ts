@@ -1,7 +1,10 @@
 import { FINANSE, TRANSFERY } from '../../config/klub.ts';
 import { LIGI, POZIOM_KONTRAKTOW, TYGODNI } from '../../config/ligi.ts';
-import { MECZ, MIEJSCA } from '../../config/mecz.ts';
-import { STAN } from '../../config/zawodnicy.ts';
+import { MECZ, MIEJSCA, OKRZYK } from '../../config/mecz.ts';
+import { CHARAKTER, STAN } from '../../config/zawodnicy.ts';
+import { tydzienAkademii } from '../club/juniorzy.ts';
+import { tydzienRelacji } from '../club/relacje.ts';
+import { ogranicz } from '../liczby.ts';
 import { taktykaAI } from '../ai/sklad.ts';
 import { skrot } from '../rng/rng.ts';
 import { minuta, minutyZawodnika, nowyMecz, rozegrajMecz, wynikMeczu, type StronaMeczu } from '../match/silnik.ts';
@@ -14,6 +17,8 @@ import { tydzienTreningu, treningAI } from '../club/trening.ts';
 import { noweOferty, odswiezListe, silaKlubu, transferyAI } from '../club/transfery.ts';
 import { losujZdarzenie } from '../events/zdarzenia.ts';
 import { kadra, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, oknoTransferowe, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
+import { poDerbach, wyznaczRywala, zadra } from './derby.ts';
+import { rundaDoRozegrania, widzowiePucharu, zamknijRunde } from './puchar.ts';
 import { meczeKolejki, meczKlubu } from './terminarz.ts';
 import { tabelaLigi } from './tabela.ts';
 import { zakonczSezon } from './koniec.ts';
@@ -46,17 +51,19 @@ export function bledySkladu(s: StanGry): string[] {
 
 export function meczGracza(s: StanGry): Mecz | undefined {
   const k = kolejkaTygodnia(s.sezon.tydzien);
-  return k ? meczKlubu(s.sezon.mecze, k, s.klubGracza) : undefined;
+  if (k) return meczKlubu(s.sezon.mecze, k, s.klubGracza);
+  return rundaDoRozegrania(s).find((m) => m.dom === s.klubGracza || m.gosc === s.klubGracza);
 }
 
 /** Przewaga własnego boiska z uwzględnieniem wynajmu i zdarzeń. */
 export const bonusDomu = (s: StanGry, k: Klub): number =>
   k.id === s.klubGracza && s.efekty.bezDomu ? 0 : przewagaGospodarza(k);
 
-function strona(s: StanGry, k: Klub, dom: boolean): StronaMeczu {
+function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
   const gracz = k.id === s.klubGracza;
   const zawodnicy = Object.fromEntries(kadra(s, k).map((z) => [z.id, z]));
-  return { klub: k, zawodnicy, gracz, bonus: (dom ? bonusDomu(s, k) : 0) + k.zgranie + (gracz ? s.efekty.sila : 0) };
+  const bonus = (dom ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz ? s.efekty.sila : 0);
+  return { klub: k, zawodnicy, gracz, bonus, ...(gracz && { relacje: s.relacje, tony: s.tony, umiejetnosci: s.trener.umiejetnosci }) };
 }
 
 /** Ustawia taktykę klubu AI na najbliższy mecz. Nie zależy od ustawień gracza. */
@@ -80,7 +87,7 @@ export function przygotujMeczGracza(s: StanGry): { stan: StanMeczu; strona: 0 | 
   przygotujAI(s, d, g, sily);
   przygotujAI(s, g, d, sily);
   return {
-    stan: nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, d, true), strona(s, g, false)),
+    stan: nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, d, true, m), strona(s, g, false, m), m.puchar),
     strona: m.dom === s.klubGracza ? 0 : 1,
     mecz: m,
   };
@@ -89,6 +96,7 @@ export function przygotujMeczGracza(s: StanGry): { stan: StanMeczu; strona: 0 | 
 function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>): void {
   m.wynik = wynikMeczu(st);
   if (st.walkower >= 0) m.walkower = true;
+  if (st.seria) m.karne = [...st.seria.gole];
   m.strzaly = [st.druzyny[0].staty.strzaly, st.druzyny[1].staty.strzaly];
   if (st.walkower < 0) {
     m.gole = st.zdarzenia.filter((z) => z.typ === 'gol').map((z) => ({ minuta: minuta(z.sekunda), zawodnik: z.zawodnik!, druzyna: z.druzyna }));
@@ -97,7 +105,8 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
     const d = st.druzyny[nr];
     const k = klub(s, d.klubId);
     const moj = k.id === s.klubGracza;
-    const bilans = Math.sign(m.wynik[nr] - m.wynik[nr === 0 ? 1 : 0]);
+    const w = m.karne ?? m.wynik;
+    const bilans = Math.sign(w[nr] - w[nr === 0 ? 1 : 0]);
     const zGry = new Set<number>();
     for (const zm of d.zawodnicy) {
       const z = s.zawodnicy[zm.id]!;
@@ -106,23 +115,30 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
       const min = Math.max(1, minutyZawodnika(st, zm));
       minuty.set(z.id, min);
       z.kondycja = zm.kondycja;
-      z.stat.mecze++;
-      z.stat.minuty += min;
-      z.stat.sumaOcen += zm.ocena;
-      if (st.walkower < 0) {
-        z.stat.gole += zm.gole;
-        z.stat.asysty += zm.asysty;
+      // Puchar nie wchodzi do statystyk ligowych ani do licznika żółtych kartek.
+      if (!m.puchar) {
+        z.stat.mecze++;
+        z.stat.minuty += min;
+        z.stat.sumaOcen += zm.ocena;
+        if (st.walkower < 0) {
+          z.stat.gole += zm.gole;
+          z.stat.asysty += zm.asysty;
+        }
+        z.stat.zolte += zm.zolte;
+        if (moj && z.wychowanek && z.meczeKariera + z.stat.mecze === 1) {
+          k.reputacja = ogranicz(k.reputacja + 1, 0, 100);
+          wiadomosc(s, `Debiut wychowanka: ${nazwaZawodnika(z)}. Połowa wsi mówi, że go uczyła.`, 'dobra');
+        }
       }
-      z.stat.zolte += zm.zolte;
       z.oceny = [...z.oceny, Math.round(zm.ocena * 10) / 10].slice(-5);
       if (zm.czerwona) {
-        z.stat.czerwone++;
+        if (!m.puchar) z.stat.czerwone++;
         z.zawieszenie = 1;
         m.kartki.push({ zawodnik: z.id, czerwona: true });
         if (moj) wiadomosc(s, `${nazwaZawodnika(z)} pauzuje w następnym meczu za czerwoną kartkę.`, 'zla');
       } else if (zm.zolte) {
         m.kartki.push({ zawodnik: z.id, czerwona: false });
-        if (++z.zolte >= MECZ.pauzaPoZoltych) {
+        if (!m.puchar && ++z.zolte >= MECZ.pauzaPoZoltych) {
           z.zolte = 0;
           z.zawieszenie = 1;
           if (moj) wiadomosc(s, `${nazwaZawodnika(z)} pauzuje w następnym meczu za ${MECZ.pauzaPoZoltych} żółte kartki.`, 'zla');
@@ -138,11 +154,20 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
     const zespol = kadra(s, k);
     const srednia = zespol.reduce((a, z) => a + z.potencjal, 0) / zespol.length;
     for (const z of zespol) {
-      zmienMorale(z, bilans > 0 ? STAN.wygrana : bilans < 0 ? STAN.porazka : STAN.remis);
+      zmienMorale(z, (bilans > 0 ? STAN.wygrana : bilans < 0 ? STAN.porazka : STAN.remis) * (z.charakter === 'wrazliwy' ? CHARAKTER.wrazliwy : 1));
       const gral = zGry.has(z.id);
       if (gral) zmienMorale(z, STAN.graWSkladzie);
-      else if (z.kontuzja === 0 && z.potencjal >= srednia) zmienMorale(z, STAN.lawka);
+      else if (z.kontuzja === 0 && z.potencjal >= srednia) zmienMorale(z, STAN.lawka * (z.charakter === 'ambitny' ? CHARAKTER.ambitny : 1));
       if (z.obietnica) sprawdzObietnice(s, z.id, d.zawodnicy.some((x) => x.id === z.id && x.wszedl === 0));
+    }
+    if (moj) {
+      if (d.rozmowa) s.tony = [...s.tony, d.rozmowa.ton].slice(-2);
+      const naCzas = d.uzyteOkrzyki.filter((o) => o === 'czas').length;
+      if (naCzas) {
+        k.reputacja = ogranicz(k.reputacja + naCzas * OKRZYK.reputacja, 0, 100);
+        wiadomosc(s, 'Kibice wygwizdali grę na czas. Reputacja klubu spadła.', 'zla');
+      }
+      poDerbach(s, m, bilans);
     }
   }
 }
@@ -177,6 +202,8 @@ function zapiszRaport(s: StanGry, m: Mecz, st: StanMeczu): void {
     gole: m.gole.map((g) => ({ minuta: g.minuta, druzyna: g.druzyna, nazwa: nazwaZawodnika(s.zawodnicy[g.zawodnik]!) })),
     przyczyny: przyczynyWyniku(st, ja),
     finanse: [],
+    ...(m.puchar && { puchar: true }),
+    ...(m.karne && { karne: m.karne }),
   };
 }
 
@@ -191,11 +218,28 @@ function rozegrajKolejke(s: StanGry, kolejka: number, decyzje: readonly DecyzjaM
     przygotujAI(s, dom, gosc, sily);
     przygotujAI(s, gosc, dom, sily);
     m.widzow = widzowieMeczu(s, dom, m, miejsca);
-    const st = nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, dom, true), strona(s, gosc, false));
-    const moj = m.dom === s.klubGracza || m.gosc === s.klubGracza;
-    rozegrajMecz(st, moj ? decyzje : [], m.gosc === s.klubGracza ? 1 : 0);
-    poMeczu(s, m, st, minuty);
-    if (moj) zapiszRaport(s, m, st);
+    rozegrajJeden(s, m, decyzje, minuty);
+  }
+  for (const z of pauzujacy) if (!minuty.has(z.id)) z.zawieszenie--;
+}
+
+function rozegrajJeden(s: StanGry, m: Mecz, decyzje: readonly DecyzjaMeczu[], minuty: Map<number, number>): void {
+  const st = nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, klub(s, m.dom), true, m), strona(s, klub(s, m.gosc), false, m), m.puchar);
+  const moj = m.dom === s.klubGracza || m.gosc === s.klubGracza;
+  rozegrajMecz(st, moj ? decyzje : [], m.gosc === s.klubGracza ? 1 : 0);
+  poMeczu(s, m, st, minuty);
+  if (moj) zapiszRaport(s, m, st);
+}
+
+function rozegrajRunde(s: StanGry, mecze: readonly Mecz[], decyzje: readonly DecyzjaMeczu[], minuty: Map<number, number>): void {
+  const graja = mecze.flatMap((m) => [klub(s, m.dom), klub(s, m.gosc)]);
+  const sily = new Map(graja.map((k) => [k.id, silaKlubu(s, k)]));
+  const pauzujacy = graja.flatMap((k) => kadra(s, k)).filter((z) => z.zawieszenie > 0);
+  for (const m of mecze) {
+    przygotujAI(s, klub(s, m.dom), klub(s, m.gosc), sily);
+    przygotujAI(s, klub(s, m.gosc), klub(s, m.dom), sily);
+    m.widzow = widzowiePucharu(s, m);
+    rozegrajJeden(s, m, decyzje, minuty);
   }
   for (const z of pauzujacy) if (!minuty.has(z.id)) z.zawieszenie--;
 }
@@ -223,9 +267,9 @@ export function ratujKlubAI(s: StanGry, k: Klub): number {
 export type Obserwator = (k: Klub, wynik: number) => void;
 
 /** Wspólna część tygodnia wszystkich klubów: kasa, trening, transfery AI i leczenie. */
-function tydzienKlubow(s: StanGry, kolejka: number, minuty: Map<number, number>, obserwuj?: Obserwator): void {
+function tydzienKlubow(s: StanGry, rozegrane: readonly Mecz[], minuty: Map<number, number>, obserwuj?: Obserwator): void {
   const mecze = new Map<number, Mecz>();
-  if (kolejka) for (const m of meczeKolejki(s.sezon.mecze, kolejka)) mecze.set(m.dom, m).set(m.gosc, m);
+  for (const m of rozegrane) mecze.set(m.dom, m).set(m.gosc, m);
   for (const k of s.kluby) {
     const m = mecze.get(k.id) ?? null;
     const przed = k.saldo;
@@ -247,7 +291,7 @@ export function tydzienSwiata(s: StanGry, obserwuj?: Obserwator): void {
   const kolejka = kolejkaTygodnia(s.sezon.tydzien);
   const minuty = new Map<number, number>();
   if (kolejka) rozegrajKolejke(s, kolejka, [], minuty);
-  tydzienKlubow(s, kolejka, minuty, obserwuj);
+  tydzienKlubow(s, kolejka ? meczeKolejki(s.sezon.mecze, kolejka) : [], minuty, obserwuj);
   if (s.sezon.tydzien === TYGODNI - 1) zakonczSezon(s);
   else s.sezon.tydzien++;
 }
@@ -262,16 +306,21 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   const minuty = new Map<number, number>();
   const moj = mojKlub(s);
   const odTransakcji = s.transakcje.length;
-  if (kolejka) {
+  const puchar = rundaDoRozegrania(s);
+  const m = meczGracza(s);
+  if (m) {
     const bledy = bledySkladu(s);
     if (bledy.length) return bledy[0]!;
-    rozegrajKolejke(s, kolejka, decyzje, minuty);
   }
-  tydzienKlubow(s, kolejka, minuty, obserwuj);
+  if (kolejka) rozegrajKolejke(s, kolejka, decyzje, minuty);
+  if (puchar.length) rozegrajRunde(s, puchar, decyzje, minuty);
+  tydzienKlubow(s, kolejka ? meczeKolejki(s.sezon.mecze, kolejka) : puchar, minuty, obserwuj);
+  if (puchar.length) zamknijRunde(s);
+  tydzienAkademii(s);
+  tydzienRelacji(s);
   tydzienBudowy(s, moj);
-  if (kolejka && s.raport) {
+  if (m && s.raport) {
     s.raport.finanse = s.transakcje.slice(odTransakcji).map((t) => ({ opis: t.opis, kwota: t.kwota }));
-    const m = meczKlubu(s.sezon.mecze, kolejka, moj.id)!;
     const rywal = klub(s, m.dom === moj.id ? m.gosc : m.dom);
     for (const id of rywal.kadra) if (minuty.has(id)) s.wiedza[id] = Math.min(2, (s.wiedza[id] ?? 0) + 1);
   }
@@ -292,6 +341,8 @@ function przypomnijKontrakty(s: StanGry): void {
 }
 
 export function nowyTydzien(s: StanGry): void {
+  // Zapisy sprzed derbów nie mają jeszcze rywala.
+  if (!s.derby.rywal) wyznaczRywala(s);
   noweOferty(s);
   if (oknoTransferowe(s.sezon.tydzien) || s.sezon.tydzien % 4 === 0 || !s.lista.length) odswiezListe(s);
   else s.lista = s.lista.filter((id) => s.zawodnicy[id]?.klubId === null);

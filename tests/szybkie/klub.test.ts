@@ -199,7 +199,9 @@ describe('transfery', () => {
 
 describe('zdarzenia', () => {
   it('jest 15 zdarzeń niskich lig i co najmniej 10 dla poziomów 5-1, każde z 2-3 wyborami', () => {
-    expect(ZDARZENIA.filter((z) => z.poziomy[0] === 8)).toHaveLength(15);
+    expect(ZDARZENIA.filter((z) => z.poziomy[0] === 8 && z.poziomy[1] > 1)).toHaveLength(15);
+    // Zdarzenia z szatni zależą od charakterów i relacji, więc działają we wszystkich ligach.
+    expect(ZDARZENIA.filter((z) => z.poziomy[0] === 8 && z.poziomy[1] === 1)).toHaveLength(4);
     expect(ZDARZENIA.filter((z) => z.poziomy[0] === 5 && z.poziomy[1] === 1).length).toBeGreaterThanOrEqual(10);
     expect(new Set(ZDARZENIA.map((z) => z.id)).size).toBe(ZDARZENIA.length);
     for (const z of ZDARZENIA) expect([2, 3]).toContain(z.wybory.length);

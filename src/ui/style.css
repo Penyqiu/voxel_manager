@@ -224,3 +224,15 @@ input:not([type]), input[type='number'], select { border: 1px solid #8fa091; bor
   :root[data-tekst='najwiekszy'] .dane { font-size: .85rem; }
   :root[data-tekst='najwiekszy'] :is(.liga, .trening, .finanse, .historia, .raport, .klub) { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Szatnia, okrzyki, puchar, juniorzy i trener */
+.mecz .okrzyki { padding-bottom: 0; color: #fff; } .mecz .okrzyki button { color: var(--tusz); } .mecz .okrzyki button:disabled { color: #66736a; } .mecz .okrzyki small { color: #dbe4dc; font-size: .88rem; }
+.ekran-meczu .podpis { bottom: 7.6rem; }
+.szatnia { position: absolute; z-index: 3; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(56rem, 94%); background: var(--panel); border: 3px solid var(--zolty); border-radius: 4px; padding: 1.3rem 1.6rem 1rem; box-shadow: 0 8px 30px #000a; } .szatnia h2 { font-size: 2rem; }
+.mecz .karne { align-self: center; font: 600 1.05rem/1 var(--naglowek); padding: 0 .7rem; color: inherit; } .relacja-tv .karne { font: inherit; color: var(--tv-zolty); padding: 0; }
+.tytul-meczu { background: var(--zolty); font-weight: 600; } .relacja .karnyGol { background: #fbeab3; }
+.szatnia-lista li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #dde3d9; } .szatnia-lista li:last-child { border: 0; }
+.w-rzedzie { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+.umiejetnosci { grid-template-columns: repeat(4, 1fr); } .umiejetnosci button[aria-disabled='true'] { cursor: default; color: inherit; } .umiejetnosci button[aria-pressed='true'] { background: #e7f1e4; }
+.puchar td.lewo { white-space: normal; } .liga-skrot { white-space: nowrap; color: var(--tv-cyjan); font-size: .85em; }
+.przelom.puchar { background: #9a6b16; }

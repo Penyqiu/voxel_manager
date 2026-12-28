@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { LIGI } from '../../config/ligi.ts';
+import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { funduszPlac } from '../../sim/club/finanse.ts';
 import { cenaKlubu, oczekiwania, przedzial, wartosc, type Odpowiedz } from '../../sim/club/transfery.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
@@ -43,7 +44,7 @@ export function Transfery({ s }: { s: StanGry }) {
           <tbody>{lista.map((z) => {
             const kl = z.klubId === null ? null : klub(s, z.klubId);
             return (
-              <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}<small>{z.zawod}</small></td><td>{z.wiek}</td><td className="wazna">{silaWidoczna(s, z)}</td>
+              <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}<small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small></td><td>{z.wiek}</td><td className="wazna">{silaWidoczna(s, z)}</td>
                 <td>{kl ? <>{pelnaNazwa(kl)}<small>{LIGI[kl.poziom].nazwa}</small></> : <b>wolny</b>}</td><td className="kwota">{kl ? zl(wartosc(z, kl.poziom, s.sezon.rok)) : 'za darmo'}</td>
                 <td className="kwota">{zl(oczekiwania(s, z, false))}<small>{jestZawodowa(k.poziom) ? 'za sezon' : 'za podpis'}</small></td>
                 <td><button type="button" onClick={() => setOferta(z.id)}>Złóż ofertę</button></td></tr>
@@ -81,6 +82,7 @@ function Oferta({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: () => voi
       <div className="siatka dwie">
         <div>
           <p><ZnakPozycji p={z.pozycja} /> {POZYCJA[z.pozycja]}, {ile(z.wiek, 'rok', 'lata', 'lat')}, {z.zawod}. {wolny ? 'Bez klubu.' : `${pelnaNazwa(klub(s, z.klubId!))}.`} Siła {silaWidoczna(s, z)}.</p>
+          {z.charakter !== 'zwykly' && <p><b>{OPIS_CHARAKTERU[z.charakter].nazwa}:</b> {OPIS_CHARAKTERU[z.charakter].opis}</p>}
           <Cechy s={s} z={z} />
         </div>
         <div className="pola">

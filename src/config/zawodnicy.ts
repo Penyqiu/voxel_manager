@@ -1,4 +1,4 @@
-import type { Cecha, Pozycja } from '../sim/model/typy.ts';
+import type { Cecha, Charakter, Pozycja } from '../sim/model/typy.ts';
 
 /** Udział cech w ogólnej sile na pozycji. Każdy wiersz sumuje się do 1. */
 export const WAGI: Record<Pozycja, Partial<Record<Cecha, number>>> = {
@@ -80,6 +80,33 @@ export const STAN = {
   sredniaOcena: 6.2,
 };
 
+export const CHARAKTER = {
+  wagi: { zwykly: 40, lider: 8, len: 11, awanturnik: 11, wrazliwy: 11, dusza: 9, ambitny: 10 } as Record<Charakter, number>,
+  rozwoj: { len: 0.8, ambitny: 1.15 } as Partial<Record<Charakter, number>>,
+  /** O tyle rzadziej leń przychodzi na trening. */
+  len: 0.12,
+  /** Tygodniowe morale drużyny z liderem albo duszą towarzystwa w kadrze. */
+  szatnia: 0.3,
+  /** Mnożnik zmian morale po meczu u wrażliwych i żalu za ławkę u ambitnych. */
+  wrazliwy: 1.5,
+  ambitny: 2,
+};
+
+export const RELACJE = {
+  klotnia: 0.05,
+  klotniaAwanturnik: 0.09,
+  przyjazn: 0.05,
+  /** Najwięcej więzi jednego typu naraz. */
+  najwiecej: 3,
+  samaMija: 0.04,
+  zgoda: 0.4,
+  zgodaLider: 0.2,
+  zgodaMediator: 0.3,
+  odejsciePrzyjaciela: -8,
+  odejscieWroga: 4,
+  rozmowa: 7,
+};
+
 export const ODEJSCIA = {
   /** Wiek, od którego zawodnik może zakończyć karierę, i szansa rosnąca co rok. */
   odWieku: 33,
@@ -99,4 +126,10 @@ export const JUNIORZY = {
   /** Średni zapas potencjału ponad siłę. */
   zapas: 12.5,
   rozrzutZapasu: 4,
+  /** Akademia klubu gracza. */
+  miejsc: 8,
+  podOpieka: 2,
+  naStart: 3,
+  odchodziOd: 20,
+  cenaSprzedazy: 0.5,
 };

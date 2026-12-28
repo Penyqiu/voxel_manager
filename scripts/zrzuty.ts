@@ -19,7 +19,7 @@ await p.getByRole('button', { name: 'Zacznij karierę' }).click();
 await p.waitForSelector('.powloka');
 await zdjecie('03-klub');
 let i = 4;
-for (const e of ['Kadra', 'Taktyka', 'Trening', 'Liga', 'Transfery', 'Finanse', 'Stadion', 'Historia', 'Zapisy', 'Ustawienia']) {
+for (const e of ['Kadra', 'Taktyka', 'Trening', 'Juniorzy', 'Liga', 'Transfery', 'Finanse', 'Stadion', 'Trener', 'Historia', 'Zapisy', 'Ustawienia']) {
   await p.locator('.menu-boczne').getByRole('button', { name: e, exact: false }).first().click();
   await p.waitForTimeout(e === 'Stadion' ? 2500 : 150);
   await zdjecie(`${String(i++).padStart(2, '0')}-${e.toLowerCase()}`);

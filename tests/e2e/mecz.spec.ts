@@ -45,6 +45,16 @@ test('bez WebGL mecz idzie jako relacja tekstowa', async ({ page }) => {
   await doMeczu(page);
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByText('RELACJA TEKSTOWA')).toBeVisible();
+  await page.getByRole('button', { name: 'Do przodu!' }).click();
+  await expect(page.getByText('Okrzyki: zostało 2')).toBeVisible();
+  // Przerwa czeka na decyzję trenera i nie mija sama.
+  const szatnia = page.getByLabel('Rozmowa w szatni');
+  await expect(szatnia).toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(700);
+  await expect(szatnia).toBeVisible();
+  await szatnia.getByRole('button', { name: 'Żartem' }).click();
+  await expect(szatnia).toHaveCount(0);
+  await expect(page.getByText(/Rozmowa podniosła na duchu/)).toBeVisible();
   await page.getByRole('button', { name: 'Zobacz raport' }).click({ timeout: 90_000 });
   await expect(page.getByRole('heading', { name: /Dlaczego|Skąd ten remis/ })).toBeVisible();
   await page.locator('.menu-boczne').getByRole('button', { name: 'Stadion' }).click();
@@ -67,4 +77,29 @@ test('dwadzieścia wejść i wyjść z meczu nie zostawia pamięci', async ({ pa
   }
   console.log(`sterta po 5 i po 20 wejściach: ${pomiary.map((x) => x.toFixed(1)).join(' i ')} MB`);
   expect(pomiary[1]! - pomiary[0]!).toBeLessThan(6);
+});
+
+test('mecz pucharowy pokazuje rundę, a wynik i karne trafiają do raportu', async ({ page }) => {
+  await nowaGra(page, 'puchar');
+  await zmien(page, (s) => { s.sezon.tydzien = 12; s.zdarzenie = null; s.oferty = []; s.samouczek = 99; });
+  await zalatw(page);
+  await page.locator('.menu-boczne').getByRole('button', { name: 'Klub' }).click();
+  await expect(page.getByText('Puchar gminny, 1/8 finału').first()).toBeVisible();
+  await dalej(page).click();
+  await expect(page.locator('.mecz')).toBeVisible();
+  const w = await page.evaluate(() => {
+    const t = window.__gra.getState().mecz!;
+    for (let i = 0; i < 9000 && !t.szatnia; i++) t.tik(1);
+    t.wyjdzZSzatni('ostra');
+    t.doKonca();
+    return { wynik: t.wynik, karne: t.karne };
+  });
+  await page.getByRole('button', { name: 'Zobacz raport' }).click();
+  await expect(page.locator('.raport').getByText('PUCHAR GMINNY')).toBeVisible();
+  const s = await stan(page);
+  expect({ wynik: s.raport!.wynik, karne: s.raport!.karne ?? null }).toEqual(w);
+  expect(s.puchar!.runda).toBe(2);
+  await page.locator('.menu-boczne').getByRole('button', { name: 'Liga' }).click();
+  await page.getByRole('button', { name: 'Puchar gminny' }).click();
+  await expect(page.getByText('ĆWIERĆFINAŁ')).toBeVisible();
 });
