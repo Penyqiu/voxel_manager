@@ -10,6 +10,7 @@ import { Wyprawy } from '../warsztat.tsx';
 import { Szatnia, WidokSzatni } from '../okolica.tsx';
 import { Asystent } from '../zycie.tsx';
 import { Panel, Pasek, Przycisk } from '../wspolne.tsx';
+import { Podstrony } from '../podstrony.tsx';
 
 const nastroj = (n: number): string => (n >= KIBICE.doping.od ? 'Śpiewają od pierwszej minuty.' : n >= 45 ? 'Przychodzą, klaszczą i narzekają. Jak zawsze.' : n > KIBICE.gwizdy.od ? 'Coraz częściej wychodzą przed końcem.' : 'Gwiżdżą, zanim piłka się potoczy.');
 
@@ -21,10 +22,8 @@ export function Sztab({ s }: { s: StanGry }) {
   const d = doping(s);
   const pelny = s.sztab.length >= SZTAB.miejsc ? `Klub stać najwyżej na ${SZTAB.miejsc} osoby w sztabie.` : k.saldo < 0 ? 'Klub jest pod kreską i nikogo nie zatrudni.' : null;
   return (
-    <>
-    <WidokSzatni s={s} />
-    <div className="siatka dwa-rowne">
-      <div className="kolumna">
+    <Podstrony klucz="sztab" strony={[
+      ['Sztab', <div className="kolumna">
       <Panel tytul="Sztab" obok={<b>{s.sztab.length} z {SZTAB.miejsc}, {zl(kosztSztabu(s))} za sezon</b>}>
         <p className="cichy">Klub stać na dwie osoby. Pensje idą z kasy klubu w ratach co tydzień.</p>
         <ul className="sztab">{ROLE.map((r) => {
@@ -40,10 +39,8 @@ export function Sztab({ s }: { s: StanGry }) {
         })}</ul>
       </Panel>
       <Asystent s={s} zDziennikiem />
-      <Szatnia s={s} />
-      </div>
-      <div className="kolumna">
-        <Wyprawy s={s} />
+      </div>],
+      ['Kibice i zarząd', <div className="obok-siebie">
         <Panel tytul="Kibice">
           <p><Pasek x={s.kibice.nastroj} opis="Nastrój kibiców" zle={30} dobrze={60} /> {nastroj(s.kibice.nastroj)}</p>
           <p>{frekwencja > 0 ? `Na mecze przychodzi o ${frekwencja}% ludzi więcej niż zwykle.` : frekwencja < 0 ? `Na mecze przychodzi o ${-frekwencja}% ludzi mniej niż zwykle.` : 'Na mecze przychodzi tyle ludzi, co zwykle.'} {d > 0 ? 'Doping dodaje drużynie sił u siebie.' : d < 0 ? 'Gwizdy odbierają drużynie siły u siebie.' : 'Na doping trzeba jeszcze zapracować.'}</p>
@@ -56,8 +53,9 @@ export function Sztab({ s }: { s: StanGry }) {
           <p>{s.umowa ? opisUmowy(s, s.umowa) : 'Nie masz teraz żadnej obietnicy do spełnienia.'}</p>
           <p className="cichy">Poziom trudności: {OPIS_TRUDNOSCI[s.trudnosc].nazwa.toLowerCase()}.</p>
         </Panel>
-      </div>
-    </div>
-    </>
+      </div>],
+      ['Szatnia', <div className="kolumna"><WidokSzatni s={s} /><Szatnia s={s} /></div>],
+      ['Wyprawy', <Wyprawy s={s} />],
+    ]} />
   );
 }

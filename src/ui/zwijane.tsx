@@ -11,10 +11,10 @@ function wczytaj(): Record<string, boolean> {
   } catch { return {}; }
 }
 
-/** Zwijana część ekranu. Duży ekran zaczyna rozwinięty, mały zwinięty, a potem decyduje gracz. */
+/** Zwijana część ekranu. Zaczyna zwinięta do jednej linijki, a potem decyduje gracz. */
 export function Zwijane({ klucz, tytul, skrot, klasa = 'organizacja', children }: { klucz: string; tytul: ReactNode; skrot?: ReactNode; klasa?: string; children: ReactNode }) {
   const [wpis] = useState(() => `${waski() ? 'telefon' : 'komputer'}-${klucz}`);
-  const [otwarte, setOtwarte] = useState(() => wczytaj()[wpis] ?? !waski());
+  const [otwarte, setOtwarte] = useState(() => wczytaj()[wpis] ?? false);
   return (
     <details className={klasa} open={otwarte} onToggle={(e) => {
       const teraz = e.currentTarget.open;

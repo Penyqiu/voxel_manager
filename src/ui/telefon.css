@@ -70,7 +70,7 @@
 }
 
 @media (max-width: 760px) {
-  h2 { font-size: 1.25rem; } .panel { padding: .8rem .8rem .9rem; } .panel > header { margin: -.8rem -.8rem .7rem; padding-inline: .8rem; } .skrzynka .tresc h2 { font-size: 1.25rem; }
+  h2 { font-size: 1.25rem; } .panel { padding: .8rem .8rem .9rem; } .skrzynka .tresc h2 { font-size: 1.25rem; }
   .wybory, .oboz .plany, .oboz .plany:has(> :nth-child(4)), .treningi, .osiagniecia, .dwie, .dwa-rowne, .nowa .dwie { grid-template-columns: minmax(0, 1fr); }
   .wybory { gap: .5rem; } .wybory button { padding: .65rem .8rem; } .umiejetnosci { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .fakty dt { flex-basis: 7.5rem; } .afisz { font-size: 1.15rem; gap: .4rem; padding: .6rem .5rem; } .przed-meczem .fakty { grid-template-columns: 1fr 1fr; } .przed-meczem .fakty > div { display: block; }

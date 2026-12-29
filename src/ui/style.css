@@ -388,13 +388,10 @@ button.kolega { cursor: pointer; } button.kolega:hover { background: #3a3150; bo
 .skutki em, .wybory button[aria-pressed='true'] .skutki em { display: inline-flex; align-items: center; gap: .28rem; padding: .08rem .42rem; border-radius: 3px; background: #ffffff12; color: #d8d0e6; font: 600 .8rem/1.35 var(--tekst); }
 .skutki svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .skutki em.plus, .wybory button[aria-pressed='true'] .skutki em.plus { background: #17452d; color: #a5f2c5; } .skutki em.minus, .wybory button[aria-pressed='true'] .skutki em.minus { background: #57242a; color: #ffc9c0; }
-.zwijany > summary { display: flex; align-items: center; gap: .35rem .6rem; flex-wrap: wrap; margin: -.7rem -.9rem; padding: .45rem .9rem; min-height: 2.5rem; background: var(--panel-j); border-radius: 4px; cursor: pointer; list-style: none; }
-.zwijany[open] > summary { margin-bottom: .7rem; border-bottom: 1px solid var(--linia); border-radius: 4px 4px 0 0; } .zwijany:not([open]) { padding-bottom: .7rem; }
-.zwijany > summary::-webkit-details-marker { display: none; } .zwijany > summary::after { content: '▸'; color: var(--akcent); } .zwijany[open] > summary::after { content: '▾'; } .zwijany > summary > span { margin-left: auto; font-size: .88rem; color: var(--cichy); } .zwijany > summary h2 + ::after { margin-left: auto; } .zwijany > summary:hover { background: #342b47; }
 .przed-meczem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: .2rem 1.6rem; align-items: start; } .przed-meczem > div > .organizacja:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 .mecz-tygodnia { margin-bottom: .7rem; } .do-decyzji { display: block; width: 100%; text-align: left; margin-bottom: .6rem; background: #5e4710; border-color: #8d6d1f; font-weight: 400; } .do-decyzji:hover { background: #6f5517; } .skrzynka { scroll-margin-top: 5rem; } .odprawa .wybory:last-of-type { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 1199px) { .przed-meczem { grid-template-columns: minmax(0, 1fr); } .przed-meczem > div > .organizacja:first-child { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .3rem; } }
-@media (max-width: 760px) { .odprawa .wybory:last-of-type { grid-template-columns: 1fr 1fr; } .zwijany > summary { margin: -.8rem; padding-inline: .8rem; } .zwijany:not([open]) { padding-bottom: .8rem; } .organizacja { margin-top: .35rem; } .organizacja > summary { padding: .6rem 0; } }
+@media (max-width: 760px) { .odprawa .wybory:last-of-type { grid-template-columns: 1fr 1fr; } .organizacja { margin-top: .35rem; } .organizacja > summary { padding: .6rem 0; } }
 
 .ruch-w-tabeli { font-style: normal; font-size: .8em; margin-left: .1rem; }
 
@@ -426,3 +423,29 @@ button.kolega { cursor: pointer; } button.kolega:hover { background: #3a3150; bo
 .przedmecz.przelot > :not(button) { animation: po-przelocie .6s 2.7s backwards; } @keyframes po-przelocie { from { opacity: 0; } }
 /* W pierwszym tygodniu jedna z kolumn bywa pusta. */
 .dwa-rowne > .kolumna:empty { display: none; } .dwa-rowne:has(> .kolumna:empty) { grid-template-columns: minmax(0, 1fr); }
+
+/* Spokojniejszy układ: jedna rama na całość, w środku odstępy zamiast kresek, reszta na podstronach. */
+.powloka > main { padding: 1.2rem 1.4rem 3rem; max-width: 100rem; }
+.siatka, .kolumna, .z-podstronami, .obok-siebie { gap: 1rem; }
+.z-podstronami, .obok-siebie { display: grid; min-width: 0; align-content: start; align-items: start; } .z-podstronami { grid-template-columns: minmax(0, 1fr); }
+.obok-siebie { grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); }
+.panel { border-color: transparent; border-radius: 8px; padding: 1rem 1.2rem 1.2rem; }
+.panel > header { margin: 0 0 .6rem; padding: 0; min-height: 2rem; background: none; border: 0; }
+.panel > header h2 { font-size: 1.12rem; }
+main > .panel + .panel, .mecz-tygodnia, .skrzynka, .widok-szatni { margin: 0 0 1rem; } main > .panel + .panel { margin-top: 1rem; } .kolumna > .widok-szatni { margin: 0; }
+.panel .wybory button:not([aria-pressed='true'], :hover, :focus-visible) { border-color: transparent; }
+.skrzynka { padding: 0; } .skrzynka > header { margin: 0; padding: .9rem 1.2rem .5rem; } .skrzynka .uklad { padding-bottom: .4rem; }
+.skrzynka .lista { border-right: 0; } .skrzynka .lista button { border-bottom: 0; padding: .55rem 1.2rem; } .skrzynka .lista small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .skrzynka .lista .starsze { color: var(--akcent); }
+.podstrony { display: flex; gap: .2rem 1.5rem; border-bottom: 1px solid var(--linia); overflow-x: auto; scrollbar-width: none; }
+.podstrony button { flex: none; padding: .55rem .1rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--cichy); font-size: 1rem; } .podstrony button:hover { color: #fff; }
+.podstrony button:focus-visible { outline-offset: -2px; } .podstrony button[aria-pressed='true'] { color: #fff; border-bottom-color: var(--akcent); }
+.podstrony em { margin-left: .4rem; padding: 0 .4rem; border-radius: .6rem; background: #453a5f; color: #fff; font: 600 .76rem/1.2rem var(--tekst); }
+.przed-meczem { gap: 1rem 2.4rem; } .mecz-tygodnia .fakty { grid-template-columns: 1fr 1fr; gap: .7rem 1.2rem; margin-bottom: .8rem; } .mecz-tygodnia .fakty > div { display: block; } .mecz-tygodnia .fakty dt { font-size: .84rem; }
+.przed-meczem .organizacja { margin-top: 0; padding: .25rem 0; } .przed-meczem .organizacja[open] { padding-bottom: .9rem; } .przed-meczem .organizacja > summary { padding: .5rem 0; }
+.braki { margin: .4rem 0; } .wies ul { grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); }
+.siatka.historia > .panel { min-width: 0; }
+@media (max-width: 1199px) { .przed-meczem > div > .organizacja:first-child { margin-top: 0; } }
+@media (max-width: 760px) { .panel { padding: .9rem; } .skrzynka { padding: 0; } .skrzynka > header { padding: .8rem .9rem .4rem; } .skrzynka .lista button { padding-inline: .9rem; } .podstrony { gap: 1.2rem; } .podstrony button { min-height: 2.75rem; } }
+.tabela { border-color: transparent; border-radius: 8px; } .skrzynka .lista:has(.starsze) { max-height: none; }
+/* W jednej kolumnie ławka stoi zaraz pod boiskiem, żeby zamieniać zawodników bez przewijania przez rady. */
+@media (max-width: 1199px) { .taktyka > .kolumna { display: contents; } .taktyka .asystent { order: 1; } }

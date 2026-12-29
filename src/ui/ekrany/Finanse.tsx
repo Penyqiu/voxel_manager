@@ -10,6 +10,7 @@ import { opisTygodnia, zl, zlZnak, liczba, tygodni, x1 } from '../format.ts';
 import { Licznik, WykresLinii } from '../wykresy.tsx';
 import { UmowaZeSponsorem } from '../warsztat.tsx';
 import { Panel, Potwierdz, Przycisk } from '../wspolne.tsx';
+import { Podstrony } from '../podstrony.tsx';
 
 export function Finanse({ s }: { s: StanGry }) {
   const zrob = useGra((g) => g.zrob);
@@ -33,8 +34,9 @@ export function Finanse({ s }: { s: StanGry }) {
     <div><h3>{tytul}: {zlZnak(suma(t))}</h3><table className="dane"><tbody>{t.map(([n, x]) => <tr key={n}><td>{n}</td><td className="kwota">{zlZnak(x)}</td></tr>)}</tbody></table>{!t.length && <p className="cichy">Jeszcze nic.</p>}</div>
   );
   return (
-    <div className="siatka finanse">
-      <div className="kolumna">
+    <>
+    <Podstrony klucz="finanse" strony={[
+      ['Stan kasy', <div className="siatka finanse">
         <Panel tytul="Stan kasy">
           <p className={`saldo ${k.saldo < 0 ? 'minus' : ''}`}><Licznik x={k.saldo} format={zl} odZera /></p>
           <p>Prognoza na koniec sezonu: <b className={p.saldo < 0 ? 'minus' : ''}>{zl(p.saldo)}</b></p>
@@ -43,21 +45,24 @@ export function Finanse({ s }: { s: StanGry }) {
           <Przycisk powod={powodPozyczki} onClick={() => setPytaj(true)}>Poproś prezesa o pożyczkę {zl(-prog)}</Przycisk>
           {s.pozyczka && <p>Do spłaty w sezonie {nazwaSezonu(s.pozyczka.splataW)}: {zl(s.pozyczka.kwota)}</p>}
         </Panel>
+        <Panel tytul={`Sezon ${nazwaSezonu(s.sezon.rok)}: ${zlZnak(suma([...grupy]))}`}><div className="siatka dwie">{blok('Wpływy', wplywy)}{blok('Koszty', koszty)}</div></Panel>
+      </div>],
+      ['Sponsor i bilety', <div className="obok-siebie">
         <UmowaZeSponsorem s={s} />
         <Panel tytul="Cena biletu">
           <label className="wiersz-ust"><span><b>{k.cenaBiletu} zł</b>, zwykle w tej lidze {LIGI[k.poziom].bilet} zł</span>
             <input type="range" min={min} max={max} value={k.cenaBiletu} onChange={(e) => zrob({ typ: 'ustawCeneBiletu', cena: +e.target.value })} aria-label="Cena biletu" /></label>
           <p>Przy zwykłej pogodzie przyjdzie około {liczba(widzow(k.cenaBiletu))} osób. Wpływ z jednego meczu: około {zl(widzow(k.cenaBiletu) * (k.cenaBiletu + LIGI[k.poziom].kielbaski))}.</p>
         </Panel>
-      </div>
-      <div className="kolumna">
-        <Panel tytul={`Sezon ${nazwaSezonu(s.sezon.rok)}: ${zlZnak(suma([...grupy]))}`}><div className="siatka dwie">{blok('Wpływy', wplywy)}{blok('Koszty', koszty)}</div></Panel>
+      </div>],
+      ['Wykres i operacje', <div className="obok-siebie">
         <Panel tytul="Kasa przez sezon"><WykresLinii nazwa="Stan kasy" zero punkty={przebiegKasy(s).map((x) => ({ x: x.tydzien, y: x.saldo, opis: `${opisTygodnia(x.tydzien)}: ${zl(x.saldo)}` }))} os={(y) => (Math.abs(y) >= 1e6 ? `${x1(y / 1e6)} mln` : Math.abs(y) >= 10_000 ? `${Math.round(y / 1000)} tys.` : liczba(y))} etykietaX={(x) => `tydz. ${x + 1}`} podpis={`Stan na koniec tygodnia, w złotych. Teraz ${zl(k.saldo)}.`} /></Panel>
         <Panel tytul="Ostatnie operacje">
           <div className="przewijane" tabIndex={0} role="region" aria-label="Lista operacji"><table className="dane"><tbody>{s.transakcje.slice(-60).reverse().map((t, i) => <tr key={i}><td>{nazwaSezonu(t.rok)}<small>{opisTygodnia(t.tydzien)}</small></td><td>{t.opis}</td><td className={`kwota ${t.kwota < 0 ? 'minus' : 'plus'}`}>{zlZnak(t.kwota)}</td></tr>)}</tbody></table></div>
         </Panel>
-      </div>
+      </div>],
+    ]} />
       {pytaj && <Potwierdz tytul="Wziąć pożyczkę?" tak="Biorę pożyczkę" tekst={`Prezes pożyczy ${zl(-prog)} jeden jedyny raz w grze. Spłata rozłoży się na cały następny sezon.`} naNie={() => setPytaj(false)} naTak={() => { setPytaj(false); zrob({ typ: 'wezPozyczke' }); }} />}
-    </div>
+    </>
   );
 }

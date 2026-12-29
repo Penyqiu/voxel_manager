@@ -41,9 +41,9 @@ for (const [nazwa, width, height] of [['komputer', 1280, 800], ['telefon', 375, 
     await zmien(page, (s) => { s.zdarzenie = null; s.oferty = []; });
     await page.evaluate(async () => { window.__gra.getState().zrob({ typ: 'automatycznySklad' }); await window.__gra.getState().dalej(); });
     await page.waitForFunction(() => { const g = window.__gra.getState(); return !g.liczy && g.stan!.sezon.tydzien === 1; });
+    await page.locator('.skrzynka .lista button', { hasText: 'Co się zmieniło' }).click();
     const skrot = page.locator('.skrot-tygodnia');
     await expect(skrot).toContainText('Co się zmieniło');
-    if (width < 1200) await skrot.locator('summary').click();
     await expect(skrot.getByText('Umiejętności')).toBeVisible();
     expect(await szeroko()).toBe(0);
 

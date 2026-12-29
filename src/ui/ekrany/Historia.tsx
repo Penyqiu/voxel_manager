@@ -10,6 +10,7 @@ import { liczba } from '../format.ts';
 import { kartki } from '../../sim/club/kronika.ts';
 import { nazwaLigi, klub, miesiac, mojKlub, nazwaSezonu, pelnaNazwa, rokKalendarzowy } from '../../sim/stan.ts';
 import { Panel } from '../wspolne.tsx';
+import { Podstrony } from '../podstrony.tsx';
 
 const WYDARZENIE: Record<WpisKariery['wydarzenie'], string> = {
   '': '', awans: '▲ awans', spadek: '▼ spadek', mistrzostwo: '★ mistrzostwo Polski', zwolnienie: 'zwolnienie', bankructwo: 'bankructwo', rozwiazanie: 'rozwiązanie klubu',
@@ -79,24 +80,29 @@ export function Historia({ s }: { s: StanGry }) {
   const k = mojKlub(s);
   const mistrzowie = [...s.archiwum].reverse().map((a) => ({ rok: a.rok, liga: a.ligi.find((l) => l.poziom === 1)! })).filter((x) => x.liga);
   return (
-    <div className="siatka historia">
-      <div className="kolumna"><Panel tytul="Kariera trenera">
+    <Podstrony klucz="historia" strony={[
+      ['Kariera', <div className="siatka historia"><Panel tytul="Kariera trenera">
         {s.kariera.length ? <><Droga wpisy={s.kariera} />
           <table className="dane"><thead><tr><th scope="col">Sezon</th><th scope="col">Klub</th><th scope="col">Liga</th><th scope="col">Miejsce</th><th scope="col">Punkty</th><th scope="col">Wydarzenie</th></tr></thead>
             <tbody>{[...s.kariera].reverse().map((w, i) => <tr key={i}><td>{nazwaSezonu(w.rok)}</td><td>{w.klub}</td><td>{nazwaLigi({ poziom: w.poziom, zagranica: w.kraj })}</td><td className="wazna">{w.miejsce}</td><td>{w.punkty}</td><td>{w.kraj && w.wydarzenie === 'mistrzostwo' ? `★ mistrzostwo: ${KRAJE[w.kraj].nazwa}` : WYDARZENIE[w.wydarzenie]}</td></tr>)}</tbody></table></>
           : <p>Pierwszy sezon jeszcze trwa. Tutaj pojawi się droga klubu przez ligi.</p>}
-      </Panel><Osiagniecia s={s} /></div>
-      <div className="kolumna"><Kronika s={s} /><Kartki s={s} />
-        {s.turnieje.length > 0 && <Panel tytul="Wielkie turnieje"><ul className="krotka">{[...s.turnieje].reverse().map((x) => { const t = turniejRoku(s.seed, x.rok)!; return <li key={x.rok}><span>{NAZWA_TURNIEJU[t.typ]} {x.rok}: {t.final[0]}{x.kadrowicz && `. W kadrze: ${x.kadrowicz}`}</span> <b>{x.trafione === null ? 'bez kuponu' : `kupon ${x.trafione} z 3`}</b></li>; })}</ul></Panel>}
+      </Panel>
+      <div className="kolumna">
         <Panel tytul={`${pelnaNazwa(k)}`}><p>{k.zagranica ? 'Mistrzostwa kraju' : 'Mistrzostwa Polski'}: {k.tytuly}. Reputacja: {Math.round(k.reputacja)} na 100.</p>
           <p>Puchary gminne: {s.puchary.some((p) => !p.kraj) ? s.puchary.filter((p) => !p.kraj).map((p) => `${nazwaSezonu(p.rok)} (${p.klub})`).join(', ') : 'jeszcze żadnego'}.</p>
           {s.puchary.some((p) => p.kraj) && <p>Puchary krajowe za granicą: {s.puchary.filter((p) => p.kraj).map((p) => `${KRAJE[p.kraj!].puchar} ${nazwaSezonu(p.rok)} (${p.klub})`).join(', ')}.</p>}
           {s.pucharyHali.length > 0 && <p>Turnieje w hali: {s.pucharyHali.map((p) => `zima ${p.rok + 1} (${p.klub})`).join(', ')}.</p>}</Panel>
         {s.pucharyEuropy.length > 0 && <Panel tytul="Trofea z zagranicy"><ul className="krotka">{s.pucharyEuropy.map((p) => <li key={p.rok}>{nazwaSezonu(p.rok)}: {PUCHARY_EUROPY[p.typ].nazwa} ({p.klub})</li>)}</ul></Panel>}
+      </div></div>],
+      ['Osiągnięcia', <Osiagniecia s={s} />],
+      ['Kronika', <div className="obok-siebie"><Kronika s={s} />
         <Panel tytul="Mistrzowie Polski">
           {mistrzowie.length ? <table className="dane"><tbody>{mistrzowie.map(({ rok, liga }) => <tr key={rok}><td>{nazwaSezonu(rok)}</td><td>{pelnaNazwa(klub(s, liga.tabela[0]![0]))}</td><td>{liga.krol && `król strzelców: ${liga.krol.nazwa}, ${liga.krol.gole}`}</td></tr>)}</tbody></table> : <p className="cichy">Pierwszego mistrza poznamy po sezonie.</p>}
         </Panel>
-      </div>
-    </div>
+      </div>],
+      ['Kalendarz', <div className="kolumna"><Kartki s={s} />
+        {s.turnieje.length > 0 && <Panel tytul="Wielkie turnieje"><ul className="krotka">{[...s.turnieje].reverse().map((x) => { const t = turniejRoku(s.seed, x.rok)!; return <li key={x.rok}><span>{NAZWA_TURNIEJU[t.typ]} {x.rok}: {t.final[0]}{x.kadrowicz && `. W kadrze: ${x.kadrowicz}`}</span> <b>{x.trafione === null ? 'bez kuponu' : `kupon ${x.trafione} z 3`}</b></li>; })}</ul></Panel>}
+      </div>],
+    ]} />
   );
 }

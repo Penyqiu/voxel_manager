@@ -9,6 +9,7 @@ import { klub, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { ile, zl } from '../format.ts';
 import { Panel, Pasek, Przycisk } from '../wspolne.tsx';
+import { Podstrony } from '../podstrony.tsx';
 
 function Portfel({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
@@ -61,7 +62,8 @@ function Jezyk({ s }: { s: StanGry }) {
 export function TrenerEkran({ s }: { s: StanGry }) {
   const zrob = useGra((g) => g.zrob);
   const { punkty, umiejetnosci } = s.trener;
-  return (<div className="kolumna">
+  return (<Podstrony klucz="trener" strony={[
+    ['Rozwój', <div className="kolumna">
     <Panel tytul="Nazwisko na rynku" obok={<b>Renoma: {Math.round(s.renoma)} na 100</b>}>
       <p>{s.renoma >= 60 ? 'Prezesi większych klubów mają Twój numer w notesie.' : s.renoma >= 30 ? 'Czasem ktoś pyta o Ciebie w okręgu.' : 'Na razie znają Cię głównie sąsiedzi.'} Im lepsza renoma, tym częściej latem i zimą dzwonią inne kluby. Budują ją awanse, puchary i spełnione cele, a psują spadki i zwolnienia.</p>
       {s.dawneKluby.length > 0 && <p className="cichy">Dawne kluby: {s.dawneKluby.map((id) => pelnaNazwa(klub(s, id))).join(', ')}.</p>}
@@ -79,6 +81,7 @@ export function TrenerEkran({ s }: { s: StanGry }) {
         );
       })}</div>
     </Panel>
-    <Portfel s={s} />
-  </div>);
+    </div>, umiejetnosci.length < UMIEJETNOSCI.length ? punkty : 0],
+    ['Prywatny portfel', <Portfel s={s} />],
+  ]} />);
 }

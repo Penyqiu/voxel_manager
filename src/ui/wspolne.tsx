@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { Barwy, Klub, Pozycja, Zawodnik } from '../sim/model/typy.ts';
 import { POZYCJA, przeszkoda } from './format.ts';
 import { Herb } from './herb.tsx';
-import { Zwijane } from './zwijane.tsx';
 
 /** Koszulka w barwach klubu. */
 export function Koszulka({ barwy: b, rozmiar = 28, nr }: { barwy: Barwy; rozmiar?: number; nr?: string | number }) {
@@ -108,8 +107,6 @@ export function Zakladki<T extends string | number>({ opcje, wybrana, ustaw, naz
   );
 }
 
-/** Z kluczem `zwijany` panel da się złożyć do samego nagłówka. */
-export const Panel = ({ tytul, children, klasa = '', obok, zwijany }: { tytul?: string; children: ReactNode; klasa?: string; obok?: ReactNode; zwijany?: string }) => (zwijany
-  ? <Zwijane klucz={zwijany} klasa={`panel zwijany ${klasa}`} tytul={<h2>{tytul}</h2>} skrot={obok}>{children}</Zwijane>
-  : <section className={`panel ${klasa}`}>{tytul && <header><h2>{tytul}</h2>{obok}</header>}{children}</section>
+export const Panel = ({ tytul, children, klasa = '', obok }: { tytul?: string; children: ReactNode; klasa?: string; obok?: ReactNode }) => (
+  <section className={`panel ${klasa}`}>{tytul && <header><h2>{tytul}</h2>{obok}</header>}{children}</section>
 );

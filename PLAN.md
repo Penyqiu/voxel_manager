@@ -704,6 +704,11 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Przed meczem za granicą kamera przez trzy sekundy pokazuje okolicę, potem wchodzą składy. „Do gry” działa od razu | z kamery telewizyjnej gór i morza nie widać |
 | Nauka akcji ma trzy kroki przy pierwszej akcji w ataku i w obronie, nie blokuje pulpitu i zapisuje się w ustawieniach | uczy się jej człowiek, a nie kariera |
 | Sponsor, obóz, derby, organizacja meczu i okolica pojawiają się na ekranie „Klub” w pierwszych jedenastu tygodniach | nowy gracz widzi na początku tylko mecz, skrzynkę i cel |
+| Gęste ekrany dzielą się na podstrony. „Klub” ma stały mecz i skrzynkę, a pod nimi: Liga, Zarząd, Rywale, Wieś | mniej okienek naraz, a każda treść jest o jedno kliknięcie |
+| Przygotowanie do meczu zaczyna zwinięte do czterech linijek ze stanem, także na komputerze | gracz rozwija to, co chce zmienić, a wybór jest pamiętany |
+| Skrót tygodnia jest wiadomością w skrzynce, a braki w kadrze listą przy meczu. Skrzynka pokazuje cztery ostatnie wiadomości, na telefonie dwie, a reszta jest pod przyciskiem | trzy osobne okienka mniej |
+| Okienka nie mają ramek ani pasków nagłówka, a odstępy są większe | kształt wyznacza odstęp, nie kreska |
+| Podstrona jest pamiętana do zamknięcia gry i nie trafia do zapisu | to stan okna, a nie kariery |
 
 ## 18. Po wersji 1.0
 
@@ -725,7 +730,9 @@ Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyni
 
 Potem: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
 
-Najnowsze: puchary krajowe, negocjacje pracy, język i miejscowe życie za granicą, krajobrazy ośmiu krajów, nauka pierwszej akcji i lżejszy pierwszy tydzień.
+Najnowsze: spokojniejszy układ ekranów z podstronami i zwijanym przygotowaniem do meczu.
+
+Potem: puchary krajowe, negocjacje pracy, język i miejscowe życie za granicą, krajobrazy ośmiu krajów, nauka pierwszej akcji i lżejszy pierwszy tydzień.
 
 Potem: skrót zmian po tygodniu, osiem lig zagranicznych i propozycje pracy po sezonie.
 

@@ -1,5 +1,5 @@
 import type { EkranPrzelomowy } from '../../src/sim/model/typy.ts';
-import { dalej, expect, nowaGra, stan, test, zalatw, zmien } from './pomoc.ts';
+import { dalej, expect, nowaGra, podstrona, poPodstronach, stan, test, zalatw, zmien } from './pomoc.ts';
 
 const EKRANY = ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Juniorzy', 'Liga', 'Transfery', 'Finanse', 'Stadion', 'Sztab i kibice', 'Trener', 'Historia', 'Zapisy', 'Ustawienia'];
 
@@ -18,12 +18,14 @@ for (const tekst of ['normalny', 'najwiekszy']) {
       const wLidze = e === 'Puchar gminny' || e === 'Europa';
       if (wLidze) await page.locator('.menu-boczne').getByRole('button', { name: 'Liga' }).click();
       await page.locator(wLidze ? 'main' : '.menu-boczne').getByRole('button', { name: e }).first().click();
-      const w = await page.evaluate(() => {
-        const nad = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-        const poza = [...document.querySelectorAll('main .panel, main .tabela')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
-        return { nad, poza };
+      await poPodstronach(page, async (podstrona) => {
+        const w = await page.evaluate(() => {
+          const nad = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          const poza = [...document.querySelectorAll('main .panel, main .tabela')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
+          return { nad, poza };
+        });
+        expect(w, `${e} ${podstrona}`).toEqual({ nad: 0, poza: [] });
       });
-      expect(w, e).toEqual({ nad: 0, poza: [] });
     }
   });
 }
@@ -120,6 +122,7 @@ test('szatnia, juniorzy i rozwój trenera działają z ekranów', async ({ page 
   await zmien(page, (s) => { s.samouczek = 99; s.trener.punkty = 1; });
   const menu = (n: string) => page.locator('.menu-boczne').getByRole('button', { name: n }).click();
   await menu('Kadra');
+  await podstrona(page, 'Szatnia');
   await page.getByRole('button', { name: /^Pogódź/ }).first().click();
   await expect(page.getByText('Rozmowa w tym tygodniu już była.')).toBeVisible();
   await menu('Juniorzy');
@@ -154,6 +157,7 @@ test('wyzwanie, wypożyczenia, udział w sprzedaży i zmiana pracy działają z 
   await naOgranie.first().click();
   await expect(naOgranie).toHaveCount(ilu - 1);
   await menu('Kadra');
+  await podstrona(page, 'Na wypożyczeniu');
   await expect(page.getByRole('heading', { name: 'Na wypożyczeniu' })).toBeVisible();
 
   await zmien(page, (s) => {
@@ -196,6 +200,7 @@ test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gaz
   expect((await stan(page)).trudnosc).toBe('twardy');
   const menu = (n: string) => page.locator('.menu-boczne').getByRole('button', { name: n }).click();
 
+  await page.locator('.trener-rywala summary').click();
   await page.getByRole('button', { name: /^Wyślij kogoś na podgląd/ }).click();
   await expect(page.locator('.trener-rywala .rada')).toBeVisible();
 
@@ -206,6 +211,7 @@ test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gaz
   expect((await stan(page)).sztab).toHaveLength(2);
 
   await menu('Trener');
+  await podstrona(page, 'Prywatny portfel');
   await page.getByRole('button', { name: /^Mały fiat/ }).click();
   await page.getByRole('button', { name: /^Postaw drużynie grilla/ }).click();
   await page.getByLabel('Wpłać do kasy klubu').fill('1000');
@@ -215,9 +221,11 @@ test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gaz
   expect(s.transakcje.at(-1)).toMatchObject({ kategoria: 'trener', kwota: 1000 });
 
   await menu('Taktyka');
+  await podstrona(page, 'Stałe fragmenty');
   await page.getByRole('button', { name: 'Krótko' }).click();
   await page.getByRole('button', { name: 'Wrzutka' }).click();
   expect((await stan(page)).kluby[s.klubGracza - 1]!.taktyka).toMatchObject({ wariantRoznego: 'krotki', wariantWolnego: 'wrzutka' });
+  await podstrona(page, 'Zadania');
   await page.getByRole('button', { name: 'Dobierz zadania za mnie' }).click();
   await page.getByLabel(/Rozgrywający/).selectOption({ index: 1 });
   const pierwszy = +(await page.getByLabel(/Rozgrywający/).inputValue());
@@ -232,6 +240,7 @@ test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gaz
   await page.locator('.gazeta .wybory button').first().click();
   await expect(page.locator('.gazeta')).toHaveCount(0);
   await menu('Historia');
+  await podstrona(page, 'Osiągnięcia');
   await expect(page.getByRole('heading', { name: 'Osiągnięcia' })).toBeVisible();
 });
 
@@ -243,9 +252,11 @@ test('sponsor, odprawa, kapitan, nauka i wyprawa działają z ekranów', async (
   await expect(page.locator('.sponsorzy')).toHaveCount(0);
   expect((await stan(page)).umowaSponsora?.typ).toBe('wyniki');
   await menu('Kadra');
+  await podstrona(page, 'Szatnia');
   await page.getByRole('button', { name: /^Daj opaskę/ }).first().click();
   await expect(page.locator('.hierarchia .z-opaska')).toHaveCount(1);
   expect((await stan(page)).kapitan).toBeGreaterThan(0);
+  await podstrona(page, 'Zawodnicy');
   await page.locator('td .link').nth(6).click();
   await page.getByRole('button', { name: 'Zacznij naukę' }).click();
   await expect(page.getByRole('button', { name: 'Przerwij naukę' })).toBeVisible();
@@ -253,10 +264,12 @@ test('sponsor, odprawa, kapitan, nauka i wyprawa działają z ekranów', async (
   await menu('Trening');
   await expect(page.locator('.nauka li')).toHaveCount(1);
   await menu('Sztab i kibice');
+  await podstrona(page, 'Wyprawy');
   await page.locator('.wyprawy').getByRole('button', { name: 'Wyślij' }).first().click();
   expect((await stan(page)).wyprawa?.region).toBe('wsie');
   await zmien(page, (s) => { s.sezon.tydzien = 3; s.zdarzenie = null; });
   await menu('Klub');
+  await page.locator('.odprawa summary').click();
   await page.getByRole('button', { name: /^Czekamy na kontrę/ }).click();
   expect((await stan(page)).odprawa).toBe('kontra');
   await page.getByRole('button', { name: 'Rozegraj bez oglądania' }).click();

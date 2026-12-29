@@ -45,6 +45,17 @@ export async function odpowiadajWChwilach(page: Page): Promise<void> {
 
 export const dalej = (page: Page) => page.locator('.dalej button');
 
+/** Otwiera podstronę bieżącego ekranu. */
+export const podstrona = (page: Page, nazwa: string): Promise<void> => page.locator('.podstrony').getByRole('button', { name: nazwa }).click();
+
+/** Wykonuje sprawdzenie na każdej podstronie bieżącego ekranu, a na ekranie bez podstron raz. */
+export async function poPodstronach(page: Page, sprawdz: (nazwa: string) => Promise<void>): Promise<void> {
+  const przyciski = page.locator('.podstrony button');
+  const ile = await przyciski.count();
+  if (!ile) return sprawdz('');
+  for (let i = 0; i < ile; i++) { await przyciski.nth(i).click(); await sprawdz(await przyciski.nth(i).innerText()); }
+}
+
 /** Załatwia wszystko, co stoi między graczem a następnym tygodniem, tylko przez interfejs. */
 export async function zalatw(page: Page): Promise<void> {
   for (let i = 0; i < 12; i++) {

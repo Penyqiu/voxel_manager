@@ -14,6 +14,7 @@ import { Konfetti } from '../konfetti.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
 import { AnalizaPorazki } from '../zarzad.tsx';
 import { Panel, ZnakPozycji } from '../wspolne.tsx';
+import { Podstrony } from '../podstrony.tsx';
 
 /** Porównanie dwóch drużyn: liczby po bokach, w środku proporcja. */
 export function Porownanie({ staty: [a, b] }: { staty: readonly [StatyDruzyny, StatyDruzyny] }) {
@@ -72,20 +73,26 @@ export function Raport({ s }: { s: StanGry }) {
           {r.warunki && <p className="sedziowal">Sędzia: {OPIS_SEDZIEGO[r.warunki.sedzia].nazwa}. Murawa: {OPIS_MURAWY[r.warunki.murawa].nazwa}.</p>}
           <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>
         </section>
+        <Gazeta s={s} />
+      </div>
+      <Podstrony klucz="raport" strony={[
+        ['Dlaczego tak', <div className="kolumna">
         <Panel tytul={roznica > 0 ? 'Dlaczego wygraliśmy' : roznica < 0 ? 'Dlaczego przegraliśmy' : 'Skąd ten remis'} klasa="przyczyny">
           <ol>{r.przyczyny.map((p, i) => <li key={i} className={p.wplyw > 0 ? 'na-plus' : p.wplyw < 0 ? 'na-minus' : ''}><b>{p.wplyw > 0 ? 'Na plus' : p.wplyw < 0 ? 'Na minus' : 'Dane'}</b>{p.tekst}</li>)}{r.odprawa && <li className={r.odprawa.trafiona ? 'na-plus' : 'na-minus'}><b>{r.odprawa.trafiona ? 'Na plus' : 'Na minus'}</b>Odprawa „{OPIS_ODPRAWY[r.odprawa.typ].nazwa}”: {r.odprawa.trafiona ? 'plan trafił w ich słaby punkt.' : 'plan był chybiony, rywal miał słabość gdzie indziej.'}</li>}</ol>
         </Panel>
         <AnalizaPorazki s={s} />
+        </div>],
+        ['Przebieg', <div className="kolumna">
         {r.przebieg && <Panel tytul="Kto kiedy przeważał"><PrzebiegPrzewagi p={r.przebieg} kto={[dom.nazwa, gosc.nazwa]} gole={r.gole} /></Panel>}
         <Panel tytul="Statystyki"><Porownanie staty={r.staty} /></Panel>
-        <Panel tytul={`Finanse ${r.europa ? 'meczu' : 'tygodnia'}: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>
-      </div>
-      <div className="kolumna"><Gazeta s={s} />
-      <Panel tytul="Oceny naszych zawodników">
+      {r.przebieg && r.przebieg.strzaly.length > 0 && <Panel tytul="Mapa strzałów"><MapaStrzalow s={s} p={r.przebieg} kto={[dom.nazwa, gosc.nazwa]} /></Panel>}
+        </div>],
+        ['Oceny', <Panel tytul="Oceny naszych zawodników">
         <table className="dane z-nazwiskiem"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Min.</th><th scope="col">Gole</th><th scope="col">Asysty</th><th scope="col">Ocena</th></tr></thead>
           <tbody>{r.oceny.filter((o) => o.druzyna === ja).sort((a, b) => b.ocena - a.ocena).map((o) => <tr key={o.zawodnik}><td><ZnakPozycji p={o.pozycja} /></td><td>{o.nazwa}</td><td>{o.minuty}</td><td>{o.gole || ''}</td><td>{o.asysty || ''}</td><td className="wazna">{x1(o.ocena)}</td></tr>)}</tbody></table>
-      </Panel>
-      {r.przebieg && r.przebieg.strzaly.length > 0 && <Panel tytul="Mapa strzałów"><MapaStrzalow s={s} p={r.przebieg} kto={[dom.nazwa, gosc.nazwa]} /></Panel>}</div>
+      </Panel>],
+        ['Kasa', <Panel tytul={`Finanse ${r.europa ? 'meczu' : 'tygodnia'}: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>],
+      ]} />
     </div>
     </>
   );

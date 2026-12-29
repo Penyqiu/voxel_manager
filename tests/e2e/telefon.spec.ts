@@ -1,4 +1,4 @@
-import { dalej, expect, nowaGra, odpowiadajWChwilach, stan, test, zmien } from './pomoc.ts';
+import { dalej, expect, nowaGra, odpowiadajWChwilach, poPodstronach, stan, test, zmien } from './pomoc.ts';
 
 test.use({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
 
@@ -22,12 +22,15 @@ for (const tekst of ['normalny', 'najwiekszy']) {
       if (RESZTA.includes(e)) await menu.getByRole('button', { name: 'Więcej' }).tap();
       await menu.getByRole('button', { name: e === 'Klub' ? /^Klub/ : e }).first().tap();
       await expect(menu).not.toHaveClass(/otwarte/);
-      const w = await page.evaluate(() => {
-        const nad = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-        const poza = [...document.querySelectorAll('main .panel, main .tabela')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
-        return { nad, poza, gora: scrollY };
+      expect(await page.evaluate(() => scrollY), e).toBe(0);
+      await poPodstronach(page, async (podstrona) => {
+        const w = await page.evaluate(() => {
+          const nad = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          const poza = [...document.querySelectorAll('main .panel, main .tabela')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
+          return { nad, poza };
+        });
+        expect(w, `${e} ${podstrona}`).toEqual({ nad: 0, poza: [] });
       });
-      expect(w, e).toEqual({ nad: 0, poza: [], gora: 0 });
     }
   });
 }

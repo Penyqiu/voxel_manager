@@ -1,4 +1,4 @@
-import { expect, nowaGra, odpowiadajWChwilach, stan, test, zmien } from './pomoc.ts';
+import { expect, nowaGra, odpowiadajWChwilach, podstrona, stan, test, zmien } from './pomoc.ts';
 
 test('nowy gracz kończy pierwszą kolejkę, idąc tylko za samouczkiem', async ({ page }) => {
   await odpowiadajWChwilach(page);
@@ -50,12 +50,13 @@ test('nowa kariera zaczyna od pięciu ekranów, a gracz może odsłonić resztę
   for (const n of ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Liga']) await expect(menu.getByRole('button', { name: new RegExp(`^${n}`) })).toBeVisible();
   for (const n of ['Transfery', 'Stadion', 'Historia']) await expect(menu.getByRole('button', { name: n })).toHaveCount(0);
   await menu.getByRole('button', { name: 'Taktyka' }).click();
-  await expect(page.getByRole('heading', { name: 'Stałe fragmenty' })).toHaveCount(0);
+  await expect(page.locator('.podstrony')).toHaveCount(0);
   await zmien(page, (s) => { s.sezon.tydzien = 3; });
   await expect(menu.getByRole('button', { name: 'Finanse' })).toContainText('nowe');
   await menu.getByRole('button', { name: 'Pokaż wszystko' }).click();
   await expect(menu.getByRole('button', { name: 'Historia' })).toBeVisible();
   await expect(menu.getByRole('button', { name: 'Pokaż wszystko' })).toHaveCount(0);
+  await podstrona(page, 'Stałe fragmenty');
   await expect(page.getByRole('heading', { name: 'Stałe fragmenty' })).toBeVisible();
 });
 
@@ -65,10 +66,12 @@ test('w pierwszym tygodniu ekran klubu jest krótki, a reszta dochodzi z czasem'
   await page.evaluate(() => window.__gra.getState().przejdz('klub'));
   const panele = page.locator('main .panel');
   await expect(page.getByText('Cel:', { exact: false }).first()).toBeVisible();
-  const naPoczatku = await panele.count();
+  await expect(page.locator('.podstrony')).toHaveCount(0);
   await page.screenshot({ path: 'zrzuty/pierwszy-tydzien.png', fullPage: true });
   for (const n of ['Obóz przygotowawczy', 'Kto będzie na koszulkach?']) await expect(page.getByText(n)).toHaveCount(0);
   await zmien(page, (s) => { s.odsloniete = true; });
   await expect(page.getByText('Kto będzie na koszulkach?').first()).toBeVisible();
-  expect(await panele.count()).toBeGreaterThanOrEqual(naPoczatku + 3);
+  // Reszta czeka na podstronach, więc po odsłonięciu wszystkiego okienek nadal jest mało, a treść jest o dotknięcie dalej.
+  await expect(page.locator('.podstrony button')).toHaveText(['Liga', 'Zarząd', 'Rywale', 'Wieś']);
+  expect(await panele.count()).toBeLessThanOrEqual(6);
 });

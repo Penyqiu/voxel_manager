@@ -1,4 +1,4 @@
-import { dalej, expect, nowaGra, stan, test, zmien } from './pomoc.ts';
+import { dalej, expect, nowaGra, podstrona, stan, test, zmien } from './pomoc.ts';
 
 const miesciSie = (page: Parameters<typeof stan>[0]) => page.evaluate(() => ({
   nad: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -9,6 +9,7 @@ test('zakupy do szatni: jeden na miesiąc i naprawa', async ({ page }) => {
   await nowaGra(page, 'szatnia-zakupy');
   await zmien(page, (s) => { s.samouczek = 99; });
   await page.locator('.menu-boczne').getByRole('button', { name: 'Sztab i kibice' }).click();
+  await podstrona(page, 'Szatnia');
   const g = page.locator('.gadzety');
   await g.locator('li', { hasText: 'Klubowy grill' }).getByRole('button', { name: /Kup za/ }).click();
   await expect(g.locator('li', { hasText: 'Klubowy grill' })).toContainText('Działa');
@@ -17,6 +18,7 @@ test('zakupy do szatni: jeden na miesiąc i naprawa', async ({ page }) => {
   await g.getByRole('button', { name: /Napraw za/ }).click();
   expect((await stan(page)).gadzety[(await stan(page)).klubGracza]).toEqual([{ co: 'grill', zepsuty: false }]);
   await page.locator('.menu-boczne').getByRole('button', { name: /^Klub/ }).click();
+  await podstrona(page, 'Wieś');
   await expect(page.locator('.wies li')).toHaveCount(5);
 });
 

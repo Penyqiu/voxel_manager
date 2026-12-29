@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { nowaGra, stan, zmien } from './pomoc.ts';
+import { nowaGra, podstrona, stan, zmien } from './pomoc.ts';
 
 for (const [nazwa, viewport] of [['1280 px', { width: 1280, height: 800 }], ['telefon', { width: 375, height: 740 }]] as const) {
   test(`wybory, stół, rezerwy, organizacja meczu i analiza działają z ekranów, ${nazwa}`, async ({ page }) => {
@@ -13,6 +13,7 @@ for (const [nazwa, viewport] of [['1280 px', { width: 1280, height: 800 }], ['te
     });
     await page.locator('.wybory-prezesa').getByRole('button', { name: /Jan Próbny/ }).click();
     expect((await stan(page)).wybory!.poparcie).toBe(1);
+    await podstrona(page, 'Zarząd');
     await expect(page.locator('.prezes')).toContainText((await stan(page)).prezes.nazwa);
     await miesciSie();
 

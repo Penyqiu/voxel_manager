@@ -40,7 +40,7 @@ export function PowracajacyRywal({ s, m }: { s: StanGry; m: Mecz | null }) {
   const dzis = m && zNemezisem(s, m);
   const { morale, kibice, zaufanie } = stawka(s);
   return (
-    <Panel tytul="Wciąż wraca" zwijany="nemezis" klasa={`nemezis ${dzis ? 'dzis' : ''}`} obok={dzis ? <b className="znacznik uwaga">dziś gramy</b> : n.nazwa}>
+    <Panel tytul="Wciąż wraca" klasa={`nemezis ${dzis ? 'dzis' : ''}`} obok={dzis ? <b className="znacznik uwaga">dziś gramy</b> : n.nazwa}>
       <p><b>{n.nazwa}</b>{znamyTrenera(s, n.klub) && `, ${OPIS_TRENERA[n.typ].nazwa.toLowerCase()}`}. Prowadzi: <NazwaKlubu k={k} />, {k.poziom === moj.poziom ? `${miejsceKlubu(s, k.id)}. miejsce` : nazwaLigi(k)}.</p>
       {n.slowa && <blockquote>„{n.slowa}”</blockquote>}
       <p>Nasz bilans: {ile(w, 'wygrana', 'wygrane', 'wygranych')}, {ile(r, 'remis', 'remisy', 'remisów')}, {ile(p, 'porażka', 'porażki', 'porażek')}.</p>

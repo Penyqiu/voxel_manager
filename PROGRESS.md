@@ -276,6 +276,14 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Pomiar na Intel UHD, 1920x1080: 87-109 FPS, 25 wywołań rysowania.
 - Automat nie prowadzi rozmów w przerwie, więc wpływ języka na wyniki nie jest zmierzony.
 
+### Spokojniejszy układ ekranów
+
+- Podstrony: `src/ui/podstrony.tsx`. Mają je Klub, Kadra, Taktyka, Trening, Finanse, Sztab, Trener, Historia i Ostatni mecz. Rysuje się tylko otwarta.
+- Nową treść dokładaj do istniejącej podstrony, a nie jako kolejny panel pod spodem.
+- `Zwijane` zaczyna zwinięte na każdym ekranie. `Panel` nie ma już opcji `zwijany`.
+- Testy mieszczenia się na 1280 px i na telefonie przechodzą teraz także przez każdą podstronę (`poPodstronach` w `tests/e2e/pomoc.ts`).
+- Liczba okienek i wysokość ekranów: `node scripts/zrzuty-ukladu.ts`. „Klub” na 1440 px: 4 okienka zamiast 9 i 1507 px zamiast 2607. Na telefonie wysokość jest podobna (2659 px), bo tabela ligi jest teraz otwarta.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -287,7 +295,7 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 
 - Czy interwencje bramkarzy i lot piłki wyglądają naturalnie w pełnym tempie i czy wybór linii obrony czuć w meczu.
 - Czy ruch napastników wzdłuż linii obrony wygląda naturalnie, a trzy spalone na mecz nie nudzą.
-- Czy zwinięte części na telefonie nie ukrywają czegoś, czego szukasz co tydzień.
+- Czy zwinięte części i podstrony nie ukrywają czegoś, czego szukasz co tydzień, i czy ich podział jest oczywisty.
 - Czy karty w kadrze czyta się wygodniej niż dawną tabelę.
 - Czy konferencje bawią, czy pięć na sezon to dobra liczba i czy widać, czym ryzykuje obietnica, a czym zaczepka.
 - Czy decyzje na boisku wciągają, czy pięć na mecz to dobra liczba i czy bez procentów wiadomo, co jest dobrym wyborem.

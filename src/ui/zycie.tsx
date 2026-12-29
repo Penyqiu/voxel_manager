@@ -97,7 +97,7 @@ const trafnosc = (s: StanGry): string => (s.asystent.razem ? `Słusznych rad: ${
 export function Asystent({ s, zDziennikiem }: { s: StanGry; zDziennikiem?: boolean }) {
   const { zrob, powiedz, przejdz } = useGra();
   const kto = imieAsystenta(s);
-  if (!kto) return zDziennikiem ? null : <Panel tytul="Asystent"><p className="cichy">Nikt Ci jeszcze nie podpowiada składu. Asystent widzi, kto na treningu jest w gazie, a kto nie w sosie.</p><button type="button" onClick={() => przejdz('sztab')}>Zobacz sztab</button></Panel>;
+  if (!kto) return zDziennikiem ? null : <Panel tytul="Asystent" klasa="asystent"><p className="cichy">Nikt Ci jeszcze nie podpowiada składu. Asystent widzi, kto na treningu jest w gazie, a kto nie w sosie.</p><button type="button" onClick={() => przejdz('sztab')}>Zobacz sztab</button></Panel>;
   const rady = radyAsystenta(s);
   const nazwisko = (id: number) => s.zawodnicy[id]!.nazwisko;
   const zostalo = ASYSTENT.poznany - s.asystent.mecze;

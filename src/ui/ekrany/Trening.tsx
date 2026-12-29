@@ -9,6 +9,7 @@ import { useGra } from '../../state/gra.ts';
 import { CECHA, TRENING_NAZWA, x1 } from '../format.ts';
 import { Skutki, znaczek } from '../skutki.tsx';
 import { Panel, Pasek, Stan, ZnakPozycji } from '../wspolne.tsx';
+import { Podstrony } from '../podstrony.tsx';
 import { Nauka } from '../warsztat.tsx';
 import { Trend } from './Kadra.tsx';
 
@@ -18,8 +19,8 @@ export function Trening({ s }: { s: StanGry }) {
   const kz = mojaKadra(s);
   const kondycja = srednia(kz.map((z) => z.kondycja));
   return (
-    <div className="siatka trening">
-      <div className="kolumna">
+    <Podstrony klucz="trening" strony={[
+      ['Plan', <div className="kolumna">
         <Panel tytul="Plan na ten tydzień">
           <div className="wybory treningi" role="group" aria-label="Rodzaj treningu">
             {(Object.keys(TRENING) as RodzajTreningu[]).map((t) => {
@@ -35,6 +36,8 @@ export function Trening({ s }: { s: StanGry }) {
           <p className="cichy">Średnia kondycja kadry: {Math.round(kondycja)}. {kondycja < 70 ? 'Drużyna jest zmęczona, warto zwolnić.' : 'Drużyna jest wypoczęta.'} Wybór zostaje do odwołania.</p>
         </Panel>
         <Nauka s={s} />
+      </div>],
+      ['Postępy', <div className="siatka trening">
         <Panel tytul="Średnie cechy drużyny od początku sezonu">
           <table className="cechy"><tbody>{CECHY.map((c) => {
             const grupa = c === 'bramkarstwo' ? kz.filter((z) => z.pozycja === 'BR') : kz.filter((z) => z.pozycja !== 'BR');
@@ -43,7 +46,6 @@ export function Trening({ s }: { s: StanGry }) {
             return <tr key={c}><th scope="row">{CECHA[c]}</th><td><span className="skala"><span style={{ left: 0, width: `${teraz}%` }} /></span></td><td className="wazna">{x1(teraz)}</td><td className={d > 0.05 ? 'plus' : d < -0.05 ? 'minus' : 'cichy'}>{d > 0.05 ? '▲ +' : d < -0.05 ? '▼ ' : '= '}{x1(d)}</td></tr>;
           })}</tbody></table>
         </Panel>
-      </div>
       <Panel tytul="Kto jak pracuje">
         <table className="dane z-nazwiskiem">
           <thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">6 tygodni</th><th scope="col">Kondycja</th><th scope="col">Obecność</th><th scope="col">Stan</th></tr></thead>
@@ -53,6 +55,7 @@ export function Trening({ s }: { s: StanGry }) {
           ))}</tbody>
         </table>
       </Panel>
-    </div>
+    </div>],
+    ]} />
   );
 }

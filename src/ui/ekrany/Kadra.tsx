@@ -15,6 +15,7 @@ import { Hierarchia, NaukaZawodnika } from '../warsztat.tsx';
 import { useGra } from '../../state/gra.ts';
 import { CECHA, ile, morale, POZYCJA, x1, zl } from '../format.ts';
 import { Gwiazdki, Okno, Panel, Pasek, Potwierdz, Przycisk, Stan, Wartosc, Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { Podstrony } from '../podstrony.tsx';
 import { Forma, MiejsceNaBoisku } from '../wykresy.tsx';
 
 const Figurka = lazy(() => import('../Figurka.tsx').then((m) => ({ default: m.Figurka })));
@@ -60,7 +61,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
   const wybrany = karta !== null ? s.zawodnicy[karta] : undefined;
   const poza = naszychNaWypozyczeniu(s);
   const szatnia = s.relacje.map((r) => ({ ...r, kto: [s.zawodnicy[r.a]!, s.zawodnicy[r.b]!] }));
-  return (<>
+  return (<Podstrony klucz="kadra" strony={[['Zawodnicy',
     <Panel tytul={`Kadra: ${ile(kz.length, 'zawodnik', 'zawodników', 'zawodników')}`} obok={
       <Zakladki nazwa="Filtr kadry" wybrana={filtr} ustaw={setFiltr} opcje={[['wszyscy', 'Wszyscy'], ['BR', 'Bramkarze'], ['OB', 'Obrońcy'], ['PO', 'Pomocnicy'], ['NA', 'Napastnicy'], ['zdolni', 'Zdolni do gry']] as const} />}>
       <div className="sortowanie-kart">
@@ -85,12 +86,8 @@ export function KadraEkran({ s }: { s: StanGry }) {
       </table>
       <p className="cichy">Minimum to {KADRA.minimum} zawodników, maksimum {KADRA.maksimum}. {zawodowa ? 'Pensje podane są za cały sezon.' : 'W tej lidze gra się za premie, bez pensji.'}</p>
       {wybrany && <KartaZawodnika s={s} z={wybrany} zamknij={() => setKarta(null)} />}
-    </Panel>
-    {poza.length > 0 && <Panel tytul="Na wypożyczeniu">
-      <table className="dane z-nazwiskiem"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Trend</th><th scope="col">Gdzie gra</th><th scope="col">Mecze</th><th scope="col">Gole</th></tr></thead>
-        <tbody>{poza.map((z) => <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}{z.wypozyczenie!.junior && <small>junior</small>}</td><td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td><td>{pelnaNazwa(klub(s, z.klubId!))}</td><td>{z.stat.mecze}</td><td>{z.stat.gole}</td></tr>)}</tbody></table>
-      <p className="cichy">Wrócą po sezonie. Pensję płaci im tymczasowy klub.</p>
-    </Panel>}
+    </Panel>],
+    ['Szatnia', <div className="kolumna">
     <Hierarchia s={s} />
     <Panel tytul="Szatnia" obok={<span className="cichy">{s.poRozmowie ? 'Rozmowa w tym tygodniu już była.' : 'Możesz odbyć jedną rozmowę w tygodniu.'}</span>}>
       {szatnia.length ? <ul className="szatnia-lista">{szatnia.map((r) => (
@@ -100,7 +97,13 @@ export function KadraEkran({ s }: { s: StanGry }) {
         </li>
       ))}</ul> : <p className="cichy">W szatni spokój. Nikt się nie kłóci i nikt nikogo szczególnie nie lubi.</p>}
     </Panel>
-  </>);
+    </div>, szatnia.filter((r) => r.typ === 'klotnia').length],
+    poza.length > 0 && ['Na wypożyczeniu', <Panel tytul="Na wypożyczeniu">
+      <table className="dane z-nazwiskiem"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Trend</th><th scope="col">Gdzie gra</th><th scope="col">Mecze</th><th scope="col">Gole</th></tr></thead>
+        <tbody>{poza.map((z) => <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}{z.wypozyczenie!.junior && <small>junior</small>}</td><td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td><td>{pelnaNazwa(klub(s, z.klubId!))}</td><td>{z.stat.mecze}</td><td>{z.stat.gole}</td></tr>)}</tbody></table>
+      <p className="cichy">Wrócą po sezonie. Pensję płaci im tymczasowy klub.</p>
+    </Panel>, poza.length],
+  ]} />);
 }
 
 export function Cechy({ s, z }: { s: StanGry; z: Zawodnik }) {
