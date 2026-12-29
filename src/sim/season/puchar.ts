@@ -32,7 +32,9 @@ export function ligiPucharu(p: Poziom): Poziom[] {
 }
 
 /** Losuje 16 klubów. W pierwszej rundzie każdy z niższej ligi trafia na kogoś z ligi o szczebel wyżej. */
-export function nowyPuchar(s: StanGry): Puchar {
+export function nowyPuchar(s: StanGry): Puchar | null {
+  // Puchar gminny jest tylko w kraju.
+  if (mojKlub(s).zagranica) return null;
   const r = nowyRng(skrot(s.seed, 'puchar', s.sezon.rok, s.klubGracza));
   const koszyki = ligiPucharu(mojKlub(s).poziom).map((p) => {
     const ids = potasuj(r, klubyLigi(s, p).map((k) => k.id));

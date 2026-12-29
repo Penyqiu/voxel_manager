@@ -5,9 +5,13 @@ import { PYTANIA_KONFERENCJI } from '../content/konferencja.ts';
 import { WATKI } from '../content/watki.ts';
 import { OSIAGNIECIA } from '../content/osiagniecia.ts';
 import { REZERWY } from '../config/zarzad.ts';
-import { OKAZJE_KONFERENCJI, TONY_KONFERENCJI, ATRAKCJE, DIAGNOZY, POWODY_PROSB, TRANSPORTY, KTO_W_REZERWACH, RUCHY, TYPY_PREZESOW, GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { CECHY, KRAJE_ID, OKAZJE_KONFERENCJI, TONY_KONFERENCJI, ATRAKCJE, DIAGNOZY, POWODY_PROSB, TRANSPORTY, KTO_W_REZERWACH, RUCHY, TYPY_PREZESOW, GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { KLUBOW_W_POLSCE } from '../sim/stan.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
+const kraj = z.enum(KRAJE_ID);
+/** Najwyższy numer klubu, gdy pracujemy za granicą. */
+const NAJWYZSZY = KLUBOW_W_POLSCE + 10;
 const int = z.number().int();
 const id = int.nonnegative();
 const poziom = z.union([1, 2, 3, 4, 5, 6, 7, 8].map((p) => z.literal(p)));
@@ -47,7 +51,7 @@ const taktyka = z.object({
 });
 
 const klub = z.object({
-  id, nazwa: z.string(), miejscowosc: z.string(), poziom,
+  id, nazwa: z.string(), miejscowosc: z.string(), poziom, zagranica: kraj.optional(),
   barwy: z.object({ koszulka: z.string(), dodatek: z.string(), spodenki: z.string(), wzor: z.enum(['gladkie', 'pasy', 'polowki', 'szarfa']) }),
   kadra: z.array(id), taktyka, saldo: int, reputacja: z.number(), stadion: int.min(0).max(7),
   budowa: z.object({ cel: int, zostalo: int, razem: int }).nullable(), cenaBiletu: int,
@@ -71,12 +75,13 @@ const ekran = z.discriminatedUnion('typ', [
   z.object({
     typ: z.literal('koniecSezonu'),
     dane: z.object({
-      rok: int, poziom, miejsce: int, punkty: int, cel, ocenaZarzadu: z.enum(['spelniony', 'niespelniony', 'wyraznieNiespelniony']),
+      rok: int, poziom, kraj: kraj.optional(), miejsce: int, punkty: int, cel, ocenaZarzadu: z.enum(['spelniony', 'niespelniony', 'wyraznieNiespelniony']),
       bilans: int, krolStrzelcow: osoba.nullable(), najlepszy: z.object({ nazwa: z.string(), ocena: z.number() }).nullable(),
       odeszli: z.array(z.string()), juniorzy: z.array(z.string()),
     }),
   }),
-  z.object({ typ: z.enum(['awans', 'spadek', 'mistrzostwo']), ...wspolne, miejsce: int, punkty: int }),
+  z.object({ typ: z.enum(['awans', 'spadek', 'mistrzostwo']), ...wspolne, miejsce: int, punkty: int, kraj: kraj.optional() }),
+  z.object({ typ: z.literal('propozycje'), ...wspolne, oferty: z.array(z.object({ klub: int.min(1).max(NAJWYZSZY), kraj: kraj.optional(), nazwa: z.string(), poziom, sila: z.number(), miejsce: int, mnoznik: z.number() })).min(1) }),
   z.object({ typ: z.literal('puchar'), ...wspolne, rywal: z.string(), wynik: z.string() }),
   z.object({ typ: z.literal('europa'), ...wspolne, rywal: z.string(), wynik: z.string(), rozgrywki: z.enum(TYPY_EUROPY) }),
   z.object({ typ: z.literal('scenariusz'), ...wspolne, scenariusz: z.enum(SCENARIUSZE_ID), udany: z.boolean() }),
@@ -102,6 +107,8 @@ const raport = z.object({
 
 const kategoria = z.enum(['saldo', 'bilety', 'kielbaski', 'sponsor', 'dotacja', 'telewizja', 'nagroda', 'sedziowie', 'wyjazd', 'utrzymanie', 'sprzet', 'premie', 'pensje', 'czynsz', 'transfer', 'stadion', 'zdarzenie', 'pozyczka', 'trener', 'sztab']);
 const czas = { rok: int, tydzien: int };
+const dwie = z.tuple([int, int]);
+const zmiana = { nazwa: z.string(), z: z.number(), na: z.number() };
 const obsluga = z.union([z.literal(0), z.literal(1), z.literal(2)]);
 
 const rekord = z.object({ rok: int, klub: z.string(), rywal: z.string(), wynik: z.string(), liczba: int }).nullable();
@@ -109,8 +116,8 @@ const rekord = z.object({ rok: int, klub: z.string(), rywal: z.string(), wynik: 
 export const schematStanu = z.object({
   wersja: z.literal(WERSJA_ZAPISU), seed: z.string(),
   strumienie: z.object(Object.fromEntries(STRUMIENIE.map((s) => [s, rng])) as Record<(typeof STRUMIENIE)[number], typeof rng>),
-  sezon: z.object({ rok: int, tydzien: int.min(0).max(25), mecze: z.array(mecz).length(720), kara: id, karaKlub: int.min(1).max(80).optional() }),
-  kluby: z.array(klub).length(80), zawodnicy: z.record(z.string(), zawodnik), nastepnyId: int, klubGracza: int.min(1).max(80),
+  sezon: z.object({ rok: int, tydzien: int.min(0).max(25), mecze: z.array(mecz).refine((m) => m.length === 720 || m.length === 810), kara: id, karaKlub: int.min(1).max(NAJWYZSZY).optional() }),
+  kluby: z.array(klub).refine((k) => k.length === KLUBOW_W_POLSCE || k.length === NAJWYZSZY), zawodnicy: z.record(z.string(), zawodnik), nastepnyId: int, klubGracza: int.min(1).max(NAJWYZSZY),
   cel, niespelnione: id, transakcje: z.array(z.object({ ...czas, kwota: int, kategoria, opis: z.string() })),
   wiadomosci: z.array(z.object({ ...czas, typ: z.enum(['info', 'dobra', 'zla']), tekst: z.string() })),
   lista: z.array(id), oferty: z.array(z.object({ id, zawodnik: id, klub: id, kwota: int, odwet: z.boolean().optional(), nemezis: z.boolean().optional() })),
@@ -120,7 +127,7 @@ export const schematStanu = z.object({
   tygodniePodProgiem: id, pozyczka: z.object({ kwota: int, splataW: int }).nullable(), pozyczkaUzyta: z.boolean(),
   ekrany: z.array(ekran), raport: raport.nullable(), koniecGry: z.enum(['bankructwo', 'rozwiazanie']).nullable(),
   archiwum: z.array(z.object({ rok: int, ligi: z.array(z.object({ poziom, tabela: z.array(z.tuple([int, int, int, int])), krol: z.object({ nazwa: z.string(), klub: id, gole: id }).nullable() })) })),
-  kariera: z.array(z.object({ rok: int, klub: z.string(), poziom, miejsce: int, punkty: int, wydarzenie: z.enum(['', 'awans', 'spadek', 'mistrzostwo', 'zwolnienie', 'bankructwo', 'rozwiazanie']) })),
+  kariera: z.array(z.object({ rok: int, klub: z.string(), poziom, kraj: kraj.optional(), miejsce: int, punkty: int, wydarzenie: z.enum(['', 'awans', 'spadek', 'mistrzostwo', 'zwolnienie', 'bankructwo', 'rozwiazanie']) })),
   samouczek: int, odsloniete: z.boolean(),
   puchar: z.object({ runda: int.min(1).max(5), mecze: z.array(mecz).max(15), zwyciezca: id.nullable() }).nullable(),
   puchary: z.array(z.object({ rok: int, klub: z.string() })),
@@ -133,7 +140,12 @@ export const schematStanu = z.object({
     mecze: z.array(mecz).max(7), kluby: z.array(klub.extend({ kraj: z.string() })).max(7),
   }).nullable(),
   pucharyEuropy: z.array(z.object({ rok: int, klub: z.string(), typ: z.enum(TYPY_EUROPY) })),
-  renoma: z.number().min(0).max(100), ofertaPracy: z.object({ klub: int.min(1).max(80), mnoznik: z.number() }).nullable(), dawneKluby: z.array(id),
+  renoma: z.number().min(0).max(100), ofertaPracy: z.object({ klub: int.min(1).max(NAJWYZSZY), mnoznik: z.number() }).nullable(), dawneKluby: z.array(id),
+  mistrzowieZagranicy: z.array(z.object({ rok: int, kraj, klub: z.string() })),
+  skrot: z.object({
+    ...czas, kasa: int, pozycje: z.array(z.tuple([kategoria, int])), miejsce: dwie, kibice: dwie, zaufanie: dwie,
+    cechy: z.array(z.object({ ...zmiana, cecha: z.enum(CECHY) })), forma: z.array(z.object(zmiana)), morale: z.array(z.object(zmiana)), urazy: z.array(z.string()), wrocili: z.array(z.string()),
+  }).nullable(),
   odwet: z.record(z.string(), z.object({ zlosc: z.number(), za: z.enum(POWODY_ODWETU) })),
   scenariusz: z.object({ typ: z.enum(SCENARIUSZE_ID), stan: z.enum(['trwa', 'udany', 'nieudany']) }).nullable(),
   trudnosc: z.enum(TRUDNOSCI),
@@ -148,7 +160,7 @@ export const schematStanu = z.object({
   watek: z.object({ id: z.enum(WATKI.map((w) => w.id) as [string, ...string[]]), zawodnik: id.optional(), zawodnik2: id.optional(), kiedy: int }).nullable(),
   wyprawa: z.object({ region: z.enum(REGIONY), zostalo: int.min(1) }).nullable(),
   nemezis: z.object({
-    nazwa: z.string(), typ: z.enum(TYPY_TRENEROW), klub: int.min(1).max(80), napiecie: z.number().min(0).max(3), bilans: z.tuple([id, id, id]), slowa: z.string(), podkupil: id,
+    nazwa: z.string(), typ: z.enum(TYPY_TRENEROW), klub: int.min(1).max(NAJWYZSZY), napiecie: z.number().min(0).max(3), bilans: z.tuple([id, id, id]), slowa: z.string(), podkupil: id,
     historia: z.array(z.object({ rok: int, klub: z.string(), poziom, miejsce: int })),
   }).nullable(),
   oboz: z.object({
@@ -197,6 +209,8 @@ export const schematStanu = z.object({
 export function niespojnosc(s: StanGry): string | null {
   const wKadrach = new Set<number>();
   if (s.kluby.some((k, i) => k.id !== i + 1)) return 'pomieszane kluby';
+  if (s.kluby.some((k, i) => !!k.zagranica !== i >= KLUBOW_W_POLSCE) || (s.kluby.length > KLUBOW_W_POLSCE) !== (s.sezon.mecze.length > 720)) return 'liga zagraniczna';
+  if (!s.kluby[s.klubGracza - 1]) return 'klub gracza nie istnieje';
   for (const k of [...s.kluby, ...(s.europa?.kluby ?? [])]) {
     for (const z of k.kadra) {
       if (s.zawodnicy[z]?.klubId !== k.id || wKadrach.has(z)) return `kadra klubu ${k.nazwa}`;

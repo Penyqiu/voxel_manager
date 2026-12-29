@@ -1,4 +1,5 @@
 import { KONFERENCJA as K } from '../../config/zycie.ts';
+import { KLUBOW_W_LIDZE } from '../../config/ligi.ts';
 import { ECHO, PYTANIA_KONFERENCJI, REAKCJA_TRENERA, type OdpowiedzNaKonferencji, type PytanieKonferencji } from '../../content/konferencja.ts';
 import type { Mecz, OkazjaKonferencji, StanGry, TonKonferencji } from '../model/typy.ts';
 import { skrot } from '../rng/rng.ts';
@@ -6,7 +7,7 @@ import { jestDerby } from '../season/derby.ts';
 import { zNemezisem } from '../season/nemezis.ts';
 import { miejsceKlubu } from '../season/tabela.ts';
 import { trenerRywala } from '../season/trenerzy.ts';
-import { klub, klubyLigi, mojKlub, tydzienBezwzgledny, wiadomosc } from '../stan.ts';
+import { klub, mojKlub, tydzienBezwzgledny, wiadomosc } from '../stan.ts';
 import { zastosuj } from './zdarzenia.ts';
 
 /** Od najgłośniejszych słów: gazeta wraca do pierwszych z brzegu. */
@@ -26,9 +27,8 @@ export function okazjaKonferencji(s: StanGry, m: Mecz): OkazjaKonferencji | null
   if (m.kolejka === 1) return 'inauguracja';
   const [a, b] = [miejsceKlubu(s, m.dom), miejsceKlubu(s, m.gosc)];
   if (m.kolejka >= K.szczyt.od && Math.max(a, b) <= K.szczyt.miejsca) return 'szczyt';
-  const ilu = klubyLigi(s, mojKlub(s).poziom).length;
-  // Z najniższej ligi nie da się spaść.
-  return mojKlub(s).poziom < 8 && m.kolejka >= K.utrzymanie.od && Math.min(a, b) > ilu - K.utrzymanie.miejsca ? 'utrzymanie' : null;
+  // Z najniższej ligi i z ligi zagranicznej nie da się spaść.
+  return mojKlub(s).poziom < 8 && !mojKlub(s).zagranica && m.kolejka >= K.utrzymanie.od && Math.min(a, b) > KLUBOW_W_LIDZE - K.utrzymanie.miejsca ? 'utrzymanie' : null;
 }
 
 /** Zaprasza prasę przed ważnym meczem. Pytania wynikają z meczu, więc nie ruszają innych losów. */

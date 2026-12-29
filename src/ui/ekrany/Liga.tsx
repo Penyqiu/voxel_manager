@@ -2,10 +2,10 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AWANSUJE, KLUBOW_W_LIDZE, KOLEJEK, LIGI, SPADA } from '../../config/ligi.ts';
 import { nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
-import type { Mecz, Poziom, StanGry } from '../../sim/model/typy.ts';
+import type { Kraj, Mecz, Poziom, StanGry } from '../../sim/model/typy.ts';
 import { meczeKolejki } from '../../sim/season/terminarz.ts';
 import { miejscaPoKolejkach, poprzednieMiejsca, strzelcy, tabelaLigi, type WierszTabeli } from '../../sim/season/tabela.ts';
-import { klub, kolejkaTygodnia, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
+import { nazwaLigi, klub, kolejkaTygodnia, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
 import { x1, liczba } from '../format.ts';
 import { bezRuchu } from '../../state/ustawienia.ts';
 import { Herb } from '../herb.tsx';
@@ -13,11 +13,14 @@ import { WykresLinii } from '../wykresy.tsx';
 import { Okno, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { PucharZagraniczny } from './Europa.tsx';
+import { LigiZagraniczne } from './Zagranica.tsx';
 import { PucharGminny } from './Puchar.tsx';
 
 /** Znak i słowo strefy: kolor jest tylko dodatkiem. */
-export function strefa(poziom: Poziom, miejsce: number): { znak: string; opis: string; klasa: string } | null {
-  if (poziom === 1 && miejsce === 1) return { znak: '★', opis: 'mistrz', klasa: 'awans' };
+export function strefa(poziom: Poziom, miejsce: number, kraj?: Kraj): { znak: string; opis: string; klasa: string } | null {
+  if ((poziom === 1 || kraj) && miejsce === 1) return { znak: '★', opis: 'mistrz', klasa: 'awans' };
+  // Ligi zagraniczne są zamknięte: bez awansów i spadków.
+  if (kraj) return null;
   if (poziom > 1 && miejsce <= AWANSUJE) return { znak: '▲', opis: 'awans', klasa: 'awans' };
   if (poziom < 8 && miejsce > KLUBOW_W_LIDZE - SPADA) return { znak: '▼', opis: 'spadek', klasa: 'spadek' };
   if (poziom === 8 && miejsce === KLUBOW_W_LIDZE) return { znak: '!', opis: 'kara', klasa: 'spadek' };
@@ -27,11 +30,11 @@ export function strefa(poziom: Poziom, miejsce: number): { znak: string; opis: s
 /** Tabele, których przetasowanie gracz już widział. */
 const widziane = new Set<string>();
 
-export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: StanGry; poziom: Poziom; wiersze: WierszTabeli[]; skrocona?: boolean; wybierz?: (id: number) => void }) {
+export function TabelaLigowa({ s, poziom, kraj, wiersze, skrocona, wybierz }: { s: StanGry; poziom: Poziom; kraj?: Kraj | undefined; wiersze: WierszTabeli[]; skrocona?: boolean; wybierz?: (id: number) => void }) {
   const ukarany = klub(s, s.sezon.karaKlub ?? s.klubGracza);
-  const przedtem = useMemo(() => poprzednieMiejsca(s, poziom), [s, poziom]);
+  const przedtem = useMemo(() => poprzednieMiejsca(s, poziom, kraj), [s, poziom, kraj]);
   const cialo = useRef<HTMLTableSectionElement>(null);
-  const klucz = `${s.seed}|${s.sezon.rok}|${poziom}|${wiersze.reduce((a, w) => a + w.mecze, 0)}|${skrocona ? 1 : 0}`;
+  const klucz = `${s.seed}|${s.sezon.rok}|${poziom}|${kraj ?? ''}|${wiersze.reduce((a, w) => a + w.mecze, 0)}|${skrocona ? 1 : 0}`;
   // Pierwszy raz po kolejce kluby przesuwają się ze starych miejsc na nowe.
   useLayoutEffect(() => {
     if (widziane.has(klucz) || !przedtem.size) return;
@@ -46,13 +49,13 @@ export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: Sta
   }, [klucz, przedtem]);
   return (
     <div className="tabela">
-      <p className="pasek-tabeli"><span>{LIGI[poziom].nazwa}</span><span>tabela</span></p>
+      <p className="pasek-tabeli"><span>{nazwaLigi({ poziom, zagranica: kraj })}</span><span>tabela</span></p>
       <table>
         <thead><tr><th scope="col">M</th><th scope="col" className="lewo">Klub</th><th scope="col"><abbr title="Mecze">Me</abbr></th>{!skrocona && <><th scope="col"><abbr title="Wygrane">W</abbr></th><th scope="col"><abbr title="Remisy">R</abbr></th><th scope="col"><abbr title="Porażki">P</abbr></th><th scope="col">Bramki</th></>}<th scope="col">Pkt</th><th scope="col" className="lewo">Strefa</th></tr></thead>
         <tbody ref={cialo}>
           {wiersze.map((w, i) => {
             const k = klub(s, w.klub);
-            const st = strefa(poziom, i + 1);
+            const st = strefa(poziom, i + 1, kraj);
             const zmiana = (przedtem.get(w.klub) ?? i + 1) - i - 1;
             return (
               <tr key={w.klub} data-klub={w.klub} className={`${w.klub === s.klubGracza ? 'moj' : ''} ${st?.klasa ?? ''}`}>
@@ -67,7 +70,7 @@ export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: Sta
           })}
         </tbody>
       </table>
-      {s.sezon.kara > 0 && poziom === ukarany.poziom && <p>{ukarany.nazwa}: odjęte punkty za korupcję: {s.sezon.kara}.</p>}
+      {s.sezon.kara > 0 && poziom === ukarany.poziom && kraj === ukarany.zagranica && <p>{ukarany.nazwa}: odjęte punkty za korupcję: {s.sezon.kara}.</p>}
       {!skrocona && poziom === 8 && <p>! kara: ostatni klub traci część pieniędzy od sponsora i reputację. Dwa razy z rzędu oznacza rozwiązanie.</p>}
     </div>
   );
@@ -78,7 +81,7 @@ const wynik = (m: Mecz): string => (m.wynik ? `${m.wynik[0]}:${m.wynik[1]}${m.wa
 export function Liga({ s }: { s: StanGry }) {
   const moj = mojKlub(s);
   const [poziom, setPoziom] = useState<Poziom>(moj.poziom);
-  const [puchar, setPuchar] = useState<false | 'gminny' | 'europa'>(false);
+  const [puchar, setPuchar] = useState<false | 'gminny' | 'europa' | 'zagranica'>(moj.zagranica ? 'zagranica' : false);
   const nast = kolejkaTygodnia(s.sezon.tydzien);
   const ostatnia = Math.max(0, ...s.sezon.mecze.filter((m) => m.wynik).map((m) => m.kolejka));
   const [kolejka, setKolejka] = useState(ostatnia || nast || 1);
@@ -86,10 +89,10 @@ export function Liga({ s }: { s: StanGry }) {
   const krol = strzelcy(s, poziom, 10);
   return (
     <>
-      <Zakladki nazwa="Poziom rozgrywek" opcje={[...([8, 7, 6, 5, 4, 3, 2, 1] as const).map((p) => [p, `${LIGI[p].nazwa}${p === moj.poziom ? ' (nasza)' : ''}`] as const), [0, 'Puchar gminny'] as const, [-1, 'Europa'] as const]} wybrana={puchar === 'europa' ? -1 : puchar ? 0 : poziom} ustaw={(x) => { setPuchar(x === 0 ? 'gminny' : x === -1 ? 'europa' : false); if (x > 0) setPoziom(x as Poziom); }} />
-      {puchar === 'europa' ? <PucharZagraniczny s={s} /> : puchar ? <PucharGminny s={s} /> : <div className="siatka liga">
+      <Zakladki nazwa="Poziom rozgrywek" opcje={[...([8, 7, 6, 5, 4, 3, 2, 1] as const).map((p) => [p, `${LIGI[p].nazwa}${p === moj.poziom && !moj.zagranica ? ' (nasza)' : ''}`] as const), [0, 'Puchar gminny'] as const, [-1, 'Europa'] as const, [-2, moj.zagranica ? 'Zagranica (nasza)' : 'Zagranica'] as const]} wybrana={puchar === 'zagranica' ? -2 : puchar === 'europa' ? -1 : puchar ? 0 : poziom} ustaw={(x) => { setPuchar(x === 0 ? 'gminny' : x === -1 ? 'europa' : x === -2 ? 'zagranica' : false); if (x > 0) setPoziom(x as Poziom); }} />
+      {puchar === 'zagranica' ? <LigiZagraniczne s={s} wybierz={setKarta} /> : puchar === 'europa' ? <PucharZagraniczny s={s} /> : puchar ? <PucharGminny s={s} /> : <div className="siatka liga">
         <div className="kolumna"><TabelaLigowa s={s} poziom={poziom} wiersze={tabelaLigi(s, poziom)} wybierz={setKarta} />
-          {poziom === moj.poziom && ostatnia > 1 && <Panel tytul="Nasza droga przez sezon"><WykresLinii nazwa="Miejsce po kolejkach" odwrocona od={1} doo={KLUBOW_W_LIDZE} punkty={miejscaPoKolejkach(s, moj.id).map((x) => ({ x: x.kolejka, y: x.miejsce, opis: `Kolejka ${x.kolejka}: ${x.miejsce}. miejsce` }))} os={(y) => `${y}.`} etykietaX={String} podpis="Miejsce w tabeli po każdej kolejce. Wyżej znaczy lepiej." /></Panel>}
+          {poziom === moj.poziom && !moj.zagranica && ostatnia > 1 && <Panel tytul="Nasza droga przez sezon"><WykresLinii nazwa="Miejsce po kolejkach" odwrocona od={1} doo={KLUBOW_W_LIDZE} punkty={miejscaPoKolejkach(s, moj.id).map((x) => ({ x: x.kolejka, y: x.miejsce, opis: `Kolejka ${x.kolejka}: ${x.miejsce}. miejsce` }))} os={(y) => `${y}.`} etykietaX={String} podpis="Miejsce w tabeli po każdej kolejce. Wyżej znaczy lepiej." /></Panel>}
         </div>
         <div className="kolumna">
           <div className="tabela">
@@ -117,9 +120,9 @@ function KartaKlubu({ s, id, zamknij }: { s: StanGry; id: number; zamknij: () =>
     <Okno tytul={pelnaNazwa(k)} zamknij={zamknij} szerokie>
       <div className="siatka dwie">
         <div>
-          <p className="z-buzia"><Herb k={k} barwy={k.barwy} rozmiar={64} /> {LIGI[k.poziom].nazwa}, siła {x1(silaKlubu(s, k))}, reputacja {Math.round(k.reputacja)}, mistrzostwa: {k.tytuly}</p>
+          <p className="z-buzia"><Herb k={k} barwy={k.barwy} rozmiar={64} /> {nazwaLigi(k)}, siła {x1(silaKlubu(s, k))}, reputacja {Math.round(k.reputacja)}, mistrzostwa: {k.tytuly}</p>
           <Panel tytul="Najlepsi zawodnicy"><ul className="krotka">{naj.map((z) => <li key={z.id}><ZnakPozycji p={z.pozycja} /> {nazwaZawodnika(z)}, {z.wiek} l.</li>)}</ul></Panel>
-          {k.historia.length > 0 && <Panel tytul="Ostatnie sezony"><ul className="krotka">{k.historia.slice(-6).reverse().map((h) => <li key={h.rok}>{h.rok}: {LIGI[h.poziom].nazwa}, {h.miejsce}. miejsce, {liczba(h.punkty)} pkt</li>)}</ul></Panel>}
+          {k.historia.length > 0 && <Panel tytul="Ostatnie sezony"><ul className="krotka">{k.historia.slice(-6).reverse().map((h) => <li key={h.rok}>{h.rok}: {nazwaLigi({ poziom: h.poziom, zagranica: k.zagranica })}, {h.miejsce}. miejsce, {liczba(h.punkty)} pkt</li>)}</ul></Panel>}
         </div>
         <div className="tabela"><p className="pasek-tabeli"><span>Terminarz</span></p>
           <table><tbody>{mecze.map((m) => <tr key={m.id}><td>{m.kolejka}</td><td>{m.dom === id ? 'dom' : 'wyj.'}</td><td className="lewo">{pelnaNazwa(klub(s, m.dom === id ? m.gosc : m.dom))}</td><td className="pkt">{wynik(m)}</td></tr>)}</tbody></table>

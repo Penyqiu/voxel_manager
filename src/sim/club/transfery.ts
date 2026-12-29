@@ -12,9 +12,9 @@ import { KADRA } from '../../config/zawodnicy.ts';
 import { ogranicz, okraglaKwota } from '../liczby.ts';
 import { los, losInt, losNormalny, losZakres, nowyRng, potasuj, skrot, szansa, wybierz, type Rng } from '../rng/rng.ts';
 import { jestZawodowa, silaKadry } from '../model/generator.ts';
-import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, przychodDlaSily, silaZawodnika } from '../model/zawodnik.ts';
+import { miejscowy, nazwaZawodnika, nowyZawodnik, pensjaRynkowa, przychodDlaSily, silaZawodnika } from '../model/zawodnik.ts';
 import type { Klub, OfertaZaZawodnika, Poziom, Pozycja, StanGry, Zawodnik } from '../model/typy.ts';
-import { dodajDoKadry, kadra, klub, ksieguj, mojKlub, mojaKadra, oknoTransferowe, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
+import { dodajDoKadry, kadra, klub, ksieguj, mojKlub, mojaKadra, nazwaLigi, oknoTransferowe, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 
 /** Wartość rynkowa: rośnie wykładniczo z siłą, zależy od wieku, potencjału, kontraktu i ligi. */
 export function wartosc(z: Zawodnik, poziom: Poziom, rok: number): number {
@@ -99,7 +99,7 @@ export function odpowiedzNaOferte(s: StanGry, o: WarunkiOferty): Odpowiedz {
   const zl2 = jestZawodowa(k.poziom) ? `${zl(chce)} za sezon` : `${zl(chce)} za podpis`;
   let zawTak = true;
   let odpZaw = `${nazwaZawodnika(z)}: „Biorę torbę i przyjeżdżam”.`;
-  if (gap > granica) [zawTak, odpZaw] = [false, `${nazwaZawodnika(z)}: „${LIGI[k.poziom].nazwa} to dla mnie za niski poziom”.`];
+  if (gap > granica) [zawTak, odpZaw] = [false, `${nazwaZawodnika(z)}: „${nazwaLigi(k)} to dla mnie za niski poziom”.`];
   else if (o.zaplata < chce) [zawTak, odpZaw] = [false, `${nazwaZawodnika(z)}: „Oczekuję ${zl2}”.`];
   return { zgoda: klubTak && zawTak, klub: odpKlubu, zawodnik: odpZaw };
 }
@@ -268,6 +268,8 @@ export function odswiezListe(s: StanGry): void {
     const z = nowyZawodnik(r, s.nastepnyId++, {
       pozycja: wybierz(r, ['BR', 'OB', 'OB', 'PO', 'PO', 'NA'] as const), sila: losNormalny(r, cel - 3.5, 2.6), poziom: k.poziom, rok: s.sezon.rok,
     });
+    // Za granicą co drugi wolny jest stamtąd, reszta to nasi na emigracji.
+    if (z.id % 2) miejscowy(k, z);
     s.zawodnicy[z.id] = z;
     pasujacy.push(z);
   }

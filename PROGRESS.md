@@ -256,6 +256,15 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Przy okazji: wstęga akcji nie poszerza już na chwilę strony na telefonie. Testy: `tests/szybkie/odslony.test.ts` i `epoka.test.ts`.
 - Pomiar na Intel UHD: 115 FPS w B-klasie, 92 na największym stadionie, 96 w ceremonii, 28 wywołań rysowania.
 
+### Skrót tygodnia, ligi zagraniczne i propozycje pracy
+
+- Skrót: `src/sim/season/skrot.ts`, panel „Co się zmieniło” w `src/ui/skrot.tsx`. Progi w `src/config/zagranica.ts`.
+- Ligi: `src/sim/season/zagranica.ts`, nazwy i ludzie w `src/content/zagranica.ts`. `otworzLige` powołuje kluby 81-90, `zamknijLige` sprząta je po wyjeździe.
+- Klub zagraniczny ma pole `zagranica`. Tabelę i rywali naszej ligi bierz przez `tabelaKlubu`, `taSamaLiga` i `nazwaLigi`, bo sam `poziom` wskazuje też polską ligę.
+- Propozycje: `ofertyPoSezonie` w `src/sim/club/praca.ts`, ekran w `Przelom.tsx`.
+- Zapis ma wersję 14. Testy: `tests/szybkie/zagranica.test.ts`, `tests/e2e/zagranica.spec.ts`. Pomiar: `node scripts/zagranica.ts 3`.
+- Pomiar: po trzech sezonach siła każdej z ośmiu lig odbiega od wzoru najwyżej o 2,6 punktu, a klub rozsądnego automatu w żadnym kraju nie wpada w długi.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -286,6 +295,7 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Czy wybór przy karnych jest ciekawy, a nie zgadywany, i czy nie przerywa meczu za często.
 - Czy oglądanie meczu w hali bawi i czy style rywali są zrozumiałe.
 - Czy zmiany we wsi widać i czy tempo (najwyżej jedno miejsce na pół roku) nie jest za wolne.
+- Czy propozycje po sezonie kuszą, czy praca za granicą bawi dłużej niż sezon i czy skrót tygodnia czyta się co tydzień.
 - Czy poziom twardy po podniesieniu jest dla ludzi wyzwaniem, a nie karą.
 - Czy ekrany odsłaniają się w dobrym tempie i czy scena przy monitorze nie nudzi za piątym razem.
 - Czy odprawa jest ciekawą decyzją, a nie obowiązkiem, i czy historie zawodników nie powtarzają się za często.

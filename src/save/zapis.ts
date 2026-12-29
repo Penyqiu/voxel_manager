@@ -1,5 +1,5 @@
 import { openDB, type IDBPDatabase } from 'idb';
-import type { Poziom, StanGry } from '../sim/model/typy.ts';
+import type { Kraj, Poziom, StanGry } from '../sim/model/typy.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { mojKlub, pelnaNazwa } from '../sim/stan.ts';
 import { BladZapisu, migruj } from './migracje.ts';
@@ -16,6 +16,7 @@ export interface OpisZapisu {
   miejsce: MiejsceZapisu;
   klub: string;
   poziom: Poziom;
+  zagranica?: Kraj | undefined;
   rok: number;
   tydzien: number;
   pozycja: number;
@@ -58,7 +59,7 @@ export async function zapisz(miejsce: MiejsceZapisu, s: StanGry): Promise<void> 
   odczytaj(dane);
   const k = mojKlub(s);
   const opis: OpisZapisu = {
-    miejsce, klub: pelnaNazwa(k), poziom: k.poziom, rok: s.sezon.rok, tydzien: s.sezon.tydzien, pozycja: miejsceKlubu(s, k.id), kiedy: Date.now(),
+    miejsce, klub: pelnaNazwa(k), poziom: k.poziom, zagranica: k.zagranica, rok: s.sezon.rok, tydzien: s.sezon.tydzien, pozycja: miejsceKlubu(s, k.id), kiedy: Date.now(),
   };
   const tx = (await otworz()).transaction('zapisy', 'readwrite');
   if (miejsce === AUTOZAPIS) {

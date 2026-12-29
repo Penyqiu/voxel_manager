@@ -1,12 +1,11 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { LIGI } from '../config/ligi.ts';
 import { SAMOUCZEK } from '../content/samouczek.ts';
 import { dzwiek } from '../audio/dzwiek.ts';
 import { biezacePytanie } from '../sim/events/konferencja.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
 import { cosUkryte, nowosc, widacEkran } from '../sim/season/odslony.ts';
-import { mojKlub, nazwaSezonu } from '../sim/stan.ts';
+import { nazwaLigi, mojKlub, nazwaSezonu } from '../sim/stan.ts';
 import { UMIEJETNOSCI, type StanGry } from '../sim/model/typy.ts';
 import { useGra } from '../state/gra.ts';
 import { nastepnyKrok, type Ekran } from '../state/krok.ts';
@@ -111,7 +110,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
     <div className="powloka" style={{ '--klub': barwy.koszulka, '--klub-2': barwy.dodatek } as CSSProperties}>
       <header className="belka">
         <div className="tablica"><Herb k={k} barwy={barwy} rozmiar={48} />
-          <div><h1>{TYTULY[ekran]}</h1><p><strong>{k.nazwa} {k.miejscowosc}</strong><span>{LIGI[k.poziom].nazwa}, {s.sezon.mecze.some((m) => m.wynik) ? `miejsce ${miejsceKlubu(s, k.id)}` : 'przed pierwszą kolejką'}</span></p></div>
+          <div><h1>{TYTULY[ekran]}</h1><p><strong>{k.nazwa} {k.miejscowosc}</strong><span>{nazwaLigi(k)}, {s.sezon.mecze.some((m) => m.wynik) ? `miejsce ${miejsceKlubu(s, k.id)}` : 'przed pierwszą kolejką'}</span></p></div>
         </div>
         <dl>
           <div><dt>Sezon {nazwaSezonu(s.sezon.rok)}</dt><dd>{opisTygodnia(s.sezon.tydzien)}</dd></div>

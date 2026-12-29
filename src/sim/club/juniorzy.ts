@@ -5,7 +5,7 @@ import { REZERWY } from '../../config/zarzad.ts';
 import { JUNIORZY, KADRA } from '../../config/zawodnicy.ts';
 import { okraglaKwota } from '../liczby.ts';
 import { losInt, losNormalny, nowyRng, skrot, wybierz, type Rng } from '../rng/rng.ts';
-import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, silaZawodnika } from '../model/zawodnik.ts';
+import { miejscowy, nazwaZawodnika, nowyZawodnik, pensjaRynkowa, silaZawodnika } from '../model/zawodnik.ts';
 import type { Klub, Pozycja, RodzajTreningu, StanGry, Zawodnik } from '../model/typy.ts';
 import { dodajDoKadry, ksieguj, mojKlub, pelnaNazwa, wiadomosc, zmienMorale } from '../stan.ts';
 import { premiaWsi } from './wies.ts';
@@ -21,7 +21,7 @@ export function nowyJunior(s: StanGry, k: Klub, r: Rng, pozycja?: Pozycja): Zawo
     wiek: losInt(r, JUNIORZY.wiekMin, JUNIORZY.wiekMax), poziom: k.poziom, rok: s.sezon.rok,
   });
   z.kontrakt = { pensja: Math.round(pensjaRynkowa(silaZawodnika(z), k.poziom) * 0.6), doSezonu: s.sezon.rok + 3 };
-  return z;
+  return miejscowy(k, z);
 }
 
 /** Pierwsza akademia w klubie, który gracz właśnie objął. */

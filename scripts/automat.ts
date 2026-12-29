@@ -344,6 +344,9 @@ export function zamknijEkrany(s: StanGry, r: Rng, losowo = false): void {
     if (e.typ === 'zwolnienie') {
       const id = losowo ? wybierz(r, e.propozycje) : e.propozycje.reduce((a, b) => (silaKlubu(s, klub(s, b)) > silaKlubu(s, klub(s, a)) ? b : a));
       musi(s, { typ: 'wybierzKlub', klub: id });
+    } else if (e.typ === 'propozycje' && (losowo ? szansa(r, 0.5) : PRZYJMUJE.praca && e.oferty.some((o) => o.poziom < mojKlub(s).poziom))) {
+      const nr = losowo ? losInt(r, 0, e.oferty.length - 1) : e.oferty.reduce((a, o, i) => (o.poziom < e.oferty[a]!.poziom ? i : a), 0);
+      musi(s, { typ: 'przyjmijPropozycje', nr });
     } else musi(s, { typ: 'zamknijEkran' });
   }
 }

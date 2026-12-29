@@ -4,13 +4,14 @@ import { noweOtoczenie } from './club/otoczenie.ts';
 import { PIERWSZY_ROK } from '../config/ligi.ts';
 import { wybierzSklad } from './ai/sklad.ts';
 import { generujSwiat, type NowyKlubGracza } from './model/generator.ts';
-import { POZYCJE, type Klub, type Scenariusz, type StanGry, type Transakcja, type Trudnosc } from './model/typy.ts';
+import { POZYCJE, type Klub, type Kraj, type Scenariusz, type StanGry, type Transakcja, type Trudnosc } from './model/typy.ts';
 import { noweStrumienie } from './rng/rng.ts';
 import { nowyTerminarz } from './season/terminarz.ts';
 import { wyznaczCel } from './season/koniec.ts';
 import { tydzienSwiata } from './season/tydzien.ts';
 import { tabelaLigi } from './season/tabela.ts';
 import { posprzatajEurope } from './season/europa.ts';
+import { krajGracza, otworzLige, zamknijLige } from './season/zagranica.ts';
 import { porzucKlub } from './club/praca.ts';
 import { przyznaj } from './club/kronika.ts';
 import { zwrocWypozyczonych } from './club/wypozyczenia.ts';
@@ -33,7 +34,7 @@ import { nowyPuchar } from './season/puchar.ts';
 import { odswiezListe } from './club/transfery.ts';
 import { dodajDoKadry, kadra, klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
 
-export const WERSJA_ZAPISU = 13;
+export const WERSJA_ZAPISU = 14;
 
 const otwarcie = (s: Pick<StanGry, 'sezon'>, k: Klub): Transakcja[] =>
   k.saldo ? [{ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: k.saldo, kategoria: 'saldo', opis: 'Saldo początkowe' }] : [];
@@ -55,7 +56,7 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc =
     pamiecRywali: [], odprawa: null, kapitan: 0, watek: null, wyprawa: null, nemezis: null, oboz: null, gadzety: {}, ostatniGadzet: 0, wies: { stopien: 0, gasnie: false }, hala: null, pucharyHali: [], umowaSponsora: null, ofertySponsorow: [], turniej: null, turnieje: [],
     prezes: { nazwa: '', typ: 'wujek', od: PIERWSZY_ROK }, wybory: null, stoly: {}, rezerwy: noweRezerwy(), organizacja: zwyklaOrganizacja(), analiza: null,
     konferencja: null, prasa: { tydzien: 0, pytania: [] }, prosba: null, prosbyByly: [], transport: 'busy', asystent: nowyAsystent(),
-    europa: null, pucharyEuropy: [], renoma: RYNEK_TRENEROW.start, ofertaPracy: null, dawneKluby: [], odwet: {}, scenariusz: scenariusz ? { typ: scenariusz, stan: 'trwa' } : null,
+    europa: null, pucharyEuropy: [], renoma: RYNEK_TRENEROW.start, ofertaPracy: null, mistrzowieZagranicy: [], skrot: null, dawneKluby: [], odwet: {}, scenariusz: scenariusz ? { typ: scenariusz, stan: 'trwa' } : null,
   };
   const moj = scenariusz ? klubScenariusza(s, scenariusz) : przecietny(s, 8);
   Object.assign(moj, { ...nowy, saldo: scenariusz === 'bankrut' ? Math.round(progBankructwa(moj.poziom) * BANKRUT.dlug) : scenariusz === 'kara' ? moj.saldo : TRUDNOSC[trudnosc].saldo, reputacja: 50 });
@@ -128,18 +129,36 @@ export function wybierzKlub(s: StanGry, id: number): string | null {
 export function przyjmijPrace(s: StanGry): string | null {
   const o = s.ofertaPracy;
   if (!o) return 'Telefon już zamilkł.';
-  zmienKlub(s, o.klub, true);
+  zmienKlub(s, o.klub, true, klub(s, o.klub).zagranica);
   s.portfel.mnoznik = o.mnoznik;
   przyznaj(s, 'walizka');
   return null;
 }
 
-function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean): void {
+/** Wybór jednej z propozycji po sezonie. */
+export function przyjmijPropozycje(s: StanGry, nr: number): string | null {
+  const e = s.ekrany[0];
+  const o = e?.typ === 'propozycje' ? e.oferty[nr] : undefined;
+  if (!o) return 'Nie ma takiej propozycji.';
+  zmienKlub(s, o.klub, true, o.kraj);
+  s.portfel.mnoznik = o.mnoznik;
+  przyznaj(s, 'walizka');
+  if (o.kraj) przyznaj(s, 'paszport');
+  return null;
+}
+
+function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean, kraj?: Kraj): void {
   zwrocWypozyczonych(s, true);
   posprzatajEurope(s);
   porzucKlub(s, dobrowolnie);
   delete s.odwet[id];
   for (const z of mojaKadra(s)) { delete z.trend; delete z.cechyStart; delete z.obietnica; delete z.nauka; }
+  if (kraj !== krajGracza(s)) {
+    if (krajGracza(s)) zamknijLige(s);
+    if (kraj) otworzLige(s, kraj);
+    // Trener, który wciąż wraca, też umie kupić bilet: siądzie na ławce w nowej lidze.
+    if (s.nemezis) s.nemezis.klub = id;
+  }
   s.klubGracza = id;
   const k = klub(s, id);
   s.transakcje = otwarcie(s, k);
@@ -151,6 +170,7 @@ function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean): void {
   s.efekty = { frekwencja: 1, sila: 0, bezDomu: false };
   s.ekrany = [];
   s.raport = null;
+  s.skrot = null;
   s.ofertaPracy = null;
   przejmij(s);
   wiadomosc(s, `Nowa praca: ${pelnaNazwa(k)}. Cel zarządu: ${s.cel.opis}.`, 'dobra');

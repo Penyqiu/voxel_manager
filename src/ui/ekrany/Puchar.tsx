@@ -9,6 +9,7 @@ const wynik = (m: Mecz): string => (m.wynik ? `${m.wynik.join(':')}${m.karne ? `
 
 export function PucharGminny({ s }: { s: StanGry }) {
   const p = s.puchar;
+  if (klub(s, s.klubGracza).zagranica) return <p>Puchar gminny jest tylko w kraju. Za granicą zimą się trenuje, tęskni i dzwoni do domu.</p>;
   if (!p) return <p>Puchar gminny ruszy od następnego sezonu.</p>;
   const strona = (id: number) => <>{pelnaNazwa(klub(s, id))} <span className="liga-skrot">({LIGI[klub(s, id).poziom].nazwa})</span></>;
   return (

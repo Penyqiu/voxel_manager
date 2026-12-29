@@ -412,3 +412,4 @@ button.kolega { cursor: pointer; } button.kolega:hover { background: #3a3150; bo
 .menu-boczne em.nowe { background: var(--zielen); color: #10210f; } .menu-boczne .odslon { color: var(--cichy); font-size: .86rem; }
 /* Wstęga akcji wjeżdża z boku i nie może przy tym poszerzyć strony. */
 .mecz { overflow-x: clip; }
+.siatka-skrotu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .4rem 1.6rem; } .siatka-skrotu h3 { margin: .3rem 0; font-size: 1rem; } .siatka-skrotu .plus, .siatka-skrotu .minus { white-space: nowrap; }

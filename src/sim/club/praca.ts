@@ -1,11 +1,13 @@
 import { ODWET, RYNEK_TRENEROW as R } from '../../config/kariera.ts';
+import { OFERTY_PO_SEZONIE as O, POZIOM_KRAJU } from '../../config/zagranica.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { SWIAT } from '../../config/klub.ts';
 import { ogranicz } from '../liczby.ts';
-import { losZakres, nowyRng, skrot, szansa, wybierz } from '../rng/rng.ts';
-import type { StanGry } from '../model/typy.ts';
-import { klub, mojKlub, pelnaNazwa, wiadomosc } from '../stan.ts';
+import { los, losZakres, nowyRng, skrot, szansa, wybierz } from '../rng/rng.ts';
+import type { Kraj, OfertaPoSezonie, StanGry } from '../model/typy.ts';
+import { klub, mojKlub, nazwaLigi, pelnaNazwa, wiadomosc } from '../stan.ts';
 import { zmienNastroj, zmienZaufanie } from './otoczenie.ts';
+import { klubZagraniczny, krajeInneNiz, krajGracza, silaZagraniczna, tabelaWTle } from '../season/zagranica.ts';
 import { silaKlubu } from './transfery.ts';
 
 type Powod = 'spelniony' | 'niespelniony' | 'wyraznieNiespelniony' | 'awans' | 'mistrz' | 'spadek' | 'puchar' | 'europa' | 'zwolnienie';
@@ -14,15 +16,46 @@ export function zmienRenome(s: StanGry, za: Powod): void {
   s.renoma = ogranicz(s.renoma + R[za], 0, 100);
 }
 
-/** Kluby, które mogą chcieć naszego trenera: silniejsze z tej samej ligi albo z wyższej. */
+/** Kluby, które mogą chcieć naszego trenera: silniejsze z tej samej ligi albo z wyższej. Do kraju zapraszają też czołowe kluby słabsze od naszego, żeby zawsze było jak wrócić. */
 function chetneKluby(s: StanGry): number[] {
   const moj = mojKlub(s);
   const moja = silaKlubu(s, moj);
   const wyzej = s.renoma >= R.dwieLigi ? 2 : 1;
-  return s.kluby.filter((k) => k.id !== moj.id && k.poziom <= moj.poziom && k.poziom >= moj.poziom - wyzej && silaKlubu(s, k) > moja + 1).map((k) => k.id);
+  return s.kluby.filter((k) => k.id !== moj.id && k.poziom <= moj.poziom && k.poziom >= moj.poziom - wyzej
+    && (silaKlubu(s, k) > moja + 1 || (!!moj.zagranica && !k.zagranica && (k.historia.at(-1)?.miejsce ?? 9) <= O.czolowka))).map((k) => k.id);
 }
 
-/** Latem i na początku zimy dzwonią prezesi. Im lepsza renoma, tym częściej. */
+/** Propozycje na nowy sezon: z kraju i z zagranicy. Losy zależą tylko od sezonu, więc nie ruszają innych strumieni. */
+export function ofertyPoSezonie(s: StanGry, ocena: 'spelniony' | 'niespelniony' | 'wyraznieNiespelniony'): OfertaPoSezonie[] {
+  if (s.scenariusz?.stan === 'trwa' || !O.podstawa[ocena]) return [];
+  const r = nowyRng(skrot(s.seed, 'propozycje', s.sezon.rok));
+  const moj = mojKlub(s);
+  const moja = silaKlubu(s, moj);
+  const oferta = (klub: number, kraj: Kraj | undefined, dane: Pick<OfertaPoSezonie, 'nazwa' | 'poziom' | 'sila' | 'miejsce'>): OfertaPoSezonie =>
+    ({ klub, ...(kraj && { kraj }), ...dane, sila: Math.round(dane.sila * 10) / 10, mnoznik: 0 });
+  const swoje = chetneKluby(s).map((id) => {
+    const k = klub(s, id);
+    return oferta(id, k.zagranica, { nazwa: pelnaNazwa(k), poziom: k.poziom, sila: silaKlubu(s, k), miejsce: k.historia.at(-1)?.miejsce ?? 5 });
+  });
+  const wyzej = s.renoma >= R.dwieLigi ? 2 : 1;
+  const obce = s.renoma < O.zagranicaOd ? [] : krajeInneNiz(krajGracza(s)).filter((x) => POZIOM_KRAJU[x] <= moj.poziom && POZIOM_KRAJU[x] >= moj.poziom - wyzej).flatMap((kraj) =>
+    tabelaWTle(s.seed, kraj, s.sezon.rok - 1).flatMap((w, i) => {
+      const sila = silaZagraniczna(s.seed, kraj, w.klub, s.sezon.rok);
+      const k = klubZagraniczny(s.seed, kraj, w.klub);
+      return sila > moja - O.slabszyOd || i < O.czolowka ? [oferta(w.klub, kraj, { nazwa: `${k.nazwa} ${k.miejscowosc}`, poziom: POZIOM_KRAJU[kraj], sila, miejsce: i + 1 })] : [];
+    }));
+  const wynik: OfertaPoSezonie[] = [];
+  while (wynik.length < O.najwyzej && szansa(r, (O.podstawa[ocena] + (O.renoma * s.renoma) / 100) * O.nastepna ** wynik.length)) {
+    const pula = !swoje.length || (obce.length && szansa(r, O.zagranica)) ? obce : swoje;
+    if (!pula.length) break;
+    const [x] = pula.splice(Math.floor(los(r) * pula.length), 1);
+    const [a, b] = O.mnoznik[x!.kraj ? 'zagranica' : 'kraj'];
+    wynik.push({ ...x!, mnoznik: Math.round(losZakres(r, a, b) * 20) / 20 });
+  }
+  return wynik;
+}
+
+/** Na początku zimy dzwonią prezesi. Im lepsza renoma, tym częściej. */
 export function telefonPrezesa(s: StanGry): void {
   s.ofertaPracy = null;
   if (!R.tygodnie.includes(s.sezon.tydzien) || s.scenariusz?.stan === 'trwa' || s.ekrany.some((e) => e.typ === 'zwolnienie')) return;
@@ -33,7 +66,7 @@ export function telefonPrezesa(s: StanGry): void {
   const id = wybierz(r, kluby);
   s.ofertaPracy = { klub: id, mnoznik: Math.round(losZakres(r, R.mnoznik[0], R.mnoznik[1]) * 20) / 20 };
   const k = klub(s, id);
-  wiadomosc(s, `Dzwoni prezes z klubu ${pelnaNazwa(k)} (${LIGI[k.poziom].nazwa}). Szuka trenera i pyta o Ciebie.`, 'dobra');
+  wiadomosc(s, `Dzwoni prezes z klubu ${pelnaNazwa(k)} (${nazwaLigi(k)}). Szuka trenera i pyta o Ciebie.`, 'dobra');
 }
 
 export function odrzucOfertePracy(s: StanGry): string | null {

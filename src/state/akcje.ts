@@ -18,7 +18,7 @@ import { zakresCeny } from '../sim/club/finanse.ts';
 import { odpowiedzNaOferteZa, przedluzKontrakt, WYPOZYCZONY, zakazTransferow, zlozOferte, zwolnij, type Klauzula, type Odpowiedz, type WarunkiOferty } from '../sim/club/transfery.ts';
 import { wybierzSklad } from '../sim/ai/sklad.ts';
 import { rozstrzygnij } from '../sim/events/zdarzenia.ts';
-import { przyjmijPrace, wybierzKlub } from '../sim/gra.ts';
+import { przyjmijPrace, przyjmijPropozycje, wybierzKlub } from '../sim/gra.ts';
 import { odrzucOfertePracy } from '../sim/club/praca.ts';
 import { oddajNaOgranie, wypozycz } from '../sim/club/wypozyczenia.ts';
 import { jedzNaOboz } from '../sim/club/oboz.ts';
@@ -47,6 +47,7 @@ export type Akcja =
   | { typ: 'odpowiedzNaOferte'; oferta: number; zgoda: boolean; procent?: Klauzula }
   | { typ: 'wypozycz' | 'oddajNaOgranie'; zawodnik: number }
   | { typ: 'przyjmijPrace' | 'odrzucPrace' }
+  | { typ: 'przyjmijPropozycje'; nr: number }
   | { typ: 'przedluzKontrakt'; zawodnik: number; sezony: 1 | 2 | 3 }
   | { typ: 'zwolnijZawodnika'; zawodnik: number }
   | { typ: 'wystawNaSprzedaz'; zawodnik: number; naSprzedaz: boolean }
@@ -138,6 +139,7 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'wypozycz': return jako(wypozycz(s, a.zawodnik));
     case 'oddajNaOgranie': return jako(oddajNaOgranie(s, a.zawodnik));
     case 'przyjmijPrace': return jako(przyjmijPrace(s));
+    case 'przyjmijPropozycje': return jako(przyjmijPropozycje(s, a.nr));
     case 'odrzucPrace': return jako(odrzucOfertePracy(s));
     case 'przedluzKontrakt': return jako(przedluzKontrakt(s, a.zawodnik, a.sezony));
     case 'zwolnijZawodnika': return jako(zwolnij(s, a.zawodnik));

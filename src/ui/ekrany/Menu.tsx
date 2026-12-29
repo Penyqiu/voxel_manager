@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LIGI } from '../../config/ligi.ts';
 import { ZAJAWKI } from '../../content/komentarz.ts';
-import { nazwaSezonu } from '../../sim/stan.ts';
+import { nazwaLigi, nazwaSezonu } from '../../sim/stan.ts';
 import { SCENARIUSZE } from '../../config/kariera.ts';
 import { SCENARIUSZE_TEKSTY } from '../../content/kariera.ts';
 import { OPIS_TRUDNOSCI } from '../../content/otoczenie.ts';
@@ -21,7 +21,7 @@ function useZapisy(): [OpisZapisu[] | null, () => void] {
   useEffect(odswiez, [odswiez]);
   return [lista, odswiez];
 }
-const opis = (z: OpisZapisu): string => `${z.klub}, ${LIGI[z.poziom].nazwa}, ${z.pozycja}. miejsce, sezon ${nazwaSezonu(z.rok)}, ${opisTygodnia(z.tydzien).toLowerCase()}`;
+const opis = (z: OpisZapisu): string => `${z.klub}, ${nazwaLigi(z)}, ${z.pozycja}. miejsce, sezon ${nazwaSezonu(z.rok)}, ${opisTygodnia(z.tydzien).toLowerCase()}`;
 
 export function Menu() {
   const { przejdz, wczytajZ } = useGra();

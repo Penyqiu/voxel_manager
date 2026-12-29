@@ -1,6 +1,6 @@
 import { skrot } from '../rng/rng.ts';
-import type { Mecz, Poziom, StanGry } from '../model/typy.ts';
-import { klubyLigi } from '../stan.ts';
+import type { Kraj, Mecz, Poziom, StanGry } from '../model/typy.ts';
+import { klub, klubyLigi, zLigi } from '../stan.ts';
 
 export interface WierszTabeli {
   klub: number;
@@ -52,34 +52,37 @@ export function tabela(ids: readonly number[], mecze: readonly Mecz[], seed: str
   return wynik;
 }
 
-export const tabelaLigi = (s: StanGry, poziom: Poziom): WierszTabeli[] =>
-  tabela(klubyLigi(s, poziom).map((k) => k.id), s.sezon.mecze.filter((m) => m.poziom === poziom), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara });
+export const tabelaLigi = (s: StanGry, poziom: Poziom, kraj?: Kraj): WierszTabeli[] =>
+  tabela(klubyLigi(s, poziom, kraj).map((k) => k.id), s.sezon.mecze.filter((m) => zLigi(m, poziom, kraj)), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara });
 
 /** Miejsca sprzed ostatniej rozegranej kolejki. Pusta mapa, gdy nie ma z czym porównać. */
-export function poprzednieMiejsca(s: StanGry, poziom: Poziom): Map<number, number> {
-  const mecze = s.sezon.mecze.filter((m) => m.poziom === poziom && m.wynik);
+export function poprzednieMiejsca(s: StanGry, poziom: Poziom, kraj?: Kraj): Map<number, number> {
+  const mecze = s.sezon.mecze.filter((m) => zLigi(m, poziom, kraj) && m.wynik);
   const ostatnia = Math.max(0, ...mecze.map((m) => m.kolejka));
   if (ostatnia < 2) return new Map();
-  return new Map(tabela(klubyLigi(s, poziom).map((k) => k.id), mecze.filter((m) => m.kolejka < ostatnia), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara }).map((w, i) => [w.klub, i + 1]));
+  return new Map(tabela(klubyLigi(s, poziom, kraj).map((k) => k.id), mecze.filter((m) => m.kolejka < ostatnia), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara }).map((w, i) => [w.klub, i + 1]));
 }
 
+/** Tabela ligi, w której gra klub, także zagranicznej. */
+export const tabelaKlubu = (s: StanGry, id: number): WierszTabeli[] => { const k = klub(s, id); return tabelaLigi(s, k.poziom, k.zagranica); };
+
 export const miejsceKlubu = (s: StanGry, id: number): number =>
-  tabelaLigi(s, s.kluby[id - 1]!.poziom).findIndex((w) => w.klub === id) + 1;
+  tabelaKlubu(s, id).findIndex((w) => w.klub === id) + 1;
 
 /** Miejsce klubu po każdej rozegranej kolejce tego sezonu. */
 export function miejscaPoKolejkach(s: StanGry, id: number): { kolejka: number; miejsce: number }[] {
-  const poziom = s.kluby[id - 1]!.poziom;
-  const ids = klubyLigi(s, poziom).map((k) => k.id);
-  const mecze = s.sezon.mecze.filter((m) => m.poziom === poziom && m.wynik);
+  const { poziom, zagranica: kraj } = klub(s, id);
+  const ids = klubyLigi(s, poziom, kraj).map((k) => k.id);
+  const mecze = s.sezon.mecze.filter((m) => zLigi(m, poziom, kraj) && m.wynik);
   const kolejki = [...new Set(mecze.map((m) => m.kolejka))].sort((a, b) => a - b);
   return kolejki.map((kolejka) => ({
     kolejka, miejsce: tabela(ids, mecze.filter((m) => m.kolejka <= kolejka), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara }).findIndex((w) => w.klub === id) + 1,
   }));
 }
 
-export function strzelcy(s: StanGry, poziom: Poziom, ile = 10): { zawodnik: number; klub: number; gole: number }[] {
+export function strzelcy(s: StanGry, poziom: Poziom, ile = 10, kraj?: Kraj): { zawodnik: number; klub: number; gole: number }[] {
   const w: { zawodnik: number; klub: number; gole: number }[] = [];
-  for (const k of klubyLigi(s, poziom)) for (const id of k.kadra) {
+  for (const k of klubyLigi(s, poziom, kraj)) for (const id of k.kadra) {
     const gole = s.zawodnicy[id]!.stat.gole;
     if (gole > 0) w.push({ zawodnik: id, klub: k.id, gole });
   }

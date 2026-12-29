@@ -1,6 +1,6 @@
 import { KOLEJEK } from '../../config/ligi.ts';
-import { POZIOMY, type Klub, type Mecz, type Poziom } from '../model/typy.ts';
-import { klubyLigi } from '../stan.ts';
+import { POZIOMY, type Klub, type Kraj, type Mecz, type Poziom } from '../model/typy.ts';
+import { klubyLigi, KLUBOW_W_POLSCE, zLigi } from '../stan.ts';
 import { potasuj, type Rng } from '../rng/rng.ts';
 
 /** Metoda karuzeli: 9 kolejek każdy z każdym, potem rewanże z odwróconym gospodarzem. */
@@ -22,8 +22,10 @@ export function terminarzLigi(ids: readonly number[]): { kolejka: number; dom: n
 
 export function nowyTerminarz(kluby: Klub[], r: Rng): Mecz[] {
   const mecze: Mecz[] = [];
-  for (const poziom of POZIOMY) {
-    for (const m of terminarzLigi(potasuj(r, klubyLigi({ kluby }, poziom).map((k) => k.id)))) {
+  const obcy = kluby[KLUBOW_W_POLSCE];
+  // Polska zawsze pierwsza, więc praca za granicą nie zmienia losowania w kraju.
+  for (const [poziom, kraj] of [...POZIOMY.map((p) => [p, undefined] as const), ...(obcy ? [[obcy.poziom, obcy.zagranica] as const] : [])]) {
+    for (const m of terminarzLigi(potasuj(r, klubyLigi({ kluby }, poziom, kraj).map((k) => k.id)))) {
       mecze.push({
         id: mecze.length + 1, poziom, ...m, wynik: null, gole: [], strzaly: [0, 0], kartki: [], kontuzje: [], widzow: 0,
       });
@@ -32,7 +34,7 @@ export function nowyTerminarz(kluby: Klub[], r: Rng): Mecz[] {
   return mecze;
 }
 
-export const meczeKolejki = (mecze: readonly Mecz[], kolejka: number, poziom?: Poziom): Mecz[] =>
-  mecze.filter((m) => m.kolejka === kolejka && (poziom === undefined || m.poziom === poziom));
+export const meczeKolejki = (mecze: readonly Mecz[], kolejka: number, poziom?: Poziom, kraj?: Kraj): Mecz[] =>
+  mecze.filter((m) => m.kolejka === kolejka && (poziom === undefined || zLigi(m, poziom, kraj)));
 export const meczKlubu = (mecze: readonly Mecz[], kolejka: number, id: number): Mecz | undefined =>
   mecze.find((m) => m.kolejka === kolejka && (m.dom === id || m.gosc === id));

@@ -7,7 +7,7 @@ import { opisTygodnia } from '../format.ts';
 
 export function PucharZagraniczny({ s }: { s: StanGry }) {
   const e = s.europa;
-  if (!e) return <p>W tym sezonie nie gramy za granicą. Mistrz Polski dostaje miejsce w Pucharze Mistrzów, a drugi i trzeci klub Ekstraklasy w Pucharze Kontynentu.</p>;
+  if (!e) return <p>W tym sezonie nie gramy za granicą. Mistrz najwyższej ligi dostaje miejsce w Pucharze Mistrzów, a drugi i trzeci klub w Pucharze Kontynentu.</p>;
   const stan = { trwa: wGrupie(e.runda) ? `Mamy ${e.punkty} pkt, awans daje ${EUROPA.awansOd}.` : `Przed nami ${RUNDY_EUROPY[e.runda]}.`, odpadl: 'Odpadliśmy.', wygrany: 'Puchar jest nasz!' }[e.stan];
   return (
     <>

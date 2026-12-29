@@ -3,9 +3,12 @@ import { LIGI } from '../../config/ligi.ts';
 import { PRZELOMY } from '../../content/przelomy.ts';
 import { PUCHARY_EUROPY, SCENARIUSZE_TEKSTY } from '../../content/kariera.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
+import { pensjaPodstawowa, pensjaTrenera } from '../../sim/club/otoczenie.ts';
+import { klubZagraniczny } from '../../sim/season/zagranica.ts';
+import { KRAJE } from '../../content/zagranica.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import type { EkranPrzelomowy, StanGry } from '../../sim/model/typy.ts';
-import { klub, mojKlub, nazwaSezonu, pelnaNazwa } from '../../sim/stan.ts';
+import { nazwaLigi, klub, mojKlub, nazwaSezonu, pelnaNazwa } from '../../sim/stan.ts';
 import { dzwiek } from '../../audio/dzwiek.ts';
 import { useGra } from '../../state/gra.ts';
 import { useUstawienia } from '../../state/ustawienia.ts';
@@ -36,11 +39,11 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
       <article aria-labelledby="przelom-tytul">
         {(swieto || e.typ === 'spadek') && <div className="wielki-herb"><Herb k={moj} barwy={moj.barwy} rozmiar={128} /></div>}
         <p className="kiedy">Sezon {nazwaSezonu(e.typ === 'koniecSezonu' ? e.dane.rok : e.rok)}</p>
-        <h1 id="przelom-tytul">{e.typ === 'scenariusz' ? (e.udany ? 'Wyzwanie wygrane!' : 'Wyzwanie przegrane') : t.tytul}</h1>
+        <h1 id="przelom-tytul">{e.typ === 'scenariusz' ? (e.udany ? 'Wyzwanie wygrane!' : 'Wyzwanie przegrane') : e.typ === 'mistrzostwo' && e.kraj ? KRAJE[e.kraj].mistrz : t.tytul}</h1>
         {tekst && <p className="opowiesc">{tekst}</p>}
         {e.typ === 'koniecSezonu' && (
           <>
-            <p className="miejsce"><b>{e.dane.miejsce}.</b> miejsce, {LIGI[e.dane.poziom].nazwa}, {e.dane.punkty} punktów</p>
+            <p className="miejsce"><b>{e.dane.miejsce}.</b> miejsce, {nazwaLigi({ poziom: e.dane.poziom, zagranica: e.dane.kraj })}, {e.dane.punkty} punktów</p>
             <p><b>Cel:</b> {e.dane.cel.opis}. {OCENA[e.dane.ocenaZarzadu]}</p>
             <dl className="fakty">
               <div><dt>Wynik finansowy</dt><dd>{zlZnak(e.dane.bilans)}</dd></div>
@@ -63,6 +66,21 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
               return <button type="button" key={id} aria-pressed={praca === id} onClick={() => setPraca(id)}><strong><Herb k={k} barwy={k.barwy} /> {pelnaNazwa(k)}</strong><span>{LIGI[k.poziom].nazwa}, {k.historia.at(-1) ? `ostatnio ${k.historia.at(-1)!.miejsce}. miejsce` : `miejsce ${miejsceKlubu(s, id)}`}</span><small>siła {x1(silaKlubu(s, k))}, kasa {zl(k.saldo)}</small></button>;
             })}</div>
             <div className="przyciski"><button type="button" className="glowny" disabled={praca === null} onClick={() => zrob({ typ: 'wybierzKlub', klub: praca! })}>Podpisz umowę</button>{praca === null && <small>Najpierw wybierz klub.</small>}</div>
+          </>
+        ) : e.typ === 'propozycje' ? (
+          <>
+            <div className="wybory" role="group" aria-label="Propozycje pracy">{e.oferty.map((o, i) => {
+              const k = o.kraj ? { ...klubZagraniczny(s.seed, o.kraj, o.klub), herb: undefined } : klub(s, o.klub);
+              return <button type="button" key={i} aria-pressed={praca === i} onClick={() => setPraca(praca === i ? null : i)}><strong><Herb k={{ id: k.id, nazwa: k.nazwa, ...(k.herb && { herb: k.herb }) }} barwy={k.barwy} /> {o.nazwa}</strong>
+                <span>{o.kraj && `${KRAJE[o.kraj].nazwa}, `}{nazwaLigi({ poziom: o.poziom, zagranica: o.kraj })}, ostatnio {o.miejsce}. miejsce</span>
+                <span>{o.kraj ? KRAJE[o.kraj].zaproszenie : '„Panie trenerze, u nas czajnik jest nowy, a cierpliwość stara.”'}</span>
+                <small>siła {x1(o.sila)}, u nas {x1(silaKlubu(s, moj))}{o.kraj && `, poziom jak ${LIGI[o.poziom].nazwa}`}. Pensja {zl(Math.round(pensjaPodstawowa(o.poziom) * o.mnoznik))} za sezon, teraz {zl(pensjaTrenera(s))}.</small></button>;
+            })}</div>
+            {praca !== null && <p className="cichy">Zostawisz kadrę, kasę i sztab, a dawny klub będzie miał żal. Zabierzesz portfel, umiejętności i renomę.{e.oferty[praca]!.kraj && ' Za granicą nie ma awansów, spadków ani pucharu gminnego: gra się o mistrzostwo. Wrócić można po każdym sezonie, gdy ktoś z kraju zadzwoni.'} Tego nie da się cofnąć.</p>}
+            <div className="przyciski">
+              <button type="button" className={praca === null ? 'glowny' : ''} onClick={() => zrob({ typ: 'zamknijEkran' })}>Zostaję w klubie ›</button>
+              <button type="button" className={praca === null ? '' : 'glowny'} disabled={praca === null} onClick={() => zrob({ typ: 'przyjmijPropozycje', nr: praca! })}>Podpisz umowę</button>
+            </div>
           </>
         ) : (
           <div className="przyciski">{s.koniecGry ? <button type="button" className="glowny" onClick={doMenu}>Wróć do menu głównego</button> : <button type="button" className="glowny" onClick={() => zrob({ typ: 'zamknijEkran' })}>Dalej ›</button>}</div>

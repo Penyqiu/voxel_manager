@@ -1,9 +1,10 @@
 import { CHARAKTER, PROFIL, STAN, WAGI } from '../../config/zawodnicy.ts';
 import { LIGI, POZIOM_KONTRAKTOW } from '../../config/ligi.ts';
 import { IMIONA, NAZWISKA, ZAWODY, ZAWOD_UCZEN, ZAWOD_ZAWODOWIEC } from '../../content/ludzie.ts';
+import { KRAJE } from '../../content/zagranica.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, losInt, losNormalny, skrot, szansa, wybierz, type Rng } from '../rng/rng.ts';
-import { CECHY, CHARAKTERY, type Cecha, type Charakter, type Cechy, type Poziom, type Pozycja, type StanGry, type StatySezonu, type Zawodnik } from './typy.ts';
+import { CECHY, CHARAKTERY, type Cecha, type Charakter, type Cechy, type Kraj, type Poziom, type Pozycja, type StanGry, type StatySezonu, type Zawodnik } from './typy.ts';
 
 /** Pełne wiersze wag. Suma jest rozpisana ręcznie, bo to najczęściej liczone wyrażenie w grze. */
 const WAGI_PELNE = Object.fromEntries(
@@ -33,6 +34,15 @@ export function mnoznikStanu(z: Zawodnik): number {
   const m = ((z.morale - 50) / 50) * STAN.wplywMorale;
   const f = ogranicz((forma(z) - STAN.sredniaOcena) / 1.5, -1, 1) * STAN.wplywFormy;
   return 1 + m + f;
+}
+
+/** Zawodnik wychowany za granicą dostaje tamtejsze imię i nazwisko. Wynika z numeru, więc nie rusza innych losów. */
+export function miejscowy(k: { zagranica?: Kraj }, z: Zawodnik): Zawodnik {
+  if (!k.zagranica) return z;
+  const { imiona, nazwiska } = KRAJE[k.zagranica];
+  z.imie = imiona[skrot('imie', z.id) % imiona.length]!;
+  z.nazwisko = nazwiska[skrot('nazwisko', z.id) % nazwiska.length]!;
+  return z;
 }
 
 export const pusteStaty = (): StatySezonu => ({ mecze: 0, gole: 0, asysty: 0, zolte: 0, czerwone: 0, minuty: 0, sumaOcen: 0 });

@@ -79,7 +79,7 @@ test('pełny sezon przez interfejs: 18 kolejek, podsumowanie i nowy sezon', asyn
     if (i === 24) expect((await stan(page)).sezon.mecze.filter((m) => m.wynik)).toHaveLength(17 * 40);
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Koniec sezonu');
-  while (await page.locator('.przelom').count()) await page.getByRole('button', { name: 'Dalej' }).click();
+  while (await page.locator('.przelom').count()) await page.getByRole('button', { name: /^(Dalej|Zostaję w klubie)/ }).click();
   const s = await stan(page);
   expect(s.sezon).toMatchObject({ rok: 1999, tydzien: 0 });
   expect(s.archiwum).toHaveLength(1);

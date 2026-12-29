@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LIGI } from '../../config/ligi.ts';
 import { TRANSMISJA } from '../../config/transmisja.ts';
 import { MIEJSCA } from '../../config/mecz.ts';
 import { dzwiek } from '../../audio/dzwiek.ts';
@@ -20,7 +19,7 @@ import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import { FORMACJE, OKRZYKI, TONY, type Barwy, type Klub, type StanGry, type Taktyka, type ZdarzenieMeczu } from '../../sim/model/typy.ts';
 import { nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { jakZabladzil, zagubiony } from '../../sim/club/podroz.ts';
-import { klub, pelnaNazwa } from '../../sim/stan.ts';
+import { nazwaLigi, klub, pelnaNazwa } from '../../sim/stan.ts';
 import { komentarze } from '../../state/komentarz.ts';
 import { useGra } from '../../state/gra.ts';
 import type { Transmisja } from '../../state/transmisja.ts';
@@ -168,7 +167,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
             {t.trwaPowtorka && <p className="plakietka powtorka">POWTÓRKA <button type="button" onClick={() => t.pomin()}>Pomiń</button></p>}
             {t.trwaWideo && <p className="plakietka powtorka">SĘDZIA PRZY MONITORZE <button type="button" onClick={() => t.pomin()}>Pomiń</button></p>}
             {t.przewija && !t.pauza && !t.szatnia && !t.moment && !t.rzut && !t.akcja && <p className="plakietka">Przewijamy do następnej ważnej akcji</p>}
-            {t.wejscie && <PrzedMeczem s={s} t={t} kluby={[dom, gosc]} barwy={oprawa.barwy} rozgrywki={tytul || `${LIGI[dom.poziom].nazwa}, kolejka ${m.kolejka}`} widzow={widzow} prosto={u.grafika === 'niska'} odswiez={() => odswiez((n) => n + 1)} />}
+            {t.wejscie && <PrzedMeczem s={s} t={t} kluby={[dom, gosc]} barwy={oprawa.barwy} rozgrywki={tytul || `${nazwaLigi(dom)}, kolejka ${m.kolejka}`} widzow={widzow} prosto={u.grafika === 'niska'} odswiez={() => odswiez((n) => n + 1)} />}
             {t.pauza && !t.koniec && <p className="plakietka">PAUZA</p>}
             {ostatni && !t.wejscie && (strzelec ? <div className="podpis gol belka-strzelca" key={ostatni.i}><Buzia z={strzelec} rozmiar={54} barwy={oprawa.barwy[ostatni.z.druzyna]} /><p><b>{nazwaZawodnika(strzelec)}</b><small>{minuta(ostatni.z.sekunda)}'. {ostatni.z.druzyna ? gosc.nazwa : dom.nazwa}, gol w sezonie: {strzelec.stat.gole + golWMeczu}</small><span>{ostatni.tekst}</span></p></div>
               : <p className={`podpis ${ostatni.z.typ}`} key={ostatni.i}>{ostatni.tekst}</p>)}

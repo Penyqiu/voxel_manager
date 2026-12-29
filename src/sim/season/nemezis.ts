@@ -8,8 +8,8 @@ import { TYPY_TRENEROW, type Mecz, type Nemezis, type OfertaZaZawodnika, type St
 import { nazwaZawodnika, silaZawodnika } from '../model/zawodnik.ts';
 import { zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { silaKlubu, wartosc } from '../club/transfery.ts';
-import { klub, klubyLigi, mojaKadra, mojKlub, oknoTransferowe, pelnaNazwa, wiadomosc, zmienMorale } from '../stan.ts';
-import { tabelaLigi } from './tabela.ts';
+import { klub, klubyLigi, mojaKadra, mojKlub, oknoTransferowe, pelnaNazwa, wiadomosc, zLigi, zmienMorale } from '../stan.ts';
+import { miejsceKlubu } from './tabela.ts';
 
 /** Czy w tym meczu po drugiej stronie stoi trener, który wciąż wraca. */
 export const zNemezisem = (s: StanGry, m: { dom: number; gosc: number }): boolean =>
@@ -29,7 +29,7 @@ function powiedz(s: StanGry, kiedy: keyof typeof SLOWA_NEMEZISA, z?: Zawodnik): 
 function nowaPosada(s: StanGry): number {
   const r = nowyRng(skrot(s.seed, 'posada', s.sezon.rok, s.klubGracza));
   const zajete = [s.klubGracza, s.derby.rywal, s.nemezis?.klub ?? 0];
-  const pula = klubyLigi(s, mojKlub(s).poziom).filter((k) => !zajete.includes(k.id)).sort((a, b) => silaKlubu(s, b) - silaKlubu(s, a) || a.id - b.id).slice(0, 4);
+  const pula = klubyLigi(s, mojKlub(s).poziom, mojKlub(s).zagranica).filter((k) => !zajete.includes(k.id)).sort((a, b) => silaKlubu(s, b) - silaKlubu(s, a) || a.id - b.id).slice(0, 4);
   return wybierz(r, pula).id;
 }
 
@@ -45,11 +45,11 @@ function obejmij(s: StanGry, id: number): void {
 /** Mecze z nim kończą obie rundy. Zamieniamy całe kolejki ligi, więc każdy klub nadal gra raz w tygodniu. */
 export function ustawFinaly(s: StanGry): void {
   if (!s.nemezis || s.sezon.tydzien >= JESIEN.od) return;
-  const p = mojKlub(s).poziom;
+  const { poziom: p, zagranica } = mojKlub(s);
   const pol = KOLEJEK / 2;
   const k = s.sezon.mecze.find((m) => m.kolejka <= pol && zNemezisem(s, m))?.kolejka;
   if (!k || k === pol) return;
-  for (const m of s.sezon.mecze) if (m.poziom === p) {
+  for (const m of s.sezon.mecze) if (zLigi(m, p, zagranica)) {
     const wRundzie = m.kolejka > pol ? m.kolejka - pol : m.kolejka;
     const nowa = wRundzie === k ? pol : wRundzie === pol ? k : wRundzie;
     m.kolejka += nowa - wRundzie;
@@ -90,8 +90,7 @@ export function latoNemezisa(s: StanGry, mojeMiejsce: number, mojPoziom: number,
 
 export const jegoMiejsce = (s: StanGry): { poziom: number; miejsce: number } | null => {
   if (!s.nemezis) return null;
-  const { poziom } = klub(s, s.nemezis.klub);
-  return { poziom, miejsce: tabelaLigi(s, poziom).findIndex((w) => w.klub === s.nemezis!.klub) + 1 };
+  return { poziom: klub(s, s.nemezis.klub).poziom, miejsce: miejsceKlubu(s, s.nemezis.klub) };
 };
 
 export const stawka = (s: StanGry): { morale: number; kibice: number; zaufanie: number } => {

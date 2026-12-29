@@ -8,8 +8,7 @@ import { stawka, zNemezisem } from '../sim/season/nemezis.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { znamyTrenera } from '../sim/season/trenerzy.ts';
 import { radaOstrosci, warunkiMeczu } from '../sim/season/warunki.ts';
-import { klub, mojKlub } from '../sim/stan.ts';
-import { LIGI } from '../config/ligi.ts';
+import { nazwaLigi, klub, mojKlub } from '../sim/stan.ts';
 import { useGra } from '../state/gra.ts';
 import { ile, SUWAK, tygodni, x1, zl } from './format.ts';
 import { NazwaKlubu, Panel, Przycisk } from './wspolne.tsx';
@@ -42,7 +41,7 @@ export function PowracajacyRywal({ s, m }: { s: StanGry; m: Mecz | null }) {
   const { morale, kibice, zaufanie } = stawka(s);
   return (
     <Panel tytul="Wciąż wraca" zwijany="nemezis" klasa={`nemezis ${dzis ? 'dzis' : ''}`} obok={dzis ? <b className="znacznik uwaga">dziś gramy</b> : n.nazwa}>
-      <p><b>{n.nazwa}</b>{znamyTrenera(s, n.klub) && `, ${OPIS_TRENERA[n.typ].nazwa.toLowerCase()}`}. Prowadzi: <NazwaKlubu k={k} />, {k.poziom === moj.poziom ? `${miejsceKlubu(s, k.id)}. miejsce` : LIGI[k.poziom].nazwa}.</p>
+      <p><b>{n.nazwa}</b>{znamyTrenera(s, n.klub) && `, ${OPIS_TRENERA[n.typ].nazwa.toLowerCase()}`}. Prowadzi: <NazwaKlubu k={k} />, {k.poziom === moj.poziom ? `${miejsceKlubu(s, k.id)}. miejsce` : nazwaLigi(k)}.</p>
       {n.slowa && <blockquote>„{n.slowa}”</blockquote>}
       <p>Nasz bilans: {ile(w, 'wygrana', 'wygrane', 'wygranych')}, {ile(r, 'remis', 'remisy', 'remisów')}, {ile(p, 'porażka', 'porażki', 'porażek')}.</p>
       <p className="cichy">{k.poziom === moj.poziom ? `Stawka następnego meczu z nim: morale ±${morale}, nastrój kibiców ±${kibice}, zaufanie zarządu ±${zaufanie}. Gramy z nim na koniec każdej rundy.` : 'W tym sezonie jest ligę wyżej. Awansuj, a znów się spotkacie.'}</p>

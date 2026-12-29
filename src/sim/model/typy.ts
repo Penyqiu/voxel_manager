@@ -240,11 +240,17 @@ export interface MiejsceWHistorii {
   punkty: number;
 }
 
+/** Kraje, w których można dostać pracę. */
+export const KRAJE_ID = ['slowacja', 'czechy', 'norwegia', 'szkocja', 'niemcy', 'turcja', 'wlochy', 'hiszpania'] as const;
+export type Kraj = (typeof KRAJE_ID)[number];
+
 export interface Klub {
   id: number;
   nazwa: string;
   miejscowosc: string;
   poziom: Poziom;
+  /** Kraj, jeśli klub gra w lidze zagranicznej. Poziom mówi wtedy, której polskiej lidze odpowiada. */
+  zagranica?: Kraj;
   barwy: Barwy;
   kadra: number[];
   taktyka: Taktyka;
@@ -357,16 +363,47 @@ export interface CelZarzadu {
 
 export type EkranPrzelomowy =
   | { typ: 'koniecSezonu'; dane: PodsumowanieSezonu }
-  | { typ: 'awans' | 'spadek' | 'mistrzostwo'; rok: number; klub: string; poziom: Poziom; miejsce: number; punkty: number }
+  | { typ: 'awans' | 'spadek' | 'mistrzostwo'; rok: number; klub: string; poziom: Poziom; miejsce: number; punkty: number; kraj?: Kraj }
+  | { typ: 'propozycje'; rok: number; klub: string; poziom: Poziom; oferty: OfertaPoSezonie[] }
   | { typ: 'puchar'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string }
   | { typ: 'europa'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string; rozgrywki: TypEuropy }
   | { typ: 'scenariusz'; rok: number; klub: string; poziom: Poziom; scenariusz: Scenariusz; udany: boolean }
   | { typ: 'zwolnienie'; rok: number; klub: string; poziom: Poziom; propozycje: number[] }
   | { typ: 'bankructwo' | 'rozwiazanie'; rok: number; klub: string; poziom: Poziom; saldo: number };
 
+/** Propozycja pracy na nowy sezon. Dane klubu są zapisane, bo zagraniczny może jeszcze nie istnieć w świecie. */
+export interface OfertaPoSezonie {
+  klub: number;
+  kraj?: Kraj;
+  nazwa: string;
+  poziom: Poziom;
+  sila: number;
+  /** Miejsce w ostatnim sezonie. */
+  miejsce: number;
+  mnoznik: number;
+}
+
+/** Zmiany z ostatniego tygodnia. Pary to stan przed i po. */
+export interface SkrotTygodnia {
+  rok: number;
+  tydzien: number;
+  kasa: number;
+  /** Największe pozycje z kasy. */
+  pozycje: [KategoriaTransakcji, number][];
+  miejsce: [number, number];
+  kibice: [number, number];
+  zaufanie: [number, number];
+  cechy: { nazwa: string; cecha: Cecha; z: number; na: number }[];
+  forma: { nazwa: string; z: number; na: number }[];
+  morale: { nazwa: string; z: number; na: number }[];
+  urazy: string[];
+  wrocili: string[];
+}
+
 export interface PodsumowanieSezonu {
   rok: number;
   poziom: Poziom;
+  kraj?: Kraj;
   miejsce: number;
   punkty: number;
   cel: CelZarzadu;
@@ -393,6 +430,7 @@ export interface WpisKariery {
   rok: number;
   klub: string;
   poziom: Poziom;
+  kraj?: Kraj;
   miejsce: number;
   punkty: number;
   wydarzenie: '' | 'awans' | 'spadek' | 'mistrzostwo' | 'zwolnienie' | 'bankructwo' | 'rozwiazanie';
@@ -617,6 +655,9 @@ export interface StanGry {
   renoma: number;
   /** Propozycja pracy ważna do końca tygodnia. `mnoznik` dotyczy pensji trenera. */
   ofertaPracy: { klub: number; mnoznik: number } | null;
+  /** Mistrzowie lig zagranicznych z sezonów, które rozegrał tam gracz. */
+  mistrzowieZagranicy: { rok: number; kraj: Kraj; klub: string }[];
+  skrot: SkrotTygodnia | null;
   /** Kluby, które gracz prowadził wcześniej. */
   dawneKluby: number[];
   /** Kto ma z nami rachunki do wyrównania. */

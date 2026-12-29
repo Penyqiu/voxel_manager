@@ -3,6 +3,7 @@ import { LIGI } from '../../config/ligi.ts';
 import { FINANSE } from '../../config/klub.ts';
 import { BARWY } from '../../content/kluby.ts';
 import { KLUBY_EUROPY, PUCHARY_EUROPY, RUNDY_EUROPY } from '../../content/kariera.ts';
+import { KRAJE } from '../../content/zagranica.ts';
 import { ogranicz } from '../liczby.ts';
 import { losZakres, nowyRng, skrot, szansa, wybierz } from '../rng/rng.ts';
 import { nowaKadra, pustaTaktyka } from '../model/generator.ts';
@@ -23,7 +24,8 @@ const stawka = (typ: TypEuropy): number => LIGI[1].przychod * E.stawka[typ];
 function dodajRunde(s: StanGry, runda: number): void {
   const e = s.europa!;
   const r = nowyRng(skrot(s.seed, 'europa', s.sezon.rok, runda));
-  const wolne = KLUBY_EUROPY.filter((x) => !e.kluby.some((k) => x.startsWith(`${k.nazwa}|`)));
+  const nasz = mojKlub(s).zagranica;
+  const wolne = KLUBY_EUROPY.filter((x) => !(nasz && x.endsWith(`|${KRAJE[nasz].nazwa}`)) && !e.kluby.some((k) => x.startsWith(`${k.nazwa}|`)));
   const [nazwa, miejscowosc, kraj] = wybierz(r, wolne).split('|') as [string, string, string];
   const id = ID_ZAGRANICY + runda;
   const kadra = nowaKadra(r, () => s.nastepnyId++, E.sila[e.typ][runda - 1]! + losZakres(r, -1, 1), 1, s.sezon.rok);

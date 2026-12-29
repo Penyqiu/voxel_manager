@@ -59,6 +59,8 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
     const t = s.turniej as { rok: number; kadrowicz: number } | null;
     return { ...s, odsloniete: true, turniej: t && { ...t, typy: null, szatnia: zakladSzatni(s as unknown as StanGry, t.rok, t.kadrowicz) } };
   },
+  // Praca za granicą i tygodniowy skrót. Pierwszy skrót powstanie po najbliższym tygodniu.
+  13: (s) => ({ ...s, mistrzowieZagranicy: [], skrot: null }),
 };
 
 export class BladZapisu extends Error {}

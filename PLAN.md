@@ -690,6 +690,11 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | W pierwszym sezonie ekrany i trudniejsze panele odsłaniają się co tydzień lub dwa. Wyłączenie samouczka albo „Pokaż wszystko” odsłania całość. Wyzwania i stare zapisy pokazują wszystko od razu, a sprawa do decyzji zawsze pokazuje swój ekran | przyjęte po wersji 1.0 |
 | Sponsor, który opuścił ostatni klub B-klasy, oddaje połowę pieniędzy pozostałym klubom. Dzięki temu finanse są dalej od obu granic testu | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
+| Ligi zagraniczne liczą się w tle z ziarna gry, a pełne kadry ma tylko kraj, w którym pracuje gracz (kluby 81-90) | zwykła kariera nie jest wolniejsza, zapis nie rośnie, a balans Polski się nie zmienia |
+| Osiem krajów po jednej lidze, każda na poziomie i z pieniędzmi jednej polskiej ligi, bez awansów i spadków | nie trzeba osobnego balansu, a celem za granicą jest mistrzostwo |
+| Letnie telefony prezesów zastąpił jeden ekran z najwyżej trzema propozycjami po sezonie. W trakcie sezonu telefon może zadzwonić tylko zimą i tylko z kraju pracy albo z Polski | wybór klubu to jedna decyzja, a nie seria przerw |
+| Czołowe kluby z Polski dzwonią do trenera za granicą, nawet gdy są słabsze od jego zespołu | inaczej najlepszy zespół za granicą nie miałby jak wrócić |
+| Skrót tygodnia obejmuje cały tydzień kasy razem z transferami, a cechy i formę porównuje tuż przed tygodniem i po nim | kwota zgadza się z listą transakcji |
 
 ## 18. Po wersji 1.0
 
@@ -711,7 +716,9 @@ Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyni
 
 Potem: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
 
-Najnowsze: poprawki balansu, kupon z pytaniami o szatnię, sędzia przy monitorze i ekrany odsłaniane w pierwszym sezonie.
+Najnowsze: skrót zmian po tygodniu, osiem lig zagranicznych i propozycje pracy po sezonie.
+
+Potem: poprawki balansu, kupon z pytaniami o szatnię, sędzia przy monitorze i ekrany odsłaniane w pierwszym sezonie.
 
 Potem: wygląd epoki, technika i przepisy według lat, wielkie turnieje z kuponem.
 

@@ -34,8 +34,8 @@ export const REPREZENTACJA = {
 
 export const RYNEK_TRENEROW = {
   start: 20, spelniony: 6, niespelniony: -3, wyraznieNiespelniony: -12, awans: 12, mistrz: 15, spadek: -10, puchar: 5, europa: 20, zwolnienie: -8,
-  /** Tygodnie, w których dzwonią prezesi, i szansa telefonu przy pełnej renomie. */
-  tygodnie: [0, 1, 2, 12] as readonly number[], szansa: 0.25,
+  /** Tydzień, w którym dzwonią prezesi, i szansa telefonu przy pełnej renomie. Latem propozycje przychodzą razem, na koniec sezonu. */
+  tygodnie: [12] as readonly number[], szansa: 0.4,
   /** Przy tej renomie odzywają się też kluby o dwie ligi wyżej. */
   dwieLigi: 85,
   mnoznik: [1.1, 1.5] as const,

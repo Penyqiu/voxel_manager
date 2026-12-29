@@ -32,11 +32,12 @@ import { tydzienBudowy } from '../club/stadion.ts';
 import { tydzienTreningu, treningAI } from '../club/trening.ts';
 import { noweOferty, odswiezListe, silaKlubu, transferyAI } from '../club/transfery.ts';
 import { losujZdarzenie } from '../events/zdarzenia.ts';
-import { kadra, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, oknoTransferowe, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
+import { KLUBOW_W_POLSCE, kadra, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, oknoTransferowe, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { poDerbach, wyznaczRywala, zadra } from './derby.ts';
 import { rundaDoRozegrania, widzowiePucharu, zamknijRunde } from './puchar.ts';
 import { meczeKolejki, meczKlubu } from './terminarz.ts';
-import { tabelaLigi } from './tabela.ts';
+import { miejsceKlubu, tabelaKlubu, tabelaLigi } from './tabela.ts';
+import { skrotTygodnia, zrobMigawke } from './skrot.ts';
 import { zakonczSezon } from './koniec.ts';
 import { nemezisPoMeczu, pilnujNemezisa, podkupywanie } from './nemezis.ts';
 import { warunkiMeczu } from './warunki.ts';
@@ -288,6 +289,8 @@ function rozegrajKolejke(s: StanGry, kolejka: number, decyzje: readonly DecyzjaM
   const sily = new Map(s.kluby.map((k) => [k.id, silaKlubu(s, k)]));
   const miejsca = new Map<number, number>();
   for (const p of new Set(s.kluby.map((k) => k.poziom))) tabelaLigi(s, p).forEach((w, i) => miejsca.set(w.klub, i + 1));
+  const obcy = s.kluby[KLUBOW_W_POLSCE];
+  if (obcy) tabelaKlubu(s, obcy.id).forEach((w, i) => miejsca.set(w.klub, i + 1));
   const pauzujacy = Object.values(s.zawodnicy).filter((z) => z.zawieszenie > 0);
   for (const m of meczeKolejki(s.sezon.mecze, kolejka)) {
     const dom = klub(s, m.dom);
@@ -392,6 +395,7 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
     if (bledy.length) return bledy[0]!;
   }
   if (m?.europa) return srodekTygodnia(s, m, decyzje);
+  const migawka = zrobMigawke(s);
   if (m) rozliczRady(s, m);
   if (kolejka) rozegrajKolejke(s, kolejka, decyzje, minuty);
   if (puchar.length) rozegrajRunde(s, puchar, decyzje, minuty);
@@ -422,6 +426,8 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   }
   s.efekty = { frekwencja: 1, sila: 0, bezDomu: false };
   if (sprawdzBankructwo(s)) return null;
+  // Po ostatnim tygodniu zmiany pokazuje podsumowanie sezonu.
+  s.skrot = s.sezon.tydzien === TYGODNI - 1 ? null : skrotTygodnia(s, migawka);
   if (m) zadajPytanie(s, m);
   if (s.sezon.tydzien === TYGODNI - 1) zakonczSezon(s);
   else {
@@ -487,7 +493,7 @@ function sprawdzBankructwo(s: StanGry): boolean {
   }
   s.koniecGry = 'bankructwo';
   s.ekrany = [{ typ: 'bankructwo', rok: s.sezon.rok, klub: `${k.nazwa} ${k.miejscowosc}`, poziom: k.poziom, saldo: k.saldo }];
-  s.kariera.push({ rok: s.sezon.rok, klub: `${k.nazwa} ${k.miejscowosc}`, poziom: k.poziom, miejsce: tabelaLigi(s, k.poziom).findIndex((w) => w.klub === k.id) + 1, punkty: 0, wydarzenie: 'bankructwo' });
+  s.kariera.push({ rok: s.sezon.rok, klub: `${k.nazwa} ${k.miejscowosc}`, poziom: k.poziom, miejsce: miejsceKlubu(s, k.id), ...(k.zagranica && { kraj: k.zagranica }), punkty: 0, wydarzenie: 'bankructwo' });
   return true;
 }
 

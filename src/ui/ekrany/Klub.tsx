@@ -13,14 +13,13 @@ import { pensjaPodstawowa, pensjaTrenera } from '../../sim/club/otoczenie.ts';
 import { FINAL } from '../../sim/season/europa.ts';
 import { cierpliwosc, opisUmowy } from '../../sim/club/otoczenie.ts';
 import { kosztPodgladu, trenerRywala, znamyTrenera } from '../../sim/season/trenerzy.ts';
-import { LIGI } from '../../config/ligi.ts';
 import { naWynajetym, pogodaMeczu, prognoza, progBankructwa } from '../../sim/club/finanse.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { dostepny, nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { POZYCJE, type StanGry } from '../../sim/model/typy.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
-import { miejsceKlubu, tabelaLigi } from '../../sim/season/tabela.ts';
-import { klub, mojaKadra, mojKlub, miesiac, pelnaNazwa, rokKalendarzowy } from '../../sim/stan.ts';
+import { miejsceKlubu, tabelaKlubu } from '../../sim/season/tabela.ts';
+import { taSamaLiga, nazwaLigi, klub, mojaKadra, mojKlub, miesiac, pelnaNazwa, rokKalendarzowy } from '../../sim/stan.ts';
 import { KALENDARZ } from '../../content/nawiazania.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
 import { useGra } from '../../state/gra.ts';
@@ -34,6 +33,7 @@ import { Konferencja, ProsbaOWolne, Wyjazd } from '../zycie.tsx';
 import { KuponTurnieju } from '../turniej.tsx';
 import { moznaTypowac } from '../../sim/season/turniej.ts';
 import { Skutki, znaczek, znaczkiSkutkow } from '../skutki.tsx';
+import { SkrotPanel } from '../skrot.tsx';
 import { Zwijane } from '../zwijane.tsx';
 import { TabelaLigowa } from './Liga.tsx';
 
@@ -137,7 +137,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
   if (praca) doZalatwienia.push({ klucz: 'praca', tytul: `Dzwoni prezes: ${pelnaNazwa(praca)}`, od: praca.nazwa, tresc: (
         <section className="panel zdarzenie" aria-label="Oferta pracy">
           <header><h2>Dzwoni prezes: {pelnaNazwa(praca)}</h2></header>
-          <p className="opowiesc">„Panie trenerze, obserwujemy Pana. Mamy dla Pana biurko, czajnik i drużynę.” {LIGI[praca.poziom].nazwa}, {miejsceKlubu(s, praca.id)}. miejsce, siła {x1(silaKlubu(s, praca))}, kasa {zl(praca.saldo)}. Oferta jest ważna do końca tygodnia.</p>
+          <p className="opowiesc">„Panie trenerze, obserwujemy Pana. Mamy dla Pana biurko, czajnik i drużynę.” {nazwaLigi(praca)}, {miejsceKlubu(s, praca.id)}. miejsce, siła {x1(silaKlubu(s, praca))}, kasa {zl(praca.saldo)}. Oferta jest ważna do końca tygodnia.</p>
           <div className="wybory">
             <button type="button" onClick={() => setOdejscie(true)}><strong>Przyjmij pracę</strong><span>Pensja {zl(Math.round(pensjaPodstawowa(praca.poziom) * s.ofertaPracy!.mnoznik))} za sezon, teraz masz {zl(pensjaTrenera(s))} · dawny klub będzie miał żal</span></button>
             <button type="button" onClick={() => zrob({ typ: 'odrzucPrace' })}><strong>Zostaję</strong><Skutki lista={[znaczek('zarzad', 'Zaufanie zarządu +5', 1), znaczek('kibice', 'Nastrój kibiców +4', 1)]} /></button>
@@ -164,7 +164,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
             <dl className="fakty">
               <div><dt>Miejsce</dt><dd>{m.europa && m.kolejka === FINAL ? 'neutralne boisko' : m.dom === k.id ? (naWynajetym(k) || s.efekty.bezDomu ? 'u siebie, bez przewagi boiska' : 'u siebie') : 'wyjazd'}</dd></div>
               <div><dt>Pogoda</dt><dd>{POGODA[pogodaMeczu(s, s.sezon.tydzien, m.dom)]}</dd></div>
-              <div><dt>Rywal</dt><dd>{'kraj' in rywal ? String(rywal.kraj) : rywal.poziom === k.poziom ? `${miejsceKlubu(s, rywal.id)}. w tabeli` : LIGI[rywal.poziom].nazwa}, siła {x1(silaKlubu(s, rywal))}</dd></div>
+              <div><dt>Rywal</dt><dd>{'kraj' in rywal ? String(rywal.kraj) : taSamaLiga(rywal, k) ? `${miejsceKlubu(s, rywal.id)}. w tabeli` : nazwaLigi(rywal)}, siła {x1(silaKlubu(s, rywal))}</dd></div>
               <div><dt>My</dt><dd>{miejsceKlubu(s, k.id)}. w tabeli, siła {x1(silaKlubu(s, k))}</dd></div>
             </dl>
             {m.europa && <p className="cichy">Mecz w środku tygodnia. Po nim czeka jeszcze liga{m.dom === k.id ? '' : ', a po dalekim wyjeździe nogi będą cięższe'}.</p>}
@@ -190,6 +190,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
           </>
         )}
       </Panel>
+    {s.skrot && <SkrotPanel skrot={s.skrot} />}
     <Skrzynka key={`${s.sezon.rok}-${s.sezon.tydzien}-${doZalatwienia.map((x) => x.klucz).join()}`} s={s} pilne={doZalatwienia} />
     <div className="siatka dwa-rowne">
       <div className="kolumna">
@@ -198,8 +199,8 @@ export function KlubEkran({ s }: { s: StanGry }) {
         <Panel tytul="Sprawy do załatwienia" zwijany="sprawy" obok={pilnych ? <b className="znacznik zly">pilne: {pilnych}</b> : lista.length ? String(lista.length) : 'spokój'}>
           {lista.length ? <ul className="braki">{lista.map((b) => <li key={b.tekst} className={b.zle ? 'zle' : ''}>{b.zle && <b>Pilne: </b>}{b.tekst}</li>)}</ul> : <p className="cichy">Wszystko gra. Nawet kret się uspokoił.</p>}
         </Panel>
-        <TabelaLigowa s={s} poziom={k.poziom} wiersze={tabelaLigi(s, k.poziom)} skrocona />
-        <button type="button" className="lekki" onClick={() => przejdz('liga')}>Zobacz wszystkie osiem lig</button>
+        <TabelaLigowa s={s} poziom={k.poziom} kraj={k.zagranica} wiersze={tabelaKlubu(s, k.id)} skrocona />
+        <button type="button" className="lekki" onClick={() => przejdz('liga')}>Zobacz wszystkie ligi</button>
         {k.trening && mojaKadra(s).some((z) => z.goleKariera > 0) && <Panel tytul="Najskuteczniejsi" zwijany="strzelcy">
           <ol className="krotka">{mojaKadra(s).filter((z) => z.stat.gole > 0).sort((a, b) => b.stat.gole - a.stat.gole).slice(0, 5).map((z) => <li key={z.id}>{nazwaZawodnika(z)} <b>{z.stat.gole}</b></li>)}</ol>
         </Panel>}

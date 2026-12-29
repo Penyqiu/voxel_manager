@@ -2,16 +2,16 @@ import { DERBY } from '../../config/klub.ts';
 import { ogranicz } from '../liczby.ts';
 import { skrot } from '../rng/rng.ts';
 import type { Mecz, StanGry } from '../model/typy.ts';
-import { klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, wiadomosc, zmienMorale } from '../stan.ts';
+import { klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, taSamaLiga, wiadomosc, zmienMorale } from '../stan.ts';
 
 /** Rywal zostaje, dopóki gra w tej samej lidze. Potem wraca najstarszy znajomy albo nowy klub zza miedzy. */
 export function wyznaczRywala(s: StanGry): void {
   const moj = mojKlub(s);
   const d = s.derby;
-  if (d.rywal && d.rywal !== moj.id && klub(s, d.rywal).poziom === moj.poziom) return;
+  if (d.rywal && d.rywal !== moj.id && taSamaLiga(klub(s, d.rywal), moj)) return;
   const spotkania = (id: number) => (d.bilanse[id] ?? [0, 0, 0]).reduce((a, b) => a + b, 0);
   const odleglosc = (id: number) => skrot(s.seed, 'miedza', Math.min(id, moj.id), Math.max(id, moj.id));
-  const [r] = klubyLigi(s, moj.poziom).filter((k) => k.id !== moj.id)
+  const [r] = klubyLigi(s, moj.poziom, moj.zagranica).filter((k) => k.id !== moj.id)
     .sort((a, b) => spotkania(b.id) - spotkania(a.id) || odleglosc(a.id) - odleglosc(b.id));
   d.rywal = r!.id;
   wiadomosc(s, `Rywal zza miedzy w tym sezonie: ${pelnaNazwa(r!)}. Na derby przyjdzie więcej ludzi.`);

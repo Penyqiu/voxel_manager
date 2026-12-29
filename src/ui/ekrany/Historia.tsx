@@ -1,13 +1,14 @@
 import { NAZWA_TURNIEJU } from '../../content/turnieje.ts';
 import { turniejRoku } from '../../sim/season/turniej.ts';
 import { LIGI } from '../../config/ligi.ts';
+import { KRAJE } from '../../content/zagranica.ts';
 import { PUCHARY_EUROPY } from '../../content/kariera.ts';
 import type { StanGry, WpisKariery } from '../../sim/model/typy.ts';
 import { OSIAGNIECIA, type Osiagniecie } from '../../content/osiagniecia.ts';
 import type { RekordMeczu } from '../../sim/model/typy.ts';
 import { liczba } from '../format.ts';
 import { kartki } from '../../sim/club/kronika.ts';
-import { klub, miesiac, mojKlub, nazwaSezonu, pelnaNazwa, rokKalendarzowy } from '../../sim/stan.ts';
+import { nazwaLigi, klub, miesiac, mojKlub, nazwaSezonu, pelnaNazwa, rokKalendarzowy } from '../../sim/stan.ts';
 import { Panel } from '../wspolne.tsx';
 
 const WYDARZENIE: Record<WpisKariery['wydarzenie'], string> = {
@@ -20,7 +21,7 @@ function Droga({ wpisy }: { wpisy: WpisKariery[] }) {
   const [dx, dy, x0] = [Math.min(60, 620 / Math.max(1, t.length)), 26, 100];
   const pkt = t.map((w, i) => [x0 + dx * (i + 0.5), 14 + (w.poziom - 1) * dy + ((w.miejsce - 1) / 9) * (dy - 8)] as const);
   return (
-    <svg className="droga" viewBox={`0 0 740 ${dy * 8 + 30}`} role="img" aria-label={`Droga klubu: ${t.map((w) => `${nazwaSezonu(w.rok)} ${LIGI[w.poziom].nazwa} ${w.miejsce}. miejsce`).join(', ')}`}>
+    <svg className="droga" viewBox={`0 0 740 ${dy * 8 + 30}`} role="img" aria-label={`Droga klubu: ${t.map((w) => `${nazwaSezonu(w.rok)} ${nazwaLigi({ poziom: w.poziom, zagranica: w.kraj })} ${w.miejsce}. miejsce`).join(', ')}`}>
       {([1, 2, 3, 4, 5, 6, 7, 8] as const).map((p) => <g key={p}><rect x={x0} y={6 + (p - 1) * dy} width="630" height={dy - 2} /><text x="0" y={23 + (p - 1) * dy} fontSize="13">{LIGI[p].nazwa}</text></g>)}
       <polyline points={pkt.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" />
       {pkt.map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="6" className={t[i]!.wydarzenie === 'mistrzostwo' ? 'mistrz' : ''} /><text x={x} y={dy * 8 + 22} fontSize="11" textAnchor="middle">{String(t[i]!.rok % 100).padStart(2, '0')}</text></g>)}
@@ -82,12 +83,12 @@ export function Historia({ s }: { s: StanGry }) {
       <div className="kolumna"><Panel tytul="Kariera trenera">
         {s.kariera.length ? <><Droga wpisy={s.kariera} />
           <table className="dane"><thead><tr><th scope="col">Sezon</th><th scope="col">Klub</th><th scope="col">Liga</th><th scope="col">Miejsce</th><th scope="col">Punkty</th><th scope="col">Wydarzenie</th></tr></thead>
-            <tbody>{[...s.kariera].reverse().map((w, i) => <tr key={i}><td>{nazwaSezonu(w.rok)}</td><td>{w.klub}</td><td>{LIGI[w.poziom].nazwa}</td><td className="wazna">{w.miejsce}</td><td>{w.punkty}</td><td>{WYDARZENIE[w.wydarzenie]}</td></tr>)}</tbody></table></>
+            <tbody>{[...s.kariera].reverse().map((w, i) => <tr key={i}><td>{nazwaSezonu(w.rok)}</td><td>{w.klub}</td><td>{nazwaLigi({ poziom: w.poziom, zagranica: w.kraj })}</td><td className="wazna">{w.miejsce}</td><td>{w.punkty}</td><td>{w.kraj && w.wydarzenie === 'mistrzostwo' ? `★ mistrzostwo: ${KRAJE[w.kraj].nazwa}` : WYDARZENIE[w.wydarzenie]}</td></tr>)}</tbody></table></>
           : <p>Pierwszy sezon jeszcze trwa. Tutaj pojawi się droga klubu przez ligi.</p>}
       </Panel><Osiagniecia s={s} /></div>
       <div className="kolumna"><Kronika s={s} /><Kartki s={s} />
         {s.turnieje.length > 0 && <Panel tytul="Wielkie turnieje"><ul className="krotka">{[...s.turnieje].reverse().map((x) => { const t = turniejRoku(s.seed, x.rok)!; return <li key={x.rok}><span>{NAZWA_TURNIEJU[t.typ]} {x.rok}: {t.final[0]}{x.kadrowicz && `. W kadrze: ${x.kadrowicz}`}</span> <b>{x.trafione === null ? 'bez kuponu' : `kupon ${x.trafione} z 3`}</b></li>; })}</ul></Panel>}
-        <Panel tytul={`${pelnaNazwa(k)}`}><p>Mistrzostwa Polski: {k.tytuly}. Reputacja: {Math.round(k.reputacja)} na 100.</p>
+        <Panel tytul={`${pelnaNazwa(k)}`}><p>{k.zagranica ? 'Mistrzostwa kraju' : 'Mistrzostwa Polski'}: {k.tytuly}. Reputacja: {Math.round(k.reputacja)} na 100.</p>
           <p>Puchary gminne: {s.puchary.length ? s.puchary.map((p) => `${nazwaSezonu(p.rok)} (${p.klub})`).join(', ') : 'jeszcze żadnego'}.</p>
           {s.pucharyHali.length > 0 && <p>Turnieje w hali: {s.pucharyHali.map((p) => `zima ${p.rok + 1} (${p.klub})`).join(', ')}.</p>}</Panel>
         {s.pucharyEuropy.length > 0 && <Panel tytul="Trofea z zagranicy"><ul className="krotka">{s.pucharyEuropy.map((p) => <li key={p.rok}>{nazwaSezonu(p.rok)}: {PUCHARY_EUROPY[p.typ].nazwa} ({p.klub})</li>)}</ul></Panel>}

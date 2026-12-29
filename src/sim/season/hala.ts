@@ -30,7 +30,7 @@ export function zapiszNaHale(s: StanGry): string | null {
   const k = mojKlub(s);
   const sasiednia = (k.poziom === 8 ? 7 : k.poziom + 1) as Poziom;
   const rywale = [
-    ...potasuj(r, klubyLigi(s, k.poziom).filter((x) => x.id !== k.id)).slice(0, H.zLigi),
+    ...potasuj(r, klubyLigi(s, k.poziom, k.zagranica).filter((x) => x.id !== k.id)).slice(0, H.zLigi),
     ...potasuj(r, klubyLigi(s, sasiednia)).slice(0, 7 - H.zLigi),
   ].map((x) => x.id);
   const ids = potasuj(r, [k.id, ...rywale]);

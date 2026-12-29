@@ -3,6 +3,7 @@ export const PRZELOMY = {
   awans: { tytul: 'Awans!', tekst: 'Remiza świeci światłami, sołtys płacze, a kapitan zgubił but. Następny sezon: {liga}.' },
   spadek: { tytul: 'Spadek', tekst: 'Cisza w szatni, słychać tylko lodówkę. Następny sezon: {liga}. Wpływy będą mniejsze, a najlepsi mogą chcieć odejść.' },
   mistrzostwo: { tytul: 'Mistrz Polski!', tekst: '{klub} na szczycie. Ktoś z tyłu pyta, czy to na pewno ten sam klub, w którym krowy wchodziły na murawę. Możesz grać dalej i bronić tytułu.' },
+  propozycje: { tytul: 'Telefon się urywa', tekst: 'Sezon się skończył, a prezesi sprawdzają, czy umiesz się pakować. Klub {klub} liczy, że zostaniesz.' },
   puchar: { tytul: 'Puchar jest nasz!', tekst: '{klub} zdobywa puchar gminny. Puchar cieknie, ale barszcz mieści się w nim znakomicie.' },
   europa: { tytul: 'Europa klęczy!', tekst: '{klub} zdobywa puchar za granicą. Na lotnisku czeka orkiestra strażacka, a celnik pyta, czy puchar jest do oclenia.' },
   scenariusz: { tytul: 'Koniec wyzwania', tekst: '' },

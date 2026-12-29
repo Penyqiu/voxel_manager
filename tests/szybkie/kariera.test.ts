@@ -267,7 +267,7 @@ describe('rynek trenerów i odwet', () => {
     for (let i = 0; i < 80; i++) {
       const s = gra(`${seed}${i}`);
       s.renoma = 100;
-      s.sezon.tydzien = 1;
+      s.sezon.tydzien = 12;
       telefonPrezesa(s);
       if (s.ofertaPracy) return s;
     }
@@ -281,7 +281,7 @@ describe('rynek trenerów i odwet', () => {
     expect(k.poziom).toBeGreaterThanOrEqual(6);
     const cichy = gra('cichy');
     cichy.renoma = 0;
-    cichy.sezon.tydzien = 1;
+    cichy.sezon.tydzien = 12;
     telefonPrezesa(cichy);
     expect(cichy.ofertaPracy).toBeNull();
   });

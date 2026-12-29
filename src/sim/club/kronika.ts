@@ -50,7 +50,7 @@ export function przyznaj(s: StanGry, id: Osiagniecie, rok = s.sezon.rok): void {
 export function sprawdzOsiagniecia(s: StanGry): void {
   const kr = s.kronika;
   const w = Object.values(kr.ludzie);
-  const mistrzostwa = s.kariera.filter((x) => x.wydarzenie === 'mistrzostwo').map((x) => x.rok);
+  const mistrzostwa = s.kariera.filter((x) => x.wydarzenie === 'mistrzostwo' && !x.kraj).map((x) => x.rok);
   const warunki: Partial<Record<Osiagniecie, boolean>> = {
     pierwsza: !!kr.zwyciestwo,
     pogrom: (kr.zwyciestwo?.liczba ?? 0) >= 5,
@@ -67,12 +67,14 @@ export function sprawdzOsiagniecia(s: StanGry): void {
     czysteRece: s.afera.zgloszenia > 0,
     epoka: NAWIAZANIA.filter((z) => s.ostatnieZdarzenia[z.id] !== undefined).length >= 20,
     dom: s.portfel.zakupy.includes('dom'),
-    ekstraklasa: mojKlub(s).poziom === 1,
+    ekstraklasa: mojKlub(s).poziom === 1 && !mojKlub(s).zagranica,
     mistrz: mistrzostwa.length > 0,
     dublet: s.puchary.some((p) => mistrzostwa.includes(p.rok)),
+    paszport: !!mojKlub(s).zagranica,
+    obcyMistrz: s.kariera.some((x) => x.wydarzenie === 'mistrzostwo' && !!x.kraj),
     europa: s.pucharyEuropy.length > 0,
     wyzwanie: s.scenariusz?.stan === 'udany',
-    twardziel: s.trudnosc === 'twardy' && mojKlub(s).poziom === 1,
+    twardziel: s.trudnosc === 'twardy' && mojKlub(s).poziom === 1 && !mojKlub(s).zagranica,
   };
   for (const [id, spelniony] of Object.entries(warunki)) if (spelniony) przyznaj(s, id as Osiagniecie);
 }

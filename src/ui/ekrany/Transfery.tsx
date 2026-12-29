@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { KADRA } from '../../config/zawodnicy.ts';
-import { LIGI } from '../../config/ligi.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { funduszPlac } from '../../sim/club/finanse.ts';
 import { oplataWypozyczenia, powodBezWypozyczenia, powrotZWypozyczenia } from '../../sim/club/wypozyczenia.ts';
@@ -8,7 +7,7 @@ import { cenaKlubu, kwotaZKlauzula, oczekiwania, przedzial, wartosc, zakazTransf
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import type { Pozycja, StanGry, Zawodnik } from '../../sim/model/typy.ts';
-import { klub, mojKlub, nazwaSezonu, oknoTransferowe, pelnaNazwa } from '../../sim/stan.ts';
+import { nazwaLigi, klub, mojKlub, nazwaSezonu, oknoTransferowe, pelnaNazwa } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { ile, POZYCJA, zl } from '../format.ts';
 import { Okno, Panel, Potwierdz, Przycisk, Zakladki, ZnakPozycji } from '../wspolne.tsx';
@@ -35,7 +34,7 @@ export function Transfery({ s }: { s: StanGry }) {
         return (
           <section className="panel zdarzenie" key={o.id} aria-label="Oferta za zawodnika">
             <header><h2>{o.nemezis && s.nemezis ? <>{s.nemezis.nazwa} chce podkupić naszego zawodnika do klubu {pelnaNazwa(klub(s, o.klub))}</> : o.odwet ? <>{pelnaNazwa(klub(s, o.klub))} próbuje podebrać nam zawodnika</> : <>Oferta: {pelnaNazwa(klub(s, o.klub))} chce kupić naszego zawodnika</>}</h2></header>
-            <p className="opowiesc"><ZnakPozycji p={z.pozycja} /> <b>{nazwaZawodnika(z)}</b>, {z.wiek} lat, siła {Math.round(silaZawodnika(z))}. {LIGI[klub(s, o.klub).poziom].nazwa} daje <b>{zl(o.kwota)}</b>, a jego wartość to {zl(wartosc(z, k.poziom, s.sezon.rok))}. Bez Twojej zgody nigdzie nie pójdzie{o.odwet ? ', ale to klub, który ma do nas żal. Po odmowie zamiesza zawodnikowi w głowie: morale −8, a może nawet zechce odejść' : klub(s, o.klub).poziom < k.poziom ? ', ale odmowa popsuje mu humor' : ''}.</p>
+            <p className="opowiesc"><ZnakPozycji p={z.pozycja} /> <b>{nazwaZawodnika(z)}</b>, {z.wiek} lat, siła {Math.round(silaZawodnika(z))}. {nazwaLigi(klub(s, o.klub))} daje <b>{zl(o.kwota)}</b>, a jego wartość to {zl(wartosc(z, k.poziom, s.sezon.rok))}. Bez Twojej zgody nigdzie nie pójdzie{o.odwet ? ', ale to klub, który ma do nas żal. Po odmowie zamiesza zawodnikowi w głowie: morale −8, a może nawet zechce odejść' : klub(s, o.klub).poziom < k.poziom ? ', ale odmowa popsuje mu humor' : ''}.</p>
             <div className="przyciski"><button type="button" className="glowny" onClick={() => { setProcent(0); setSprzedaz(o.id); }}>Sprzedaj za {zl(o.kwota)}</button><button type="button" onClick={() => zrob({ typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false })}>Odrzuć ofertę</button></div>
           </section>
         );
@@ -49,7 +48,7 @@ export function Transfery({ s }: { s: StanGry }) {
             const kl = z.klubId === null ? null : klub(s, z.klubId);
             return (
               <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}<small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small><small className="waska-tabela">{z.wiek} lat, {kl ? `${pelnaNazwa(kl)}, wart. ${zl(wartosc(z, kl.poziom, s.sezon.rok))}` : 'wolny'}</small></td><td className="szeroka">{z.wiek}</td><td className="wazna">{silaWidoczna(s, z)}</td>
-                <td className="szeroka">{kl ? <>{pelnaNazwa(kl)}<small>{LIGI[kl.poziom].nazwa}</small></> : <b>wolny</b>}</td><td className="kwota szeroka">{kl ? zl(wartosc(z, kl.poziom, s.sezon.rok)) : 'za darmo'}</td>
+                <td className="szeroka">{kl ? <>{pelnaNazwa(kl)}<small>{nazwaLigi(kl)}</small></> : <b>wolny</b>}</td><td className="kwota szeroka">{kl ? zl(wartosc(z, kl.poziom, s.sezon.rok)) : 'za darmo'}</td>
                 <td className="kwota">{zl(oczekiwania(s, z, false))}<small>{jestZawodowa(k.poziom) ? 'za sezon' : 'za podpis'}</small></td>
                 <td><button type="button" onClick={() => setOferta(z.id)}>Złóż ofertę</button></td></tr>
             );
