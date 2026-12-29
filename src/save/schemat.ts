@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
 import { PYTANIA } from '../content/gazeta.ts';
+import { PYTANIA_KONFERENCJI } from '../content/konferencja.ts';
 import { WATKI } from '../content/watki.ts';
 import { OSIAGNIECIA } from '../content/osiagniecia.ts';
 import { REZERWY } from '../config/zarzad.ts';
-import { ATRAKCJE, DIAGNOZY, POWODY_PROSB, TRANSPORTY, KTO_W_REZERWACH, RUCHY, TYPY_PREZESOW, GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { OKAZJE_KONFERENCJI, TONY_KONFERENCJI, ATRAKCJE, DIAGNOZY, POWODY_PROSB, TRANSPORTY, KTO_W_REZERWACH, RUCHY, TYPY_PREZESOW, GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
 const int = z.number().int();
@@ -93,6 +94,7 @@ const raport = z.object({
   gole: z.array(z.object({ minuta: int, druzyna, nazwa: z.string() })),
   przyczyny: z.array(z.object({ czynnik: z.enum(['sila', 'taktyka', 'zmeczenie', 'oslabienie', 'boisko', 'skutecznosc', 'bramkarz', 'los']), tekst: z.string(), wplyw: z.number() })),
   odprawa: z.object({ typ: odprawa, trafiona: z.boolean() }).optional(),
+  konferencja: z.object({ naglowek: z.string(), ton: z.enum(TONY_KONFERENCJI), skutki: z.object({ kibice: z.number().optional(), zaufanie: z.number().optional(), morale: z.number().optional() }).optional() }).optional(),
   warunki: z.object({ sedzia: z.enum(SEDZIOWIE_ID), murawa: z.enum(STANY_MURAWY) }).optional(),
   finanse: z.array(z.object({ opis: z.string(), kwota: int })),
   przebieg: z.object({ przewaga: z.array(z.number()).length(18), strzaly: z.array(z.object({ minuta: int, druzyna, zawodnik: id, xg: z.number(), wynik: z.enum(['gol', 'obrona', 'pudlo', 'blok']), karny: z.boolean().optional() })) }).optional(),
@@ -173,6 +175,8 @@ export const schematStanu = z.object({
   }),
   organizacja: z.object({ catering: obsluga, ochrona: obsluga, atrakcja: z.enum(ATRAKCJE), ostatnia: z.enum(ATRAKCJE) }),
   analiza: z.object({ wybor: z.enum(DIAGNOZY), trafnosc: obsluga }).nullable(),
+  konferencja: z.object({ mecz: id, okazja: z.enum(OKAZJE_KONFERENCJI), pytania: z.array(z.enum(PYTANIA_KONFERENCJI.map((p) => p.id) as [string, ...string[]])).length(2), odpowiedzi: z.array(int.min(0).max(2)).max(2) }).nullable(),
+  prasa: z.object({ tydzien: int, pytania: z.array(z.string()) }),
   prosba: z.object({ zawodnik: id, powod: z.enum(POWODY_PROSB) }).nullable(), prosbyByly: z.array(z.enum(POWODY_PROSB)), transport: z.enum(TRANSPORTY),
   asystent: z.object({
     mecze: id, razem: id, trafne: id, posluchane: z.array(z.object({ miejsce: int.min(0).max(10), schodzi: id, wchodzi: id, slowa: z.string() })),

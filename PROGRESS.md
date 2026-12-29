@@ -173,6 +173,12 @@ Po przeglądzie i około 1000 losowych meczów z przypadkowymi kliknięciami pop
 - z klawiatury dało się wycelować daleko poza boisko,
 - na dużym stadionie trybuna zasłaniała widok w obronie.
 
+### Konferencja prasowa
+
+Przed ważnym meczem redakcja „Głosu Gminy” zadaje dwa pytania. Odpowiedź to obietnica, skromność, żart albo zaczepka. Od razu zmienia nastroje, a zaczepka także siłę rywala, zależnie od charakteru jego trenera. Po meczu gazeta cytuje najgłośniejsze zdanie i kibice, zarząd albo szatnia reagują na wynik.
+
+Pomiar na 4 karierach po 5 sezonów: średnio 4,9 konferencji na sezon, 30 pytań, ostatnie 12 się nie powtarza. Zapisy z poprzedniej wersji wczytują się bez zmian.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -183,6 +189,7 @@ Po przeglądzie i około 1000 losowych meczów z przypadkowymi kliknięciami pop
 
 ## Do sprawdzenia ręcznie
 
+- Czy konferencje bawią, czy pięć na sezon to dobra liczba i czy widać, czym ryzykuje obietnica, a czym zaczepka.
 - Czy decyzje na boisku wciągają, czy pięć na mecz to dobra liczba i czy bez procentów wiadomo, co jest dobrym wyborem.
 - Czy celowanie palcem na prawdziwym telefonie jest wygodne.
 - Czy prośby o wolne są prawdziwym dylematem i czy nie przychodzą za często.

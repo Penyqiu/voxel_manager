@@ -576,7 +576,16 @@ export type RozmowaLawki = 'protest' | 'spokoj' | 'prowokacja';
 export const DIAGNOZY = ['koncowka', 'srodek', 'skutecznosc', 'obrona', 'dyscyplina', 'pech'] as const;
 export type Diagnoza = (typeof DIAGNOZY)[number];
 
+export const OKAZJE_KONFERENCJI = ['europa', 'derby', 'nemezis', 'puchar', 'szczyt', 'utrzymanie', 'inauguracja'] as const;
+export type OkazjaKonferencji = (typeof OKAZJE_KONFERENCJI)[number];
+export const TONY_KONFERENCJI = ['obietnica', 'skromnie', 'zaczepka', 'zart'] as const;
+export type TonKonferencji = (typeof TONY_KONFERENCJI)[number];
+
 export interface StanGry {
+  /** Konferencja prasowa przed ważnym meczem. Odpowiedzi czekają na wynik. */
+  konferencja: { mecz: number; okazja: OkazjaKonferencji; pytania: string[]; odpowiedzi: number[] } | null;
+  /** Kiedy prasa była ostatnio (tydzień bezwzględny) i o co już pytała. */
+  prasa: { tydzien: number; pytania: string[] };
   /** Zawodnik, który prosi o wolne w tygodniu meczu, i ostatnie powody. */
   prosba: { zawodnik: number; powod: PowodProsby } | null;
   prosbyByly: PowodProsby[];
@@ -981,6 +990,8 @@ export interface RaportMeczu {
   gole: { minuta: number; druzyna: 0 | 1; nazwa: string }[];
   przyczyny: PrzyczynaWyniku[];
   odprawa?: { typ: TypOdprawy; trafiona: boolean };
+  /** Co gazeta wyciągnęła z konferencji sprzed meczu. */
+  konferencja?: { naglowek: string; ton: TonKonferencji; skutki?: { kibice?: number; zaufanie?: number; morale?: number } };
   warunki?: WarunkiMeczu;
   finanse: { opis: string; kwota: number }[];
   przebieg?: PrzebiegMeczu;

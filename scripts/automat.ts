@@ -2,6 +2,7 @@ import { ROZBUDOWY } from '../src/config/klub.ts';
 import { LIGI } from '../src/config/ligi.ts';
 import { JUNIORZY, KADRA } from '../src/config/zawodnicy.ts';
 import { pytanie } from '../src/sim/events/gazeta.ts';
+import { biezacePytanie } from '../src/sim/events/konferencja.ts';
 import { pensjaRoli } from '../src/sim/club/otoczenie.ts';
 import { kluczTaktyki, kluczUstawienia, kosztPodgladu, trenerRywala, znamyTrenera, znane } from '../src/sim/season/trenerzy.ts';
 import { meczGracza } from '../src/sim/season/tydzien.ts';
@@ -178,6 +179,8 @@ export const rozsadny: Gracz = (s, r) => {
   const cel: [RodzajTreningu, number][] = [['obrona', mlodzi('OB') + mlodzi('BR')], ['technika', mlodzi('PO') + mlodzi('NA') * 0.3], ['atak', mlodzi('NA') * 1.3]];
   const trening = kondycja < 72 || morale < 38 ? 'luz' : cel.sort((a, b) => b[1] - a[1])[s.sezon.tydzien % 2]![0];
   musi(s, { typ: 'ustawTrening', trening });
+  // Na konferencji nie szarżuje: bierze odpowiedź z najlepszym skutkiem od ręki, ale nikogo nie zaczepia.
+  for (let p = biezacePytanie(s); UZYWA.zycia && p; p = biezacePytanie(s)) musi(s, { typ: 'odpowiedzNaKonferencji', wybor: najlepszy(p.odpowiedzi.map((o) => (o.ton === 'zaczepka' ? -9 : ocenaSkutkow(s, o.skutki) - (o.ton === 'obietnica' ? 1.5 : 0)))) });
   if (UZYWA.zycia && s.prosba) {
     // Puszcza tego, kogo da się zastąpić, a z resztą się układa.
     const z = s.zawodnicy[s.prosba.zawodnik]!;
@@ -316,6 +319,7 @@ export const losowy: Gracz = (s, r) => {
   if (szansa(r, 0.1)) wykonaj(s, { typ: 'ustawRezerwy', aktywne: szansa(r, 0.7), kto: wybierz(r, KTO_W_REZERWACH) });
   if (s.rezerwy.objawienie && szansa(r, 0.3)) wykonaj(s, { typ: 'objawienieDoKadry', biore: szansa(r, 0.6) });
   if (szansa(r, 0.3)) musi(s, { typ: 'ustawOrganizacje', zmiana: { catering: losInt(r, 0, 2) as 0 | 1 | 2, ochrona: losInt(r, 0, 2) as 0 | 1 | 2, atrakcja: wybierz(r, ATRAKCJE) } });
+  while (biezacePytanie(s) && szansa(r, 0.7)) musi(s, { typ: 'odpowiedzNaKonferencji', wybor: losInt(r, 0, 2) });
   if (s.prosba && szansa(r, 0.7)) musi(s, { typ: 'odpowiedzNaProsbe', odpowiedz: wybierz(r, ['zgoda', 'uklad', 'odmowa'] as const) });
   if (szansa(r, 0.3)) wykonaj(s, { typ: 'wybierzTransport', transport: wybierz(r, TRANSPORTY) });
   if (szansa(r, 0.5)) wykonaj(s, { typ: 'postawDiagnoze', diagnoza: wybierz(r, DIAGNOZY) });

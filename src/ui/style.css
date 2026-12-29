@@ -242,7 +242,7 @@ input:not([type]), input[type='number'], select { border: 1px solid var(--linia-
 .sztab li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem .5rem; border-bottom: 1px solid var(--linia); } .sztab li:last-child { border: 0; } .sztab button { flex: none; } .sztab li > div { display: grid; gap: .1rem; min-width: 0; } .sztab .zatrudniony { background: var(--zaznaczone); } .sztab .zatrudniony small { color: #ddd6ea; } .wyprawy .z-powodem { flex: 0 0 8.5rem; }
 .trener-rywala, .warunki { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .5rem; } .trener-rywala p, .warunki p { margin: .25rem 0; }
 .rada { background: #2a2350; border-left: 3px solid var(--akcent); padding: .4rem .8rem; border-radius: 0 4px 4px 0; } .rada.uwaga { background: #4a3a14; border-color: var(--zolty); }
-.gazeta header span { color: var(--cichy); }
+.gazeta header span { color: var(--cichy); } .echo-prasy { margin: 0 0 .6rem; padding: .5rem .75rem; border-left: 3px solid #a98bff; background: #ffffff0a; } .echo-prasy small { display: block; margin-top: .2rem; color: var(--cichy); }
 .rekordy th { font-size: .88rem; border-bottom: 0; }
 .osiagniecia { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; } .osiagniecia li { border-radius: 4px; display: grid; align-content: start; gap: .1rem; padding: .5rem .7rem; background: #ffffff08; border-left: 3px solid var(--linia-c); color: var(--cichy); } .osiagniecia .zdobyte { border-left-color: var(--zolty); background: var(--zaznaczone); color: var(--tusz); } .osiagniecia .zdobyte small { color: #ddd6ea; }
 .odprawa { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .1rem; } .plany button { padding: .5rem .7rem; }

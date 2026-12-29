@@ -1,5 +1,6 @@
 import { grill, kup, poprosOPodwyzke, wplacDoKlubu, zatrudnij, zwolnijZeSztabu } from '../sim/club/otoczenie.ts';
 import { odpowiedzPrasie } from '../sim/events/gazeta.ts';
+import { odpowiedzNaKonferencji } from '../sim/events/konferencja.ts';
 import { ustawOdprawe } from '../sim/season/odprawa.ts';
 import { mianujKapitana } from '../sim/club/kapitan.ts';
 import { przerwijNauke, zacznijNauke, type CelNauki } from '../sim/club/nauka.ts';
@@ -58,7 +59,7 @@ export type Akcja =
   | { typ: 'grill' | 'poprosOPodwyzke' }
   | { typ: 'zatrudnij' | 'zwolnijZeSztabu'; rola: Rola }
   | { typ: 'podejrzyjRywala'; klub: number }
-  | { typ: 'odpowiedzPrasie'; wybor: number }
+  | { typ: 'odpowiedzPrasie' | 'odpowiedzNaKonferencji'; wybor: number }
   | { typ: 'ustawOdprawe'; plan: TypOdprawy | null }
   | { typ: 'mianujKapitana' | 'przerwijNauke'; zawodnik: number }
   | { typ: 'zacznijNauke'; zawodnik: number; cel: CelNauki }
@@ -189,6 +190,7 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'postawDiagnoze': return jako(postawDiagnoze(s, a.diagnoza));
     case 'zapiszNaHale': return jako(zapiszNaHale(s));
     case 'meczHali': return jako(meczHali(s, a.piatka, a.styl));
+    case 'odpowiedzNaKonferencji': return jako(odpowiedzNaKonferencji(s, a.wybor));
     case 'odpowiedzPrasie': return jako(odpowiedzPrasie(s, a.wybor));
     case 'rozbudujStadion': return jako(zacznijBudowe(s, k));
     case 'wezPozyczke': return jako(wezPozyczke(s));

@@ -44,6 +44,7 @@ export function noweOtoczenie(s: StanGry): void {
   s.rezerwy = noweRezerwy();
   s.organizacja = zwyklaOrganizacja();
   s.analiza = null;
+  s.konferencja = null;
   s.prosba = null;
   s.prosbyByly = [];
   s.transport = 'busy';

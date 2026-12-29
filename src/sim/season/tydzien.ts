@@ -13,6 +13,7 @@ import { FINAL, meczEuropy, poMeczuEuropy, wGrupie, widzowieEuropy } from './eur
 import { doping, maWSztabie, tydzienOtoczenia, umowaPoMeczu, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { sprawdzOsiagniecia, wpiszMecz } from '../club/kronika.ts';
 import { zadajPytanie } from '../events/gazeta.ts';
+import { echoKonferencji, silaZaczepki, zwolajKonferencje } from '../events/konferencja.ts';
 import { kluczTaktyki, pilnosc, rozpoznaj, STYL_TRENERA, trenerRywala } from './trenerzy.ts';
 import { czyTrafiona, rozpracowany, zadaniaRywala, zapamietajMecz } from './odprawa.ts';
 import { silaKapitana, tydzienKapitana } from '../club/kapitan.ts';
@@ -100,7 +101,7 @@ function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
   const przeciwNam = s.klubGracza > 0 && rywal === s.klubGracza;
   // Finał za granicą jest na neutralnym boisku, a skutki zdarzeń dotyczą meczu na koniec tygodnia.
   const uSiebie = dom && !(m.europa && m.kolejka === FINAL);
-  const bonus = (uSiebie ? bonusDomu(s, k) + (gracz && !m.europa ? silaOrkiestry(s) : 0) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) + silaObozu(s) + silaGadzetow(s) + silaAnalizy(s) : 0) + (s.nemezis?.klub === k.id ? NEMEZIS.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
+  const bonus = (uSiebie ? bonusDomu(s, k) + (gracz && !m.europa ? silaOrkiestry(s) : 0) : 0) + k.zgranie + zadra(s, k.id, m) + (przeciwNam ? silaZaczepki(s, k.id, m) : 0) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) + silaObozu(s) + silaGadzetow(s) + silaAnalizy(s) : 0) + (s.nemezis?.klub === k.id ? NEMEZIS.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
   return {
     klub: k, zawodnicy, gracz, bonus,
     ...(przeciwNam && { trener: trenerRywala(s, k.id).typ, ...(cel && { cel }) }),
@@ -301,7 +302,7 @@ function rozegrajJeden(s: StanGry, m: Mecz, decyzje: readonly DecyzjaMeczu[], mi
   const st = nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, klub(s, m.dom), true, m), strona(s, klub(s, m.gosc), false, m), zKarnymi(m), moj ? warunkiMeczu(s, m) : undefined);
   rozegrajMecz(st, moj ? decyzje : [], m.gosc === s.klubGracza ? 1 : 0);
   poMeczu(s, m, st, minuty);
-  if (moj) zapiszRaport(s, m, st);
+  if (moj) { zapiszRaport(s, m, st); echoKonferencji(s, m); }
 }
 
 function rozegrajRunde(s: StanGry, mecze: readonly Mecz[], decyzje: readonly DecyzjaMeczu[], minuty: Map<number, number>): void {
@@ -437,6 +438,7 @@ function srodekTygodnia(s: StanGry, m: Mecz, decyzje: readonly DecyzjaMeczu[]): 
   poMeczuEuropy(s, m, new Set(minuty.keys()));
   s.raport!.finanse = s.transakcje.slice(odTransakcji).map((t) => ({ opis: t.opis, kwota: t.kwota }));
   zadajPytanie(s, m);
+  zwolajKonferencje(s, meczGracza(s));
   sprawdzOsiagniecia(s);
   return null;
 }
@@ -460,6 +462,7 @@ export function nowyTydzien(s: StanGry): void {
   else s.lista = s.lista.filter((id) => s.zawodnicy[id]?.klubId === null);
   losujZdarzenie(s);
   losujProsbe(s);
+  zwolajKonferencje(s, meczGracza(s));
   const m = maWSztabie(s, 'skaut') && meczGracza(s);
   if (m) rozpoznaj(s, klub(s, m.dom === s.klubGracza ? m.gosc : m.dom));
 }

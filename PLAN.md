@@ -397,7 +397,7 @@ Zdarzenia są danymi: warunki, waga, wybory, skutki. Dodanie nowego nie wymaga z
 |---|---|
 | Menu | Nowa gra, wczytaj, ustawienia, import i eksport |
 | Nowa gra | Nazwa klubu, miejscowość, barwy, opcjonalny seed |
-| Klub | Następny mecz, wiadomości, saldo, najważniejsze braki, prośby o wolne, wybór dojazdu na wyjazd, przycisk „Dalej” |
+| Klub | Następny mecz, wiadomości, saldo, najważniejsze braki, prośby o wolne, konferencja przed ważnym meczem, wybór dojazdu na wyjazd, przycisk „Dalej” |
 | Kadra | Sortowana tabela, filtry, karta zawodnika |
 | Taktyka | Boisko z przeciąganiem, suwaki, ławka, automatyczny wybór, rady asystenta |
 | Sztab i kibice | Szatnia w 3D, sztab, dziennik asystenta, sprzęty, wyprawy skauta, nastroje |
@@ -655,6 +655,10 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Układ zawodników w kluczowej akcji ustawia silnik, a obraz go odtwarza. Dzięki temu gracz celuje w to samo, co jest liczone. Reszta zawodników zostaje z tyłu | przyjęte po wersji 1.0 |
 | Po przeciągnięciu trzeba jeszcze nacisnąć przycisk. Kopnięcie od razu po puszczeniu palca byłoby szybsze, ale na telefonie łatwo o pomyłkę | przyjęte po wersji 1.0 |
 | Gra pokazuje rozrzut strzału, ale nie podaje procentów, żeby celowanie nie zmieniło się w porównywanie liczb | przyjęte po wersji 1.0 |
+| Konferencja prasowa ma dwa pytania i odbywa się przed ważnym meczem: derby, puchar, stary znajomy na ławce, szczyt lub dół tabeli, początek sezonu. Prasa robi przerwy, więc wychodzi około pięciu na sezon | przyjęte po wersji 1.0 |
+| Konferencję można pominąć bez kary. Nie zatrzymuje tygodnia | przyjęte po wersji 1.0 |
+| Po meczu gazeta cytuje tylko najgłośniejszą odpowiedź, żeby jeden mecz nie dawał dwóch kar | przyjęte po wersji 1.0 |
+| Zaczepka zmienia siłę rywala tylko w tym meczu, zależnie od charakteru trenera. Hazardzista się gubi, Kosiarz się wścieka. Dzięki temu opłaca się znać rywala | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -671,7 +675,9 @@ Ostatnio: herby, twarze, wykresy i oprawa meczu, prezes z charakterem i wybory, 
 
 Potem: prośby o wolne, wybór dojazdu, asystent z własnym zdaniem, nowe ruchy z piłką, szatnia w 3D i ceremonia po sezonie.
 
-Najnowsze: decyzje na boisku w kluczowych sytuacjach, w ataku i w obronie.
+Potem: decyzje na boisku w kluczowych sytuacjach, w ataku i w obronie.
+
+Najnowsze: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyniku.
 
 ### 18.1 Partia z karnymi, wsią, halą i budżetem na głupoty: zrobiona
 

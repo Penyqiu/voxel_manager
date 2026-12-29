@@ -49,6 +49,8 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   }),
   // Prośby o wolne, wyjazdy i asystent z charakterem. Dotąd wszyscy jeździli busami.
   9: (s) => ({ ...s, prosba: null, prosbyByly: [], transport: 'busy', asystent: nowyAsystent() }),
+  // Konferencja prasowa. Pierwsza odbędzie się przed następnym ważnym meczem.
+  10: (s) => ({ ...s, konferencja: null, prasa: { tydzien: 0, pytania: [] } }),
 };
 
 export class BladZapisu extends Error {}

@@ -33,10 +33,13 @@ export function Porownanie({ staty: [a, b] }: { staty: readonly [StatyDruzyny, S
 function Gazeta({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
   const p = s.gazeta ? pytanie(s.gazeta) : undefined;
-  if (!p) return null;
+  const echo = s.raport?.konferencja;
+  const wspomnienie = echo && <p className="echo-prasy"><b>Po konferencji: </b>{echo.naglowek}{echo.skutki && <small>{(['kibice', 'zaufanie', 'morale'] as const).flatMap((typ) => (echo.skutki![typ] ? [opisSkutku(s, { typ, ile: echo.skutki![typ] })] : [])).join(' · ')}</small>}</p>;
+  if (!p) return echo ? <section className="panel gazeta" aria-label="Gazeta po meczu"><header><h2>{TYTUL_GAZETY}</h2></header>{wspomnienie}</section> : null;
   return (
     <section className="panel gazeta" aria-label="Pytanie z gazety">
       <header><h2>{TYTUL_GAZETY}</h2><span>pytanie do trenera</span></header>
+      {wspomnienie}
       <p className="opowiesc">{p.pytanie}</p>
       <div className="wybory">{p.odpowiedzi.map((o, i) => (
         <button type="button" key={o.tekst} onClick={() => { if (!zrob({ typ: 'odpowiedzPrasie', wybor: i }).blad) powiedz(o.epilog); }}>

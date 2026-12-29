@@ -1,5 +1,8 @@
 import { ASYSTENT, PODROZ, PROSBY } from '../config/zycie.ts';
 import { LIGI } from '../config/ligi.ts';
+import { OKAZJE_KONFERENCJI, OPIS_TONU } from '../content/konferencja.ts';
+import { biezacePytanie, nazwaRywalaKonferencji } from '../sim/events/konferencja.ts';
+import { opisSkutku } from '../sim/events/zdarzenia.ts';
 import { ODPOWIEDZI, OPIS_TRANSPORTU, OPIS_WADY, PROSBY_TEKSTY } from '../content/zycie.ts';
 import { imieAsystenta, radaZmiany, radyAsystenta, wadaAsystenta, znamyWade } from '../sim/club/asystent.ts';
 import { kilometry, kosztPrzejazdu, powodBezTransportu, transport, zmeczenieDroga } from '../sim/club/podroz.ts';
@@ -34,6 +37,32 @@ export function ProsbaOWolne({ s }: { s: StanGry }) {
         <button type="button" key={o} onClick={() => { if (!zrob({ typ: 'odpowiedzNaProsbe', odpowiedz: o }).blad) powiedz(useGra.getState().stan!.wiadomosci[0]!.tekst); }}><strong>{tekst}</strong><span>{skutek}</span></button>
       ))}</div>
       <p className="cichy">Możesz też milczeć. Wtedy zagra, ale będzie mu przykro.</p>
+    </section>
+  );
+}
+
+/** Dwa pytania przed ważnym meczem. Można nie iść: prasa się nie obrazi, ale i nic nie napisze. */
+export function Konferencja({ s }: { s: StanGry }) {
+  const { zrob, powiedz } = useGra();
+  const p = biezacePytanie(s);
+  if (!s.konferencja || !p) return null;
+  const nr = s.konferencja.odpowiedzi.length;
+  const odpowiedz = (i: number) => {
+    const przed = s.wiadomosci[0]?.tekst;
+    if (zrob({ typ: 'odpowiedzNaKonferencji', wybor: i }).blad) return;
+    const w = useGra.getState().stan!.wiadomosci[0];
+    // Trener rywala odpowiada od razu, a na resztę trzeba poczekać do meczu.
+    powiedz(w && w.tekst !== przed && p.odpowiedzi[i]!.ton === 'zaczepka' ? w.tekst : 'Zapisane. Po meczu gazeta do tego wróci.');
+  };
+  return (
+    <section className="panel zdarzenie konferencja" aria-label="Konferencja prasowa">
+      <header><h2>Konferencja prasowa</h2><span>Pytanie {nr + 1} z {s.konferencja.pytania.length} · {nazwaRywalaKonferencji(s)}</span></header>
+      {nr === 0 && <p className="cichy">{OKAZJE_KONFERENCJI[s.konferencja.okazja]}</p>}
+      <p className="opowiesc">„{p.pytanie}”</p>
+      <div className="wybory">{p.odpowiedzi.map((o, i) => (
+        <button type="button" key={o.tekst} onClick={() => odpowiedz(i)}><strong>{o.tekst}</strong><span>{OPIS_TONU[o.ton].nazwa}: {OPIS_TONU[o.ton].opis} · {o.skutki.map((x) => opisSkutku(s, x)).join(' · ')}</span></button>
+      ))}</div>
+      <p className="cichy">Możesz nie iść na konferencję. Wtedy nic nie zyskasz i nikt Ci niczego nie wypomni.</p>
     </section>
   );
 }

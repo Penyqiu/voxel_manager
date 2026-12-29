@@ -1,4 +1,4 @@
-import type { Transport, WadaAsystenta } from '../sim/model/typy.ts';
+import type { TonKonferencji, Transport, TypTrenera, WadaAsystenta } from '../sim/model/typy.ts';
 
 /** Prośby o wolne w ligach amatorskich. Pojawiają się tylko w tygodniach bez innego zdarzenia. */
 export const PROSBY = {
@@ -42,4 +42,25 @@ export const ASYSTENT = {
   wady: { koledzy: 3.5, weterani: 3.5, mlodziez: 3.5, twardziel: 0, pamiec: 3.5 } as Record<WadaAsystenta, number>,
   /** W trakcie meczu zagląda do kondycji. Twardziel zauważa zmęczenie dużo później. */
   zmiana: { od: 45, kondycja: 66, twardziel: 48 },
+};
+
+/** Konferencja prasowa przed ważnym meczem: co wraca po ostatnim gwizdku i jak trener rywala znosi zaczepkę. */
+export const KONFERENCJA = {
+  /** Mecz na szczycie i o utrzymanie: od której kolejki i jak blisko góry albo dołu tabeli muszą być obie drużyny. */
+  szczyt: { od: 6, miejsca: 3 },
+  utrzymanie: { od: 13, miejsca: 3 },
+  /** Od której rundy pucharu gminnego przychodzi prasa: 3 to półfinał. */
+  puchar: 3,
+  /** Tyle tygodni prasa odpoczywa po konferencji. Derby i puchary ją budzą. */
+  odstep: 4,
+  /** Tyle ostatnich pytań się nie powtarza. */
+  pamiec: 12,
+  /** Zmiana siły rywala w tym meczu po zaczepce. */
+  reakcja: { rzemieslnik: 0, murarz: 0.5, ostry: 0.8, hazardzista: -1, kameleon: 0.4 } as Record<TypTrenera, number>,
+  po: {
+    obietnica: { wygrana: { kibice: 3, zaufanie: 2 }, remis: { kibice: -4 }, porazka: { kibice: -9, zaufanie: -4 } },
+    skromnie: { wygrana: { morale: 1 }, remis: {}, porazka: {} },
+    zaczepka: { wygrana: { kibice: 4, morale: 1 }, remis: { kibice: -2 }, porazka: { kibice: -8, morale: -2 } },
+    zart: { wygrana: { kibice: 1 }, remis: {}, porazka: { kibice: -3 } },
+  } as Record<TonKonferencji, Record<'wygrana' | 'remis' | 'porazka', { kibice?: number; zaufanie?: number; morale?: number }>>,
 };
