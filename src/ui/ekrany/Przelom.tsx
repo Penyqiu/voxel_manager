@@ -5,11 +5,12 @@ import { PUCHARY_EUROPY, SCENARIUSZE_TEKSTY } from '../../content/kariera.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import type { EkranPrzelomowy, StanGry } from '../../sim/model/typy.ts';
-import { klub, nazwaSezonu, pelnaNazwa } from '../../sim/stan.ts';
+import { klub, mojKlub, nazwaSezonu, pelnaNazwa } from '../../sim/stan.ts';
 import { dzwiek } from '../../audio/dzwiek.ts';
 import { useGra } from '../../state/gra.ts';
 import { x1, zl, zlZnak } from '../format.ts';
-import { Koszulka } from '../wspolne.tsx';
+import { Herb } from '../herb.tsx';
+import { Konfetti } from '../konfetti.tsx';
 
 const OCENA = { spelniony: 'Cel zarządu spełniony. Prezes postawił kiełbasę.', niespelniony: 'Cel zarządu niespełniony. Prezes milczy, ale jeszcze się uśmiecha.', wyraznieNiespelniony: 'Cel zarządu wyraźnie niespełniony. Jeszcze jeden taki sezon i będzie zwolnienie.' };
 
@@ -18,12 +19,16 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
   const [praca, setPraca] = useState<number | null>(null);
   const [zwin, setZwin] = useState(true);
   const t = PRZELOMY[e.typ];
-  useEffect(() => { if (e.typ === 'awans' || e.typ === 'mistrzostwo' || e.typ === 'puchar' || e.typ === 'europa' || (e.typ === 'scenariusz' && e.udany)) dzwiek.fanfara(); }, [e]);
+  const moj = mojKlub(s);
+  const swieto = e.typ === 'awans' || e.typ === 'mistrzostwo' || e.typ === 'puchar' || e.typ === 'europa' || (e.typ === 'scenariusz' && e.udany);
+  useEffect(() => { if (swieto) dzwiek.fanfara(); }, [e, swieto]);
   const tekst = e.typ === 'koniecSezonu' ? '' : e.typ === 'scenariusz' ? SCENARIUSZE_TEKSTY[e.scenariusz][e.udany ? 'sukces' : 'porazka'] : t.tekst.replaceAll('{klub}', e.klub).replaceAll('{liga}', LIGI[e.poziom].nazwa);
   const lista = (x: string[], pusto: string) => (x.length ? <ul>{(zwin ? x.slice(0, 8) : x).map((o) => <li key={o}>{o}</li>)}{x.length > 8 && zwin && <li><button type="button" className="link" onClick={() => setZwin(false)}>i jeszcze {x.length - 8}</button></li>}</ul> : <p className="cichy">{pusto}</p>);
   return (
     <main className={`przelom ${e.typ} ${e.typ === 'scenariusz' && e.udany ? 'udany' : ''}`}>
+      {swieto && <Konfetti barwy={moj.barwy} />}
       <article aria-labelledby="przelom-tytul">
+        {(swieto || e.typ === 'spadek') && <div className="wielki-herb"><Herb k={moj} barwy={moj.barwy} rozmiar={128} /></div>}
         <p className="kiedy">Sezon {nazwaSezonu(e.typ === 'koniecSezonu' ? e.dane.rok : e.rok)}</p>
         <h1 id="przelom-tytul">{e.typ === 'scenariusz' ? (e.udany ? 'Wyzwanie wygrane!' : 'Wyzwanie przegrane') : t.tytul}</h1>
         {tekst && <p className="opowiesc">{tekst}</p>}
@@ -49,7 +54,7 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
             <h2>Trzy kluby czekają na odpowiedź</h2>
             <div className="wybory" role="group" aria-label="Propozycje pracy">{e.propozycje.map((id) => {
               const k = klub(s, id);
-              return <button type="button" key={id} aria-pressed={praca === id} onClick={() => setPraca(id)}><strong><Koszulka barwy={k.barwy} /> {pelnaNazwa(k)}</strong><span>{LIGI[k.poziom].nazwa}, {k.historia.at(-1) ? `ostatnio ${k.historia.at(-1)!.miejsce}. miejsce` : `miejsce ${miejsceKlubu(s, id)}`}</span><small>siła {x1(silaKlubu(s, k))}, kasa {zl(k.saldo)}</small></button>;
+              return <button type="button" key={id} aria-pressed={praca === id} onClick={() => setPraca(id)}><strong><Herb k={k} barwy={k.barwy} /> {pelnaNazwa(k)}</strong><span>{LIGI[k.poziom].nazwa}, {k.historia.at(-1) ? `ostatnio ${k.historia.at(-1)!.miejsce}. miejsce` : `miejsce ${miejsceKlubu(s, id)}`}</span><small>siła {x1(silaKlubu(s, k))}, kasa {zl(k.saldo)}</small></button>;
             })}</div>
             <div className="przyciski"><button type="button" className="glowny" disabled={praca === null} onClick={() => zrob({ typ: 'wybierzKlub', klub: praca! })}>Podpisz umowę</button>{praca === null && <small>Najpierw wybierz klub.</small>}</div>
           </>

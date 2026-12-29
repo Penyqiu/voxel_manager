@@ -261,7 +261,7 @@ function zapiszRaport(s: StanGry, m: Mecz, st: StanMeczu): void {
     finanse: [],
     ...(st.druzyny[ja].odprawa && { odprawa: st.druzyny[ja].odprawa }),
     ...(st.warunki && { warunki: st.warunki }), ...(m.puchar && { puchar: true }), ...(m.europa && { europa: true }),
-    ...(m.karne && { karne: m.karne }),
+    ...(m.karne && { karne: m.karne }), ...(st.walkower < 0 && { przebieg: st.przebieg }),
   };
 }
 

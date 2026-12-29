@@ -8,7 +8,10 @@ import { useGra } from '../../state/gra.ts';
 import type { StanGry, StatyDruzyny } from '../../sim/model/typy.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
 import { liczba, x1, zlZnak } from '../format.ts';
-import { Koszulka, Panel, ZnakPozycji } from '../wspolne.tsx';
+import { Herb } from '../herb.tsx';
+import { Konfetti } from '../konfetti.tsx';
+import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
+import { Panel, ZnakPozycji } from '../wspolne.tsx';
 
 /** Porównanie dwóch drużyn: liczby po bokach, w środku proporcja. */
 export function Porownanie({ staty: [a, b] }: { staty: readonly [StatyDruzyny, StatyDruzyny] }) {
@@ -50,19 +53,23 @@ export function Raport({ s }: { s: StanGry }) {
   const [dom, gosc] = [klub(s, r.dom), klub(s, r.gosc)];
   const [a, b] = r.karne ?? r.wynik;
   const roznica = (a - b) * (ja === 0 ? 1 : -1);
+  const derby = !r.europa && (s.derby.rywal === r.dom || s.derby.rywal === r.gosc);
   const kasa = r.finanse.reduce((a, f) => a + f.kwota, 0);
   return (
+    <>
+    {derby && roznica > 0 && <section className="derby-nasze" aria-label="Wygrane derby"><Konfetti barwy={klub(s, s.klubGracza).barwy} ile={26} /><Herb k={klub(s, s.klubGracza)} barwy={klub(s, s.klubGracza).barwy} rozmiar={72} /><div><strong>Derby są nasze!</strong><span>{r.wynik.join(':')} z rywalem zza miedzy. Dziś w sklepie nikt z tamtej wsi nie stanie w kolejce.</span></div></section>}
     <div className="siatka raport">
       <div className="kolumna">
         <section className="tabela wynik-meczu">
           <p className="pasek-tabeli"><span>{r.europa && s.europa ? PUCHARY_EUROPY[s.europa.typ].nazwa.toUpperCase() : r.puchar ? 'PUCHAR GMINNY' : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
-          <div className="wielki-wynik"><div><Koszulka barwy={dom.barwy} rozmiar={48} />{pelnaNazwa(dom)}</div><strong>{r.wynik[0]}:{r.wynik[1]}</strong><div><Koszulka barwy={gosc.barwy} rozmiar={48} />{pelnaNazwa(gosc)}</div></div>
+          <div className="wielki-wynik"><div><Herb k={dom} barwy={dom.barwy} rozmiar={56} />{pelnaNazwa(dom)}</div><strong>{r.wynik[0]}:{r.wynik[1]}</strong><div><Herb k={gosc} barwy={gosc.barwy} rozmiar={56} />{pelnaNazwa(gosc)}</div></div>
           {r.warunki && <p className="sedziowal">Sędzia: {OPIS_SEDZIEGO[r.warunki.sedzia].nazwa}. Murawa: {OPIS_MURAWY[r.warunki.murawa].nazwa}.</p>}
           <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>
         </section>
         <Panel tytul={roznica > 0 ? 'Dlaczego wygraliśmy' : roznica < 0 ? 'Dlaczego przegraliśmy' : 'Skąd ten remis'} klasa="przyczyny">
           <ol>{r.przyczyny.map((p, i) => <li key={i} className={p.wplyw > 0 ? 'na-plus' : p.wplyw < 0 ? 'na-minus' : ''}><b>{p.wplyw > 0 ? 'Na plus' : p.wplyw < 0 ? 'Na minus' : 'Dane'}</b>{p.tekst}</li>)}{r.odprawa && <li className={r.odprawa.trafiona ? 'na-plus' : 'na-minus'}><b>{r.odprawa.trafiona ? 'Na plus' : 'Na minus'}</b>Odprawa „{OPIS_ODPRAWY[r.odprawa.typ].nazwa}”: {r.odprawa.trafiona ? 'plan trafił w ich słaby punkt.' : 'plan był chybiony, rywal miał słabość gdzie indziej.'}</li>}</ol>
         </Panel>
+        {r.przebieg && <Panel tytul="Kto kiedy przeważał"><PrzebiegPrzewagi p={r.przebieg} kto={[dom.nazwa, gosc.nazwa]} gole={r.gole} /></Panel>}
         <Panel tytul="Statystyki"><Porownanie staty={r.staty} /></Panel>
         <Panel tytul={`Finanse ${r.europa ? 'meczu' : 'tygodnia'}: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>
       </div>
@@ -70,7 +77,9 @@ export function Raport({ s }: { s: StanGry }) {
       <Panel tytul="Oceny naszych zawodników">
         <table className="dane z-nazwiskiem"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Min.</th><th scope="col">Gole</th><th scope="col">Asysty</th><th scope="col">Ocena</th></tr></thead>
           <tbody>{r.oceny.filter((o) => o.druzyna === ja).sort((a, b) => b.ocena - a.ocena).map((o) => <tr key={o.zawodnik}><td><ZnakPozycji p={o.pozycja} /></td><td>{o.nazwa}</td><td>{o.minuty}</td><td>{o.gole || ''}</td><td>{o.asysty || ''}</td><td className="wazna">{x1(o.ocena)}</td></tr>)}</tbody></table>
-      </Panel></div>
+      </Panel>
+      {r.przebieg && r.przebieg.strzaly.length > 0 && <Panel tytul="Mapa strzałów"><MapaStrzalow s={s} p={r.przebieg} kto={[dom.nazwa, gosc.nazwa]} /></Panel>}</div>
     </div>
+    </>
   );
 }

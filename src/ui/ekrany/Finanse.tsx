@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { FINANSE } from '../../config/klub.ts';
 import { LIGI } from '../../config/ligi.ts';
-import { frekwencja, prognoza, progBankructwa, zakresCeny } from '../../sim/club/finanse.ts';
+import { frekwencja, prognoza, progBankructwa, przebiegKasy, zakresCeny } from '../../sim/club/finanse.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import type { StanGry } from '../../sim/model/typy.ts';
 import { mojKlub, nazwaSezonu } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
-import { opisTygodnia, zl, zlZnak, liczba, tygodni } from '../format.ts';
+import { opisTygodnia, zl, zlZnak, liczba, tygodni, x1 } from '../format.ts';
+import { Licznik, WykresLinii } from '../wykresy.tsx';
 import { UmowaZeSponsorem } from '../warsztat.tsx';
 import { Panel, Potwierdz, Przycisk } from '../wspolne.tsx';
 
@@ -35,7 +36,7 @@ export function Finanse({ s }: { s: StanGry }) {
     <div className="siatka finanse">
       <div className="kolumna">
         <Panel tytul="Stan kasy">
-          <p className={`saldo ${k.saldo < 0 ? 'minus' : ''}`}>{zl(k.saldo)}</p>
+          <p className={`saldo ${k.saldo < 0 ? 'minus' : ''}`}><Licznik x={k.saldo} format={zl} odZera /></p>
           <p>Prognoza na koniec sezonu: <b className={p.saldo < 0 ? 'minus' : ''}>{zl(p.saldo)}</b></p>
           <table className="dane"><tbody>{p.pozycje.map((x) => <tr key={x.opis}><td>{x.opis}</td><td className="kwota">{zlZnak(x.kwota)}</td></tr>)}</tbody></table>
           <p className="cichy">Bankructwo grozi, gdy dług przekracza {zl(-prog)} przez {FINANSE.tygodniDoBankructwa} tygodnie z rzędu.{s.tygodniePodProgiem > 0 && ` Zostało: ${tygodni(FINANSE.tygodniDoBankructwa - s.tygodniePodProgiem)}.`}</p>
@@ -51,6 +52,7 @@ export function Finanse({ s }: { s: StanGry }) {
       </div>
       <div className="kolumna">
         <Panel tytul={`Sezon ${nazwaSezonu(s.sezon.rok)}: ${zlZnak(suma([...grupy]))}`}><div className="siatka dwie">{blok('Wpływy', wplywy)}{blok('Koszty', koszty)}</div></Panel>
+        <Panel tytul="Kasa przez sezon"><WykresLinii nazwa="Stan kasy" zero punkty={przebiegKasy(s).map((x) => ({ x: x.tydzien, y: x.saldo, opis: `${opisTygodnia(x.tydzien)}: ${zl(x.saldo)}` }))} os={(y) => (Math.abs(y) >= 1e6 ? `${x1(y / 1e6)} mln` : Math.abs(y) >= 10_000 ? `${Math.round(y / 1000)} tys.` : liczba(y))} etykietaX={(x) => `tydz. ${x + 1}`} podpis={`Stan na koniec tygodnia, w złotych. Teraz ${zl(k.saldo)}.`} /></Panel>
         <Panel tytul="Ostatnie operacje">
           <div className="przewijane" tabIndex={0} role="region" aria-label="Lista operacji"><table className="dane"><tbody>{s.transakcje.slice(-60).reverse().map((t, i) => <tr key={i}><td>{nazwaSezonu(t.rok)}<small>{opisTygodnia(t.tydzien)}</small></td><td>{t.opis}</td><td className={`kwota ${t.kwota < 0 ? 'minus' : 'plus'}`}>{zlZnak(t.kwota)}</td></tr>)}</tbody></table></div>
         </Panel>

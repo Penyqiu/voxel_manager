@@ -244,6 +244,8 @@ export interface Klub {
   sponsor: number;
   historia: MiejsceWHistorii[];
   tytuly: number;
+  /** Znak na herbie wybrany przez gracza. Pozostałe kluby mają go z listy. */
+  herb?: string;
 }
 
 export interface GolMeczu {
@@ -786,6 +788,12 @@ export interface OpisFazy {
   seria?: boolean;
 }
 
+/** Przewaga w odcinkach po pięć minut (dodatnia: gospodarze) i wszystkie strzały. */
+export interface PrzebiegMeczu {
+  przewaga: number[];
+  strzaly: { minuta: number; druzyna: 0 | 1; zawodnik: number; xg: number; wynik: 'gol' | 'obrona' | 'pudlo' | 'blok'; karny?: boolean }[];
+}
+
 export interface StanMeczu {
   poziom: Poziom;
   rng: Rng;
@@ -809,6 +817,8 @@ export interface StanMeczu {
   moment: Moment | null;
   /** Karne i wolne drużyny gracza. Mają własne losy, a `kod` to wybór na bieżącą fazę. */
   rzuty?: { strona: 0 | 1; rng: Rng; kod: number };
+  /** Dane do wykresów po meczu. Niczego nie rozstrzygają. */
+  przebieg: PrzebiegMeczu;
   /** Drużyna, której bramka stoi pusta w następnej fazie. */
   pustaBramka?: 0 | 1;
 }
@@ -853,4 +863,5 @@ export interface RaportMeczu {
   odprawa?: { typ: TypOdprawy; trafiona: boolean };
   warunki?: WarunkiMeczu;
   finanse: { opis: string; kwota: number }[];
+  przebieg?: PrzebiegMeczu;
 }

@@ -80,7 +80,7 @@ function szyk(p: Pozycja, nr: number, ilu: number, pu: number, pv: number, atak:
 
 interface Osoba { nr: number; druzyna: 0 | 1; idx: number; p: Pozycja; wLinii: number; ilu: number }
 
-function obsada(st: StanMeczu, opis: OpisFazy): Osoba[] {
+function obsada(st: StanMeczu, opis: Pick<OpisFazy, 'boisko'>): Osoba[] {
   const w: Osoba[] = [];
   for (const d of [0, 1] as const) {
     const miejsca = MIEJSCA[st.druzyny[d].taktyka.formacja as Formacja];
@@ -552,4 +552,41 @@ export function interpoluj(f: OsFazy, t: number, cel: Float32Array): [number, nu
     cel[j] = Number.isNaN(y) ? x : Number.isNaN(x) ? y : x + (y - x) * u;
   }
   return [0, 1, 2].map((j) => a.pilka[j]! + (b.pilka[j]! - a.pilka[j]!) * u) as [number, number, number];
+}
+
+/**
+ * Obraz tuż przed karnym albo wolnym, gdy trener jeszcze wybiera: piłka stoi, strzelec i bramkarz czekają na miejscach.
+ * Następna faza rusza z tych samych pozycji, więc obraz nie przeskakuje.
+ */
+export function ustawkaRzutu(os: StanOsi, st: StanMeczu, strzelecId: number): OsFazy {
+  const seria = st.seria !== null;
+  const at: 0 | 1 = st.druzyny[0].zawodnicy.some((z) => z.id === strzelecId) ? 0 : 1;
+  const ka = seria ? 1 : kierunek(at, st.poPrzerwie);
+  const karny = seria || st.nastepna.typ === 'karny';
+  const x = (karny ? POL - BOISKO.karny : ogranicz(os.pilka[0] * ka, 26, 33)) * ka;
+  const z = karny ? 0 : ogranicz(os.pilka[2] * ka, -22, 22) * ka;
+  let mur = 0;
+  for (const o of obsada(st, { boisko: [st.druzyny[0].boisko, st.druzyny[1].boisko] })) {
+    const nasz = o.druzyna === at;
+    let cel: [number, number];
+    if (st.druzyny[o.druzyna].zawodnicy[o.idx]!.id === strzelecId) cel = [x - ka * 2.4, z + 0.8];
+    else if (o.p === 'BR') cel = nasz ? [seria ? POL - 14 : -(POL - 14) * ka, seria ? 24 : 0] : [(POL - 0.4) * ka, 0];
+    else if (seria) cel = [(o.druzyna === 0 ? -1 : 1) * 2.5 + (o.idx % 2) * 0.9, (o.druzyna === 0 ? -1 : 1) * (2 + (o.idx % 11) * 1.4)];
+    else if (karny) cel = [(POL - 19 - (o.idx % 3) * 1.5) * ka, ((o.idx + (nasz ? 0.5 : 0)) / 11 - 0.5) * 34 * ka];
+    else if (!nasz && mur < 4) {
+      // Mur staje dziewięć metrów od piłki, na drodze do bramki.
+      const [dx, dz] = [POL * ka - x, -z];
+      const d = Math.hypot(dx, dz);
+      const bok = (mur++ - 1.5) * 1.15;
+      cel = [x + (dx / d) * 9.15 - (dz / d) * bok, z + (dz / d) * 9.15 + (dx / d) * bok];
+    } else cel = [(POL - 9 - (o.idx % 4) * 2.4) * ka, (((o.idx * 5 + o.druzyna * 3) % 17) - 8) * 1.3];
+    os.x[o.nr] = cel[0]; os.z[o.nr] = cel[1]; os.vx[o.nr] = 0; os.vz[o.nr] = 0; os.naBoisku[o.nr] = 1;
+  }
+  os.pilka = [x, 0.2, z];
+  os.posiadacz = -1;
+  os.start = false;
+  os.drugaPolowa = st.poPrzerwie;
+  const ludzie = new Float32Array(LUDZI * 2);
+  for (let i = 0; i < LUDZI; i++) { ludzie[i * 2] = os.x[i]!; ludzie[i * 2 + 1] = os.z[i]!; }
+  return { klatki: [{ ludzie, pilka: [...os.pilka] }], akcje: [], znaczniki: [], ciecie: true, dlugosc: 1, zza: { x, z, ka, do: 99 } };
 }

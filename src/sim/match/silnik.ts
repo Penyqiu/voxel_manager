@@ -309,7 +309,7 @@ export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: S
     poziom, rng: nowyRng(seed), faza: 0, sekunda: 0,
     druzyny: [druzyna(dom), druzyna(gosc)], dom: dom.klub.id,
     nastepna: { typ: 'gra', druzyna: -1, kontra: 0 },
-    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null, moment: null, ...(warunki && { warunki }),
+    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null, moment: null, przebieg: { przewaga: Array<number>(18).fill(0), strzaly: [] }, ...(warunki && { warunki }),
   };
   if (warunki) (st.druzyny as Druzyna[]).forEach((d, i) => { d.murawa = warunki.murawa; d.pozwala = SEDZIOWIE[warunki.sedzia].pozwala[i]!; przelicz(d); });
   if (dom.momenty || gosc.momenty) {
@@ -760,6 +760,16 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
   } else st.nastepna = { typ: 'gra', druzyna: rywal(strona), kontra: 0 };
 }
 
+/** Dopisuje fazę do danych wykresów. Nie losuje i nie zmienia meczu. */
+function zapiszPrzebieg(st: StanMeczu, opis: OpisFazy, xg: number): void {
+  const w = opis.wynik;
+  const strzal = w === 'gol' || w === 'obrona' || w === 'pudlo' || w === 'blok';
+  const i = Math.min(17, Math.floor(opis.odSekundy / 300));
+  const ile = strzal ? 2 + xg * 8 : w === 'strataAtak' || w === 'faul' ? 1 : 0.3;
+  st.przebieg.przewaga[i] = Math.round((st.przebieg.przewaga[i]! + (opis.druzyna === 0 ? ile : -ile)) * 10) / 10;
+  if (strzal && opis.strzelec !== undefined) st.przebieg.strzaly.push({ minuta: Math.min(90, Math.floor(opis.odSekundy / 60) + 1), druzyna: opis.druzyna, zawodnik: opis.strzelec, xg: Math.round(xg * 1000) / 1000, wynik: w, ...(opis.typ === 'karny' && { karny: true }) });
+}
+
 function losujZPola(st: StanMeczu, strona: Strona, waga: (z: ZawodnikMeczu, p: Pozycja) => number): number {
   const kto = losujNaBoisku(st, strona, waga);
   return kto >= 0 ? kto : st.druzyny[strona].boisko.find((i) => i >= 0)!;
@@ -903,6 +913,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
   st.nastepna = { typ: 'gra', druzyna: rywal(strona), kontra: 0 };
   d.staty.posiadanie += czas;
 
+  const xgPrzed = d.staty.xg;
   if (typ === 'karny') oddajStrzal(st, strona, 'karny', opis, 0);
   else if (typ === 'rozny' || typ === 'wolny') stalyFragment(st, strona, typ, opis);
   else {
@@ -945,6 +956,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
   st.sekunda = opis.doSekundy;
   st.faza++;
   st.ostatnia = opis;
+  zapiszPrzebieg(st, opis, d.staty.xg - xgPrzed);
   if (!st.koniec && st.sekunda >= MECZ.sekund) {
     if (st.puchar && st.druzyny[0].staty.gole === st.druzyny[1].staty.gole) {
       st.sekunda = MECZ.sekund;

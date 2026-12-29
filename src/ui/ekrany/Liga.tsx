@@ -4,10 +4,12 @@ import { nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
 import type { Mecz, Poziom, StanGry } from '../../sim/model/typy.ts';
 import { meczeKolejki } from '../../sim/season/terminarz.ts';
-import { strzelcy, tabelaLigi, type WierszTabeli } from '../../sim/season/tabela.ts';
+import { miejscaPoKolejkach, strzelcy, tabelaLigi, type WierszTabeli } from '../../sim/season/tabela.ts';
 import { klub, kolejkaTygodnia, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
 import { x1, liczba } from '../format.ts';
-import { Koszulka, Okno, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { Herb } from '../herb.tsx';
+import { WykresLinii } from '../wykresy.tsx';
+import { Okno, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { PucharZagraniczny } from './Europa.tsx';
 import { PucharGminny } from './Puchar.tsx';
@@ -35,7 +37,7 @@ export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: Sta
             return (
               <tr key={w.klub} className={`${w.klub === s.klubGracza ? 'moj' : ''} ${st?.klasa ?? ''}`}>
                 <td>{i + 1}</td>
-                <td className="lewo">{wybierz ? <button type="button" onClick={() => wybierz(w.klub)}>{pelnaNazwa(k)}</button> : skrocona ? k.nazwa : pelnaNazwa(k)}</td>
+                <td className="lewo"><span className="z-herbem"><Herb k={k} barwy={k.barwy} rozmiar={20} />{wybierz ? <button type="button" onClick={() => wybierz(w.klub)}>{pelnaNazwa(k)}</button> : skrocona ? k.nazwa : pelnaNazwa(k)}</span></td>
                 <td>{w.mecze}</td>
                 {!skrocona && <><td>{w.wygrane}</td><td>{w.remisy}</td><td>{w.porazki}</td><td>{w.goleZa}:{w.golePrzeciw}</td></>}
                 <td className="pkt">{w.punkty}</td>
@@ -66,7 +68,9 @@ export function Liga({ s }: { s: StanGry }) {
     <>
       <Zakladki nazwa="Poziom rozgrywek" opcje={[...([8, 7, 6, 5, 4, 3, 2, 1] as const).map((p) => [p, `${LIGI[p].nazwa}${p === moj.poziom ? ' (nasza)' : ''}`] as const), [0, 'Puchar gminny'] as const, [-1, 'Europa'] as const]} wybrana={puchar === 'europa' ? -1 : puchar ? 0 : poziom} ustaw={(x) => { setPuchar(x === 0 ? 'gminny' : x === -1 ? 'europa' : false); if (x > 0) setPoziom(x as Poziom); }} />
       {puchar === 'europa' ? <PucharZagraniczny s={s} /> : puchar ? <PucharGminny s={s} /> : <div className="siatka liga">
-        <div className="kolumna"><TabelaLigowa s={s} poziom={poziom} wiersze={tabelaLigi(s, poziom)} wybierz={setKarta} /></div>
+        <div className="kolumna"><TabelaLigowa s={s} poziom={poziom} wiersze={tabelaLigi(s, poziom)} wybierz={setKarta} />
+          {poziom === moj.poziom && ostatnia > 1 && <Panel tytul="Nasza droga przez sezon"><WykresLinii nazwa="Miejsce po kolejkach" odwrocona od={1} doo={KLUBOW_W_LIDZE} punkty={miejscaPoKolejkach(s, moj.id).map((x) => ({ x: x.kolejka, y: x.miejsce, opis: `Kolejka ${x.kolejka}: ${x.miejsce}. miejsce` }))} os={(y) => `${y}.`} etykietaX={String} podpis="Miejsce w tabeli po każdej kolejce. Wyżej znaczy lepiej." /></Panel>}
+        </div>
         <div className="kolumna">
           <div className="tabela">
             <p className="pasek-tabeli"><button type="button" aria-label="Poprzednia kolejka" disabled={kolejka <= 1} onClick={() => setKolejka(kolejka - 1)}>◄</button><span>Kolejka {kolejka} z {KOLEJEK}</span><button type="button" aria-label="Następna kolejka" disabled={kolejka >= KOLEJEK} onClick={() => setKolejka(kolejka + 1)}>►</button></p>
@@ -93,7 +97,7 @@ function KartaKlubu({ s, id, zamknij }: { s: StanGry; id: number; zamknij: () =>
     <Okno tytul={pelnaNazwa(k)} zamknij={zamknij} szerokie>
       <div className="siatka dwie">
         <div>
-          <p className="z-buzia"><Koszulka barwy={k.barwy} rozmiar={56} /> {LIGI[k.poziom].nazwa}, siła {x1(silaKlubu(s, k))}, reputacja {Math.round(k.reputacja)}, mistrzostwa: {k.tytuly}</p>
+          <p className="z-buzia"><Herb k={k} barwy={k.barwy} rozmiar={64} /> {LIGI[k.poziom].nazwa}, siła {x1(silaKlubu(s, k))}, reputacja {Math.round(k.reputacja)}, mistrzostwa: {k.tytuly}</p>
           <Panel tytul="Najlepsi zawodnicy"><ul className="krotka">{naj.map((z) => <li key={z.id}><ZnakPozycji p={z.pozycja} /> {nazwaZawodnika(z)}, {z.wiek} l.</li>)}</ul></Panel>
           {k.historia.length > 0 && <Panel tytul="Ostatnie sezony"><ul className="krotka">{k.historia.slice(-6).reverse().map((h) => <li key={h.rok}>{h.rok}: {LIGI[h.poziom].nazwa}, {h.miejsce}. miejsce, {liczba(h.punkty)} pkt</li>)}</ul></Panel>}
         </div>

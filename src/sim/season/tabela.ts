@@ -58,6 +58,17 @@ export const tabelaLigi = (s: StanGry, poziom: Poziom): WierszTabeli[] =>
 export const miejsceKlubu = (s: StanGry, id: number): number =>
   tabelaLigi(s, s.kluby[id - 1]!.poziom).findIndex((w) => w.klub === id) + 1;
 
+/** Miejsce klubu po każdej rozegranej kolejce tego sezonu. */
+export function miejscaPoKolejkach(s: StanGry, id: number): { kolejka: number; miejsce: number }[] {
+  const poziom = s.kluby[id - 1]!.poziom;
+  const ids = klubyLigi(s, poziom).map((k) => k.id);
+  const mecze = s.sezon.mecze.filter((m) => m.poziom === poziom && m.wynik);
+  const kolejki = [...new Set(mecze.map((m) => m.kolejka))].sort((a, b) => a - b);
+  return kolejki.map((kolejka) => ({
+    kolejka, miejsce: tabela(ids, mecze.filter((m) => m.kolejka <= kolejka), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara }).findIndex((w) => w.klub === id) + 1,
+  }));
+}
+
 export function strzelcy(s: StanGry, poziom: Poziom, ile = 10): { zawodnik: number; klub: number; gole: number }[] {
   const w: { zawodnik: number; klub: number; gole: number }[] = [];
   for (const k of klubyLigi(s, poziom)) for (const id of k.kadra) {

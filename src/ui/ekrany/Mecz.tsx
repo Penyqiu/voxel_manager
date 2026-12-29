@@ -30,7 +30,9 @@ import { useUstawienia } from '../../state/ustawienia.ts';
 import { oprawaMeczu, wygladLudzi } from '../../state/widokMeczu.ts';
 import { maWebGL, type Kamera, type Scena } from '../../view3d/scena.ts';
 import { Plotno, type Pomiar } from '../Plotno.tsx';
-import { Koszulka, Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { Herb } from '../herb.tsx';
+import { Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
 import { Porownanie } from './Raport.tsx';
 import { Suwaki } from './Taktyka.tsx';
 
@@ -127,7 +129,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const ostatni = relacja[0];
   const tablica = (
     <div className="tablica-wynikow" aria-label={`Wynik ${t.wynik[0]} do ${t.wynik[1]}`}>
-      <span><Koszulka barwy={oprawa.barwy[0]} rozmiar={26} />{dom.nazwa}</span><strong data-testid="wynik">{t.wynik[0]}:{t.wynik[1]}</strong>{karne}<span><Koszulka barwy={oprawa.barwy[1]} rozmiar={26} />{gosc.nazwa}</span>
+      <span><Herb k={dom} barwy={oprawa.barwy[0]} rozmiar={30} />{dom.nazwa}</span><strong data-testid="wynik">{t.wynik[0]}:{t.wynik[1]}</strong>{karne}<span><Herb k={gosc} barwy={oprawa.barwy[1]} rozmiar={30} />{gosc.nazwa}</span>
       <time>{t.koniec ? 'koniec' : `${minuta(t.sekunda)}'`}</time>
     </div>
   );
@@ -174,7 +176,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
       <aside className="bok-meczu">
         <Zakladki nazwa="Panel boczny" opcje={[['relacja', 'Relacja'], ['staty', 'Statystyki'], ['trener', 'Zmiany i taktyka']] as const} wybrana={zakladka} ustaw={(x) => { setZakladka(x); if (x === 'trener' && !t.koniec) pauza(true); }} />
         {zakladka === 'relacja' && <ol className="relacja" aria-live="polite">{relacja.slice(0, 40).map(({ z, i, tekst }) => <li key={i} className={z.typ}><b>{minuta(z.sekunda)}'</b><span>{IKONA[z.typ] && <em>{IKONA[z.typ]}</em>} {tekst}</span></li>)}</ol>}
-        {zakladka === 'staty' && <Porownanie staty={t.staty} />}
+        {zakladka === 'staty' && <><Porownanie staty={t.staty} /><PrzebiegPrzewagi p={t.przebieg} kto={[dom.nazwa, gosc.nazwa]} gole={t.zdarzenia.filter((z) => z.typ === 'gol').map((z) => ({ minuta: Math.max(1, minuta(z.sekunda)), druzyna: z.druzyna }))} />{t.przebieg.strzaly.length > 0 && <MapaStrzalow s={s} p={t.przebieg} kto={[dom.nazwa, gosc.nazwa]} />}</>}
         {zakladka === 'trener' && <Trener s={s} t={t} wroc={() => { setZakladka('relacja'); pauza(false); }} odswiez={() => odswiez((n) => n + 1)} />}
       </aside>
     </main>

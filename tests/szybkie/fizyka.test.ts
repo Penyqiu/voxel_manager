@@ -116,7 +116,7 @@ describe('zderzenia', () => {
 });
 
 describe('postać w upadku', () => {
-  const w: Wyglad = { barwy: { koszulka: '#ffffff', dodatek: '#000000', spodenki: '#000000', wzor: 'gladkie' }, skora: 0, wlosy: 0, fryzura: 1, bramkarz: false };
+  const w: Wyglad = { barwy: { koszulka: '#ffffff', dodatek: '#000000', spodenki: '#000000', wzor: 'gladkie' }, twarz: { skora: 0, wlosy: 0, fryzura: 'jez', zarost: 'brak', okulary: false, zmarszczki: false, piegi: false }, bramkarz: false };
   const klocki = (m: InstancedMesh) => Array.from({ length: m.count }, (_, j) => { const M = new Matrix4(); m.getMatrixAt(j, M); return new Vector3().setFromMatrixPosition(M); });
 
   it('przejście z biegu w upadek i z powrotem nie ma skoku, a na końcu zawodnik stoi', () => {

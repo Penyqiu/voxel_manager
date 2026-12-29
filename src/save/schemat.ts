@@ -51,7 +51,7 @@ const klub = z.object({
   budowa: z.object({ cel: int, zostalo: int, razem: int }).nullable(), cenaBiletu: int,
   trening: z.enum(['kondycja', 'technika', 'atak', 'obrona', 'taktyka', 'stale', 'luz']), zgranie: z.number(),
   styl: z.enum(['wyrownany', 'ofensywny', 'defensywny', 'pressing']), ambicja: z.number(), ostatniWBKlasie: z.boolean(),
-  sponsor: z.number(), historia: z.array(z.object({ rok: int, poziom, miejsce: int, punkty: int })), tytuly: id,
+  sponsor: z.number(), historia: z.array(z.object({ rok: int, poziom, miejsce: int, punkty: int })), tytuly: id, herb: z.string().optional(),
 });
 
 const druzyna = z.union([z.literal(0), z.literal(1)]);
@@ -94,6 +94,7 @@ const raport = z.object({
   odprawa: z.object({ typ: odprawa, trafiona: z.boolean() }).optional(),
   warunki: z.object({ sedzia: z.enum(SEDZIOWIE_ID), murawa: z.enum(STANY_MURAWY) }).optional(),
   finanse: z.array(z.object({ opis: z.string(), kwota: int })),
+  przebieg: z.object({ przewaga: z.array(z.number()).length(18), strzaly: z.array(z.object({ minuta: int, druzyna, zawodnik: id, xg: z.number(), wynik: z.enum(['gol', 'obrona', 'pudlo', 'blok']), karny: z.boolean().optional() })) }).optional(),
 });
 
 const kategoria = z.enum(['saldo', 'bilety', 'kielbaski', 'sponsor', 'dotacja', 'telewizja', 'nagroda', 'sedziowie', 'wyjazd', 'utrzymanie', 'sprzet', 'premie', 'pensje', 'czynsz', 'transfer', 'stadion', 'zdarzenie', 'pozyczka', 'trener', 'sztab']);

@@ -5,6 +5,7 @@ import { strojeMeczowe } from '../sim/club/stroje.ts';
 import { NA_DRUZYNE } from '../sim/match/os.ts';
 import type { Barwy, Klub, Mecz, StanGry, StanMeczu, StanMurawy, Wies, Zawodnik } from '../sim/model/typy.ts';
 import { TRANSPARENTY } from '../content/sezon.ts';
+import { twarz } from '../sim/model/twarz.ts';
 import { nazwaZawodnika } from '../sim/model/zawodnik.ts';
 import { skrot } from '../sim/rng/rng.ts';
 import { jestDerby } from '../sim/season/derby.ts';
@@ -79,7 +80,7 @@ const BRAMKARZ: readonly Barwy[] = [
   { koszulka: '#ff9800', dodatek: '#5d3a00', spodenki: '#3e2723', wzor: 'gladkie' },
 ];
 
-export const wygladPilkarza = (z: Pick<Zawodnik, 'wyglad'>, barwy: Barwy, d: 0 | 1, bramkarz: boolean) => ({ barwy: bramkarz ? BRAMKARZ[d]! : barwy, ...z.wyglad, bramkarz });
+export const wygladPilkarza = (z: Pick<Zawodnik, 'id' | 'wiek' | 'wyglad'>, barwy: Barwy, d: 0 | 1, bramkarz: boolean) => ({ barwy: bramkarz ? BRAMKARZ[d]! : barwy, twarz: twarz(z), bramkarz });
 
 export function wygladLudzi(s: StanGry, st: StanMeczu, barwy: readonly [Barwy, Barwy]) {
   return ([0, 1] as const).flatMap((d) => Array.from({ length: NA_DRUZYNE }, (_, i) => {

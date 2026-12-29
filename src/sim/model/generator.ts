@@ -92,6 +92,7 @@ export interface NowyKlubGracza {
   nazwa: string;
   miejscowosc: string;
   barwy: Barwy;
+  herb?: string;
 }
 
 export const jestZawodowa = (p: Poziom): boolean => p <= POZIOM_KONTRAKTOW;

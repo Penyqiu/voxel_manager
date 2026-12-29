@@ -12,7 +12,8 @@ import { SAMOUCZEK_KONIEC } from '../state/samouczek.ts';
 import { useUstawienia } from '../state/ustawienia.ts';
 import { opisTygodnia, zl } from './format.ts';
 import { Ikona } from './obrazki.tsx';
-import { Koszulka } from './wspolne.tsx';
+import { Herb } from './herb.tsx';
+import { Licznik } from './wykresy.tsx';
 import { Finanse } from './ekrany/Finanse.tsx';
 import { Historia } from './ekrany/Historia.tsx';
 import { Juniorzy } from './ekrany/Juniorzy.tsx';
@@ -47,6 +48,7 @@ export function App() {
   const { stan, ekran, komunikat, zamknijKomunikat } = useGra();
   const u = useUstawienia();
   useEffect(() => { document.documentElement.dataset.tekst = u.tekst; }, [u.tekst]);
+  useEffect(() => { document.documentElement.dataset.ruch = u.animacje ? 'tak' : 'nie'; }, [u.animacje]);
   useEffect(() => dzwiek.ustaw(u.glosnosc / 100, u.muzyka), [u.glosnosc, u.muzyka]);
   // Długi ekran na telefonie zostawiałby następny przewinięty do połowy.
   useEffect(() => { void scrollTo(0, 0); }, [ekran]);
@@ -101,12 +103,12 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   return (
     <div className="powloka" style={{ '--klub': barwy.koszulka, '--klub-2': barwy.dodatek } as CSSProperties}>
       <header className="belka">
-        <div className="tablica"><Koszulka barwy={barwy} rozmiar={46} />
+        <div className="tablica"><Herb k={k} barwy={barwy} rozmiar={48} />
           <div><h1>{TYTULY[ekran]}</h1><p><strong>{k.nazwa} {k.miejscowosc}</strong><span>{LIGI[k.poziom].nazwa}, {s.sezon.mecze.some((m) => m.wynik) ? `miejsce ${miejsceKlubu(s, k.id)}` : 'przed pierwszą kolejką'}</span></p></div>
         </div>
         <dl>
           <div><dt>Sezon {nazwaSezonu(s.sezon.rok)}</dt><dd>{opisTygodnia(s.sezon.tydzien)}</dd></div>
-          <div><dt>Kasa klubu</dt><dd className={k.saldo < 0 ? 'minus' : ''}>{zl(k.saldo)}</dd></div>
+          <div><dt>Kasa klubu</dt><dd className={k.saldo < 0 ? 'minus' : ''}><Licznik x={k.saldo} format={zl} /></dd></div>
         </dl>
         <div className={`dalej ${cel === 'dalej' && !stoi ? 'wskazany' : ''}`}>
           <button type="button" className="glowny" aria-disabled={liczy || stoi ? true : undefined} aria-describedby="dalej-powod" onClick={() => { if (!stoi) void dalej(); }}>

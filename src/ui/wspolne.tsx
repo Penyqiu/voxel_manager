@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import type { Barwy, Klub, Pozycja, Zawodnik } from '../sim/model/typy.ts';
 import { POZYCJA, przeszkoda } from './format.ts';
+import { Herb } from './herb.tsx';
 
-/** Koszulka w barwach klubu: znak rozpoznawczy zamiast herbu. */
+/** Koszulka w barwach klubu. */
 export function Koszulka({ barwy: b, rozmiar = 28, nr }: { barwy: Barwy; rozmiar?: number; nr?: string | number }) {
   const id = useId();
   const ksztalt = 'M11 4 L4 8 L1 16 L7 19 L9 16 V36 H31 V16 L33 19 L39 16 L36 8 L29 4 Q20 11 11 4 Z';
@@ -23,7 +24,7 @@ export function Koszulka({ barwy: b, rozmiar = 28, nr }: { barwy: Barwy; rozmiar
 }
 
 export const NazwaKlubu = ({ k, rozmiar = 22 }: { k: Klub; rozmiar?: number }) => (
-  <span className="nazwa-klubu"><Koszulka barwy={k.barwy} rozmiar={rozmiar} />{k.nazwa} {k.miejscowosc}</span>
+  <span className="nazwa-klubu"><Herb k={k} barwy={k.barwy} rozmiar={rozmiar} />{k.nazwa} {k.miejscowosc}</span>
 );
 
 /** Pasek 0-100 z liczbą. Kolor tylko pomaga: wartość zawsze jest wypisana. */

@@ -35,6 +35,7 @@ for (const e of ['klub', 'kadra', 'taktyka', 'trening', 'juniorzy', 'liga', 'tra
 }
 await pokaz('kadra');
 await p.locator('td .link').nth(8).click();
+await p.waitForTimeout(1500);
 await zdjecie('karta');
 await p.keyboard.press('Escape');
 s.zdarzenie = null; s.oferty = [];

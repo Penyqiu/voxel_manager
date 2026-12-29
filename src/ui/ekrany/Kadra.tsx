@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { relacjeZawodnika, szansaZgody } from '../../sim/club/relacje.ts';
@@ -15,6 +15,9 @@ import { Hierarchia, NaukaZawodnika } from '../warsztat.tsx';
 import { useGra } from '../../state/gra.ts';
 import { CECHA, ile, morale, POZYCJA, x1, zl } from '../format.ts';
 import { Gwiazdki, Okno, Panel, Pasek, Potwierdz, Przycisk, Stan, Wartosc, Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { Forma, MiejsceNaBoisku } from '../wykresy.tsx';
+
+const Figurka = lazy(() => import('../Figurka.tsx').then((m) => ({ default: m.Figurka })));
 
 type Kolumna = 'pozycja' | 'nazwisko' | 'wiek' | 'sila' | 'kondycja' | 'morale' | 'mecze' | 'gole' | 'ocena' | 'wartosc' | 'umowa';
 const sredniaOcena = (z: Zawodnik): number => (z.stat.mecze ? z.stat.sumaOcen / z.stat.mecze : 0);
@@ -124,6 +127,11 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
   return (
     <Okno tytul={nazwaZawodnika(z)} zamknij={zamknij} szerokie znak={<Buzia z={z} rozmiar={56} />}>
       <div className="siatka dwie profil">
+        <div className="sylwetka">
+          <Suspense fallback={<div className="figurka" />}><Figurka s={s} z={z} /></Suspense>
+          <div><h3>Ostatnie oceny</h3><Forma oceny={z.oceny} /></div>
+          <div><h3>Gdzie gra</h3><MiejsceNaBoisku z={z} /></div>
+        </div>
         <div>
           <p><ZnakPozycji p={z.pozycja} /> {POZYCJA[z.pozycja]}{z.poboczne.length > 0 && `, może też grać jako ${z.poboczne.map((p) => POZYCJA[p]).join(' i ')}`}. {z.wiek} lat, {z.zawod}. {z.klubId ? pelnaNazwa(klub(s, z.klubId)) : ''}</p>
           <dl className="fakty">

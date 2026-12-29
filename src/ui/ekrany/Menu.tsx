@@ -10,7 +10,9 @@ import { SCENARIUSZE_ID, TRUDNOSCI, type Scenariusz, type Barwy, type Trudnosc, 
 import { AUTOZAPIS, listaZapisow, MIEJSCA_ZAPISU, POPRZEDNI_AUTOZAPIS, usunZapis, zapiszTekst, type MiejsceZapisu, type OpisZapisu } from '../../save/zapis.ts';
 import { useGra } from '../../state/gra.ts';
 import { DOMYSLNE, useUstawienia } from '../../state/ustawienia.ts';
+import { ZNAKI_GRACZA, type Znak } from '../../content/herby.ts';
 import { opisTygodnia } from '../format.ts';
+import { Herb } from '../herb.tsx';
 import { Koszulka, Panel, Potwierdz, Zakladki } from '../wspolne.tsx';
 
 function useZapisy(): [OpisZapisu[] | null, () => void] {
@@ -50,6 +52,7 @@ export function NowaGra() {
   const [nazwa, setNazwa] = useState('Piorun');
   const [miejscowosc, setMiejscowosc] = useState('Dolne Górki');
   const [barwy, setBarwy] = useState<Barwy>({ koszulka: '#1f6b3a', dodatek: '#ffffff', spodenki: '#ffffff', wzor: 'pasy' });
+  const [herb, setHerb] = useState<Znak>('piorun');
   const [trudnosc, setTrudnosc] = useState<Trudnosc>('zwykly');
   const [wyzwanie, setWyzwanie] = useState<Scenariusz | 'kariera'>('kariera');
   const [seed, setSeed] = useState('');
@@ -63,7 +66,7 @@ export function NowaGra() {
     <main className="poza">
       <form className="panel nowa" onSubmit={(e) => {
         e.preventDefault();
-        if (!blad) void zacznij(seed.trim() || Math.random().toString(36).slice(2, 10), { nazwa: nazwa.trim(), miejscowosc: miejscowosc.trim(), barwy }, trudnosc, wyzwanie === 'kariera' ? undefined : wyzwanie);
+        if (!blad) void zacznij(seed.trim() || Math.random().toString(36).slice(2, 10), { nazwa: nazwa.trim(), miejscowosc: miejscowosc.trim(), barwy, herb }, trudnosc, wyzwanie === 'kariera' ? undefined : wyzwanie);
       }}>
         <header><h1>Załóż klub</h1></header>
         <div className="dwie">
@@ -74,6 +77,7 @@ export function NowaGra() {
             {kolor('Drugi kolor', 'dodatek')}
             {kolor('Spodenki', 'spodenki')}
             <div><b>Wzór koszulki</b><Zakladki nazwa="Wzór koszulki" opcje={WZORY} wybrana={barwy.wzor} ustaw={(wzor) => setBarwy({ ...barwy, wzor })} /></div>
+            <div><b>Znak na herbie</b><div className="znaki" role="group" aria-label="Znak na herbie">{ZNAKI_GRACZA.map(([z, n]) => <button type="button" key={z} title={n} aria-label={n} aria-pressed={herb === z} onClick={() => setHerb(z)}><Herb k={{ id: 72, nazwa, herb: z }} barwy={barwy} rozmiar={34} /></button>)}</div></div>
             <div><b>Poziom trudności</b><Zakladki nazwa="Poziom trudności" opcje={TRUDNOSCI.map((t) => [t, OPIS_TRUDNOSCI[t].nazwa] as const)} wybrana={trudnosc} ustaw={setTrudnosc} /><small className="cichy">{OPIS_TRUDNOSCI[trudnosc].opis}</small></div>
             <div><b>Rodzaj gry</b><Zakladki nazwa="Rodzaj gry" opcje={[['kariera', 'Zwykła kariera'] as const, ...SCENARIUSZE_ID.map((x) => [x, SCENARIUSZE_TEKSTY[x].nazwa] as const)]} wybrana={wyzwanie} ustaw={setWyzwanie} />
               <small className="cichy">{wyzwanie === 'kariera' ? 'Od B-klasy po Ekstraklasę, bez limitu sezonów.' : <>{SCENARIUSZE_TEKSTY[wyzwanie].opis} <b>{SCENARIUSZE_TEKSTY[wyzwanie].cel}</b> {SCENARIUSZE_TEKSTY[wyzwanie].zasady}</>}</small></div>
@@ -81,7 +85,7 @@ export function NowaGra() {
               <label>Seed świata<input value={seed} maxLength={24} placeholder="losowy" onChange={(e) => setSeed(e.target.value)} /><small>Ten sam seed daje te same kluby i tych samych zawodników.</small></label>
             </details>
           </div>
-          <div className="podglad"><Koszulka barwy={barwy} rozmiar={190} /><strong>{nazwa} {miejscowosc}</strong><span>{LIGI[wyzwanie === 'kariera' ? 8 : SCENARIUSZE[wyzwanie].poziom].nazwa}, sezon 1998/99</span><span>{wyzwanie === 'bankrut' ? 'Na koncie dług i list od komornika' : wyzwanie === 'kara' ? 'W tabeli minus dziewięć punktów' : `Na koncie ${TRUDNOSC[trudnosc].saldo} zł i dużo wiary`}</span></div>
+          <div className="podglad"><div className="podglad-klubu"><Koszulka barwy={barwy} rozmiar={150} /><Herb k={{ id: 72, nazwa, herb }} barwy={barwy} rozmiar={96} /></div><strong>{nazwa} {miejscowosc}</strong><span>{LIGI[wyzwanie === 'kariera' ? 8 : SCENARIUSZE[wyzwanie].poziom].nazwa}, sezon 1998/99</span><span>{wyzwanie === 'bankrut' ? 'Na koncie dług i list od komornika' : wyzwanie === 'kara' ? 'W tabeli minus dziewięć punktów' : `Na koncie ${TRUDNOSC[trudnosc].saldo} zł i dużo wiary`}</span></div>
         </div>
         <div className="przyciski"><button type="button" onClick={() => przejdz('menu')}>Wróć</button><button type="submit" className="glowny" disabled={!!blad}>Zacznij karierę</button>{blad && <small>{blad}</small>}</div>
       </form>
@@ -151,7 +155,7 @@ const TAK_NIE = [['tak', 'Tak'], ['nie', 'Nie']] as const;
 export function UstawieniaEkran() {
   const u = useUstawienia();
   const { stan, przejdz, poprzedni } = useGra();
-  const tn = (pole: 'muzyka' | 'wazne' | 'powtorki' | 'rzuty' | 'licznikFps', nazwa: string, pomoc?: string) => (
+  const tn = (pole: 'muzyka' | 'wazne' | 'powtorki' | 'rzuty' | 'licznikFps' | 'animacje', nazwa: string, pomoc?: string) => (
     <div className="wiersz-ust"><span>{nazwa}{pomoc && <small>{pomoc}</small>}</span><Zakladki nazwa={nazwa} opcje={TAK_NIE} wybrana={u[pole] ? 'tak' : 'nie'} ustaw={(x) => u.ustaw({ [pole]: x === 'tak' })} /></div>
   );
   return (
@@ -164,6 +168,7 @@ export function UstawieniaEkran() {
       {tn('wazne', 'Tylko ważne akcje', 'Mecz trwa wtedy niecałe dwie minuty zamiast prawie dziewięciu.')}
       {tn('powtorki', 'Powtórki goli')}
       {tn('rzuty', 'Wybór przy karnych i wolnych', 'Bez tego zawodnicy strzelają i bronią sami, z tą samą średnią skutecznością.')}
+      {tn('animacje', 'Animacje menu', 'Przejścia ekranów, dobiegające liczby i konfetti.')}
       {tn('licznikFps', 'Licznik klatek w meczu')}
       <div className="wiersz-ust"><span>Rozmiar tekstu</span><Zakladki nazwa="Rozmiar tekstu" opcje={[['normalny', 'Normalny'], ['duzy', 'Duży'], ['najwiekszy', 'Największy']] as const} wybrana={u.tekst} ustaw={(tekst) => u.ustaw({ tekst })} /></div>
       <div className="przyciski"><button type="button" onClick={() => przejdz(stan ? (poprzedni === 'menu' ? 'klub' : poprzedni) : 'menu')}>Wróć</button><button type="button" className="lekki" onClick={() => u.ustaw(DOMYSLNE)}>Przywróć domyślne</button></div>

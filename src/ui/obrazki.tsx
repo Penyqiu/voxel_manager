@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Ekran } from '../state/krok.ts';
-import type { Zawodnik } from '../sim/model/typy.ts';
+import type { Barwy } from '../sim/model/typy.ts';
+import { twarz, type Fryzura, type Osoba } from '../sim/model/twarz.ts';
 import { SKORA, WLOSY } from '../config/ludzie.ts';
 
 /** Rysunki do menu: ciepłe plamy koloru i jedna gruba kreska. */
@@ -26,19 +27,37 @@ const IKONY: Partial<Record<Ekran | 'wyjscie' | 'wiecej', ReactNode>> = {
 };
 export const Ikona = ({ co }: { co: Ekran | 'wyjscie' | 'wiecej' }) => <svg className="ikona" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{IKONY[co]}</svg>;
 
+const WLOSY_NA: Record<Fryzura, string> = {
+  lysy: '', zakola: 'M2.500 6V4H3.500V6zM12.500 4h1v2h-1zM3 3h2v1H3zM11 3h2v1h-2z', jez: 'M3 2h10v2H3zM3 4h1v1.500H3zM12 4h1v1.500h-1z',
+  grzywka: 'M2.500 1.500h11V4H2.500zM3 4h10v1.500H3zM2.500 4h1.200v3.500H2.500zM12.300 4h1.200v3.500h-1.200z', przedzialek: 'M2.500 1.500h11V3.500H9V5H3v3H2.500zM12.500 3h1v5h-1z',
+  loki: 'M2 2h2V1h2V.3h4V1h2v1h2v4h1v3h-2V5h-1.500V4h-2v1h-2V4h-2v1H4v4H1.500V6H2z', plereza: 'M3 1.500h10v2.300H3zM1.800 3h1.700v12H1.800zM12.500 3h1.700v12h-1.700z',
+  dlugie: 'M2 1.500h12V4H9L7 5H4v9H1.500V3zM12.500 3h2v11h-2z', irokez: 'M6.500 0h3v4.200h-3z',
+};
+const BRODA = 'M3 9.500h1.200v1.500h7.600V9.500H13V14H3z';
+
 /** Twarz z klocków, taka sama jak na boisku. Mina zależy od morale. */
-export function Buzia({ z, rozmiar = 28 }: { z: Pick<Zawodnik, 'wyglad' | 'morale' | 'pozycja'>; rozmiar?: number }) {
-  const skora = SKORA[z.wyglad.skora % SKORA.length]!;
-  const wlosy = WLOSY[z.wyglad.wlosy % WLOSY.length]!;
-  const f = z.wyglad.fryzura % 4;
-  const usta = z.morale >= 60 ? 'M3 7h1v1h2V7h1v2H3z' : z.morale < 35 ? 'M3 8h4v1H6.500V8.600h-3V9H3z' : 'M3 7.600h4v.8H3z';
+export function Buzia({ z, rozmiar = 28, barwy }: { z: Osoba & { morale?: number }; rozmiar?: number; barwy?: Barwy }) {
+  const t = twarz(z);
+  const skora = SKORA[t.skora]!;
+  const wlosy = WLOSY[t.wlosy]!;
+  const m = z.morale ?? 55;
+  const usta = m >= 60 ? 'M5 11.500h1v.8h4v-.8h1v1.600H5z' : m < 35 ? 'M5 13v-1h6v1h-1v-.3H6V13z' : 'M5.500 12h5v.8h-5z';
   return (
-    <svg className="buzia" viewBox="0 0 10 10" width={rozmiar} height={rozmiar} shapeRendering="crispEdges" aria-hidden="true">
-      <path fill={skora} d="M1 1h8v9H1z" />
-      {f > 0 && <path fill={wlosy} d="M1 0h8v2H1z" />}
-      {f === 2 && <path fill={wlosy} d="M0 1h2v4H0zM8 1h2v4H8z" />}
-      {f === 3 && <path fill={wlosy} d="M1 1h4v2H1zM1 3h1v2H1z" />}
-      <path fill="#33241a" d="M3 4h1v1.500H3zM6 4h1v1.500H6z" /><path fill="#8c3b2a" d={usta} />
+    <svg className="buzia" viewBox="0 0 16 16" width={rozmiar} height={rozmiar} shapeRendering="crispEdges" aria-hidden="true">
+      {barwy && <><path fill={barwy.koszulka} d="M1 14.500h14V16H1z" /><path fill={barwy.dodatek} d="M5.500 14h5v1h-5z" /></>}
+      <path fill={skora} d="M3 2.500h10V14H3zM2 7h1v3H2zM13 7h1v3h-1z" />
+      <path fill="#00000026" d="M7.500 8h1.500v2.200H7.500zM3 13h10v1H3z" />
+      {t.piegi && <path fill="#a0522d66" d="M4 9.500h.7v.7H4zM5.500 10h.7v.7h-.7zM10.500 9.500h.7v.7h-.7zM11.500 10.300h.7v.7h-.7z" />}
+      {t.zmarszczki && <path fill="#0000002b" d="M5 4.700h6v.5H5zM4 9h1.700v.5H4zM10.300 9H12v.5h-1.700z" />}
+      {t.zarost === 'broda' && <path fill={wlosy} d={BRODA} />}
+      {t.zarost === 'szczecina' && <path fill={wlosy} opacity=".32" d={BRODA} />}
+      {t.zarost === 'kozia' && <path fill={wlosy} d="M5.500 10.800h5v.8h-5zM6.500 13h3v1.500h-3z" />}
+      {t.zarost === 'bokobrody' && <path fill={wlosy} d="M3 4h1.300v7H3zM11.700 4H13v7h-1.300z" />}
+      <path fill={wlosy} d={WLOSY_NA[t.fryzura]} />
+      <path fill="#fff" d="M4.500 6.800h2v1.700h-2zM9.500 6.800h2v1.700h-2z" /><path fill="#33241a" d="M5.300 6.800h1.200v1.700H5.300zM9.500 6.800h1.200v1.700H9.500zM4.300 5.700h2.400v.6H4.300zM9.300 5.700h2.400v.6H9.300z" />
+      <path fill="#8c3b2a" d={usta} />
+      {t.zarost === 'wasy' && <path fill={wlosy} d="M5 10.500h6v1.200h1v1h-1.500v-.7h-5v.7H4v-1h1z" />}
+      {t.okulary && <path fill="none" stroke="#1b1b1b" strokeWidth=".7" d="M3.900 6.300h3v2.600h-3zM9.100 6.300h3v2.600h-3zM6.900 7.300h2.200M2.500 7h1.400M12.100 7h1.400" />}
     </svg>
   );
 }

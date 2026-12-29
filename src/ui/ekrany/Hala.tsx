@@ -17,7 +17,8 @@ import { wygladPilkarza } from '../../state/widokMeczu.ts';
 import { ScenaHali, type OpcjeHali } from '../../view3d/hala.ts';
 import { maWebGL } from '../../view3d/scena.ts';
 import { PlotnoSceny, type Pomiar } from '../Plotno.tsx';
-import { Koszulka, NazwaKlubu, Panel, Przycisk, Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { Herb } from '../herb.tsx';
+import { NazwaKlubu, Panel, Przycisk, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 
 type Relacja = NonNullable<TurniejHali['ostatni']>;
 const kto = (s: StanGry, id: number): Zawodnik | undefined => s.zawodnicy[id] ?? s.akademia.find((z) => z.id === id);
@@ -82,7 +83,7 @@ function Pokaz({ s, m, r, koniec }: { s: StanGry; m: MeczHali; r: Relacja; konie
           : <PlotnoSceny tworz={tworz} opcje={opcje} scenaRef={scena} klatka={krok} naBlad={() => setBez3d(true)} opis="Mecz w hali" {...(u.licznikFps && { pomiar: setFps })} />}
         {fps && u.licznikFps && <div className="fps">{fps.fps.toFixed(0)} FPS, najdłuższa klatka {fps.najgorsza.toFixed(0)} ms, {fps.wywolania} wywołań, {(fps.trojkaty / 1000).toFixed(0)} tys. trójkątów</div>}
         <div className="tablica-wynikow" aria-label={`Wynik ${gole[0]} do ${gole[1]}`}>
-          <span><Koszulka barwy={stroje[0]} rozmiar={26} />{a.nazwa}</span><strong data-testid="wynik-hali">{gole[0]}:{gole[1]}</strong>{karne && <small className="karne">karne {karne[0]}:{karne[1]}</small>}<span><Koszulka barwy={stroje[1]} rozmiar={26} />{b.nazwa}</span>
+          <span><Herb k={a} barwy={stroje[0]} rozmiar={30} />{a.nazwa}</span><strong data-testid="wynik-hali">{gole[0]}:{gole[1]}</strong>{karne && <small className="karne">karne {karne[0]}:{karne[1]}</small>}<span><Herb k={b} barwy={stroje[1]} rozmiar={30} />{b.nazwa}</span>
           <time>{pokaz.koniec ? 'koniec' : `${Math.floor(sekunda / 60)}:${String(sekunda % 60).padStart(2, '0')}`}</time>
         </div>
       </div>

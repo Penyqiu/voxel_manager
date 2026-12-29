@@ -42,7 +42,7 @@ export interface KlatkaWidoku {
 }
 export type Kamera = 'tv' | 'taktyka' | 'obrot';
 
-const SEDZIA: Wyglad = { barwy: { koszulka: '#1b1b1b', dodatek: '#e8e337', spodenki: '#1b1b1b', wzor: 'gladkie' }, skora: 0, wlosy: 5, fryzura: 0, bramkarz: false };
+const SEDZIA: Wyglad = { barwy: { koszulka: '#1b1b1b', dodatek: '#e8e337', spodenki: '#1b1b1b', wzor: 'gladkie' }, twarz: { skora: 0, wlosy: 5, fryzura: 'zakola', zarost: 'wasy', okulary: false, zmarszczki: true, piegi: false }, bramkarz: false };
 const UBRANIA = ['#7a4a2b', '#3d5a80', '#5c6b3c', '#8a8f8c', '#a8321f', '#2d3a44', '#c9a94e', '#6a1b3a', '#d8d2c2', '#4f7566'];
 
 /** Czy przeglądarka w ogóle umie WebGL 2. */

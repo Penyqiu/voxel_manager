@@ -3,20 +3,33 @@ import { RAGDOLL, WIDOK } from '../config/widok3d.ts';
 import { SKORA, WLOSY } from '../config/ludzie.ts';
 import type { AkcjaOsi, OsFazy, TypAkcji } from '../sim/match/os.ts';
 import type { Barwy } from '../sim/model/typy.ts';
+import type { Fryzura, Twarz, Zarost } from '../sim/model/twarz.ts';
 import { iloczyn, KOSCI, norma, podciecie, PUNKT, PUNKTOW, Ragdoll, type Przeszkoda } from './ragdoll.ts';
 
 export interface Wyglad {
   barwy: Barwy;
-  skora: number;
-  wlosy: number;
-  fryzura: number;
+  twarz: Twarz;
   bramkarz: boolean;
 }
 
-
-
+type Kloc = readonly [cx: number, cy: number, cz: number, sx: number, sy: number, sz: number];
+const BRAK: Kloc = [0, 0, 0, 0, 0, 0];
+/** Fryzury z trzech klocków: góra, tył i dodatek. Środek głowy leży na wysokości 1,6, twarz patrzy w stronę +z. */
+const FRYZURY: Record<Fryzura, readonly [Kloc, Kloc, Kloc]> = {
+  lysy: [BRAK, BRAK, BRAK], zakola: [BRAK, [0, 1.66, -0.15, 0.36, 0.16, 0.08], [0, 1.68, -0.06, 0.37, 0.08, 0.14]],
+  jez: [[0, 1.775, -0.01, 0.34, 0.05, 0.34], [0, 1.7, -0.16, 0.34, 0.16, 0.04], BRAK],
+  grzywka: [[0, 1.78, 0, 0.37, 0.1, 0.37], [0, 1.66, -0.16, 0.36, 0.24, 0.07], [0, 1.73, 0.17, 0.35, 0.08, 0.04]],
+  przedzialek: [[0, 1.79, -0.02, 0.36, 0.09, 0.36], [0, 1.67, -0.16, 0.35, 0.22, 0.06], [-0.1, 1.84, 0.03, 0.17, 0.05, 0.28]],
+  loki: [[0, 1.82, -0.02, 0.44, 0.17, 0.42], [0, 1.66, -0.16, 0.44, 0.24, 0.13], [0, 1.94, -0.02, 0.3, 0.09, 0.3]],
+  plereza: [[0, 1.78, -0.01, 0.36, 0.09, 0.36], [0, 1.56, -0.18, 0.37, 0.44, 0.08], BRAK],
+  dlugie: [[0, 1.79, -0.01, 0.39, 0.1, 0.38], [0, 1.54, -0.17, 0.42, 0.5, 0.12], [0, 1.62, -0.05, 0.41, 0.28, 0.12]],
+  irokez: [[0, 1.85, -0.02, 0.09, 0.18, 0.34], [0, 1.68, -0.17, 0.09, 0.24, 0.05], BRAK],
+};
+const ZAROSTY: Record<Zarost, Kloc> = {
+  brak: BRAK, szczecina: [0, 1.48, 0.158, 0.27, 0.09, 0.012], wasy: [0, 1.545, 0.17, 0.19, 0.045, 0.035], broda: [0, 1.46, 0.13, 0.3, 0.14, 0.1], kozia: [0, 1.45, 0.165, 0.1, 0.11, 0.05], bokobrody: [0, 1.58, 0.05, 0.345, 0.17, 0.07],
+};
 /** Części jednej postaci. Tors z ośmiu kostek pozwala pokazać pasy, połówki i szarfę bez tekstur. */
-const CZESCI = 23;
+const CZESCI = 28;
 const TORS = 8;
 const I = new Matrix4();
 const A = new Matrix4();
@@ -39,6 +52,8 @@ export class Postacie {
   private readonly v: Float32Array;
   readonly ilu: number;
   private readonly upadki = new Map<number, Upadek>();
+  /** Włosy, zarost, okulary i oczy: klocki głowy różne u każdego. */
+  private readonly glowy: Kloc[][] = [];
 
   constructor(wyglady: readonly Wyglad[], cien: boolean) {
     this.ilu = wyglady.length;
@@ -60,11 +75,14 @@ export class Postacie {
     const b = w.barwy;
     const [k, d] = [b.koszulka, b.dodatek];
     const tors = b.wzor === 'pasy' ? [k, d, k, d, k, d, k, d] : b.wzor === 'polowki' ? [k, k, d, d, k, k, d, d] : b.wzor === 'szarfa' ? [k, k, d, k, k, d, k, k] : Array<string>(TORS).fill(k);
-    const skora = SKORA[w.skora % 4]!;
-    const wlosy = w.fryzura === 0 ? skora : WLOSY[w.wlosy % 6]!;
+    const t = w.twarz;
+    const skora = SKORA[t.skora]!;
+    const wlosy = WLOSY[t.wlosy]!;
+    const [gora, tyl, reszta] = FRYZURY[t.fryzura];
+    this.glowy[i] = [gora, tyl, reszta, ZAROSTY[t.zarost], t.okulary ? [0, 1.63, 0.165, 0.33, 0.07, 0.03] : BRAK, [-0.075, 1.63, 0.158, 0.05, 0.065, 0.012], [0.075, 1.63, 0.158, 0.05, 0.065, 0.012]];
     const rekaw = b.wzor === 'gladkie' ? d : k;
     const dlon = w.bramkarz ? '#f4f4ee' : skora;
-    const kolory = [...tors, skora, wlosy, wlosy, rekaw, rekaw, skora, skora, dlon, dlon, b.spodenki, b.spodenki, k, k, '#1b1b1b', '#1b1b1b'];
+    const kolory = [...tors, skora, wlosy, wlosy, rekaw, rekaw, skora, skora, dlon, dlon, b.spodenki, b.spodenki, k, k, '#1b1b1b', '#1b1b1b', wlosy, t.zarost === 'szczecina' ? '#8a6a55' : wlosy, '#20242c', '#2a1d16', '#2a1d16'];
     kolory.forEach((c, j) => this.siatka.setColorAt(i * CZESCI + j, K.set(c)));
   }
 
@@ -165,6 +183,15 @@ export class Postacie {
     this.rysuj(baza, x, z, this.kat[i]!, p);
   }
 
+  /** Włosy, zarost, okulary i oczy na głowie, której układ zaczyna się na wysokości `od`. */
+  private glowa(baza: number, m: Matrix4, od: number): void {
+    this.glowy[baza / CZESCI]!.forEach(([cx, cy, cz, sx, sy, sz], n) => {
+      CZ.makeScale(sx, sy, sz);
+      CZ.setPosition(cx, cy - od, cz);
+      this.siatka.setMatrixAt(baza + (n < 2 ? 9 + n : 21 + n), I.multiplyMatrices(m, CZ));
+    });
+  }
+
   private rysuj(baza: number, x: number, z: number, kat: number, p: Poza): void {
     const s = WIDOK.skalaLudzi;
     A.makeTranslation(x, p.y * s, z);
@@ -178,8 +205,7 @@ export class Postacie {
     };
     for (let j = 0; j < TORS; j++) kloc(j, A, -0.195 + (j % 4) * 0.13, j < 4 ? 1.27 : 0.98, 0, 0.131, 0.3, 0.28);
     kloc(8, A, 0, 1.6, 0, 0.32, 0.34, 0.32);
-    kloc(9, A, 0, 1.78, -0.02, 0.36, 0.1, 0.36);
-    kloc(10, A, 0, 1.68, -0.16, 0.35, 0.2, 0.06);
+    this.glowa(baza, A, 0);
     for (const r of [0, 1] as const) {
       const bok = r ? 1 : -1;
       const ramie = LOKALNA.copy(A).multiply(BA.makeTranslation(bok * 0.34, 1.38, 0)).multiply(BA.makeRotationZ(bok * p.receBok)).multiply(BA.makeRotationX(p.rece[r]));
@@ -218,8 +244,7 @@ export class Postacie {
     const kark = r.srodek(PUNKT.bark);
     const g = kosc(punkt(PUNKT.glowa), kark);
     kloc(8, g, 0, -0.04, 0, 0.32, 0.34, 0.32);
-    kloc(9, g, 0, 0.14, -0.02, 0.36, 0.1, 0.36);
-    kloc(10, g, 0, 0.04, -0.16, 0.35, 0.2, 0.06);
+    this.glowa(baza, g, 1.64);
     for (const k of [0, 1]) {
       const [bark, lokiec, biodro, kolano] = [punkt(PUNKT.bark + k), punkt(PUNKT.lokiec + k), punkt(PUNKT.biodro + k), punkt(PUNKT.kolano + k)];
       kloc(11 + k, kosc(bark, lokiec), 0, -0.12, 0, 0.16, 0.28, 0.18);

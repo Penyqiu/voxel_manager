@@ -105,3 +105,12 @@
   button:not(.link, .gracz, .zaslona), select, input:not([type='checkbox'], [type='range'], [type='radio']) { min-height: 2.6rem; }
   .tabela td button, .dane th button { min-height: 0; } .link { padding: .35rem 0; }
 }
+
+/* Karta zawodnika, wykresy i wybór rzutu na wąskim ekranie */
+@media (max-width: 1099px) { .okno .profil { grid-template-columns: 1fr 1fr; } .okno .sylwetka { grid-column: 1 / -1; display: grid; grid-template-columns: 11rem 1fr 9rem; gap: 1rem; } .figurka { height: 13rem; } }
+@media (max-width: 767px) {
+  .okno .profil { grid-template-columns: minmax(0, 1fr); } .okno .sylwetka { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sylwetka .figurka { grid-row: span 2; height: 16rem; } .male-boisko { width: 5.5rem; }
+  .tablica-wynikow .herb { width: 20px; height: 20px; } .wielki-herb svg { width: 72px; height: 72px; } .podglad-klubu .koszulka { width: 100px; height: 100px; } .podglad-klubu .herb { width: 72px; height: 72px; }
+  .szatnia.rzut { inset: auto 0 0; transform: none; width: 100%; max-height: 62dvh; padding: .6rem .7rem; } .derby-nasze strong { font-size: 1.6rem; }
+  .wykres text { font-size: 17px; } .wykres .gol-na-osi text { font-size: 9px; }
+}

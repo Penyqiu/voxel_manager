@@ -1,10 +1,10 @@
 import { TRANSMISJA } from '../config/transmisja.ts';
-import { interpoluj, klatkiFazy, LUDZI, nowaOs, type OsFazy, type StanOsi } from '../sim/match/os.ts';
+import { interpoluj, klatkiFazy, LUDZI, nowaOs, ustawkaRzutu, type OsFazy, type StanOsi } from '../sim/match/os.ts';
 import { MECZ } from '../config/mecz.ts';
 import { krokMeczu, rzutPrzedNami, sprawdzOkrzyk, sprawdzZmiane } from '../sim/match/silnik.ts';
 import type { CzekaRzut } from '../sim/match/rzuty.ts';
 import { RZUTY } from '../config/rzuty.ts';
-import type { DecyzjaMeczu, Moment, OpisFazy, StanMeczu, StatyDruzyny, Ton, ZdarzenieMeczu } from '../sim/model/typy.ts';
+import type { DecyzjaMeczu, Moment, OpisFazy, PrzebiegMeczu, StanMeczu, StatyDruzyny, Ton, ZdarzenieMeczu } from '../sim/model/typy.ts';
 
 const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo']);
 
@@ -52,6 +52,7 @@ export class Transmisja {
   private wolnych = 0;
   /** Statystyki sprzed bieżącej fazy, żeby liczby nie zdradzały strzału przed strzałem. */
   staty: [StatyDruzyny, StatyDruzyny];
+  przebieg: PrzebiegMeczu = { przewaga: Array<number>(18).fill(0), strzaly: [] };
   /** Rośnie przy każdej zmianie widocznej w interfejsie. */
   wersja = 0;
   /** Rośnie przy cięciu montażowym: widok nie łączy wtedy pozycji. */
@@ -127,16 +128,24 @@ export class Transmisja {
       if (r && (r.typ !== 'wolny' || this.wolnych < RZUTY.wolnychWMeczu)) {
         if (r.typ === 'wolny') this.wolnych++;
         this.rzut = r;
+        if (!this.bezKlatek) {
+          this.os = ustawkaRzutu(this.osStan, this.stan, r.strzelec);
+          this.t = 0;
+          this.poSkoku = false;
+          this.ciecia++;
+        }
         this.wersja++;
         return;
       }
     }
     this.staty = this.kopiaStatow();
+    this.przebieg = { przewaga: [...this.stan.przebieg.przewaga], strzaly: [...this.stan.przebieg.strzaly] };
     const od = this.stan.zdarzenia.length;
     const opis = krokMeczu(this.stan, this.decyzje, this.strona);
     if (!opis) {
       for (const z of this.stan.zdarzenia.slice(od)) this.ujawnij(z);
       this.koniec = true;
+      this.przebieg = this.stan.przebieg;
       this.os = null;
       this.wersja++;
       return;
