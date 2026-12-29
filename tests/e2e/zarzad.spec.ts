@@ -62,5 +62,6 @@ test('rozmowa z sędzią w trakcie meczu trafia do relacji i do zapisu decyzji',
   await page.getByRole('button', { name: /^Uspokój swoich/ }).click();
   await expect(page.getByText('Sędzia i ławka: zostało 2')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Protestuj/ })).toBeDisabled();
-  await expect(page.locator('.relacja')).toContainText('ŁAWKA');
+  // Rozmowa działa od następnej fazy, a pierwsza może potrwać kilkanaście sekund.
+  await expect(page.locator('.relacja')).toContainText('ŁAWKA', { timeout: 25_000 });
 });

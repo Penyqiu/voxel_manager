@@ -129,6 +129,9 @@ export const ROZMOWA = {
   motywator: 1.5,
 };
 
+/** Jaka część ataków straconych bez kontry kończy się spalonym. */
+export const SPALONY = 0.12;
+
 /** Wpływ więzi na obu zawodników, gdy są razem na boisku. */
 export const WIEZ = { klotnia: -0.03, przyjazn: 0.015 };
 export const AWANTURNIK = { faule: 1.8, kartki: 1.35 };

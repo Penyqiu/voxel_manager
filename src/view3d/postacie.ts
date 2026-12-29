@@ -287,7 +287,7 @@ const LOKALNA = new Matrix4();
 const [POZ, SKALA, WEK] = [new Vector3(), new Vector3(), new Vector3()];
 const [OBR, WYNIK] = [new Quaternion(), new Quaternion()];
 
-const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.1, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4, przyjecie: 0.2, klatka: 0.4, zwod: 0.55, wolej: 0.55, wybicie: 0.6, aut: 0.4 };
+const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.1, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4, przyjecie: 0.2, klatka: 0.4, zwod: 0.55, wolej: 0.55, wybicie: 0.6, aut: 0.4, spalony: 2.2 };
 /** Zamach zaczyna się tuż przed kopnięciem, żeby stopa trafiła w piłkę w chwili akcji. */
 const PRZED: Partial<Record<TypAkcji, number>> = { przyjecie: 0.25, klatka: 0.3, wolej: 0.3, wybicie: 0.25, aut: 0.6, podanie: 0.18, strzal: 0.25, glowka: 0.25, wslizg: 0.25, interwencja: 0.15 };
 
@@ -396,6 +396,8 @@ function pozaAkcji(v: number, faza: number, a: AkcjaOsi | undefined, t: number):
     }
     // Upadek liczy fizyka, a wstawanie przejście do zwykłej pozy.
     case 'upadek': break;
+    // Zawodnik rozkłada ręce, a sędzia (strona 1) trzyma jedną w górze.
+    case 'spalony': { const x = Math.min(1, u * 6, (1 - u) * 6); if (a.strona) p.rece = [-3 * x, 0]; else { p.receBok = 1.15 * x; p.rece = [-0.35 * x, -0.35 * x]; } break; }
     case 'kartka': p.rece = [0.2, 0.2]; p.receBok = 0.8 * luk(u); break;
   }
   return p;

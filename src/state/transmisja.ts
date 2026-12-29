@@ -10,7 +10,7 @@ import type { Akcja, DecyzjaMeczu, Moment, OpisFazy, PrzebiegMeczu, RuchAkcji, S
 
 const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo']);
 
-const SPOKOJNE = new Set(['faul', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa', 'lawka', 'moment']);
+const SPOKOJNE = new Set(['faul', 'spalony', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa', 'lawka', 'moment']);
 
 export interface WidokTransmisji {
   ludzie: Float32Array;

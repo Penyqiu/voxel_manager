@@ -39,6 +39,14 @@ const USTAWIENIA: Record<RodzajAkcji, { kto: Pkt; bieg: Pkt; koledzy: Pkt[]; obr
   skrzydlo: { kto: [40, 21], bieg: [1, 0.1], koledzy: [[43.5, -4], [42, 5], [33, 8]], obroncy: [[43, 16], [45, 1.5], [44.5, -6]] },
 };
 
+/** Koledzy czekają na linii spalonego: nie dalej niż przedostatni rywal, a przy głębszej piłce nie dalej niż ona. */
+export const liniaAkcji = (uk: Pick<Uklad, 'kto' | 'obroncy' | 'bramkarz'>): number =>
+  Math.max(0, uk.kto.u, [...uk.obroncy, ...(uk.bramkarz ? [uk.bramkarz] : [])].map((o) => o.u).sort((a, b) => b - a)[1] ?? 0);
+const bezSpalonego = (uk: Uklad): Uklad => {
+  const linia = liniaAkcji(uk) - A.zapasSpalonego;
+  return { ...uk, koledzy: uk.koledzy.map((k) => (k.u > linia ? { ...k, u: linia } : k)) };
+};
+
 /** Ustawia sytuację na boisku. Losy są osobne, więc podgląd i prawdziwa faza dają to samo. */
 export function ulozAkcje(seed: number, strona: Akcja['strona'], kontra: boolean, p: number, kto: Ludz, koledzy: readonly Ludz[], obroncy: readonly Ludz[], bramkarz: Ludz | null): Akcja {
   const r = nowyRng(seed);
@@ -50,13 +58,13 @@ export function ulozAkcje(seed: number, strona: Akcja['strona'], kontra: boolean
   const [bu, bv] = w.bieg;
   return {
     strona, rodzaj, p, seed,
-    uklad: {
+    uklad: bezSpalonego({
       kto: z, bieg: [bu, bv * bok], zPowietrza: false,
       koledzy: koledzy.slice(0, w.koledzy.length).map((l, i) => osoba(l, w.koledzy[i]!)),
       obroncy: obroncy.slice(0, w.obroncy.length).map((l, i) => osoba(l, w.obroncy[i]!, 1.2)),
       // Bramkarz rzadko stoi idealnie. Kto to zauważy, ma łatwiej.
       bramkarz: bramkarz && { ...bramkarz, u: POL - losZakres(r, 0.8, 2.2), v: z.v * 0.1 + losZakres(r, -0.9, 0.9) },
-    },
+    }),
   };
 }
 export type Ludz = Pick<OsobaAkcji, 'id' | 'c'>;
@@ -199,11 +207,11 @@ function poZagraniu(uk: Uklad, kto: OsobaAkcji, koledzy: OsobaAkcji[], zPowietrz
   // Obrońcy wracają między piłkę a bramkę, a nie do samej piłki.
   const doBramki = Math.max(1, odl(pkt(kto), [POL, 0]));
   const pilka: Pkt = [kto.u + ((POL - kto.u) / doBramki) * R.zaslona, kto.v - (kto.v / doBramki) * R.zaslona];
-  return {
+  return bezSpalonego({
     kto, koledzy, zPowietrza, bieg: [0.8, -Math.sign(kto.v) * 0.3],
     obroncy: uk.obroncy.map((o, i) => wStrone(o, pilka, Math.min(i === miniety ? R.miniety : ile, Math.max(0, odl(pkt(o), pilka) - 0.4 - i * 0.9)))),
     bramkarz: uk.bramkarz && { ...uk.bramkarz, u: Math.max(POL - 5, uk.bramkarz.u - R.wyjscie), v: uk.bramkarz.v + (kto.v * 0.12 - uk.bramkarz.v) * R.bramkarz },
-  };
+  });
 }
 
 /* ---------- Rozstrzyganie ---------- */

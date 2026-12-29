@@ -31,6 +31,8 @@ export const OS = {
   /** Obrońca wybija piłkę spod własnej bramki, część na aut. */
   wybicie: { od: 22, szansa: 0.3, aut: 0.45 },
   niecelne: 0.08,
+  /** Spalony: ile metrów przed linią czeka napastnik, jak długo może na nią wracać o ile ją przekracza, gdy sędzia gwiżdże, i ile trwa przerwa po gwizdku. */
+  spalony: { zapas: 0.6, powrot: 4, za: 2.2, stoi: 1.5 },
   /** Wyrzut z autu: metry na sekundę i klatki z piłką nad głową. */
   wyrzut: 15,
   trzyma: 2,

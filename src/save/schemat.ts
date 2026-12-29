@@ -86,7 +86,7 @@ const ekran = z.discriminatedUnion('typ', [
 
 const staty = z.object({
   gole: id, strzaly: id, celne: id, posiadanie: z.number(), rozne: id, faule: id, zolte: id, czerwone: id, xg: z.number(),
-  rozegrania: id, udaneRozegrania: id, ataki: id, odbiory: id, strzalyPo70: id,
+  rozegrania: id, udaneRozegrania: id, ataki: id, odbiory: id, strzalyPo70: id, spalone: id.optional(),
 });
 const raport = z.object({
   meczId: id, rok: int, kolejka: int, dom: id, gosc: id, wynik: para, walkower: z.boolean(), puchar: z.boolean().optional(), europa: z.boolean().optional(), karne: para.optional(), widzow: id, staty: z.tuple([staty, staty]),

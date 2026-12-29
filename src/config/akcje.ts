@@ -17,6 +17,9 @@ export const AKCJE = {
   przesuniecie: { atak: 0.15, obrona: -0.05 },
   granice: [0.01, 0.8] as const,
 
+  /** Tyle przed linią spalonego czekają koledzy zawodnika z piłką. */
+  zapasSpalonego: 0.3,
+
   strzal: {
     /** Rozrzut na metr odległości, wpływ punktu cechy i mocy. */
     rozrzut: 0.075, cecha: 0.013, moc: 0.75, wPionie: 0.36,

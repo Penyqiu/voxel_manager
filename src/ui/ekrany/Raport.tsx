@@ -20,6 +20,7 @@ export function Porownanie({ staty: [a, b] }: { staty: readonly [StatyDruzyny, S
   const w: [string, number, number, string?][] = [
     ['Posiadanie', Math.round((100 * a.posiadanie) / pos), 100 - Math.round((100 * a.posiadanie) / pos), '%'],
     ['Strzały', a.strzaly, b.strzaly], ['Strzały celne', a.celne, b.celne], ['Rzuty rożne', a.rozne, b.rozne],
+    ...(a.spalone !== undefined && b.spalone !== undefined ? [['Spalone', a.spalone, b.spalone] as [string, number, number]] : []),
     ['Faule', a.faule, b.faule], ['Żółte kartki', a.zolte, b.zolte], ['Czerwone kartki', a.czerwone, b.czerwone],
   ];
   return (

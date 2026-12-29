@@ -1,11 +1,11 @@
 import {
   AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, IcosahedronGeometry, InstancedMesh,
-  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, type ShaderMaterial, Vector3, WebGLRenderer,
+  LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, type ShaderMaterial, Vector3, WebGLRenderer,
   type Material, type Object3D, type Texture,
 } from 'three';
 import { BOISKO } from '../config/transmisja.ts';
 import { CIALA, EFEKTY, NIEBO, PORY, SLONCE, WIDOK, type Swiatlo } from '../config/widok3d.ts';
-import { LUDZI, NA_DRUZYNE, type OsFazy } from '../sim/match/os.ts';
+import { LUDZI, NA_DRUZYNE, type AkcjaOsi, type OsFazy } from '../sim/match/os.ts';
 import type { Barwy, StanMurawy, Wies } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
 import { Ciala } from './ciala.ts';
@@ -71,6 +71,9 @@ export class Scena {
   private readonly kartka: Mesh | null = null;
   private opad: LineSegments | Points | null = null;
   private readonly sedzia = { x: 6, z: 6 };
+  /** Liniowi: pierwszy pilnuje prawej połowy od strony kamery, drugi lewej po drugiej stronie boiska. */
+  private readonly liniowi = [{ x: 30, z: BOISKO.szerokosc / 2 + WIDOK.liniowy.bok }, { x: -30, z: -BOISKO.szerokosc / 2 - WIDOK.liniowy.bok }];
+  private readonly choragiewki = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), 4);
   private readonly ciala = new Ciala(LUDZI + 1, (i) => Math.floor(i / NA_DRUZYNE));
   private readonly cele = new Float32Array((LUDZI + 1) * 2);
   private readonly bramkarze: number[] = [];
@@ -156,12 +159,14 @@ export class Scena {
     if (o.ludzie) {
       const pusty: Wyglad = SEDZIA;
       o.ludzie.forEach((w, i) => { if (w?.bramkarz) this.bramkarze.push(i); });
-      this.postacie = new Postacie([...o.ludzie.map((w) => w ?? pusty), SEDZIA], wysoka);
+      this.postacie = new Postacie([...o.ludzie.map((w) => w ?? pusty), SEDZIA, SEDZIA, SEDZIA], wysoka);
+      ['#e8e2cf', '#ff7a1a', '#e8e2cf', '#ff7a1a'].forEach((c, i) => this.choragiewki.setColorAt(i, new Color(c)));
+      this.choragiewki.frustumCulled = false;
       this.pilka = new Mesh(new IcosahedronGeometry(0.34, 1), new MeshLambertMaterial(snieg ? { color: '#ff6a13', emissive: '#6b2200' } : { color: '#ffffff', emissive: '#555555' }));
       this.pilka.castShadow = wysoka;
       this.kartka = new Mesh(new BoxGeometry(0.45, 0.65, 0.08), new MeshBasicMaterial({ color: '#f2c230' }));
       this.kartka.visible = false;
-      this.scena.add(this.postacie.siatka, this.pilka, this.kartka);
+      this.scena.add(this.postacie.siatka, this.pilka, this.kartka, this.choragiewki);
     } else this.postacie = null;
     if (wysoka && plyta.kaluze.length && !snieg) {
       const [m, ...odbicie] = kaluze(plyta.kaluze, n.gora, this.postacie?.siatka ?? null);
@@ -279,12 +284,14 @@ export class Scena {
     const [bx, by, bz] = this.ostatniePilka;
     // Sędzia trzyma się kilka metrów od piłki, a przy kartce podchodzi do winnego.
     const kara = k.os?.akcje.find((a) => a.typ === 'kartka' && k.t >= a.t - 1 && k.t <= a.t + 1.6);
+    const spalony = k.os?.akcje.find((a) => a.typ === 'spalony' && k.t >= a.t && k.t <= a.t + 2.2);
     const [cx, cz] = kara ? [k.ludzie[kara.kto * 2]! + 1.8, k.ludzie[kara.kto * 2 + 1]! + 0.6] : k.os?.zza ? [k.os.zza.x + k.os.zza.ka * 3, 13] : [bx * 0.86 - 3, bz * 0.7 + (bz > 0 ? -8 : 8)];
     const d = Math.hypot(cx - this.sedzia.x, cz - this.sedzia.z);
     const v = this.skok ? d : Math.min(d, 9 * dt);
     if (d > 0.4) { this.sedzia.x += ((cx - this.sedzia.x) / d) * v; this.sedzia.z += ((cz - this.sedzia.z) / d) * v; }
     if (k.os) this.ludzie(k, k.os, dt, bx, bz);
-    P.ustaw(LUDZI, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.x : this.ciala.x[LUDZI]!, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.z : this.ciala.z[LUDZI]!, dt, kara && k.t >= kara.t ? { t: kara.t, typ: 'radosc', kto: LUDZI } : undefined, k.t, bx, bz);
+    P.ustaw(LUDZI, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.x : this.ciala.x[LUDZI]!, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.z : this.ciala.z[LUDZI]!, dt, kara && k.t >= kara.t ? { t: kara.t, typ: 'radosc', kto: LUDZI } : spalony ? { t: spalony.t, typ: 'spalony', kto: LUDZI, strona: 1 } : undefined, k.t, bx, bz);
+    this.ruchLiniowych(k, dt, spalony, bx, bz);
     P.koniecKlatki();
     const pilka = this.pilka!;
     pilka.rotation.x += (bz - pilka.position.z) * 2;
@@ -299,6 +306,33 @@ export class Scena {
       this.kartka!.position.set(this.sedzia.x, 4.1, this.sedzia.z);
       (this.kartka!.material as MeshBasicMaterial).color.set(kara!.strona ? '#d32020' : '#f7d02c');
     }
+  }
+
+  /** Liniowi biegną na wysokości przedostatniego obrońcy, a przy spalonym stają i podnoszą chorągiewkę. */
+  private ruchLiniowych(k: KlatkaWidoku, dt: number, spalony: AkcjaOsi | undefined, bx: number, bz: number): void {
+    const P = this.postacie!;
+    const xs = [0, 1].map((d) => Array.from({ length: NA_DRUZYNE }, (_, i) => k.ludzie[(d * NA_DRUZYNE + i) * 2]!).filter((x) => !Number.isNaN(x)).sort((a, b) => a - b));
+    // Prawej bramki broni drużyna, której najbardziej cofnięty w lewo zawodnik stoi bliżej prawej.
+    const prawa = (xs[0]![0] ?? 0) > (xs[1]![0] ?? 0) ? 0 : 1;
+    this.liniowi.forEach((l, i) => {
+      const s = i ? -1 : 1;
+      const linia = i ? xs[1 - prawa]![1] : xs[prawa]!.at(-2);
+      const moj = spalony?.ku && spalony.ku[0] * s > 0 ? spalony : undefined;
+      const cel = moj ? moj.ku![0] : s * Math.min(BOISKO.dlugosc / 2, Math.max(0, bx * s, (linia ?? 0) * s));
+      const d = cel - l.x;
+      l.x += this.skok ? d : Math.sign(d) * Math.min(Math.abs(d), WIDOK.liniowy.bieg * dt);
+      const nr = LUDZI + 1 + i;
+      P.ustaw(nr, l.x, l.z, dt, moj && { t: moj.t, typ: 'spalony', kto: nr, strona: 1 }, k.t, bx, bz);
+      const kat = P.usta(nr)[2];
+      const S = WIDOK.skalaLudzi;
+      // Chorągiewka jest w prawej dłoni: opuszczona w biegu, przy spalonym nad głową.
+      const [hx, hz] = [l.x - Math.cos(kat) * 0.3 * S, l.z + Math.sin(kat) * 0.3 * S];
+      const [y, dl] = moj ? [2.05 * S, 0.8 * S] : [0.42 * S, 0.6 * S];
+      const m = new Matrix4();
+      this.choragiewki.setMatrixAt(i * 2, m.makeScale(0.07, dl, 0.07).setPosition(hx, y + (moj ? dl * 0.4 : 0), hz));
+      this.choragiewki.setMatrixAt(i * 2 + 1, m.makeScale(0.75, 0.55, 0.07).setPosition(hx + 0.38 * s, moj ? y + dl * 0.7 : y - dl * 0.25, hz));
+    });
+    this.choragiewki.instanceMatrix.needsUpdate = true;
   }
 
   /** Zderzenia i upadki: ciała gonią oś czasu, a sfaulowany przechodzi w ragdoll. */

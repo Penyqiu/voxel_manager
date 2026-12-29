@@ -46,7 +46,7 @@ const IKONA: Partial<Record<ZdarzenieMeczu['typ'], string>> = { gol: 'GOL', zolt
 function zagraj(z: ZdarzenieMeczu, ja: 0 | 1): void {
   if (z.typ === 'gol' || z.typ === 'karnyGol') { dzwiek.siatka(); dzwiek.tlumEmocje(z.druzyna === ja ? 1 : 0.6, 4); } else if (z.typ === 'obrona' || z.typ === 'pudlo' || z.typ === 'karnyPudlo') dzwiek.tlumEmocje(0.45, 1.2);
   else if (z.typ === 'poczatek') dzwiek.gwizdek(); else if (z.typ === 'przerwa') dzwiek.gwizdek(2); else if (z.typ === 'koniec') dzwiek.gwizdek(3);
-  else if (z.typ === 'faul' || z.typ === 'karny' || z.typ === 'seria') dzwiek.gwizdek();
+  else if (z.typ === 'faul' || z.typ === 'spalony' || z.typ === 'karny' || z.typ === 'seria') dzwiek.gwizdek();
 }
 
 export function MeczEkran() {
@@ -91,7 +91,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     }
     for (; p.zdarzen < t.zdarzenia.length; p.zdarzen++) {
       const z = t.zdarzenia[p.zdarzen]!;
-      if (!t.waznyTryb || z.typ !== 'faul') zagraj(z, ja);
+      if (!t.waznyTryb || (z.typ !== 'faul' && z.typ !== 'spalony')) zagraj(z, ja);
       if (scena.current && z.typ === 'gol') scena.current.emocje = 1.3;
     }
     if (t.ciecia !== p.ciecia) { p.ciecia = t.ciecia; scena.current?.ciecie(); }

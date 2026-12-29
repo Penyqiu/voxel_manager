@@ -2,6 +2,8 @@
 export const WIDOK = {
   /** Zawodnicy są więksi niż naprawdę, żeby było ich widać z kamery telewizyjnej. */
   skalaLudzi: 1.6,
+  /** Liniowi: metry za linią boczną i na sekundę. */
+  liniowy: { bok: 1.5, bieg: 9 },
   /** Najwięcej kibiców rysowanych na scenie; frekwencja powyżej tylko zagęszcza trybuny. */
   kibicow: 2400,
   /** Kąty powtórek: z boku pola karnego, zza bramki i z wysoka. */

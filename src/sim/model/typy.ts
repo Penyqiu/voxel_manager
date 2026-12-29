@@ -710,7 +710,7 @@ export type StrefaCzynnika = 'sila' | 'taktyka' | 'zmeczenie' | 'oslabienie' | '
 export type TypZdarzeniaMeczu =
   | 'poczatek' | 'przerwa' | 'koniec' | 'gol' | 'obrona' | 'pudlo' | 'blok' | 'faul'
   | 'zolta' | 'czerwona' | 'kontuzja' | 'zmiana' | 'karny' | 'rozny' | 'wolny' | 'taktyka' | 'walkower'
-  | 'okrzyk' | 'rozmowa' | 'lawka' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo' | 'akcja';
+  | 'okrzyk' | 'rozmowa' | 'lawka' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo' | 'akcja' | 'spalony';
 
 /** Zagranie wybrane przez gracza w kluczowej sytuacji: trzy ostatnie dotyczą obrony. */
 export type TypRuchu = 'strzal' | 'podanie' | 'drybling' | 'dosrodkowanie' | 'wslizg' | 'krycie' | 'bramkarz';
@@ -789,6 +789,8 @@ export interface StatyDruzyny {
   ataki: number;
   odbiory: number;
   strzalyPo70: number;
+  /** Brakuje w raportach sprzed wprowadzenia spalonych. */
+  spalone?: number;
 }
 
 export interface ZawodnikMeczu {

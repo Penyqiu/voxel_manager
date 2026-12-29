@@ -46,8 +46,8 @@ export function seria({ n, od = 0, poziom = 8, a, b, tA = {}, tB = [{}], bonus =
     if (x.gole > y.gole) w.wygrane++; else if (x.gole < y.gole) w.porazki++; else w.remisy++;
     w.gole += (x.gole + y.gole) / n;
     for (const k of Object.keys(x) as (keyof StatyDruzyny)[]) {
-      w.a[k] = (w.a[k] ?? 0) + x[k] / n;
-      w.b[k] = (w.b[k] ?? 0) + y[k] / n;
+      w.a[k] = (w.a[k] ?? 0) + (x[k] ?? 0) / n;
+      w.b[k] = (w.b[k] ?? 0) + (y[k] ?? 0) / n;
     }
     for (const z of m.druzyny.flatMap((d) => d.zawodnicy)) {
       if (z.kontuzja) w.kontuzje += 1 / n / 2;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AKCJE } from '../../src/config/akcje.ts';
 import { KOMENTARZ_AKCJI } from '../../src/content/akcje.ts';
-import { broni, celObrony, celPodania, katStrzalu, ocenObrone, ocenStrzal, podanieDo, rozegrajAkcje, ruchDo, RUCHY_ATAKU, RUCHY_OBRONY, szansaPodania, wolno } from '../../src/sim/match/akcje.ts';
+import { broni, celObrony, celPodania, katStrzalu, ocenObrone, liniaAkcji, ocenStrzal, podanieDo, rozegrajAkcje, ruchDo, RUCHY_ATAKU, RUCHY_OBRONY, szansaPodania, wolno } from '../../src/sim/match/akcje.ts';
 import { akcjaPrzedNami, krokMeczu, nowyMecz, rozegrajMecz } from '../../src/sim/match/silnik.ts';
 import { nowyRng } from '../../src/sim/rng/rng.ts';
 import type { Akcja, DecyzjaMeczu, RuchAkcji, StanMeczu, Uklad } from '../../src/sim/model/typy.ts';
@@ -100,6 +100,17 @@ describe('zasady celowania', () => {
 });
 
 describe('akcje w meczu', () => {
+  it('koledzy, do których można podać, nigdy nie stoją na spalonym', () => {
+    let ukladow = 0;
+    for (let i = 0; i < 25; i++) for (const a of graj(i, (x, uk, nr) => (x.strona === 'obrona' ? null : wolno(x, uk, nr, i % 2 ? 'podanie' : 'drybling') ? (i % 2 ? podanieDo(uk, 0) : { typ: 'drybling' as const, ...ruchDo(uk, 'drybling', 46, 0) }) : null)).akcje) {
+      for (const uk of rozegrajAkcje(a, a.strona === 'obrona' ? [] : [podanieDo(a.uklad, 0), { typ: 'drybling', ...ruchDo(a.uklad, 'drybling', 46, 0) }]).uklady) {
+        ukladow++;
+        for (const k of uk.koledzy) expect(k.u).toBeLessThan(liniaAkcji(uk));
+      }
+    }
+    expect(ukladow).toBeGreaterThan(100);
+  });
+
   it('bez wyboru mecz jest taki sam jak dotąd, a podgląd niczego nie rusza', () => {
     for (let i = 1; i < 25; i++) {
       const { st, akcje } = graj(i, () => null);

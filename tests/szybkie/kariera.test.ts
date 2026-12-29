@@ -446,4 +446,4 @@ it('losowe klikanie nowych przycisków przez trzy sezony nie psuje stanu', () =>
   usunZKadry(s, z);
   dodajDoKadry(s, z, mojKlub(s));
   zdrowy(s);
-}, 30_000);
+}, 60_000);

@@ -1,5 +1,6 @@
 import {
   AI_MECZ, AWANTURNIK, FIZJO, FORMACJA, KONTRA, KONTUZJE, MECZ, MIEJSCA, NASTAWIENIE, OCENY, OKRZYK, PRESSING, TEMPO, USTAWIENIE_OKRZYKU, WIEZ, type Kroki,
+  SPALONY,
 } from '../../config/mecz.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { RECEPTA, ROZCZYTANI, STALE, SZTAB, TRENER_RYWALA } from '../../config/otoczenie.ts';
@@ -39,7 +40,7 @@ export function mnoznikPozycji(z: { pozycja: Pozycja; poboczne: Pozycja[] }, mie
 }
 
 const puste = (): StatyDruzyny => ({
-  gole: 0, strzaly: 0, celne: 0, posiadanie: 0, rozne: 0, faule: 0, zolte: 0, czerwone: 0, xg: 0,
+  gole: 0, strzaly: 0, celne: 0, posiadanie: 0, rozne: 0, faule: 0, spalone: 0, zolte: 0, czerwone: 0, xg: 0,
   rozegrania: 0, udaneRozegrania: 0, ataki: 0, odbiory: 0, strzalyPo70: 0,
 });
 const pustyWklad = (): Record<StrefaCzynnika, number> => ({
@@ -888,6 +889,18 @@ function losujZPola(st: StanMeczu, strona: Strona, waga: (z: ZawodnikMeczu, p: P
   return kto >= 0 ? kto : st.druzyny[strona].boisko.find((i) => i >= 0)!;
 }
 
+/** Część straconych ataków to spalone. Losy są osobne: spalony zmienia tylko opis straty, a nie przebieg meczu. */
+function spalony(st: StanMeczu, strona: Strona): void {
+  const r = nowyRng(skrot(st.rng.stan, st.faza, 'spalony'));
+  if (!szansa(r, SPALONY)) return;
+  const d = st.druzyny[strona];
+  const m = MIEJSCA[d.taktyka.formacja];
+  const kto = wybierzWazony(r, d.boisko.map((idx, i) => ({ idx, p: m[i]! })).filter((x) => x.idx >= 0 && x.p !== 'BR'), (x) => (x.p === 'NA' ? 8 : x.p === 'PO' ? 1 : 0.1));
+  if (!kto) return;
+  d.staty.spalone = (d.staty.spalone ?? 0) + 1;
+  zdarzenie(st, 'spalony', strona, d.zawodnicy[kto.idx]!.id);
+}
+
 /** Drużyna `strona` atakuje, rywal fauluje. */
 function faul(st: StanMeczu, strona: Strona, wAtaku: boolean, opis: OpisFazy, znany?: { winny: number; ofiara: number; karny: boolean }): void {
   const r = st.rng;
@@ -1051,6 +1064,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
         // Im odważniej grał atakujący, tym częściej strata otwiera drogę do kontry.
         const groza = KONTRA + d.sily!.kontra;
         if (groza > 0 && szansa(r, 0.05 * groza)) st.nastepna = { typ: 'gra', druzyna: rywal(strona), kontra: groza };
+        else spalony(st, strona);
       }
     } else {
       opis.wynik = 'strataRozegranie';

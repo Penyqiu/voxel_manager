@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOISKO, OS } from '../../src/config/transmisja.ts';
-import { klatkiFazy, kierunek, LUDZI, nowaOs, numer, type OsFazy } from '../../src/sim/match/os.ts';
+import { klatkiFazy, kierunek, LUDZI, NA_DRUZYNE, nowaOs, numer, type OsFazy } from '../../src/sim/match/os.ts';
 import { krokMeczu, nowyMecz, wynikMeczu } from '../../src/sim/match/silnik.ts';
 import { MIEJSCA } from '../../src/config/mecz.ts';
 import { FORMACJE, type Formacja, type OpisFazy, type StanMeczu, type ZdarzenieMeczu } from '../../src/sim/model/typy.ts';
@@ -78,6 +78,33 @@ describe('oś pozycji', () => {
       });
     }
     expect(goli).toBeGreaterThan(80);
+  });
+
+  it('nikt nie dostaje podania na spalonym, chyba że sędzia właśnie to gwiżdże', () => {
+    let [podan, gwizdkow] = [0, 0];
+    for (let i = 0; i < 40; i++) przejdz(i, FORMACJE[i % FORMACJE.length]!, (o, opis, st, z) => {
+      const k = kierunek(opis.druzyna, opis.drugaPolowa);
+      const zaLinia = (a: OsFazy['akcje'][number]): number => {
+        const kl = o.klatki[Math.round(a.t * OS.klatekNaSekunde)]!;
+        const rywale = Array.from({ length: NA_DRUZYNE }, (_, j) => kl.ludzie[numer(opis.druzyna ? 0 : 1, j) * 2]! * k).filter((x) => !Number.isNaN(x)).sort((x, y) => y - x);
+        return kl.ludzie[a.do! * 2]! * k - Math.max(0, kl.pilka[0] * k, rywale[1]!);
+      };
+      const podania = o.akcje.filter((a) => a.do !== undefined && a.typ !== 'aut' && Math.floor(a.kto / NA_DRUZYNE) === opis.druzyna);
+      const gwizdek = z.find((x) => x.typ === 'spalony');
+      if (gwizdek) {
+        gwizdkow++;
+        const winny = numer(opis.druzyna, st.druzyny[opis.druzyna].zawodnicy.findIndex((q) => q.id === gwizdek.zawodnik));
+        const ostatnie = podania.pop()!;
+        expect(ostatnie.do).toBe(winny);
+        expect(zaLinia(ostatnie)).toBeGreaterThan(0.5);
+        expect(o.akcje.some((a) => a.typ === 'spalony' && a.kto === winny)).toBe(true);
+        expect(['strzal', 'glowka', 'wolej'].some((t) => o.akcje.some((a) => a.typ === t))).toBe(false);
+      }
+      // Z rożnego spalonego nie ma.
+      if (opis.typ !== 'rozny') for (const a of podania) { podan++; expect(zaLinia(a)).toBeLessThan(0.05); }
+    });
+    expect(podan).toBeGreaterThan(3000);
+    expect(gwizdkow).toBeGreaterThan(60);
   });
 
   it('piłka za boczną linią wraca wyrzutem z autu, a w meczach widać każdy nowy ruch', () => {

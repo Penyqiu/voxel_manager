@@ -662,6 +662,9 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Ekran „Klub” zaczyna się od meczu, a skrzynka jest pod nim. Gdy coś czeka na decyzję, nad meczem jest przycisk, który do tego prowadzi | przyjęte po wersji 1.0 |
 | Panele i przygotowanie do meczu dają się zwijać. Na dużym ekranie są na początku rozwinięte, na małym zwinięte, a wybór gracza zapisuje przeglądarka, nie zapis gry | przyjęte po wersji 1.0 |
 | Skutki decyzji to znaczki z rysunkiem i kolorem. Znak liczby zostaje, żeby kolor nigdy nie był jedyną wskazówką | przyjęte po wersji 1.0 |
+| Atakujący bez piłki trzymają się linii spalonego, a podanie rusza dopiero, gdy odbiorca jest przed nią. Z autu i z rożnego spalonego nie ma. To samo dotyczy kolegów w decyzjach na boisku | przyjęte po wersji 1.0 |
+| Spalony to jeden z opisów straty w ataku, losowany osobno. Nie zmienia posiadania, strzałów ani wyniku, więc balans zostaje, a taktyka na razie nie wpływa na liczbę spalonych | przyjęte po wersji 1.0 |
+| Liczba spalonych w raporcie jest polem nieobowiązkowym. Starsze zapisy działają bez migracji, a stare raporty nie pokazują tego wiersza | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -682,7 +685,9 @@ Potem: decyzje na boisku w kluczowych sytuacjach, w ataku i w obronie.
 
 Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyniku.
 
-Najnowsze: krótszy ekran „Klub”, kadra na telefonie jako karty, znaczki skutków i liczby w menu.
+Najnowsze: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
+
+Potem: krótszy ekran „Klub”, kadra na telefonie jako karty, znaczki skutków i liczby w menu.
 
 ### 18.1 Partia z karnymi, wsią, halą i budżetem na głupoty: zrobiona
 

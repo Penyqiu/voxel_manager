@@ -186,6 +186,16 @@ Pomiar na 4 karierach po 5 sezonów: średnio 4,9 konferencji na sezon, 30 pyta�
 - Skutki decyzji to kolorowe znaczki: w zdarzeniach, konferencji, gazecie, prośbach i na treningu.
 - Menu pokazuje liczbę spraw zamiast napisu, który zasłaniał ikonę.
 
+### Spalone
+
+W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spalonym, a po takim podaniu padało 41% goli.
+
+- Napastnicy czekają na linii przedostatniego obrońcy i wybiegają dopiero przy podaniu. W 60 meczach żaden z 231 goli nie padł po podaniu ze spalonego.
+- Sędzia gwiżdże średnio 3,3 spalonego na mecz (obie drużyny razem). Każdy z 197 zmierzonych gwizdków pokazuje zawodnika, który naprawdę był za linią.
+- Dwaj liniowi biegają za linią obrony i podnoszą chorągiewkę, a broniący wznawiają grę z miejsca spalonego. Spalone są w relacji i w statystykach.
+- Koledzy w decyzjach na boisku też nie stoją na spalonym.
+- Pomiar: `node scripts/spalone.ts [mecze]`.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -196,6 +206,7 @@ Pomiar na 4 karierach po 5 sezonów: średnio 4,9 konferencji na sezon, 30 pyta�
 
 ## Do sprawdzenia ręcznie
 
+- Czy ruch napastników wzdłuż linii obrony wygląda naturalnie, a trzy spalone na mecz nie nudzą.
 - Czy zwinięte części na telefonie nie ukrywają czegoś, czego szukasz co tydzień.
 - Czy karty w kadrze czyta się wygodniej niż dawną tabelę.
 - Czy konferencje bawią, czy pięć na sezon to dobra liczba i czy widać, czym ryzykuje obietnica, a czym zaczepka.
