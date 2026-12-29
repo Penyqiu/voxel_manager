@@ -12,7 +12,7 @@
 @media (max-width: 1199px) {
   body { min-width: 0; overflow-wrap: break-word; -webkit-text-size-adjust: 100%; }
   .na-telefon { display: block; }
-  .skrzynka { scroll-margin-top: 8.5rem; }
+  .skrzynka, .decyzje article { scroll-margin-top: 8.5rem; }
   .powloka { grid-template: auto 1fr / minmax(0, 1fr); min-height: 100dvh; }
   .powloka > main { padding: 1.4rem max(.75rem, env(safe-area-inset-right)) calc(5.2rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); }
   .siatka, :root[data-tekst] .siatka { grid-template-columns: minmax(0, 1fr); }

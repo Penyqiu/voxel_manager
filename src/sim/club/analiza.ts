@@ -11,6 +11,9 @@ export function przegrany(s: StanGry): RaportMeczu | null {
   return (ja ? b - a : a - b) < 0 ? r : null;
 }
 
+/** Czy po porażce wciąż można postawić diagnozę. */
+export const analizaCzeka = (s: StanGry): boolean => !s.analiza && przegrany(s) !== null;
+
 /** Ile zaszkodziła nam każda rzecz, od największej. Liczy się tylko to, co widać w raporcie. */
 export function diagnozy(r: RaportMeczu, ja: 0 | 1): { co: Diagnoza; ile: number }[] {
   const on = ja ? 0 : 1;

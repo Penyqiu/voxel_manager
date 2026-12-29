@@ -168,7 +168,7 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
           widac(s, 'zadania') && ['Zadania', <Panel tytul="Zadania zawodników" obok={<button type="button" onClick={() => ustaw({ zadania: proponowaneZadania(t, s.zawodnicy) })}>Dobierz zadania za mnie</button>}>
           <p className="cichy">Zadanie pomaga tylko temu, kto do niego pasuje. Źle dobrane szkodzi. Jeden zawodnik może mieć jedno zadanie i kończy je, gdy zejdzie z boiska.</p>
           {TYPY_ZADAN.map(zadanie)}
-        </Panel>, Object.values(t.zadania ?? {}).filter(Boolean).length],
+        </Panel>],
           widac(s, 'stale') && ['Stałe fragmenty', <Panel tytul="Stałe fragmenty" obok={<span>wyćwiczenie {Math.round(s.stale)} na 100</span>}>
           {wykonawca('rozny', 'Rzuty rożne', 'podania')}
           <Zakladki nazwa="Wariant rożnego" opcje={WARIANTY_ROZNEGO.map((w) => [w, OPIS_ROZNEGO[w].nazwa] as const)} wybrana={t.wariantRoznego} ustaw={(wariantRoznego) => ustaw({ wariantRoznego })} />

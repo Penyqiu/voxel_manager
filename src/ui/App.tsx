@@ -6,11 +6,12 @@ import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
 import { widac, cosUkryte, nowosc, widacEkran } from '../sim/season/odslony.ts';
 import { nazwaLigi, mojKlub, nazwaSezonu } from '../sim/stan.ts';
-import { UMIEJETNOSCI, type StanGry } from '../sim/model/typy.ts';
+import { type StanGry } from '../sim/model/typy.ts';
 import { useGra } from '../state/gra.ts';
 import { nastepnyKrok, type Ekran } from '../state/krok.ts';
 import { SAMOUCZEK_KONIEC } from '../state/samouczek.ts';
 import { useUstawienia } from '../state/ustawienia.ts';
+import { zadaniaZEkranow } from './doZrobienia.tsx';
 import { opisTygodnia, zl } from './format.ts';
 import { Ikona } from './obrazki.tsx';
 import { Herb } from './herb.tsx';
@@ -96,11 +97,13 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   // Gdy decyzja czeka już na tym ekranie, przycisk nie ma dokąd prowadzić i mówi, co zrobić.
   const stoi = krok.powod && krok.ekran === ekran ? krok.powod : '';
   const cel = SAMOUCZEK[s.samouczek]?.cel;
+  const czekaja = zadaniaZEkranow(s);
+  const gdzie = (e: Ekran): number => czekaja.filter((z) => z.ekran === e).length;
   // Liczba w kółku i słowa dla czytnika ekranu.
   const znaczki: Partial<Record<Ekran, readonly [number, string]>> = {
     klub: [[s.zdarzenie, s.ofertaPracy, s.prosba, biezacePytanie(s), s.wybory, widac(s, 'sponsorzy') && s.ofertySponsorow.length].filter(Boolean).length, 'sprawy do decyzji'],
-    transfery: [s.oferty.length, 'oferty za zawodników'], taktyka: [krok.typ === 'sklad' ? 1 : 0, 'skład do poprawy'],
-    trener: [s.trener.umiejetnosci.length < UMIEJETNOSCI.length ? s.trener.punkty : 0, 'punkty nauki'],
+    transfery: [s.oferty.length, 'oferty za zawodników'], taktyka: [gdzie('taktyka'), 'skład do poprawy'], raport: [gdzie('raport'), 'pytania po meczu'],
+    trener: [gdzie('trener') && s.trener.punkty, 'punkty nauki'],
   };
   const odznaka = (ile: number, opis: string) => ile > 0 && <em title={`${opis}: ${ile}`}><span className="ukryte">, {opis}: </span>{ile}</em>;
   // Ekran, na którym czeka sprawa albo na którym gracz już jest, widać zawsze.
@@ -116,7 +119,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
           <div><dt>Sezon {nazwaSezonu(s.sezon.rok)}</dt><dd>{opisTygodnia(s.sezon.tydzien)}</dd></div>
           <div><dt>Kasa klubu</dt><dd className={k.saldo < 0 ? 'minus' : ''}><Licznik x={k.saldo} format={zl} /></dd></div>
         </dl>
-        <div className={`dalej ${cel === 'dalej' && !stoi ? 'wskazany' : ''}`}>
+        <div className={`dalej ${krok.powod ? 'czeka-na-ruch' : ''} ${cel === 'dalej' && !stoi ? 'wskazany' : ''}`}>
           <button type="button" className="glowny" aria-disabled={liczy || stoi ? true : undefined} aria-describedby="dalej-powod" onClick={() => { if (!stoi) void dalej(); }}>
             {liczy ? 'Chwila…' : krok.napis}<span aria-hidden="true"> ›</span>
           </button>
@@ -130,14 +133,14 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
             <Ikona co={e} />{n}{odznaka(...(znaczki[e] ?? [0, '']))}{ekran !== e && nowosc(s, e) && <em className="nowe">nowe</em>}
           </button>
         ))}
-        {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => idz('raport')}><Ikona co="raport" />Ostatni mecz</button>}
+        {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => idz('raport')}><Ikona co="raport" />Ostatni mecz{odznaka(...(znaczki.raport ?? [0, '']))}</button>}
         {cosUkryte(s) && <button type="button" className="odslon" title="Kolejne ekrany pojawiają się przez pierwszy sezon" onClick={() => useGra.getState().zrob({ typ: 'pokazWszystko' })}><Ikona co="wiecej" />Pokaż wszystko</button>}
         <hr />
         <button type="button" aria-current={ekran === 'zapisy' ? 'page' : undefined} onClick={() => idz('zapisy')}><Ikona co="zapisy" />Zapisy</button>
         <button type="button" aria-current={ekran === 'ustawienia' ? 'page' : undefined} onClick={() => idz('ustawienia')}><Ikona co="ustawienia" />Ustawienia</button>
         <button type="button" onClick={doMenu}><Ikona co="wyjscie" />Menu główne</button>
         <button type="button" className={`wiecej ${!otwarte && ukryte.some(([e]) => e === cel) ? 'wskazuje' : ''} ${!otwarte && !POD_KCIUKIEM.has(ekran) ? 'tutaj' : ''}`} aria-expanded={otwarte} onClick={() => setOtwarte(!otwarte)}>
-          <Ikona co="wiecej" />{otwarte ? 'Zwiń' : 'Więcej'}{!otwarte && odznaka(ukryte.reduce((a, [e]) => a + (znaczki[e]?.[0] ?? 0), 0), 'czeka')}
+          <Ikona co="wiecej" />{otwarte ? 'Zwiń' : 'Więcej'}{!otwarte && odznaka(ukryte.reduce((a, [e]) => a + (znaczki[e]?.[0] ?? 0), znaczki.raport?.[0] ?? 0), 'czeka')}
         </button>
       </nav>
       <main key={ekran}>

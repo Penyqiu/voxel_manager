@@ -709,6 +709,7 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Skrzynka niczego nie zwija: pokazuje wszystkie sprawy do decyzji i pełne treści pięciu ostatnich wiadomości. Skrót tygodnia i starsze wiadomości są na podstronie „Wiadomości”, a braki w kadrze przy meczu | wiadomość czyta się od razu, bez klikania |
 | Okienka nie mają ramek ani pasków nagłówka, a odstępy są większe | kształt wyznacza odstęp, nie kreska |
 | Podstrona jest pamiętana do zamknięcia gry i nie trafia do zapisu | to stan okna, a nie kariery |
+| Wszystko, co czeka na gracza, ma jeden pełny żółty znak: lista „Do zrobienia” na górze ekranu „Klub”, ramka przy sprawie, kółko w menu i przycisk u góry. „Musisz” zatrzymuje grę, „Możesz” przepada z tygodniem albo poczeka | sprawy do zrobienia mają się rzucać w oczy, a gracz ma wiedzieć, co naprawdę blokuje |
 
 ## 18. Po wersji 1.0
 

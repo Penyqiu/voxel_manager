@@ -10,6 +10,7 @@ import type { Pozycja, StanGry, Zawodnik } from '../../sim/model/typy.ts';
 import { nazwaLigi, klub, mojKlub, nazwaSezonu, oknoTransferowe, pelnaNazwa } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { ile, POZYCJA, zl } from '../format.ts';
+import { Znak } from '../doZrobienia.tsx';
 import { Okno, Panel, Potwierdz, Przycisk, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { StolNegocjacji } from '../zarzad.tsx';
 import { Cechy } from './Kadra.tsx';
@@ -32,7 +33,8 @@ export function Transfery({ s }: { s: StanGry }) {
       {s.oferty.map((o) => {
         const z = s.zawodnicy[o.zawodnik]!;
         return (
-          <section className="panel zdarzenie" key={o.id} aria-label="Oferta za zawodnika">
+          <section className="panel zdarzenie czeka" key={o.id} aria-label="Oferta za zawodnika">
+            <p className="od"><Znak musi /> Klub czeka na odpowiedź</p>
             <header><h2>{o.nemezis && s.nemezis ? <>{s.nemezis.nazwa} chce podkupić naszego zawodnika do klubu {pelnaNazwa(klub(s, o.klub))}</> : o.odwet ? <>{pelnaNazwa(klub(s, o.klub))} próbuje podebrać nam zawodnika</> : <>Oferta: {pelnaNazwa(klub(s, o.klub))} chce kupić naszego zawodnika</>}</h2></header>
             <p className="opowiesc"><ZnakPozycji p={z.pozycja} /> <b>{nazwaZawodnika(z)}</b>, {z.wiek} lat, siła {Math.round(silaZawodnika(z))}. {nazwaLigi(klub(s, o.klub))} daje <b>{zl(o.kwota)}</b>, a jego wartość to {zl(wartosc(z, k.poziom, s.sezon.rok))}. Bez Twojej zgody nigdzie nie pójdzie{o.odwet ? ', ale to klub, który ma do nas żal. Po odmowie zamiesza zawodnikowi w głowie: morale −8, a może nawet zechce odejść' : klub(s, o.klub).poziom < k.poziom ? ', ale odmowa popsuje mu humor' : ''}.</p>
             <div className="przyciski"><button type="button" className="glowny" onClick={() => { setProcent(0); setSprzedaz(o.id); }}>Sprzedaj za {zl(o.kwota)}</button><button type="button" onClick={() => zrob({ typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false })}>Odrzuć ofertę</button></div>

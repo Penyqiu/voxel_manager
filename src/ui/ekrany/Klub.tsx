@@ -36,6 +36,7 @@ import { Skutki, znaczek, znaczkiSkutkow } from '../skutki.tsx';
 import { propozycja, umowionaPensja } from '../../sim/club/negocjacje.ts';
 import { gazetaKlubu, GAZETY } from '../../sim/club/jezyk.ts';
 import { Negocjacje } from '../negocjacje.tsx';
+import { DoZrobienia, zadaniaZEkranow, Znak } from '../doZrobienia.tsx';
 import { Podstrony } from '../podstrony.tsx';
 import { naglowekSkrotu, SkrotPanel } from '../skrot.tsx';
 import { Zwijane } from '../zwijane.tsx';
@@ -79,7 +80,7 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   return w;
 }
 
-interface Pilne { klucz: string; tytul: string; od: string; tresc: ReactNode }
+interface Pilne { klucz: string; tytul: string; od: string; tresc: ReactNode; musi?: boolean }
 const nadawca = (tekst: string): string => (GAZETY.find((g) => tekst.startsWith(g)) ?? (/[Zz]arząd|[Pp]rezes/.test(tekst) ? 'Zarząd' : /kontuzj|zdrow|uraz/i.test(tekst) ? 'Masażysta' : 'Kierownik drużyny'));
 
 /** Tyle najnowszych wiadomości stoi w skrzynce. Wszystkie są na podstronie „Wiadomości”. */
@@ -97,7 +98,7 @@ function Skrzynka({ s, pilne }: { s: StanGry; pilne: Pilne[] }) {
     <section className={`panel skrzynka ${pilne.length ? '' : 'spokojna'}`} aria-label="Skrzynka">
       <header><h2>Skrzynka</h2><span className={pilne.length ? 'znacznik uwaga' : 'cichy'}>{pilne.length ? `do decyzji: ${pilne.length}` : 'nic nie czeka na decyzję'}</span></header>
       <div className="uklad">
-        {pilne.length > 0 && <div className="decyzje">{pilne.map((x) => <article key={x.klucz}><small className="od">{x.od}</small>{x.tresc}</article>)}</div>}
+        {pilne.length > 0 && <div className="decyzje">{pilne.map((x) => <article key={x.klucz} id={`sprawa-${x.klucz}`} className="czeka"><p className="od"><Znak musi={!!x.musi} /> {x.od}</p>{x.tresc}</article>)}</div>}
         <div>
           {pilne.length > 0 && <h3>Wiadomości</h3>}
           {s.skrot && <p className="w-skrocie"><b>Miniony tydzień:</b> {naglowekSkrotu(s.skrot)}.</p>}
@@ -139,7 +140,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
   const odwet = rywal && s.odwet[rywal.id];
   const praca = s.ofertaPracy && klub(s, s.ofertaPracy.klub);
   const doZalatwienia: Pilne[] = [];
-  if (zd) doZalatwienia.push({ klucz: `zdarzenie-${zd.id}`, tytul: zd.tytul, od: 'Kierownik drużyny', tresc: (
+  if (zd) doZalatwienia.push({ klucz: `zdarzenie-${zd.id}`, tytul: zd.tytul, od: 'Kierownik drużyny', musi: true, tresc: (
         <section className="panel zdarzenie" aria-label="Zdarzenie">
           <header><h2>{zd.tytul}</h2>{KALENDARZ.includes(zd) && <span className="znacznik uwaga">{miesiac(s.sezon.tydzien)} {rokKalendarzowy(s.sezon.rok, s.sezon.tydzien)}</span>}</header>
           <p className="opowiesc">{wypelnij(s, zd.opis)}</p>
@@ -180,11 +181,11 @@ export function KlubEkran({ s }: { s: StanGry }) {
     <>
     {odejscie && praca && <Potwierdz tytul="Zmienić klub?" tak="Odchodzę" naNie={() => setOdejscie(false)} naTak={() => { setOdejscie(false); if (!zrob({ typ: 'przyjmijPrace' }).blad) useGra.getState().powiedz(`Od dziś prowadzisz: ${pelnaNazwa(praca)}.`); }}
       tekst={<p>Zostawiasz {pelnaNazwa(k)} z całą kadrą i kasą. Zabierasz prywatny portfel, umiejętności i renomę. Tego nie da się cofnąć.</p>} />}
+      <DoZrobienia zadania={[...doZalatwienia.map((x) => ({ klucz: x.klucz, tytul: x.tytul, musi: !!x.musi })), ...zadaniaZEkranow(s)]} />
       <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.europa ? <span className="znacznik uwaga">{PUCHARY_EUROPY[s.europa!.typ].nazwa}, {RUNDY_EUROPY[m.kolejka]}</span> : m.puchar && <span className="znacznik uwaga">{nazwaPucharu(s)}, {nazwaRundy(s, rundaTygodnia(s.sezon.tydzien))}</span>}</span>}>
         {m && rywal ? (
           <div className="przed-meczem">
           <div>
-            {doZalatwienia.length > 0 && <button type="button" className="do-decyzji" onClick={() => document.querySelector('.skrzynka')?.scrollIntoView({ block: 'start' })}>Czeka na decyzję: <b>{doZalatwienia[0]!.tytul}</b>{doZalatwienia.length > 1 && ` i ${ile(doZalatwienia.length - 1, 'inna sprawa', 'inne sprawy', 'innych spraw')}`} ↓</button>}
             <div className="afisz"><NazwaKlubu k={wStroju(s, m.dom)} rozmiar={64} /><b>–</b><NazwaKlubu k={wStroju(s, m.gosc)} rozmiar={64} /></div>
             <dl className="fakty">
               <div><dt>Miejsce</dt><dd>{m.europa && m.kolejka === FINAL ? 'neutralne boisko' : m.dom === k.id ? (naWynajetym(k) || s.efekty.bezDomu ? 'u siebie, bez przewagi boiska' : 'u siebie') : 'wyjazd'}</dd></div>

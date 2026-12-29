@@ -69,7 +69,7 @@ export function TrenerEkran({ s }: { s: StanGry }) {
       {s.dawneKluby.length > 0 && <p className="cichy">Dawne kluby: {s.dawneKluby.map((id) => pelnaNazwa(klub(s, id))).join(', ')}.</p>}
     </Panel>
     <Jezyk s={s} />
-    <Panel tytul="Rozwój trenera" obok={<b>{ile(punkty, 'punkt', 'punkty', 'punktów')} do wydania</b>}>
+    <Panel tytul="Rozwój trenera" klasa={punkty > 0 && umiejetnosci.length < UMIEJETNOSCI.length ? 'czeka' : ''} obok={<b>{ile(punkty, 'punkt', 'punkty', 'punktów')} do wydania</b>}>
       <p className="cichy">Po każdym sezonie dostajesz jeden punkt nauki, a kolejne dają kursy z prywatnego portfela. Umiejętności zostają z Tobą także po zmianie klubu, a wyboru nie da się cofnąć.</p>
       <div className="wybory umiejetnosci">{UMIEJETNOSCI.map((u) => {
         const ma = umiejetnosci.includes(u);

@@ -102,7 +102,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
       <table className="dane z-nazwiskiem"><thead><tr><th scope="col">Poz.</th><th scope="col">Zawodnik</th><th scope="col">Wiek</th><th scope="col">Siła</th><th scope="col">Trend</th><th scope="col">Gdzie gra</th><th scope="col">Mecze</th><th scope="col">Gole</th></tr></thead>
         <tbody>{poza.map((z) => <tr key={z.id}><td><ZnakPozycji p={z.pozycja} /></td><td>{nazwaZawodnika(z)}{z.wypozyczenie!.junior && <small>junior</small>}</td><td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td><td>{pelnaNazwa(klub(s, z.klubId!))}</td><td>{z.stat.mecze}</td><td>{z.stat.gole}</td></tr>)}</tbody></table>
       <p className="cichy">Wrócą po sezonie. Pensję płaci im tymczasowy klub.</p>
-    </Panel>, poza.length],
+    </Panel>],
   ]} />);
 }
 

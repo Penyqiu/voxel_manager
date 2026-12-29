@@ -10,7 +10,7 @@ test.describe('telefon', () => {
     const skrzynka = page.locator('.skrzynka');
     expect(mecz.y).toBeLessThan((await skrzynka.boundingBox())!.y);
     await expect(page.locator('.menu-boczne button', { hasText: 'Klub' }).locator('em')).toContainText('1');
-    await page.getByRole('button', { name: /^Czeka na decyzję/ }).tap();
+    await page.getByRole('region', { name: 'Do zrobienia' }).getByRole('button', { name: /Kto będzie na koszulkach/ }).tap();
     await expect(skrzynka.getByRole('heading', { name: 'Kto będzie na koszulkach?' })).toBeInViewport();
 
     const plan = page.getByLabel('Plan na mecz');
@@ -48,4 +48,24 @@ test('skutki decyzji mają znaczki z kolorem i znakiem', async ({ page }) => {
   await expect(p.locator('.skutki .plus').first()).toBeVisible();
   await expect(p.locator('.skutki .minus').first()).toBeVisible();
   for (const t of await p.locator('.skutki .minus').allInnerTexts()) expect(t).not.toContain('+');
+});
+
+test('lista „Do zrobienia” pokazuje, co trzeba, a co można, i prowadzi na właściwy ekran', async ({ page }) => {
+  await nowaGra(page, 'zadania');
+  await zmien(page, (s) => {
+    s.samouczek = 99; s.sezon.tydzien = 3; s.zdarzenie = null; s.prosba = null; s.konferencja = null; s.wybory = null; s.ofertySponsorow = []; s.trener.punkty = 1;
+    const k = s.kluby[s.klubGracza - 1]!;
+    s.oferty = [{ id: 7, zawodnik: k.kadra[5]!, klub: s.kluby.find((x) => x.poziom === 6)!.id, kwota: 1000 }];
+  });
+  const lista = page.getByRole('region', { name: 'Do zrobienia' });
+  await expect(lista.locator('li').first()).toContainText('Musisz');
+  await expect(lista.locator('li', { hasText: 'Wydaj 1 punkt nauki' })).toContainText('Możesz');
+  await lista.getByRole('button', { name: /Odpowiedz na ofertę/ }).click();
+  await page.getByRole('button', { name: 'Odrzuć ofertę' }).click();
+  await expect(page.locator('.menu-boczne button', { hasText: 'Transfery' }).locator('em')).toHaveCount(0);
+  await page.locator('.menu-boczne').getByRole('button', { name: 'Klub' }).click();
+  await expect(lista).not.toContainText('Odpowiedz na ofertę');
+  await zmien(page, (s) => { s.trener.punkty = 0; s.kluby[s.klubGracza - 1]!.taktyka.sklad.forEach((id) => { if (s.zawodnicy[id]) s.zawodnicy[id]!.kontuzja = 0; }); });
+  await page.evaluate(() => window.__gra.getState().zrob({ typ: 'automatycznySklad' }));
+  await expect(lista).toHaveCount(0);
 });

@@ -13,6 +13,8 @@ import { Herb } from '../herb.tsx';
 import { Konfetti } from '../konfetti.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
 import { AnalizaPorazki } from '../zarzad.tsx';
+import { analizaCzeka } from '../../sim/club/analiza.ts';
+import { Znak } from '../doZrobienia.tsx';
 import { Panel, ZnakPozycji } from '../wspolne.tsx';
 import { Podstrony } from '../podstrony.tsx';
 
@@ -40,7 +42,8 @@ function Gazeta({ s }: { s: StanGry }) {
   const wspomnienie = echo && <p className="echo-prasy"><b>Po konferencji: </b>{echo.naglowek}{echo.skutki && <Skutki lista={znaczkiSkutkow(s, (['kibice', 'zaufanie', 'morale'] as const).flatMap((typ) => (echo.skutki![typ] ? [{ typ, ile: echo.skutki![typ] }] : [])))} />}</p>;
   if (!p) return echo ? <section className="panel gazeta" aria-label="Gazeta po meczu"><header><h2>{gazetaKlubu(s)}</h2></header>{wspomnienie}</section> : null;
   return (
-    <section className="panel gazeta" aria-label="Pytanie z gazety">
+    <section className="panel gazeta czeka" aria-label="Pytanie z gazety">
+      <p className="od"><Znak musi={false} /> Odpowiedz przed następnym tygodniem</p>
       <header><h2>{gazetaKlubu(s)}</h2><span>pytanie do trenera</span></header>
       {wspomnienie}
       <p className="opowiesc">{p.pytanie}</p>
@@ -81,7 +84,7 @@ export function Raport({ s }: { s: StanGry }) {
           <ol>{r.przyczyny.map((p, i) => <li key={i} className={p.wplyw > 0 ? 'na-plus' : p.wplyw < 0 ? 'na-minus' : ''}><b>{p.wplyw > 0 ? 'Na plus' : p.wplyw < 0 ? 'Na minus' : 'Dane'}</b>{p.tekst}</li>)}{r.odprawa && <li className={r.odprawa.trafiona ? 'na-plus' : 'na-minus'}><b>{r.odprawa.trafiona ? 'Na plus' : 'Na minus'}</b>Odprawa „{OPIS_ODPRAWY[r.odprawa.typ].nazwa}”: {r.odprawa.trafiona ? 'plan trafił w ich słaby punkt.' : 'plan był chybiony, rywal miał słabość gdzie indziej.'}</li>}</ol>
         </Panel>
         <AnalizaPorazki s={s} />
-        </div>],
+        </div>, analizaCzeka(s) ? 1 : 0],
         ['Przebieg', <div className="kolumna">
         {r.przebieg && <Panel tytul="Kto kiedy przeważał"><PrzebiegPrzewagi p={r.przebieg} kto={[dom.nazwa, gosc.nazwa]} gole={r.gole} /></Panel>}
         <Panel tytul="Statystyki"><Porownanie staty={r.staty} /></Panel>

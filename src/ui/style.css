@@ -106,7 +106,7 @@ main > .panel + .panel { margin-top: .7rem; }
 
 /* Skrzynka: lista po lewej, treść po prawej. */
 .skrzynka .uklad { display: grid; gap: 1.4rem 2.4rem; } .skrzynka:not(.spokojna) .uklad { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } .skrzynka .uklad h3 { margin: 0 0 .6rem; }
-.decyzje { display: grid; gap: 1.6rem; align-content: start; min-width: 0; } .decyzje article + article { border-top: 1px solid var(--linia); padding-top: 1.4rem; } .decyzje .od { font-size: .88rem; color: var(--zolty); }
+.decyzje { display: grid; gap: 1.6rem; align-content: start; min-width: 0; }
 .decyzje .panel { padding: 0; margin: 0; background: none; } .decyzje .panel > header { margin: 0 0 .4rem; } .decyzje .panel > header h2 { font-size: 1.4rem; }
 .wiadomosci { display: grid; gap: .9rem; } .wiadomosci li { padding-left: .9rem; border-left: 3px solid var(--linia-c); } .wiadomosci .zla { border-color: var(--grozny); } .wiadomosci .dobra { border-color: var(--zielen); }
 .wiadomosci p { margin: 0; font-size: 1rem; line-height: 1.45; max-width: 68ch; } .wiadomosci small { margin-top: .1rem; font-size: .84rem; } .w-skrocie { margin: 0 0 .9rem; }
@@ -385,7 +385,7 @@ button.kolega { cursor: pointer; } button.kolega:hover { background: #3a3150; bo
 .skutki svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .skutki em.plus, .wybory button[aria-pressed='true'] .skutki em.plus { background: #17452d; color: #a5f2c5; } .skutki em.minus, .wybory button[aria-pressed='true'] .skutki em.minus { background: #57242a; color: #ffc9c0; }
 .przed-meczem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: .2rem 1.6rem; align-items: start; } .przed-meczem > div > .organizacja:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
-.mecz-tygodnia { margin-bottom: .7rem; } .do-decyzji { display: block; width: 100%; text-align: left; margin-bottom: .6rem; background: #5e4710; border-color: #8d6d1f; font-weight: 400; } .do-decyzji:hover { background: #6f5517; } .skrzynka { scroll-margin-top: 5rem; } .odprawa .wybory:last-of-type { grid-template-columns: repeat(3, 1fr); }
+.mecz-tygodnia { margin-bottom: .7rem; } .skrzynka, .decyzje article { scroll-margin-top: 5rem; } .odprawa .wybory:last-of-type { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 1199px) { .przed-meczem { grid-template-columns: minmax(0, 1fr); } .przed-meczem > div > .organizacja:first-child { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .3rem; } }
 @media (max-width: 760px) { .odprawa .wybory:last-of-type { grid-template-columns: 1fr 1fr; } .organizacja { margin-top: .35rem; } .organizacja > summary { padding: .6rem 0; } }
 
@@ -444,3 +444,16 @@ main > .panel + .panel, .mecz-tygodnia, .skrzynka, .widok-szatni { margin: 0 0 1
 /* W jednej kolumnie ławka stoi zaraz pod boiskiem, żeby zamieniać zawodników bez przewijania przez rady. */
 @media (max-width: 1199px) { .taktyka > .kolumna { display: contents; } .taktyka .asystent { order: 1; } }
 .archiwum .wiadomosci { grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: .9rem 2rem; }
+
+/* Co czeka na gracza: pełny żółty i ciemny napis. Ten kolor tła nie znaczy w menu niczego innego. */
+.do-zrobienia { margin: 0 0 1rem; border: 2px solid var(--zolty); border-radius: 8px; overflow: hidden; background: #33290f; }
+.do-zrobienia h2 { padding: .55rem 1.1rem; background: var(--zolty); color: #17111f; font-size: 1.15rem; font-weight: 700; }
+.do-zrobienia li + li { border-top: 1px solid #ffc94d40; }
+.do-zrobienia button { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .65rem 1.1rem; border: 0; border-radius: 0; background: none; text-align: left; font-size: 1.02rem; font-weight: 400; } .do-zrobienia button:hover { background: #ffc94d26; }
+.do-zrobienia button:focus-visible { outline-offset: -3px; } .do-zrobienia b { flex: 1; min-width: 0; font-weight: 600; } .do-zrobienia button > span { flex: none; color: var(--zolty); font-weight: 600; }
+.znak { flex: none; display: inline-block; min-width: 4.4rem; padding: .12rem .5rem; border: 1px solid var(--zolty); border-radius: 4px; color: var(--zolty); font: 700 .84rem/1.35 var(--tekst); text-align: center; } .znak.musi { background: var(--zolty); color: #17111f; }
+.czeka, .decyzje .czeka { padding: 1rem 1.2rem 1.2rem; border: 1px solid #ffc94d73; border-left: 5px solid var(--zolty); border-radius: 8px; background: #2c2417; } .czeka .od { margin: 0 0 .7rem; font-weight: 600; color: var(--zolty); } .czeka .od .znak { margin-right: .4rem; }
+.czeka .wybory button:not([aria-disabled='true']) { background: #3a3050; } .czeka .wybory button:not([aria-disabled='true'], [aria-pressed='true'], :hover) { border-color: #ffc94d59; } .czeka .wybory button:hover { border-color: var(--zolty); }
+.menu-boczne em:not(.nowe), .podstrony em { min-width: 1.45rem; background: var(--zolty); color: #17111f; font: 700 .86rem/1.45rem var(--tekst); border-radius: .75rem; text-align: center; }
+.dalej.czeka-na-ruch .glowny { background: var(--zolty); border-color: var(--zolty); color: #17111f; } .dalej.czeka-na-ruch .glowny[aria-disabled='true'] { background: #33290f; color: var(--zolty); } .dalej.czeka-na-ruch small { color: var(--zolty); font-weight: 600; }
+.braki .zle { margin: .35rem 0; padding: .5rem .8rem; border: 0; border-left: 5px solid var(--grozny); border-radius: 0 4px 4px 0; background: #45201f; } .blad-skladu { border: 2px solid var(--grozny); }

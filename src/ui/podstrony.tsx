@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 
+/** Liczba przy nazwie oznacza sprawy, które czekają na gracza. */
 type Podstrona = readonly [nazwa: string, tresc: ReactNode, ile?: number];
 
 /** Ostatnio otwarta podstrona każdego ekranu. Trwa do zamknięcia gry i nie trafia do zapisu. */
