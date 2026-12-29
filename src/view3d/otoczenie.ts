@@ -1,8 +1,9 @@
 import { ROZBUDOWY } from '../config/klub.ts';
 import { BOISKO } from '../config/transmisja.ts';
 import { PORY } from '../config/widok3d.ts';
-import { MIEJSCA_WSI, type Wies } from '../sim/model/typy.ts';
+import { MIEJSCA_WSI, type Kraj, type Wies } from '../sim/model/typy.ts';
 import type { Bryly } from './bryly.ts';
+import { KRAJOBRAZY, type Krajobraz } from './kraje.ts';
 
 export type Pora = keyof typeof PORY;
 export interface Miejsce { x: number; y: number; z: number; obrot: number; siedzi: boolean }
@@ -83,18 +84,22 @@ function maluch(b: Bryly, x: number, z: number, kolor: string, ry: number): void
   cz(1.56, 0, 0.7, 0.06, 0.2, 1.1, '#f4efc8');
 }
 
-function dom(b: Bryly, x: number, z: number, sx: number, h: number, sz: number, sciana: string, dach: string, okno: string): void {
+function dom(b: Bryly, x: number, z: number, sx: number, h: number, sz: number, sciana: string, dach: string, okno: string, styl?: Krajobraz): void {
   b.dodaj(x, 0, z, sx, h, sz, sciana);
-  for (let i = 0; i < 5; i++) b.dodaj(x, h + i * 0.7, z, sx + 0.8, 0.7, (sz + 1) * (1 - i / 5), dach);
+  if (styl?.mur) for (let i = -2; i <= 2; i++) b.dodaj(x + i * sx * 0.24, 0, z + sz / 2 + 0.02, 0.3, h, 0.1, '#5a3b26');
+  if (styl?.plaski) b.dodaj(x, h, z, sx + 0.6, 0.6, sz + 0.6, dach);
+  else for (let i = 0; i < 5; i++) b.dodaj(x, h + i * 0.7, z, sx + 0.8, 0.7, (sz + 1) * (1 - i / 5), dach);
   for (let i = -1; i <= 1; i++) b.dodaj(x + i * sx * 0.3, 1.2, z + sz / 2 + 0.03, 1.1, 1.3, 0.08, okno);
 }
 
 /** Wieś wokół boiska: pola, droga, remiza, kościół, drzewa i parking. Od II ligi dochodzą bloki. */
-export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, wies: Wies | null, noc = false): void {
+export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, wies: Wies | null, noc = false, kraj?: Kraj): void {
+  const obcy = kraj && KRAJOBRAZY[kraj];
   const okno = noc ? '#ffdf7a' : '#bcd6e2';
   const p = PORY[pora];
+  const pole = (pora !== 'zima' && obcy && obcy.pole) || p.pole;
   // Pola za północną linią. Leżą płasko i nie rzucają cienia, bo mają 6 cm wysokości.
-  for (let i = -6; i <= 6; i++) for (let j = 0; j < 4; j++) b.dodaj(i * 44 + (j % 2) * 20, 0, -118 - j * 46, 42, 0.06 + r() * 0.05, 44, p.pole[Math.floor(r() * p.pole.length)]!);
+  for (let i = -6; i <= 6; i++) for (let j = 0; j < 4; j++) b.dodaj(i * 44 + (j % 2) * 20, 0, -118 - j * 46, 42, 0.06 + r() * 0.05, 44, pole[Math.floor(r() * pole.length)]!);
   const nrDrogi = MIEJSCA_WSI.indexOf('droga') + 1;
   const asfalt = !wies || wies.stopien >= nrDrogi;
   b.dodaj(0, 0, -86, 620, 0.1, 7, asfalt ? '#8b8a84' : '#a08a66');
@@ -103,18 +108,22 @@ export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, w
   if (!asfalt) for (const z of [-87.6, -84.6]) b.dodaj(0, 0.1, z, 620, 0.02, 0.7, '#8a7350');
   if (!asfalt || (wies?.gasnie && wies.stopien === nrDrogi)) for (let i = 0; i < 26; i++) b.dodaj(-150 + i * 12 + (i % 3) * 3, 0.13, -84 - (i % 4) * 1.3, 2.4, 0.02, 1, asfalt ? '#4c4a46' : '#6f8291');
 
-  // Remiza strażacka z wieżą i dwiema bramami.
-  b.dodaj(-62, 0, -72, 20, 6.5, 11, '#d9d2c0').dodaj(-62, 6.5, -72, 21, 0.8, 12, '#a8321f').dodaj(-49.5, 0, -73, 5, 13, 5, '#d9d2c0').dodaj(-49.5, 13, -73, 5.8, 1.2, 5.8, '#a8321f');
-  for (const x of [-67, -60]) b.dodaj(x, 0, -66.4, 5, 4.6, 0.25, '#c62828').dodaj(x, 3, -66.25, 3.8, 0.7, 0.1, '#e9eef0');
-  b.dodaj(-49.5, 8, -70.4, 1.6, 1.6, 0.2, '#f2efe4');
-  // Kościół w tle.
-  b.dodaj(52, 0, -128, 15, 11, 28, '#efe9da').dodaj(52, 11, -128, 17, 2, 29, '#8c3b2a').dodaj(52, 13, -128, 12, 2, 28, '#8c3b2a').dodaj(52, 15, -128, 6, 2, 27, '#8c3b2a');
-  b.dodaj(52, 0, -110, 9, 24, 9, '#f4efe2').dodaj(52, 24, -110, 7, 4, 7, '#4f7566').dodaj(52, 28, -110, 4, 4, 4, '#4f7566').dodaj(52, 32, -110, 0.5, 4, 0.5, '#d8b13a').dodaj(52, 34, -110, 2, 0.5, 0.5, '#d8b13a');
-  b.dodaj(52, 16, -105.4, 2.6, 2.6, 0.2, '#fdfbf2');
-
-  const DOMY = [['#e8dcc0', '#8c3b2a'], ['#cfd8d2', '#6b4238'], ['#e3c9a8', '#7a3324'], ['#d5dbe0', '#55606a']] as const;
-  for (let i = 0; i < 9; i++) { const [s, d] = DOMY[i % 4]!; dom(b, -150 + i * 30 + r() * 8, -99 - r() * 8, 9 + r() * 3, 4, 8, s, d, okno); }
-  if (poziom >= 5) for (let i = 0; i < 6; i++) {
+  if (obcy) {
+    obcy.blisko(b, r, okno);
+    obcy.daleko(b, r, okno);
+  } else {
+    // Remiza strażacka z wieżą i dwiema bramami.
+    b.dodaj(-62, 0, -72, 20, 6.5, 11, '#d9d2c0').dodaj(-62, 6.5, -72, 21, 0.8, 12, '#a8321f').dodaj(-49.5, 0, -73, 5, 13, 5, '#d9d2c0').dodaj(-49.5, 13, -73, 5.8, 1.2, 5.8, '#a8321f');
+    for (const x of [-67, -60]) b.dodaj(x, 0, -66.4, 5, 4.6, 0.25, '#c62828').dodaj(x, 3, -66.25, 3.8, 0.7, 0.1, '#e9eef0');
+    b.dodaj(-49.5, 8, -70.4, 1.6, 1.6, 0.2, '#f2efe4');
+    // Kościół w tle.
+    b.dodaj(52, 0, -128, 15, 11, 28, '#efe9da').dodaj(52, 11, -128, 17, 2, 29, '#8c3b2a').dodaj(52, 13, -128, 12, 2, 28, '#8c3b2a').dodaj(52, 15, -128, 6, 2, 27, '#8c3b2a');
+    b.dodaj(52, 0, -110, 9, 24, 9, '#f4efe2').dodaj(52, 24, -110, 7, 4, 7, '#4f7566').dodaj(52, 28, -110, 4, 4, 4, '#4f7566').dodaj(52, 32, -110, 0.5, 4, 0.5, '#d8b13a').dodaj(52, 34, -110, 2, 0.5, 0.5, '#d8b13a');
+    b.dodaj(52, 16, -105.4, 2.6, 2.6, 0.2, '#fdfbf2');
+  }
+  const DOMY = obcy ? obcy.domy : [['#e8dcc0', '#8c3b2a'], ['#cfd8d2', '#6b4238'], ['#e3c9a8', '#7a3324'], ['#d5dbe0', '#55606a']] as const;
+  for (let i = 0; i < 9; i++) { const [s, d] = DOMY[i % DOMY.length]!; dom(b, -150 + i * 30 + r() * 8, -99 - r() * 8, 9 + r() * 3, 4, 8, s, d, okno, obcy); }
+  if (poziom >= 5 && !obcy) for (let i = 0; i < 6; i++) {
     const x = -210 + i * 78;
     b.dodaj(x, 0, -190, 34, 26 + (i % 3) * 7, 12, i % 2 ? '#c9c4b6' : '#b9c0bd');
     for (let q = 0; q < 6; q++) b.dodaj(x, 3 + q * 4, -183.9, 32, 1.3, 0.2, noc && (i + q) % 3 ? '#e8c65e' : '#6f8795');
@@ -123,10 +132,12 @@ export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, w
     const x = (r() - 0.5) * 420;
     const z = i < 55 ? -93 - r() * 150 : -78 + r() * 3;
     if (Math.abs(x + 58) < 18 && z > -84) continue;
-    if (Math.abs(x - 52) < 14 && z < -100) continue;
-    drzewo(b, r, x, z, p.drzewa);
+    if (Math.abs(x - 52) < (obcy ? 34 : 14) && z < -100) continue;
+    // Dalej są już góry albo woda.
+    if (obcy && z < -138) continue;
+    (obcy?.drzewo ?? drzewo)(b, r, x, z, p.drzewa);
   }
-  for (const k of [-1, 1]) for (let i = 0; i < 16; i++) drzewo(b, r, k * (92 + r() * 60), -70 + r() * 130, p.drzewa);
+  for (const k of [-1, 1]) for (let i = 0; i < 16; i++) (obcy?.drzewo ?? drzewo)(b, r, k * (92 + r() * 60), -70 + r() * 130, p.drzewa);
   // Parking z maluchami i jednym ciągnikiem.
   b.dodaj(48, 0, -74, 46, 0.08, 14, '#a39c8c');
   const LAKIER = ['#c62828', '#e8e4d4', '#3f6fa3', '#d9a521', '#3d7a4a', '#d98c5a'];

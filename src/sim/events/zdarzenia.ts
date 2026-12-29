@@ -9,6 +9,9 @@ import { ZDARZENIA_NEMEZISA } from '../../content/sezon.ts';
 import { podniesNapiecie, stawka, zNemezisem } from '../season/nemezis.ts';
 import { hierarchia, kapitan, mianujKapitana } from '../club/kapitan.ts';
 import { ZDARZENIA, type Skutek, type Zdarzenie } from '../../content/zdarzenia.ts';
+import { TYLKO_W_KRAJU, ZDARZENIA_ZAGRANICZNE } from '../../content/zdarzeniaZagraniczne.ts';
+import { JEZYK } from '../../config/zagranica.ts';
+import { jezyk, zmienJezyk } from '../club/jezyk.ts';
 import { ZDARZENIA_GADZETOW } from '../../content/okolica.ts';
 import { GADZETY } from '../../config/okolica.ts';
 import { ZDARZENIA_PREZESA } from '../../content/zarzad.ts';
@@ -25,7 +28,7 @@ import { rozzlosc } from '../club/odwet.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
-const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA, ...ZDARZENIA_GADZETOW, ...ZDARZENIA_PREZESA].map((z) => [z.id, z]));
+const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA, ...ZDARZENIA_GADZETOW, ...ZDARZENIA_PREZESA, ...ZDARZENIA_ZAGRANICZNE].map((z) => [z.id, z]));
 const PULA: readonly Zdarzenie[] = [...ZDARZENIA, ...AFERY, ...POPKULTURA];
 
 export const definicja = (id: string): Zdarzenie => WSZYSTKIE.get(id)!;
@@ -73,6 +76,9 @@ export function pasuje(s: StanGry, z: Zdarzenie): boolean {
   if (ostatnio !== undefined && tydzienBezwzgledny(s) - ostatnio < (z.przerwa ?? Z.przerwaPowtorki)) return false;
   const m = meczTygodnia(s);
   const w = z.warunek;
+  const kraj = mojKlub(s).zagranica;
+  if (kraj ? TYLKO_W_KRAJU.has(z.id) || (w?.kraj && w.kraj !== kraj) : w?.kraj || w?.slabyJezyk) return false;
+  if (w?.slabyJezyk && jezyk(s) >= JEZYK.slabo) return false;
   if (w?.lata && (s.sezon.rok < w.lata[0] || s.sezon.rok > w.lata[1])) return false;
   if (w?.tygodnie && (s.sezon.tydzien < w.tygodnie[0] || s.sezon.tydzien > w.tygodnie[1])) return false;
   if (w?.mecz && !m) return false;
@@ -98,6 +104,8 @@ export function losujZdarzenie(s: StanGry): void {
   const ra = nowyRng(skrot(s.seed, 'afera', s.sezon.rok, t));
   if (szansa(ra, s.afera.slady * AFERA.sledztwo) && ustaw(s, [SLEDZTWO], ra)) return;
   if (szansa(ra, AFERA.kalendarz) && ustaw(s, KALENDARZ.filter((z) => s.ostatnieZdarzenia[z.id] === undefined), ra)) return;
+  const rj = nowyRng(skrot(s.seed, 'miejscowe', s.sezon.rok, t));
+  if (mojKlub(s).zagranica && szansa(rj, JEZYK.wydarzenie) && ustaw(s, ZDARZENIA_ZAGRANICZNE, rj)) return;
   const rw = nowyRng(skrot(s.seed, 'watek', s.sezon.rok, t));
   if (!s.watek && t >= WATEK.odTygodnia && szansa(rw, WATEK.szansa) && ustaw(s, WATKI.filter((x) => x.waga), rw)) return;
   // Tydzień przed starciem z powracającym rywalem jest cicho, żeby zdarzeń nie było więcej niż zwykle.
@@ -183,6 +191,7 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
     case 'kibice': return zmienNastroj(s, x.ile);
     case 'stawkaSponsora': k.sponsor = Math.max(0, k.sponsor + x.ile); return;
     case 'portfel': s.portfel.gotowka += zPortfela(s, x.ile); return;
+    case 'jezyk': return zmienJezyk(s, x.ile);
     case 'siostrzeniec': return dodajSiostrzenca(s, x.wystepy);
     case 'umowa': return podpiszUmowe(s, x.umowa);
     case 'morale': for (const y of mojaKadra(s)) zmienMorale(y, x.ile); return;
@@ -275,6 +284,7 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
       case 'kibice': return `Nastrój kibiców ${znak(x.ile)}`;
       case 'stawkaSponsora': return `Raty sponsora ${znak(Math.round(x.ile * 100))}% do końca sezonu`;
       case 'portfel': { const q = zPortfela(s, x.ile); return q ? `Twój portfel ${q > 0 ? '+' : '−'}${Math.abs(q).toLocaleString('pl-PL')} zł` : ''; }
+      case 'jezyk': return `Znajomość języka ${znak(x.ile)}`;
       case 'siostrzeniec': return `Słaby zawodnik w kadrze. Obietnica: ${x.wystepy} mecze od początku z ${ZADANIA_ZARZADU.siostrzeniec.mecze}`;
       case 'umowa': return x.umowa === 'derby' ? 'Obietnica: wygrać najbliższe derby. Nagroda albo kara' : `Obietnica: ${ZADANIA_ZARZADU.gole.cel} goli w ${ZADANIA_ZARZADU.gole.mecze} meczach. Nagroda albo kara`;
       case 'morale': return `Morale drużyny ${znak(x.ile)}`;

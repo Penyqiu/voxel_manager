@@ -1,7 +1,7 @@
 import { LIGI } from '../../config/ligi.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { KIBICE, PORTFEL, STALE, SZTAB, TRUDNOSC, ZADANIA_ZARZADU as Z, ZAUFANIE } from '../../config/otoczenie.ts';
-import { IMIONA, NAZWISKA } from '../../content/ludzie.ts';
+import { osoba } from '../model/osoba.ts';
 import { OPIS_ROLI, OPIS_ZAKUPU } from '../../content/otoczenie.ts';
 import { ogranicz, okraglaKwota } from '../liczby.ts';
 import { losNormalny, nowyRng, skrot, szansa, wybierz } from '../rng/rng.ts';
@@ -38,7 +38,7 @@ export function noweOtoczenie(s: StanGry): void {
   s.wyprawa = null;
   s.wies = nowaWies(s);
   s.hala = null;
-  s.prezes = zastanyPrezes(s.seed, s.klubGracza, s.sezon.rok);
+  s.prezes = zastanyPrezes(s.seed, s.klubGracza, s.sezon.rok, mojKlub(s).zagranica);
   s.wybory = null;
   s.stoly = {};
   s.rezerwy = noweRezerwy();
@@ -126,7 +126,7 @@ export const odprawaRoli = (s: StanGry, r: Rola): number => Math.round((pensjaRo
 /** Kandydat na dane miejsce. Co sezon zgłasza się ktoś inny. */
 export function kandydat(s: StanGry, r: Rola): string {
   const rng = nowyRng(skrot(s.seed, 'sztab', r, s.klubGracza, s.sezon.rok));
-  return `${wybierz(rng, IMIONA)} ${wybierz(rng, NAZWISKA)}`;
+  return osoba(rng, mojKlub(s).zagranica);
 }
 
 export function zatrudnij(s: StanGry, r: Rola): string | null {

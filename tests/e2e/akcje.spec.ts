@@ -112,3 +112,32 @@ test('stracona piłka trafia do relacji jako zwykły wpis', async ({ page }) => 
   expect(await wpis.evaluate((e) => getComputedStyle(e).position)).not.toBe('absolute');
   expect(await wpis.evaluate((e) => getComputedStyle(e).display)).toBe(await page.locator('.mecz ol li:not(.akcja)').first().evaluate((e) => getComputedStyle(e).display));
 });
+
+test('nauka pierwszej akcji prowadzi przez trzy kroki i nie wraca po rozegraniu', async ({ page }) => {
+  await doAkcji(page, 'akcja-a', 'atak');
+  const nauka = page.getByLabel('Nauka akcji');
+  await expect(nauka).toContainText('Czas stoi');
+  const panel = page.getByLabel('Akcja na boisku');
+  await panel.getByRole('button', { name: 'Strzał' }).click();
+  await expect(nauka).toContainText('Wyceluj');
+  await nauka.getByRole('button', { name: 'Dalej' }).click();
+  await expect(nauka).toContainText('Zagraj');
+  // Karteczka nie zasłania żadnego przycisku pulpitu.
+  await panel.getByRole('button', { name: 'Strzelaj' }).click();
+  await expect(panel).toHaveCount(0);
+  const u = await page.evaluate(() => JSON.parse(localStorage.getItem('b-klasa-ustawienia')!) as { umieAtak: boolean; umieObrone: boolean });
+  expect(u).toMatchObject({ umieAtak: true });
+  expect(u.umieObrone ?? false).toBe(false);
+});
+
+test('nauka akcji mieści się na telefonie i da się ją pominąć', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await doAkcji(page, 'akcja-b', 'obrona');
+  const nauka = page.getByLabel('Nauka akcji');
+  await expect(nauka).toContainText('Teraz bronimy');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'zrzuty/nauka-375.png' });
+  await nauka.getByRole('button', { name: 'Pomiń naukę' }).click();
+  await expect(nauka).toHaveCount(0);
+  await expect(page.getByLabel('Akcja na boisku')).toBeVisible();
+});

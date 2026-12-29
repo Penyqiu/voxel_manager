@@ -34,6 +34,7 @@ import { noweOferty, odswiezListe, silaKlubu, transferyAI } from '../club/transf
 import { losujZdarzenie } from '../events/zdarzenia.ts';
 import { KLUBOW_W_POLSCE, kadra, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, oknoTransferowe, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { poDerbach, wyznaczRywala, zadra } from './derby.ts';
+import { tydzienJezyka, zrozumienie } from '../club/jezyk.ts';
 import { rundaDoRozegrania, widzowiePucharu, zamknijRunde } from './puchar.ts';
 import { meczeKolejki, meczKlubu } from './terminarz.ts';
 import { miejsceKlubu, tabelaKlubu, tabelaLigi } from './tabela.ts';
@@ -110,7 +111,7 @@ function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
     klub: k, zawodnicy, gracz, bonus,
     ...(przeciwNam && { trener: trenerRywala(s, k.id).typ, ...(cel && { cel }) }),
     ...(gracz && {
-      relacje: s.relacje, tony: s.tony, umiejetnosci: s.trener.umiejetnosci, stale: s.stale / 100, trenerBramkarzy: maWSztabie(s, 'bramkarze'), momenty: true,
+      relacje: s.relacje, tony: s.tony, umiejetnosci: s.trener.umiejetnosci, ...(k.zagranica && { zrozumienie: zrozumienie(s) }), stale: s.stale / 100, trenerBramkarzy: maWSztabie(s, 'bramkarze'), momenty: true,
       przeciw: { trener: trenerRywala(s, rywal).typ, ostatnia: s.ostatniaTaktyka, pamiec: s.pamiecRywali.map((x) => x.ustawienie), pilnosc: pilnosc(k.poziom) },
       ...(s.odprawa && { odprawa: { typ: s.odprawa, trafiona: czyTrafiona(s, rywal, s.odprawa) } }),
     }),
@@ -416,6 +417,7 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   tydzienOrganizacji(s, m ?? null);
   tydzienPrezesa(s, m ?? null);
   tydzienSponsora(s);
+  tydzienJezyka(s);
   tydzienProsby(s);
   if (m) poPodrozy(s, m);
   tydzienBudowy(s, moj);

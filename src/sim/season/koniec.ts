@@ -14,6 +14,7 @@ import { nowiSponsorzy } from '../club/sponsorzy.ts';
 import { oglosWybory } from '../club/prezes.ts';
 import { latoRezerw } from '../club/rezerwy.ts';
 import { latoOdwetu } from '../club/odwet.ts';
+import { celZRankingu, opiszCel } from '../club/negocjacje.ts';
 import { ofertyPoSezonie, zmienRenome } from '../club/praca.ts';
 import { odsprzedaze, zwrocWypozyczonych } from '../club/wypozyczenia.ts';
 import { posprzatajEurope, przepustka, zacznijEurope } from './europa.ts';
@@ -34,11 +35,7 @@ export function wyznaczCel(s: StanGry): CelZarzadu {
   const k = mojKlub(s);
   const moja = silaKlubu(s, k);
   const ranking = 1 + klubyLigi(s, k.poziom, k.zagranica).filter((x) => x.id !== k.id && silaKlubu(s, x) > moja).length;
-  const miejsce = ZARZAD.cele.find((c) => ranking <= c.ranking)!.miejsce;
-  const opis = miejsce <= AWANSUJE ? (k.poziom === 1 || k.zagranica ? 'Walka o mistrzostwo: miejsce 1-2' : 'Awans: miejsce 1-2')
-    : miejsce === 8 && !k.zagranica ? (k.poziom === 8 ? 'Nie być ogonem ligi: miejsce 8 lub wyższe' : 'Utrzymanie: miejsce 8 lub wyższe')
-      : `Miejsce ${miejsce} lub wyższe`;
-  return { miejsce, opis };
+  return opiszCel(k.poziom, k.zagranica, celZRankingu(ranking));
 }
 
 export function ocenaCelu(cel: CelZarzadu, miejsce: number): PodsumowanieSezonu['ocenaZarzadu'] {

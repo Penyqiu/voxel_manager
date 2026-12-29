@@ -20,7 +20,7 @@ import { diagnozy, przegrany } from '../src/sim/club/analiza.ts';
 import { powodBezStolu, rozmowca, stolZ } from '../src/sim/club/stol.ts';
 import { jestDerby } from '../src/sim/season/derby.ts';
 import { radyAsystenta } from '../src/sim/club/asystent.ts';
-import { TRANSPORTY, ATRAKCJE, DIAGNOZY, KTO_W_REZERWACH, RUCHY, FORMACJE, GADZETY_ID, STYLE_HALI, MIEJSCA_OBOZU, NACISKI_OBOZU, OKRZYKI, SPARINGI, REGIONY, ROLE, TYPY_ODPRAW, TONY, TYPY_ZADAN, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
+import { TRANSPORTY, ATRAKCJE, DIAGNOZY, KTO_W_REZERWACH, RUCHY, FORMACJE, GADZETY_ID, STYLE_HALI, MIEJSCA_OBOZU, NACISKI_OBOZU, OKRZYKI, SPARINGI, REGIONY, ROLE, TYPY_ODPRAW, TONY, TYPY_ZADAN, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type WarunkiPracy, type Zawodnik } from '../src/sim/model/typy.ts';
 import { dostepny, silaZawodnika } from '../src/sim/model/zawodnik.ts';
 import { powodBezOddania, powodBezWypozyczenia } from '../src/sim/club/wypozyczenia.ts';
 import { jestZawodowa } from '../src/sim/model/generator.ts';
@@ -271,8 +271,11 @@ function klubowe(s: StanGry, r: Rng, rezerwa: number): void {
   if (m?.dom === k.id && !m.europa) musi(s, { typ: 'ustawOrganizacje', zmiana: { catering: 1, ochrona: jestDerby(s, m) ? 2 : 1, atrakcja: k.saldo > rezerwa * 2 ? (s.organizacja.ostatnia === 'gosc' ? 'loteria' : 'gosc') : 'brak' } });
 }
 
+const loseWarunki = (r: Rng): WarunkiPracy => ({ pensja: losInt(r, 0, 3), budzet: losInt(r, 0, 3), cel: wybierz(r, [-1, 0, 1] as const) });
 /** Gracz losowy: każda decyzja z kostki, byle dozwolona. */
 export const losowy: Gracz = (s, r) => {
+  if (s.ofertaPracy && szansa(r, 0.4)) wykonaj(s, { typ: 'negocjujPrace', nr: null, warunki: loseWarunki(r) });
+  if (mojKlub(s).zagranica && szansa(r, 0.1)) wykonaj(s, { typ: 'ustawLekcje', tak: szansa(r, 0.7) });
   if (s.ofertaPracy && szansa(r, 0.6)) musi(s, { typ: szansa(r, 0.5) ? 'przyjmijPrace' : 'odrzucPrace' });
   const k = mojKlub(s);
   if (s.zdarzenie) musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: losInt(r, 0, definicja(s.zdarzenie.id).wybory.length - 1) });
@@ -346,7 +349,8 @@ export function zamknijEkrany(s: StanGry, r: Rng, losowo = false): void {
       musi(s, { typ: 'wybierzKlub', klub: id });
     } else if (e.typ === 'propozycje' && (losowo ? szansa(r, 0.5) : PRZYJMUJE.praca && e.oferty.some((o) => o.poziom < mojKlub(s).poziom))) {
       const nr = losowo ? losInt(r, 0, e.oferty.length - 1) : e.oferty.reduce((a, o, i) => (o.poziom < e.oferty[a]!.poziom ? i : a), 0);
-      musi(s, { typ: 'przyjmijPropozycje', nr });
+      if (losowo) for (let i = 0; i < 2; i++) wykonaj(s, { typ: 'negocjujPrace', nr, warunki: loseWarunki(r) });
+      if (wykonaj(s, { typ: 'przyjmijPropozycje', nr }).blad) musi(s, { typ: 'zamknijEkran' });
     } else musi(s, { typ: 'zamknijEkran' });
   }
 }

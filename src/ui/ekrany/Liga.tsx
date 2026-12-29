@@ -14,6 +14,7 @@ import { Okno, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { PucharZagraniczny } from './Europa.tsx';
 import { LigiZagraniczne } from './Zagranica.tsx';
+import { nazwaPucharu } from '../../sim/season/puchar.ts';
 import { PucharGminny } from './Puchar.tsx';
 
 /** Znak i słowo strefy: kolor jest tylko dodatkiem. */
@@ -89,7 +90,7 @@ export function Liga({ s }: { s: StanGry }) {
   const krol = strzelcy(s, poziom, 10);
   return (
     <>
-      <Zakladki nazwa="Poziom rozgrywek" opcje={[...([8, 7, 6, 5, 4, 3, 2, 1] as const).map((p) => [p, `${LIGI[p].nazwa}${p === moj.poziom && !moj.zagranica ? ' (nasza)' : ''}`] as const), [0, 'Puchar gminny'] as const, [-1, 'Europa'] as const, [-2, moj.zagranica ? 'Zagranica (nasza)' : 'Zagranica'] as const]} wybrana={puchar === 'zagranica' ? -2 : puchar === 'europa' ? -1 : puchar ? 0 : poziom} ustaw={(x) => { setPuchar(x === 0 ? 'gminny' : x === -1 ? 'europa' : x === -2 ? 'zagranica' : false); if (x > 0) setPoziom(x as Poziom); }} />
+      <Zakladki nazwa="Poziom rozgrywek" opcje={[...([8, 7, 6, 5, 4, 3, 2, 1] as const).map((p) => [p, `${LIGI[p].nazwa}${p === moj.poziom && !moj.zagranica ? ' (nasza)' : ''}`] as const), [0, nazwaPucharu(s)] as const, [-1, 'Europa'] as const, [-2, moj.zagranica ? 'Zagranica (nasza)' : 'Zagranica'] as const]} wybrana={puchar === 'zagranica' ? -2 : puchar === 'europa' ? -1 : puchar ? 0 : poziom} ustaw={(x) => { setPuchar(x === 0 ? 'gminny' : x === -1 ? 'europa' : x === -2 ? 'zagranica' : false); if (x > 0) setPoziom(x as Poziom); }} />
       {puchar === 'zagranica' ? <LigiZagraniczne s={s} wybierz={setKarta} /> : puchar === 'europa' ? <PucharZagraniczny s={s} /> : puchar ? <PucharGminny s={s} /> : <div className="siatka liga">
         <div className="kolumna"><TabelaLigowa s={s} poziom={poziom} wiersze={tabelaLigi(s, poziom)} wybierz={setKarta} />
           {poziom === moj.poziom && !moj.zagranica && ostatnia > 1 && <Panel tytul="Nasza droga przez sezon"><WykresLinii nazwa="Miejsce po kolejkach" odwrocona od={1} doo={KLUBOW_W_LIDZE} punkty={miejscaPoKolejkach(s, moj.id).map((x) => ({ x: x.kolejka, y: x.miejsce, opis: `Kolejka ${x.kolejka}: ${x.miejsce}. miejsce` }))} os={(y) => `${y}.`} etykietaX={String} podpis="Miejsce w tabeli po każdej kolejce. Wyżej znaczy lepiej." /></Panel>}

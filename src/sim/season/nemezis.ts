@@ -6,6 +6,7 @@ import { okraglaKwota } from '../liczby.ts';
 import { nowyRng, skrot, szansa, wybierz } from '../rng/rng.ts';
 import { TYPY_TRENEROW, type Mecz, type Nemezis, type OfertaZaZawodnika, type StanGry, type Zawodnik } from '../model/typy.ts';
 import { nazwaZawodnika, silaZawodnika } from '../model/zawodnik.ts';
+import { gazetaKlubu } from '../club/jezyk.ts';
 import { zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { silaKlubu, wartosc } from '../club/transfery.ts';
 import { klub, klubyLigi, mojaKadra, mojKlub, oknoTransferowe, pelnaNazwa, wiadomosc, zLigi, zmienMorale } from '../stan.ts';
@@ -22,7 +23,7 @@ function powiedz(s: StanGry, kiedy: keyof typeof SLOWA_NEMEZISA, z?: Zawodnik): 
   const tekst = pula[skrot(s.seed, 'slowa', kiedy, s.sezon.rok, s.sezon.tydzien) % pula.length]!
     .replaceAll('{klub}', pelnaNazwa(mojKlub(s))).replaceAll('{jego}', pelnaNazwa(klub(s, n.klub))).replaceAll('{z}', z ? nazwaZawodnika(z) : '');
   n.slowa = tekst;
-  wiadomosc(s, `${n.nazwa} w „Głosie Gminy”: „${tekst}”`);
+  wiadomosc(s, `${n.nazwa} w gazecie „${gazetaKlubu(s)}”: „${tekst}”`);
 }
 
 /** Klub dla niego: jeden z najmocniejszych w naszej lidze, ale nie nasz i nie ten zza miedzy. */

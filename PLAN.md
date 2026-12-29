@@ -695,6 +695,15 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Letnie telefony prezesów zastąpił jeden ekran z najwyżej trzema propozycjami po sezonie. W trakcie sezonu telefon może zadzwonić tylko zimą i tylko z kraju pracy albo z Polski | wybór klubu to jedna decyzja, a nie seria przerw |
 | Czołowe kluby z Polski dzwonią do trenera za granicą, nawet gdy są słabsze od jego zespołu | inaczej najlepszy zespół za granicą nie miałby jak wrócić |
 | Skrót tygodnia obejmuje cały tydzień kasy razem z transferami, a cechy i formę porównuje tuż przed tygodniem i po nim | kwota zgadza się z listą transakcji |
+| Puchar krajowy za granicą ma 10 klubów: runda wstępna dla czterech ostatnich, sześć ma wolny los. Terminy i nagrody jak w pucharze gminnym | w świecie gry za granicą jest tylko jedna liga |
+| Osiągnięcia „puchar” i „dublet” liczą tylko puchar gminny, a zagraniczny ma własne | dawne osiągnięcia nie zmieniają znaczenia |
+| Negocjacje pracy mają trzy stopnie próśb o pensję i budżet oraz przesunięcie celu o dwa miejsca. Granica prezesa zależy od renomy i klubu, a gra pokazuje ją tylko w jego odpowiedziach | trzy próby wystarczą na targowanie, a wynik nie zależy od wczytywania zapisu |
+| Język osłabia tylko dobre skutki rozmowy w przerwie, najwyżej o 60%, i uczy się sam. Lekcje są z prywatnego portfela | bariera ma być odczuwalna, ale nie może przegrywać meczów |
+| Sędziowie za granicą zostają ci sami, a prezesi, trenerzy i sztab mają miejscowe nazwiska | sędziowie to stałe postacie z radami dla gracza |
+| Wydarzenia mówiące o gminie, naszej kadrze i polskich zwyczajach nie zdarzają się za granicą | tam nikt by ich nie zrozumiał |
+| Przed meczem za granicą kamera przez trzy sekundy pokazuje okolicę, potem wchodzą składy. „Do gry” działa od razu | z kamery telewizyjnej gór i morza nie widać |
+| Nauka akcji ma trzy kroki przy pierwszej akcji w ataku i w obronie, nie blokuje pulpitu i zapisuje się w ustawieniach | uczy się jej człowiek, a nie kariera |
+| Sponsor, obóz, derby, organizacja meczu i okolica pojawiają się na ekranie „Klub” w pierwszych jedenastu tygodniach | nowy gracz widzi na początku tylko mecz, skrzynkę i cel |
 
 ## 18. Po wersji 1.0
 
@@ -716,7 +725,9 @@ Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyni
 
 Potem: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
 
-Najnowsze: skrót zmian po tygodniu, osiem lig zagranicznych i propozycje pracy po sezonie.
+Najnowsze: puchary krajowe, negocjacje pracy, język i miejscowe życie za granicą, krajobrazy ośmiu krajów, nauka pierwszej akcji i lżejszy pierwszy tydzień.
+
+Potem: skrót zmian po tygodniu, osiem lig zagranicznych i propozycje pracy po sezonie.
 
 Potem: poprawki balansu, kupon z pytaniami o szatnię, sędzia przy monitorze i ekrany odsłaniane w pierwszym sezonie.
 

@@ -265,6 +265,17 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Zapis ma wersję 14. Testy: `tests/szybkie/zagranica.test.ts`, `tests/e2e/zagranica.spec.ts`. Pomiar: `node scripts/zagranica.ts 3`.
 - Pomiar: po trzech sezonach siła każdej z ośmiu lig odbiega od wzoru najwyżej o 2,6 punktu, a klub rozsądnego automatu w żadnym kraju nie wpada w długi.
 
+### Życie za granicą, negocjacje i łatwiejszy początek
+
+- Puchar krajowy: `src/sim/season/puchar.ts`. Nazwę i rundę bierz z `nazwaPucharu` i `nazwaRundy`. W starszym zapisie z pracą za granicą puchar rusza od następnego sezonu.
+- Negocjacje: `src/sim/club/negocjacje.ts`, liczby w `NEGOCJACJE` (`src/config/zagranica.ts`), ekran w `src/ui/negocjacje.tsx`. Działają latem i przy zimowym telefonie.
+- Język, gazeta i klimat: `src/sim/club/jezyk.ts`, `KLIMAT` w konfiguracji, wydarzenia w `src/content/zdarzeniaZagraniczne.ts` (po trzy na kraj i cztery językowe).
+- Krajobrazy: `src/view3d/kraje.ts`. Wszystko trafia do siatki wsi, więc nie przybywa wywołań rysowania. Zrzuty i pomiar: `node scripts/zrzuty-krajow.ts`.
+- Nauka akcji: `src/content/naukaAkcji.ts`, pola `umieAtak` i `umieObrone` w ustawieniach.
+- Zapis ma wersję 15. Testy: `tests/szybkie/miejscowe.test.ts` i dopisane testy w przeglądarce.
+- Pomiar na Intel UHD, 1920x1080: 87-109 FPS, 25 wywołań rysowania.
+- Automat nie prowadzi rozmów w przerwie, więc wpływ języka na wyniki nie jest zmierzony.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -309,6 +320,8 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Dźwięk na słuch.
 - Celowanie palcem na prawdziwym telefonie.
 - Czy zbliżenie i drgania kamery nie męczą po kilku meczach i czy fala oraz szaliki dobrze wyglądają w ruchu.
+- Czy bariera językowa za granicą nie psuje rozmów w przerwie na zbyt długo.
+- Czy nauka pierwszej akcji wystarcza komuś, kto nigdy nie grał.
 - Firefox i Safari. Testy szły tylko w Edge.
 
 **Znane błędy:** brak znanych.

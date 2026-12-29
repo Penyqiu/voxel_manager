@@ -20,6 +20,8 @@ import { wybierzSklad } from '../sim/ai/sklad.ts';
 import { rozstrzygnij } from '../sim/events/zdarzenia.ts';
 import { przyjmijPrace, przyjmijPropozycje, wybierzKlub } from '../sim/gra.ts';
 import { odrzucOfertePracy } from '../sim/club/praca.ts';
+import { negocjujPrace } from '../sim/club/negocjacje.ts';
+import { ustawLekcje } from '../sim/club/jezyk.ts';
 import { oddajNaOgranie, wypozycz } from '../sim/club/wypozyczenia.ts';
 import { jedzNaOboz } from '../sim/club/oboz.ts';
 import { kupGadzet, naprawGadzet } from '../sim/club/gadzety.ts';
@@ -32,7 +34,7 @@ import { poprzyjKandydata } from '../sim/club/prezes.ts';
 import { objawienieDoKadry, ustawRezerwy } from '../sim/club/rezerwy.ts';
 import { ruchPrzyStole } from '../sim/club/stol.ts';
 import { meczHali, zapiszNaHale } from '../sim/season/hala.ts';
-import { FORMACJE, type Gadzet, type StylHali, type PlanObozu, type Diagnoza, type OdpowiedzNaProsbe, type Transport, type KtoWRezerwach, type Organizacja, type RuchPrzyStole, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
+import { FORMACJE, type WarunkiPracy, type Gadzet, type StylHali, type PlanObozu, type Diagnoza, type OdpowiedzNaProsbe, type Transport, type KtoWRezerwach, type Organizacja, type RuchPrzyStole, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
 import { rozegrajTydzien, wezPozyczke } from '../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../sim/stan.ts';
 
@@ -86,6 +88,8 @@ export type Akcja =
   | { typ: 'rozstrzygnijZdarzenie'; wybor: number }
   | { typ: 'zamknijEkran' }
   | { typ: 'wybierzKlub'; klub: number }
+  | { typ: 'negocjujPrace'; nr: number | null; warunki: WarunkiPracy }
+  | { typ: 'ustawLekcje'; tak: boolean }
   | { typ: 'ustawSamouczek'; krok: number }
   | { typ: 'pokazWszystko' }
   | { typ: 'rozegrajKolejke'; decyzje?: DecyzjaMeczu[] };
@@ -205,6 +209,8 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
       if (s.ekrany[0]?.typ === 'zwolnienie') return jako('Najpierw wybierz nowy klub.');
       if (!s.koniecGry) s.ekrany.shift();
       return ok;
+    case 'negocjujPrace': return jako(negocjujPrace(s, a.nr, a.warunki));
+    case 'ustawLekcje': return jako(ustawLekcje(s, a.tak));
     case 'wybierzKlub': return jako(wybierzKlub(s, a.klub));
     case 'ustawSamouczek': s.samouczek = a.krok; return ok;
     case 'pokazWszystko': s.odsloniete = true; return ok;

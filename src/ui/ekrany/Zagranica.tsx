@@ -41,7 +41,7 @@ export function LigiZagraniczne({ s, wybierz }: { s: StanGry; wybierz: (id: numb
         </div>
         <div className="kolumna">
           <Panel tytul={nazwa}>
-            <p>Poziom i pieniądze jak w polskiej lidze: {LIGI[poziom].nazwa}. Nikt tu nie awansuje ani nie spada, gra się o mistrzostwo.</p>
+            <p>Poziom i pieniądze jak w polskiej lidze: {LIGI[poziom].nazwa}. Nikt tu nie awansuje ani nie spada, gra się o mistrzostwo i {KRAJE[kraj].puchar}.</p>
             <p className="cichy">{kraj === nasz ? 'Tutaj teraz pracujesz.' : 'Propozycje z zagranicy przychodzą po sezonie, gdy masz renomę i spełniasz cele zarządu.'}</p>
           </Panel>
           {krol.length > 0 && <div className="tabela"><p className="pasek-tabeli"><span>Najlepsi strzelcy</span><span>{liga}</span></p><table><tbody>{krol.map((w) => <tr key={w.zawodnik} className={w.klub === s.klubGracza ? 'moj' : ''}><td className="pkt">{w.gole}</td><td className="lewo">{nazwaZawodnika(s.zawodnicy[w.zawodnik]!)}</td><td className="lewo">{klub(s, w.klub).nazwa}</td></tr>)}</tbody></table></div>}

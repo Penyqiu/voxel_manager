@@ -17,7 +17,7 @@ export function przeprowadzRozmowe(d: DruzynaMeczu, ton: Ton, bilans: number): v
   let wDol = 0;
   for (const z of obecni) {
     let x = reakcja(ton, bilans, z.charakter, z.morale);
-    if (x > 0) x *= (znudzeni ? ROZMOWA.powtorka : 1) * (d.umiejetnosci.includes('motywator') ? ROZMOWA.motywator : 1);
+    if (x > 0) x *= (znudzeni ? ROZMOWA.powtorka : 1) * (d.umiejetnosci.includes('motywator') ? ROZMOWA.motywator : 1) * (d.zrozumienie ?? 1);
     else if (lider) x *= ROZMOWA.lider;
     if (x > 0) wGore++;
     else if (x < 0) wDol++;

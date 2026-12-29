@@ -8,6 +8,7 @@ import { zNemezisem } from '../season/nemezis.ts';
 import { miejsceKlubu } from '../season/tabela.ts';
 import { trenerRywala } from '../season/trenerzy.ts';
 import { klub, mojKlub, tydzienBezwzgledny, wiadomosc } from '../stan.ts';
+import { gazetaKlubu } from '../club/jezyk.ts';
 import { zastosuj } from './zdarzenia.ts';
 
 /** Od najgłośniejszych słów: gazeta wraca do pierwszych z brzegu. */
@@ -89,7 +90,7 @@ export function echoKonferencji(s: StanGry, m: Mecz): void {
   const skutki = K.po[slowa.ton][jak];
   for (const typ of ['kibice', 'zaufanie', 'morale'] as const) if (skutki[typ]) zastosuj(s, { typ, ile: skutki[typ] }, null, 'Gazeta');
   const naglowek = ECHO[slowa.ton][jak][klucz]!.replace('{c}', slowa.tekst);
-  wiadomosc(s, `Głos Gminy: ${naglowek}`, jak === 'wygrana' ? 'dobra' : jak === 'porazka' && slowa.ton !== 'skromnie' ? 'zla' : 'info');
+  wiadomosc(s, `${gazetaKlubu(s)}: ${naglowek}`, jak === 'wygrana' ? 'dobra' : jak === 'porazka' && slowa.ton !== 'skromnie' ? 'zla' : 'info');
   if (s.raport?.meczId === m.id) s.raport.konferencja = { naglowek, ton: slowa.ton, ...(Object.keys(skutki).length > 0 && { skutki }) };
 }
 

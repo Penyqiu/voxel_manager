@@ -12,7 +12,7 @@ import { widzowieEuropy } from '../../sim/season/europa.ts';
 import { moznaZmienic, ZE_ZMIANA } from '../../sim/match/momenty.ts';
 import { minuta, szansaProtestu } from '../../sim/match/silnik.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
-import { RUNDY, widzowiePucharu } from '../../sim/season/puchar.ts';
+import { nazwaPucharu, nazwaRundy, widzowiePucharu } from '../../sim/season/puchar.ts';
 import { DERBY } from '../../config/klub.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
@@ -79,7 +79,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     return frekwencja(d, { mnoznik: jestDerby(s, m) ? DERBY.frekwencja : 1, miejsce: miejsceKlubu(s, d.id), miejsceRywala: miejsceKlubu(s, m.gosc), pogoda: oprawa.pogoda });
   }, [s, m, oprawa]);
   const opcje = useMemo(() => ({
-    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, swiatlo: oprawa.swiatlo, derby: oprawa.derby, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow, epoka: oprawa.epoka, reklamy: oprawa.reklamy, wideo: t.stan.zasady?.wideo ?? false, pianka: t.stan.zasady?.pianka ?? false,
+    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, swiatlo: oprawa.swiatlo, derby: oprawa.derby, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, kraj: oprawa.kraj, widzow, epoka: oprawa.epoka, reklamy: oprawa.reklamy, wideo: t.stan.zasady?.wideo ?? false, pianka: t.stan.zasady?.pianka ?? false,
     barwyGospodarza: klub(s, m.dom).barwy, ludzie: wygladLudzi(s, t.stan, oprawa.barwy), jakosc: u.grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
     nazwiska: nazwiskaLudzi(s, t.stan), spokojnie: !u.animacje || bezRuchu(),
   }), [oprawa, widzow, s, m, t, u.grafika, u.animacje]);
@@ -133,7 +133,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const okrzyk = t.stan.druzyny[ja].okrzyk;
   const czekaOkrzyk = t.decyzje.find((x) => t.czeka(x) && x.okrzyk)?.okrzyk;
   const zostaloOkrzykow = t.stan.druzyny[ja].okrzykow - (czekaOkrzyk ? 1 : 0);
-  const tytul = m.europa ? `${PUCHARY_EUROPY[s.europa!.typ].nazwa}, ${RUNDY_EUROPY[m.kolejka]}` : m.puchar ? `Puchar gminny, ${RUNDY[m.kolejka]}` : jestDerby(s, m) ? 'Derby' : '';
+  const tytul = m.europa ? `${PUCHARY_EUROPY[s.europa!.typ].nazwa}, ${RUNDY_EUROPY[m.kolejka]}` : m.puchar ? `${nazwaPucharu(s)}, ${nazwaRundy(s, m.kolejka)}` : jestDerby(s, m) ? 'Derby' : '';
   const spozniony = zagubiony(s, m);
   const karne = t.karne && <small className="karne">karne {t.karne[0]}:{t.karne[1]}</small>;
   const [dom, gosc] = [klub(s, m.dom), klub(s, m.gosc)];
@@ -217,7 +217,7 @@ interface Przedmecz { s: StanGry; t: Transmisja; kluby: readonly [Klub, Klub]; b
 function PrzedMeczem({ s, t, kluby, barwy, rozgrywki, widzow, prosto, odswiez }: Przedmecz) {
   const { warunki: w, zasady: zas } = t.stan;
   return (
-    <section className="przedmecz" aria-label="Składy">
+    <section className={`przedmecz ${kluby[0].zagranica ? 'przelot' : ''}`} aria-label="Składy">
       <header>
         {([0, 1] as const).map((d) => <div key={d}><Herb k={kluby[d]} barwy={barwy[d]} rozmiar={76} /><p><strong>{pelnaNazwa(kluby[d])}</strong><small>{t.stan.druzyny[d].taktyka.formacja}, trener: {d === t.strona ? 'Ty' : trenerRywala(s, kluby[d].id).nazwa}</small></p></div>)}
       </header>
@@ -271,11 +271,13 @@ function Szatnia({ t, odswiez }: { t: Transmisja; odswiez: () => void }) {
     if (ton && r) powiedz(`Rozmowa podniosła na duchu ${r.wGore}, a zirytowała ${r.wDol}.`, r.wGore >= r.wDol ? 'dobry' : 'zly');
     odswiez();
   };
+  const zrozumienie = t.stan.druzyny[t.strona].zrozumienie ?? 1;
   const ostatnie = t.stan.druzyny[t.strona].tony;
   const nudny = ostatnie.length === 2 && ostatnie[0] === ostatnie[1] ? ostatnie[0] : null;
   return (
     <section className="szatnia" aria-label="Rozmowa w szatni">
       <h2>Przerwa. Co mówisz w szatni?</h2>
+      {zrozumienie < 0.9 && <p className="cichy">Szatnia rozumie jeszcze nie wszystko: dobre słowa zadziałają z mocą {Math.round(zrozumienie * 100)}%.</p>}
       <div className="wybory">{TONY.map((ton) => (
         <button type="button" key={ton} onClick={() => wybor(ton)}><strong>{OPIS_TONU[ton].nazwa}</strong><span>{OPIS_TONU[ton].opis}</span>{ton === nudny && <small>Trzeci raz z rzędu podziała słabiej.</small>}</button>
       ))}</div>

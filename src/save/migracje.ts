@@ -61,6 +61,8 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   },
   // Praca za granicą i tygodniowy skrót. Pierwszy skrót powstanie po najbliższym tygodniu.
   13: (s) => ({ ...s, mistrzowieZagranicy: [], skrot: null }),
+  // Język za granicą. Kto już tam pracuje, zaczyna od rozmówek.
+  14: (s) => ({ ...s, jezyki: {}, lekcje: false }),
 };
 
 export class BladZapisu extends Error {}

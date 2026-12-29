@@ -23,9 +23,19 @@ for (const [nazwa, width, height] of [['komputer', 1280, 800], ['telefon', 375, 
     await pokaz();
     await page.locator('.wybory button').nth(1).click();
     await expect(page.getByText('Tego nie da się cofnąć')).toBeVisible();
+    // Rozmowa o warunkach: skromna prośba przechodzi, a umowa ją zapisuje.
+    const warunki = page.getByLabel('Warunki pracy');
+    await zmien(page, (s) => { s.renoma = 90; });
+    await expect(warunki.getByRole('button', { name: 'Poproś o te warunki' })).toBeDisabled();
+    await warunki.locator('.wiersz-ust').nth(0).getByRole('button').nth(1).click();
+    await warunki.locator('.wiersz-ust').nth(1).getByRole('button').nth(1).click();
+    expect(await szeroko()).toBe(0);
+    await warunki.getByRole('button', { name: 'Poproś o te warunki' }).click();
+    await expect(page.getByText('Umowa stoi')).toBeVisible();
     await page.getByRole('button', { name: 'Podpisz umowę' }).click();
     await expect(page.locator('.powloka')).toBeVisible();
     expect((await stan(page)).klubGracza).toBe(83);
+    expect((await stan(page)).portfel.mnoznik).toBeCloseTo(1.65);
     await expect(page.locator('main').getByText('Liga Kraciasta').first()).toBeVisible();
 
     await zmien(page, (s) => { s.zdarzenie = null; s.oferty = []; });
@@ -39,6 +49,10 @@ for (const [nazwa, width, height] of [['komputer', 1280, 800], ['telefon', 375, 
 
     await page.evaluate(() => window.__gra.getState().przejdz('liga'));
     await expect(page.locator('main').getByText('Tartan Kiltmore').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Puchar Kobzy' }).click();
+    await expect(page.locator('main').getByText('RUNDA WSTĘPNA')).toBeVisible();
+    expect(await szeroko()).toBe(0);
+    await page.getByRole('button', { name: /^Zagranica/ }).click();
     await page.getByRole('button', { name: 'Włochy' }).click();
     await expect(page.locator('main').getByText('Liga Makaronowa').first()).toBeVisible();
     expect(await szeroko()).toBe(0);
@@ -46,6 +60,9 @@ for (const [nazwa, width, height] of [['komputer', 1280, 800], ['telefon', 375, 
       await page.evaluate((e) => window.__gra.getState().przejdz(e), ekran);
       await expect(page.locator('.powloka main')).toBeVisible();
     }
+    await page.evaluate(() => window.__gra.getState().przejdz('trener'));
+    await expect(page.getByRole('heading', { name: 'Język szatni' })).toBeVisible();
+    expect(await szeroko()).toBe(0);
     // Zapis z pracą za granicą wraca po odświeżeniu.
     expect(await page.evaluate(() => window.__gra.getState().zapiszW('1' as never))).toBe(true);
     expect(await page.evaluate(() => window.__gra.getState().wczytajZ('1' as never))).toBe(true);

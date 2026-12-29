@@ -26,3 +26,43 @@ export const OFERTY_PO_SEZONIE = {
 
 /** Od jakich zmian zawodnik trafia do tygodniowego skrótu. */
 export const SKROT = { forma: 0.25, osob: 5, morale: 6 };
+
+/** Znajomość języka od 0 do 100. Poniżej `slabo` w szatni zdarzają się nieporozumienia. */
+export const JEZYK = {
+  start: { slowacja: 55, czechy: 50, norwegia: 10, szkocja: 25, niemcy: 20, turcja: 5, wlochy: 15, hiszpania: 15 } as Record<Kraj, number>,
+  /** Przyrost na tydzień: z samego życia i z lekcjami. */
+  tydzien: 1, lekcja: 2.5,
+  /** Tygodniowy koszt lekcji jako część rocznej pensji trenera. */
+  koszt: 0.006,
+  slabo: 60, dobrze: 85,
+  /** Jaka część dobrego skutku rozmowy w przerwie dociera do drużyny bez znajomości języka. */
+  bezSlow: 0.4,
+  wydarzenie: 0.3,
+  /** Co ile tygodni miejscowa gazeta drukuje własną wiadomość. */
+  naglowek: 4,
+};
+
+/** Granice losu dla pogody: słońce, potem chmury, reszta to deszcz. Od `zima` pada zimą śnieg. */
+export const KLIMAT: Record<Kraj, { slonce: number; chmury: number; zima: number; pozny: number }> = {
+  slowacja: { slonce: 0.42, chmury: 0.75, zima: 0.4, pozny: 0.85 },
+  czechy: { slonce: 0.4, chmury: 0.75, zima: 0.5, pozny: 0.95 },
+  norwegia: { slonce: 0.25, chmury: 0.6, zima: 0.2, pozny: 0.7 },
+  szkocja: { slonce: 0.15, chmury: 0.45, zima: 0.8, pozny: 1 },
+  niemcy: { slonce: 0.4, chmury: 0.75, zima: 0.6, pozny: 0.97 },
+  turcja: { slonce: 0.65, chmury: 0.85, zima: 1, pozny: 1 },
+  wlochy: { slonce: 0.65, chmury: 0.85, zima: 1, pozny: 1 },
+  hiszpania: { slonce: 0.75, chmury: 0.9, zima: 1, pozny: 1 },
+};
+
+/** Rozmowa o warunkach pracy. Każde życzenie ma cenę w punktach, a prezes zgadza się do swojej granicy. */
+export const NEGOCJACJE = {
+  /** Dodatek do pensji i jednorazowy budżet jako część przychodu ligi, z ceną każdego stopnia. */
+  pensja: [0, 0.15, 0.3, 0.5], budzet: [0, 0.03, 0.06, 0.1], cena: [0, 1, 2.2, 3.6],
+  /** O tyle miejsc można przesunąć cel zarządu. Łatwiejszy kosztuje, trudniejszy zjednuje prezesa. */
+  cel: 2, latwiej: 1.8, trudniej: 1.5, celOd: 2, celDo: 8,
+  /** Granica: podstawa, renoma i to, jak bardzo klub nas chce. */
+  granica: { podstawa: 0.6, renoma: 3.2, chec: 1.6 },
+  prob: 3,
+  /** Życzenia tak dalekie od granicy kończą rozmowę od razu. */
+  obraza: 3.5,
+};

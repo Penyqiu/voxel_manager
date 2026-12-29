@@ -9,7 +9,7 @@ import { LUDZI, NA_DRUZYNE, type AkcjaOsi, type OsFazy } from '../sim/match/os.t
 import type { Epoka } from '../config/epoka.ts';
 import { reklamy } from './reklamy.ts';
 import { MONITOR, monitor } from './monitor.ts';
-import type { Barwy, StanMurawy, Wies } from '../sim/model/typy.ts';
+import type { Barwy, Kraj, StanMurawy, Wies } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
 import { Ciala } from './ciala.ts';
 import { murawa } from './murawa.ts';
@@ -41,6 +41,8 @@ export interface OpcjeSceny {
   transparenty: readonly string[];
   /** Okolica klubu gracza; null, gdy gramy u kogoś innego. */
   wies: Wies | null;
+  /** Kraj gospodarza, gdy nie jest to Polska. Od niego zależy krajobraz. */
+  kraj?: Kraj | undefined;
   widzow: number;
   barwyGospodarza: Barwy;
   /** Wygląd każdego numeru osi czasu; null, gdy oglądamy sam stadion. */
@@ -184,7 +186,7 @@ export class Scena {
     const r = kostka(1998 + o.stadion);
     const wies = new Bryly();
     wies.snieg = snieg;
-    okolica(wies, r, o.pora, o.stadion, o.wies, o.swiatlo === 'wieczor');
+    okolica(wies, r, o.pora, o.stadion, o.wies, o.swiatlo === 'wieczor', o.kraj);
     if (o.stadion < 5 && !snieg) zarosla(wies, r, o.pora, o.stadion);
     if (o.wies) miejsca3d(wies, o.wies, o.barwyGospodarza);
     const obiekt = new Bryly();
@@ -586,10 +588,17 @@ export class Scena {
       this.patrz.set(MONITOR.x - 0.7, 2.1, MONITOR.z);
       kat = 38;
     } else if (k.os?.wejscie) {
-      // Wolny przejazd wzdłuż szpaleru.
-      this.polozenie.set(-15 + k.t * 3.2, 5.2, 15);
-      this.patrz.set(-5 + k.t * 1.2, 2, -9);
-      kat = 42;
+      // Za granicą kamera najpierw pokazuje okolicę ponad trybunami, a potem zjeżdża do szpaleru.
+      if (this.o.kraj && k.t < K.okolica.czas) {
+        this.polozenie.set(K.okolica.x + k.t * K.okolica.przejazd, K.okolica.y, K.okolica.z);
+        this.patrz.set(K.okolica.x + 22 + k.t * K.okolica.przejazd, 8, -120);
+        kat = K.okolica.kat;
+      } else {
+        // Wolny przejazd wzdłuż szpaleru.
+        this.polozenie.set(-15 + k.t * 3.2, 5.2, 15);
+        this.patrz.set(-5 + k.t * 1.2, 2, -9);
+        kat = 42;
+      }
     } else if (k.powtorka && (k.ujecie ?? 0) % WIDOK.ujec === 2) {
       const strona = Math.sign(bx) || 1;
       this.polozenie.set(strona * (BOISKO.dlugosc / 2 + 8), 6.5, bz * 0.3 + 2);

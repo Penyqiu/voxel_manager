@@ -58,3 +58,17 @@ test('nowa kariera zaczyna od pięciu ekranów, a gracz może odsłonić resztę
   await expect(menu.getByRole('button', { name: 'Pokaż wszystko' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Stałe fragmenty' })).toBeVisible();
 });
+
+test('w pierwszym tygodniu ekran klubu jest krótki, a reszta dochodzi z czasem', async ({ page }) => {
+  await nowaGra(page, 'lekko', {}, false);
+  await zmien(page, (s) => { s.samouczek = 99; s.zdarzenie = null; });
+  await page.evaluate(() => window.__gra.getState().przejdz('klub'));
+  const panele = page.locator('main .panel');
+  await expect(page.getByText('Cel:', { exact: false }).first()).toBeVisible();
+  const naPoczatku = await panele.count();
+  await page.screenshot({ path: 'zrzuty/pierwszy-tydzien.png', fullPage: true });
+  for (const n of ['Obóz przygotowawczy', 'Kto będzie na koszulkach?']) await expect(page.getByText(n)).toHaveCount(0);
+  await zmien(page, (s) => { s.odsloniete = true; });
+  await expect(page.getByText('Kto będzie na koszulkach?').first()).toBeVisible();
+  expect(await panele.count()).toBeGreaterThanOrEqual(naPoczatku + 3);
+});

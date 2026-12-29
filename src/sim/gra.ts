@@ -30,11 +30,12 @@ import { nowiSponsorzy } from './club/sponsorzy.ts';
 import { pierwszeRelacje } from './club/relacje.ts';
 import { wyznaczRywala } from './season/derby.ts';
 import { pilnujNemezisa } from './season/nemezis.ts';
+import { dotrzymajUmowy, propozycja, zwyklyCel } from './club/negocjacje.ts';
 import { nowyPuchar } from './season/puchar.ts';
 import { odswiezListe } from './club/transfery.ts';
 import { dodajDoKadry, kadra, klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
 
-export const WERSJA_ZAPISU = 14;
+export const WERSJA_ZAPISU = 15;
 
 const otwarcie = (s: Pick<StanGry, 'sezon'>, k: Klub): Transakcja[] =>
   k.saldo ? [{ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: k.saldo, kategoria: 'saldo', opis: 'Saldo początkowe' }] : [];
@@ -49,7 +50,7 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc =
     lista: [], oferty: [], historiaTransferow: [], wiedza: {}, zdarzenie: null, ostatnieZdarzenia: {},
     efekty: { frekwencja: 1, sila: 0, bezDomu: false }, tygodniePodProgiem: 0, pozyczka: null, pozyczkaUzyta: false,
     ekrany: [], raport: null, koniecGry: null, archiwum: [], kariera: [], samouczek: 0, odsloniete: scenariusz !== undefined,
-    puchar: null, puchary: [], derby: { rywal: 0, bilanse: {}, serie: {} }, relacje: [], poRozmowie: false, tony: [],
+    puchar: null, puchary: [], jezyki: {}, lekcje: false, derby: { rywal: 0, bilanse: {}, serie: {} }, relacje: [], poRozmowie: false, tony: [],
     akademia: [], podOpieka: [], trener: { punkty: 0, umiejetnosci: [] },
     trudnosc, portfel: { gotowka: 0, mnoznik: 1, zakupy: [], grill: 0, prosbaRok: 0 }, zaufanie: 50, umowa: null, sztab: [], stale: 0,
     kibice: { nastroj: 50, ulubieniec: 0 }, gazeta: null, znaniTrenerzy: [], ostatniaTaktyka: '', osiagniecia: [], kronika: pustaKronika(), afera: { slady: 0, zgloszenia: 0 },
@@ -129,8 +130,10 @@ export function wybierzKlub(s: StanGry, id: number): string | null {
 export function przyjmijPrace(s: StanGry): string | null {
   const o = s.ofertaPracy;
   if (!o) return 'Telefon już zamilkł.';
+  const p = propozycja(s, null)!;
+  const cel = zwyklyCel(s, p);
   zmienKlub(s, o.klub, true, klub(s, o.klub).zagranica);
-  s.portfel.mnoznik = o.mnoznik;
+  dotrzymajUmowy(s, p, cel);
   przyznaj(s, 'walizka');
   return null;
 }
@@ -140,8 +143,10 @@ export function przyjmijPropozycje(s: StanGry, nr: number): string | null {
   const e = s.ekrany[0];
   const o = e?.typ === 'propozycje' ? e.oferty[nr] : undefined;
   if (!o) return 'Nie ma takiej propozycji.';
+  if (o.rozmowa?.odpowiedz === 'koniec') return 'Ten klub wycofał propozycję.';
+  const cel = zwyklyCel(s, o);
   zmienKlub(s, o.klub, true, o.kraj);
-  s.portfel.mnoznik = o.mnoznik;
+  dotrzymajUmowy(s, o, cel);
   przyznaj(s, 'walizka');
   if (o.kraj) przyznaj(s, 'paszport');
   return null;
@@ -156,6 +161,7 @@ function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean, kraj?: Kraj): v
   if (kraj !== krajGracza(s)) {
     if (krajGracza(s)) zamknijLige(s);
     if (kraj) otworzLige(s, kraj);
+    s.lekcje = false;
     // Trener, który wciąż wraca, też umie kupić bilet: siądzie na ławce w nowej lidze.
     if (s.nemezis) s.nemezis.klub = id;
   }

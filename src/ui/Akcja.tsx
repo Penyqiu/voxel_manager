@@ -7,6 +7,8 @@ import { minuta } from '../sim/match/silnik.ts';
 import type { Barwy, RuchAkcji, StanGry, TypRuchu, Uderzenie, Uklad } from '../sim/model/typy.ts';
 import type { Transmisja } from '../state/transmisja.ts';
 import type { Scena } from '../view3d/scena.ts';
+import { CELOWANIE, NAUKA_AKCJI } from '../content/naukaAkcji.ts';
+import { useUstawienia } from '../state/ustawienia.ts';
 import { Buzia, Znak } from './obrazki.tsx';
 
 type P2 = [number, number];
@@ -91,6 +93,11 @@ export function AkcjaNaBoisku({ s, t, scena, barwy, odswiez }: { s: StanGry; t: 
   const typy = (obrona ? RUCHY_OBRONY : RUCHY_ATAKU).filter((x) => wolno(a, uk, ruchy.length, x));
   const [r, setR] = useState<RuchAkcji>(() => domyslny(uk, typy[0]!));
   const warstwa = useRef<HTMLDivElement>(null);
+  const pole = obrona ? 'umieObrone' : 'umieAtak';
+  const umie = useUstawienia((u) => u[pole]);
+  const [krok, setKrok] = useState(0);
+  const uczy = !umie;
+  const koniecNauki = () => useUstawienia.getState().ustaw({ [pole]: true });
   const pierwszy = useRef<HTMLButtonElement>(null);
   const zObrazu = useRzutnik(t, scena, warstwa);
   // Gdy karta graficzna padnie w trakcie akcji, celowanie przechodzi na schemat.
@@ -100,11 +107,12 @@ export function AkcjaNaBoisku({ s, t, scena, barwy, odswiez }: { s: StanGry; t: 
   const nazwisko = (id: number) => s.zawodnicy[id]!.nazwisko;
   const druzyna = (id: number) => (t.stan.druzyny[0].zawodnicy.some((z) => z.id === id) ? 0 : 1);
   const numer = (id: number) => t.stan.druzyny[druzyna(id)].zawodnicy.findIndex((z) => z.id === id) + 1;
-  const ustawTyp = (typ: TypRuchu) => setR(domyslny(uk, typ));
-  const graj = (x: RuchAkcji | null) => { t.zagraj(x); odswiez(); };
+  const ustawTyp = (typ: TypRuchu) => { setR(domyslny(uk, typ)); setKrok(1); };
+  const graj = (x: RuchAkcji | null) => { if (uczy) koniecNauki(); t.zagraj(x); odswiez(); };
   const celuj = (e: PointerEvent<SVGSVGElement>) => {
     if (!R || (e.type === 'pointermove' && !e.currentTarget.hasPointerCapture(e.pointerId))) return;
     umieCelowac = true;
+    if (e.type === 'pointerdown') setKrok(2);
     if (e.type === 'pointerdown') e.currentTarget.setPointerCapture(e.pointerId);
     const b = e.currentTarget.getBoundingClientRect();
     const [x, y] = [((e.clientX - b.left) / b.width) * R.szer, ((e.clientY - b.top) / b.height) * R.wys];
@@ -194,13 +202,14 @@ export function AkcjaNaBoisku({ s, t, scena, barwy, odswiez }: { s: StanGry; t: 
             {strzal && koniec && <g className={obok ? 'krzyz obok' : 'krzyz'} transform={`translate(${koniec[0].toFixed(1)} ${koniec[1].toFixed(1)})`}><path d="M-15 0h9M6 0h9M0 -15v9M0 6v9" /><circle r="2.500" /></g>}
           </svg>
         )}
-        {!obrona && typy.includes('podanie') && uk.koledzy.map((k, i) => { const st = przyKim(k); return st && <button type="button" key={k.id} style={st} className="kolega" aria-pressed={doKogo?.id === k.id} onClick={() => setR(podanieDo(uk, i, r.typ === 'dosrodkowanie' ? 'dosrodkowanie' : 'podanie'))}>{podpis(k.id)}</button>; })}
+        {!obrona && typy.includes('podanie') && uk.koledzy.map((k, i) => { const st = przyKim(k); return st && <button type="button" key={k.id} style={st} className="kolega" aria-pressed={doKogo?.id === k.id} onClick={() => { setKrok(2); setR(podanieDo(uk, i, r.typ === 'dosrodkowanie' ? 'dosrodkowanie' : 'podanie')); }}>{podpis(k.id)}</button>; })}
         {obrona && (() => { const st = przyKim(uk.kto); return st && <span style={st} className="kolega obcy">{podpis(uk.kto.id)}</span>; })()}
         {(() => { const st = przyKim(kto, scena !== null); return st && <span style={st} className={`kolega nasz ${scena ? 'pod-nogami' : ''}`}>{podpis(kto.id)}</span>; })()}
-        {!umieCelowac && R && <p className="podpowiedz-celu" aria-hidden="true">Przeciągnij po boisku, żeby celować</p>}
+        {!umieCelowac && !uczy && R && <p className="podpowiedz-celu" aria-hidden="true">Przeciągnij po boisku, żeby celować</p>}
       </div>
-      <section className={`pulpit akcja typ-${r.typ}`} aria-label="Akcja na boisku" onKeyDown={klawisz}>
+      <section className={`pulpit akcja typ-${r.typ} ${uczy ? `nauka-${krok}` : ''}`} aria-label="Akcja na boisku" onKeyDown={klawisz}>
         <Baner s={s} id={uk.kto.id} barwy={barwy[druzyna(uk.kto.id)]} nad={<>{minuta(t.stan.sekunda)}'. {obrona ? 'Bronimy' : numerRuchu === AKCJE.ruchow || uk.zPowietrza ? 'Teraz tylko strzał' : `Zagranie ${numerRuchu} z ${AKCJE.ruchow}`}{!obrona && <span className="kropki" aria-hidden="true">{Array.from({ length: AKCJE.ruchow }, (_, i) => <i key={i} className={i < numerRuchu ? 'pelna' : ''} />)}</span>}</>}>{TYTUL_AKCJI[a.strona][a.rodzaj].replace('{z}', nazwisko(uk.kto.id))}</Baner>
+        {uczy && <NaukaAkcji strona={obrona ? 'obrona' : 'atak'} krok={krok} typ={r.typ} dalej={() => setKrok(krok + 1)} pomin={koniecNauki} />}
         <div className="blat">
           <div className="kafle-akcji" role="group" aria-label="Zagranie">{typy.map((x, i) => <button type="button" key={x} className={`typ-${x}`} ref={i === 0 ? pierwszy : undefined} aria-pressed={r.typ === x} onClick={() => ustawTyp(x)}><Znak co={x} /><span>{OPIS_RUCHU[x].nazwa}</span></button>)}</div>
           <div className="srodek-blatu">
@@ -215,6 +224,18 @@ export function AkcjaNaBoisku({ s, t, scena, barwy, odswiez }: { s: StanGry; t: 
         </div>
       </section>
     </>
+  );
+}
+
+/** Karteczka przy pierwszej akcji. Nie zasłania boiska ani przycisków, więc można od razu próbować. */
+function NaukaAkcji({ strona, krok, typ, dalej, pomin }: { strona: 'atak' | 'obrona'; krok: number; typ: TypRuchu; dalej: () => void; pomin: () => void }) {
+  const k = NAUKA_AKCJI[strona][krok]!;
+  return (
+    <aside className="nauka-akcji" aria-label="Nauka akcji" aria-live="polite">
+      <span className="krok">{krok + 1}/{NAUKA_AKCJI[strona].length}</span>
+      <div><b>{k.tytul}</b><p>{k.tekst || CELOWANIE[typ]}</p>
+        <div className="w-rzedzie lewo">{krok < 2 && <button type="button" onClick={dalej}>Dalej</button>}<button type="button" className="lekki" onClick={pomin}>Pomiń naukę</button></div></div>
+    </aside>
   );
 }
 

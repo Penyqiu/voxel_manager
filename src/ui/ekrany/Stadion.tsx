@@ -27,7 +27,7 @@ export function Stadion({ s }: { s: StanGry }) {
   const widzow = frekwencja(k, { miejsce: miejsceKlubu(s, k.id), miejsceRywala: 5, pogoda: 'chmury' });
   const opcje = useMemo(() => ({
     stadion: k.stadion, budowa: budowaKlubu(k), pora: poraRoku(s.sezon.tydzien), pogoda: pogodaMeczu(s, s.sezon.tydzien, k.id), swiatlo: 'dzien' as const, derby: false,
-    murawa: stanMurawy(s, s.sezon.tydzien, k.id), transparenty: [], wies: s.wies,
+    murawa: stanMurawy(s, s.sezon.tydzien, k.id), transparenty: [], wies: s.wies, kraj: k.zagranica,
     widzow: 0, barwyGospodarza: k.barwy, ludzie: null, jakosc: grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
   }), [s, k, grafika]);
   const obroc = (kat: number, wys = 0, odl = 0) => { const o = scena.current?.obrot; if (!o) return; o.sam = false; o.kat += kat; o.wys = Math.min(1.35, Math.max(0.16, o.wys + wys)); o.odl = Math.min(190, Math.max(60, o.odl + odl)); };

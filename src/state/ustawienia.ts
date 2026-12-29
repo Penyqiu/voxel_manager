@@ -12,6 +12,9 @@ export interface Ustawienia {
   rzuty: boolean;
   /** Czy oddawać graczowi kluczowe akcje: strzał, podanie, wślizg. */
   akcje: boolean;
+  /** Czy gracz przeszedł naukę akcji w ataku i w obronie. */
+  umieAtak: boolean;
+  umieObrone: boolean;
   tekst: 'normalny' | 'duzy' | 'najwiekszy';
   licznikFps: boolean;
   /** Wejście drużyn i plansza ze składami przed meczem. */
@@ -20,7 +23,7 @@ export interface Ustawienia {
   animacje: boolean;
 }
 export const DOMYSLNE: Ustawienia = {
-  glosnosc: 60, muzyka: true, grafika: 'wysoka', predkosc: 1, wazne: true, powtorki: true, rzuty: true, akcje: true, tekst: 'normalny', licznikFps: false, oprawa: true, animacje: true,
+  glosnosc: 60, muzyka: true, grafika: 'wysoka', predkosc: 1, wazne: true, powtorki: true, rzuty: true, akcje: true, umieAtak: false, umieObrone: false, tekst: 'normalny', licznikFps: false, oprawa: true, animacje: true,
 };
 const KLUCZ = 'b-klasa-ustawienia';
 
@@ -30,7 +33,7 @@ export function oczysc(x: unknown): Ustawienia {
   if (!x || typeof x !== 'object') return w;
   const o = x as Record<string, unknown>;
   if (typeof o.glosnosc === 'number' && o.glosnosc >= 0 && o.glosnosc <= 100) w.glosnosc = o.glosnosc;
-  for (const k of ['muzyka', 'wazne', 'powtorki', 'rzuty', 'akcje', 'licznikFps', 'oprawa', 'animacje'] as const) if (typeof o[k] === 'boolean') w[k] = o[k];
+  for (const k of ['muzyka', 'wazne', 'powtorki', 'rzuty', 'akcje', 'licznikFps', 'oprawa', 'animacje', 'umieAtak', 'umieObrone'] as const) if (typeof o[k] === 'boolean') w[k] = o[k];
   if (o.grafika === 'wysoka' || o.grafika === 'niska' || o.grafika === 'tekst') w.grafika = o.grafika;
   if (o.predkosc === 1 || o.predkosc === 2 || o.predkosc === 4) w.predkosc = o.predkosc;
   if (o.tekst === 'normalny' || o.tekst === 'duzy' || o.tekst === 'najwiekszy') w.tekst = o.tekst;

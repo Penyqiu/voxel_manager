@@ -270,6 +270,7 @@ export interface StronaMeczu {
   relacje?: readonly Relacja[];
   tony?: readonly Ton[];
   umiejetnosci?: readonly Umiejetnosc[];
+  zrozumienie?: number;
   /** Trener rywala, gdy ta drużyna gra przeciwko graczowi. */
   trener?: TypTrenera;
   /** Trener po drugiej stronie, gdy to drużyna gracza. */
@@ -303,7 +304,7 @@ function druzyna(s: StronaMeczu, zmiany: number): Druzyna {
     okrzyk: null, okrzykow: OKRZYK.naMecz + (umiejetnosci.includes('krzykacz') ? 1 : 0), okrzykOd: 0, uzyteOkrzyki: [],
     tony: [...(s.tony ?? [])], rozmowa: null, umiejetnosci,
     ...(s.trener && { trener: s.trener }), ...(s.przeciw && { przeciw: s.przeciw }), ...(s.stale !== undefined && { stale: s.stale }), ...(s.trenerBramkarzy && { trenerBramkarzy: true }),
-    ...(s.odprawa && { odprawa: s.odprawa }), ...(s.cel && { cel: s.cel }),
+    ...(s.zrozumienie !== undefined && { zrozumienie: s.zrozumienie }), ...(s.odprawa && { odprawa: s.odprawa }), ...(s.cel && { cel: s.cel }),
   };
   przelicz(d);
   return d;

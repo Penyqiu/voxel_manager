@@ -1,19 +1,17 @@
 import { LIGI, TYGODNI } from '../../config/ligi.ts';
 import { PREZES, WPLYW_PREZESA } from '../../config/zarzad.ts';
-import { IMIONA, NAZWISKA } from '../../content/ludzie.ts';
 import { ogranicz, rata } from '../liczby.ts';
-import { losInt, nowyRng, skrot, szansa, wybierz, wybierzWazony, type Rng } from '../rng/rng.ts';
-import { TYPY_PREZESOW, type Mecz, type Prezes, type StanGry, type TypPrezesa } from '../model/typy.ts';
+import { losInt, nowyRng, skrot, szansa, wybierz, wybierzWazony } from '../rng/rng.ts';
+import { TYPY_PREZESOW, type Kraj, type Mecz, type Prezes, type StanGry, type TypPrezesa } from '../model/typy.ts';
+import { osoba } from '../model/osoba.ts';
 import { ksieguj, mojaKadra, mojKlub, wiadomosc, zmienMorale } from '../stan.ts';
 import { zmienNastroj, zmienZaufanie } from './otoczenie.ts';
 import { rocznaRata } from './sponsorzy.ts';
 
-const nazwisko = (r: Rng) => `${wybierz(r, IMIONA)} ${wybierz(r, NAZWISKA)}`;
-
 /** Prezes zastany w klubie. Zależy tylko od świata, klubu i roku, więc starszy zapis dostanie tego samego. */
-export function zastanyPrezes(seed: string, klub: number, rok: number): Prezes {
+export function zastanyPrezes(seed: string, klub: number, rok: number, kraj?: Kraj): Prezes {
   const r = nowyRng(skrot(seed, 'prezes', klub, rok));
-  return { nazwa: nazwisko(r), typ: wybierz(r, TYPY_PREZESOW), od: rok - (skrot(seed, 'kadencja', klub) % PREZES.kadencja) };
+  return { nazwa: osoba(r, kraj), typ: wybierz(r, TYPY_PREZESOW), od: rok - (skrot(seed, 'kadencja', klub) % PREZES.kadencja) };
 }
 
 export const wyborySezon = (p: Prezes): number => p.od + PREZES.kadencja;
@@ -24,7 +22,7 @@ export function oglosWybory(s: StanGry): void {
   if (s.sezon.rok < wyborySezon(s.prezes)) return;
   const r = nowyRng(skrot(s.seed, 'wybory', s.klubGracza, s.sezon.rok));
   const inne = TYPY_PREZESOW.filter((t) => t !== s.prezes.typ);
-  const kandydat = (): { nazwa: string; typ: TypPrezesa } => ({ nazwa: nazwisko(r), typ: inne.splice(losInt(r, 0, inne.length - 1), 1)[0]! });
+  const kandydat = (): { nazwa: string; typ: TypPrezesa } => ({ nazwa: osoba(r, mojKlub(s).zagranica), typ: inne.splice(losInt(r, 0, inne.length - 1), 1)[0]! });
   s.wybory = { kandydaci: [{ nazwa: s.prezes.nazwa, typ: s.prezes.typ }, kandydat(), kandydat()], poparcie: null };
   wiadomosc(s, `Prezes kończy kadencję. Za ${PREZES.glosowanie} tygodnie członkowie klubu wybiorą zarząd. Możesz kogoś poprzeć.`);
 }

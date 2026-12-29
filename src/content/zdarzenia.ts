@@ -1,4 +1,4 @@
-import type { Charakter, Gadzet, Poziom, Pozycja, TypPrezesa } from '../sim/model/typy.ts';
+import type { Charakter, Gadzet, Kraj, Poziom, Pozycja, TypPrezesa } from '../sim/model/typy.ts';
 
 /** Skutek wyboru. `szansa` poniżej 1 oznacza, że skutek może nie wystąpić. Kwoty podane są dla B-klasy i skalują się z ligą. */
 export type Skutek = { szansa?: number } & (
@@ -6,6 +6,8 @@ export type Skutek = { szansa?: number } & (
   | { typ: 'zaufanie' | 'kibice' | 'stawkaSponsora' | 'odwet' | 'nemezis'; ile: number }
   /** Procent rocznej pensji trenera, z jego prywatnych pieniędzy. */
   | { typ: 'portfel'; ile: number }
+  /** Znajomość miejscowego języka, tylko za granicą. */
+  | { typ: 'jezyk'; ile: number }
   | { typ: 'siostrzeniec'; wystepy: number }
   | { typ: 'umowa'; umowa: 'derby' | 'gole' }
   | { typ: 'saldo' | 'morale' | 'moraleZ' | 'moraleZ2' | 'kondycja' | 'reputacja' | 'sila'; ile: number }
@@ -41,6 +43,8 @@ export interface Zdarzenie {
   /** Najmniej tygodni do powtórki, jeśli nie wystarcza zwykła przerwa. */
   przerwa?: number;
   warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | 'kapitan' | 'weteran' | 'kontuzjowany' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; gadzet?: Gadzet; prezes?: TypPrezesa; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean;
+    /** Kraj pracy trenera; `slabyJezyk` znaczy, że szatnia jeszcze go nie rozumie. */
+    kraj?: Kraj; slabyJezyk?: boolean;
     /** Pierwszy i ostatni rok początku sezonu oraz pierwszy i ostatni tydzień sezonu. */
     lata?: [number, number]; tygodnie?: [number, number] };
   tytul: string;

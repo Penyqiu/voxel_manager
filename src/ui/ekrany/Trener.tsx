@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { OPIS_ZAKUPU } from '../../content/otoczenie.ts';
 import { kosztGrilla, ma, pensjaTrenera, powodBrakuGrilla, powodBrakuPodwyzki, szansaPodwyzki } from '../../sim/club/otoczenie.ts';
 import { UMIEJETNOSCI, ZAKUPY, type StanGry } from '../../sim/model/typy.ts';
-import { klub, pelnaNazwa } from '../../sim/stan.ts';
+import { jezyk, kosztLekcji, zrozumienie } from '../../sim/club/jezyk.ts';
+import { JEZYK } from '../../config/zagranica.ts';
+import { klub, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { ile, zl } from '../format.ts';
-import { Panel, Przycisk } from '../wspolne.tsx';
+import { Panel, Pasek, Przycisk } from '../wspolne.tsx';
 
 function Portfel({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
@@ -39,6 +41,23 @@ function Portfel({ s }: { s: StanGry }) {
   );
 }
 
+/** Język szatni. Tylko za granicą. */
+function Jezyk({ s }: { s: StanGry }) {
+  const zrob = useGra((g) => g.zrob);
+  const kraj = mojKlub(s).zagranica;
+  if (!kraj) return null;
+  const x = jezyk(s);
+  const brak = s.portfel.gotowka < kosztLekcji(s) ? 'Nie masz tylu prywatnych pieniędzy.' : null;
+  return (
+    <Panel tytul="Język szatni" obok={<b>{Math.round(x)} na 100</b>}>
+      <Pasek x={x} opis="Znajomość języka" />
+      <p>{x < 30 ? 'Znasz słowa „piłka” i „rachunek”.' : x < JEZYK.slabo ? 'Dogadasz się na rynku, ale w szatni wciąż ktoś tłumaczy.' : x < 100 ? 'Szatnia rozumie prawie wszystko, żarty też.' : 'Mówisz jak miejscowy.'} Rozmowa w przerwie działa teraz z mocą {Math.round(zrozumienie(s) * 100)}%. Język poprawia się sam, a z lekcjami trzy razy szybciej.</p>
+      {x < 100 && (s.lekcje ? <button type="button" onClick={() => zrob({ typ: 'ustawLekcje', tak: false })}>Przerwij lekcje ({zl(kosztLekcji(s))} tygodniowo)</button>
+        : <Przycisk powod={brak} onClick={() => zrob({ typ: 'ustawLekcje', tak: true })}>Bierz lekcje: {zl(kosztLekcji(s))} tygodniowo z Twojego portfela</Przycisk>)}
+    </Panel>
+  );
+}
+
 export function TrenerEkran({ s }: { s: StanGry }) {
   const zrob = useGra((g) => g.zrob);
   const { punkty, umiejetnosci } = s.trener;
@@ -47,6 +66,7 @@ export function TrenerEkran({ s }: { s: StanGry }) {
       <p>{s.renoma >= 60 ? 'Prezesi większych klubów mają Twój numer w notesie.' : s.renoma >= 30 ? 'Czasem ktoś pyta o Ciebie w okręgu.' : 'Na razie znają Cię głównie sąsiedzi.'} Im lepsza renoma, tym częściej latem i zimą dzwonią inne kluby. Budują ją awanse, puchary i spełnione cele, a psują spadki i zwolnienia.</p>
       {s.dawneKluby.length > 0 && <p className="cichy">Dawne kluby: {s.dawneKluby.map((id) => pelnaNazwa(klub(s, id))).join(', ')}.</p>}
     </Panel>
+    <Jezyk s={s} />
     <Panel tytul="Rozwój trenera" obok={<b>{ile(punkty, 'punkt', 'punkty', 'punktów')} do wydania</b>}>
       <p className="cichy">Po każdym sezonie dostajesz jeden punkt nauki, a kolejne dają kursy z prywatnego portfela. Umiejętności zostają z Tobą także po zmianie klubu, a wyboru nie da się cofnąć.</p>
       <div className="wybory umiejetnosci">{UMIEJETNOSCI.map((u) => {

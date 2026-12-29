@@ -1,11 +1,12 @@
 import { PUCHARY_EUROPY } from '../../content/kariera.ts';
-import { TYTUL_GAZETY } from '../../content/gazeta.ts';
+import { gazetaKlubu } from '../../sim/club/jezyk.ts';
 import { pytanie, skutkiOdpowiedzi } from '../../sim/events/gazeta.ts';
 import { Skutki, znaczkiSkutkow } from '../skutki.tsx';
 import { OPIS_ODPRAWY } from '../../content/warsztat.ts';
 import { OPIS_MURAWY, OPIS_SEDZIEGO } from '../../content/sezon.ts';
 import { useGra } from '../../state/gra.ts';
 import type { StanGry, StatyDruzyny } from '../../sim/model/typy.ts';
+import { nazwaPucharu } from '../../sim/season/puchar.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
 import { liczba, x1, zlZnak } from '../format.ts';
 import { Herb } from '../herb.tsx';
@@ -36,10 +37,10 @@ function Gazeta({ s }: { s: StanGry }) {
   const p = s.gazeta ? pytanie(s.gazeta) : undefined;
   const echo = s.raport?.konferencja;
   const wspomnienie = echo && <p className="echo-prasy"><b>Po konferencji: </b>{echo.naglowek}{echo.skutki && <Skutki lista={znaczkiSkutkow(s, (['kibice', 'zaufanie', 'morale'] as const).flatMap((typ) => (echo.skutki![typ] ? [{ typ, ile: echo.skutki![typ] }] : [])))} />}</p>;
-  if (!p) return echo ? <section className="panel gazeta" aria-label="Gazeta po meczu"><header><h2>{TYTUL_GAZETY}</h2></header>{wspomnienie}</section> : null;
+  if (!p) return echo ? <section className="panel gazeta" aria-label="Gazeta po meczu"><header><h2>{gazetaKlubu(s)}</h2></header>{wspomnienie}</section> : null;
   return (
     <section className="panel gazeta" aria-label="Pytanie z gazety">
-      <header><h2>{TYTUL_GAZETY}</h2><span>pytanie do trenera</span></header>
+      <header><h2>{gazetaKlubu(s)}</h2><span>pytanie do trenera</span></header>
       {wspomnienie}
       <p className="opowiesc">{p.pytanie}</p>
       <div className="wybory">{p.odpowiedzi.map((o, i) => (
@@ -66,7 +67,7 @@ export function Raport({ s }: { s: StanGry }) {
     <div className="siatka raport">
       <div className="kolumna">
         <section className="tabela wynik-meczu">
-          <p className="pasek-tabeli"><span>{r.europa && s.europa ? PUCHARY_EUROPY[s.europa.typ].nazwa.toUpperCase() : r.puchar ? 'PUCHAR GMINNY' : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
+          <p className="pasek-tabeli"><span>{r.europa && s.europa ? PUCHARY_EUROPY[s.europa.typ].nazwa.toUpperCase() : r.puchar ? nazwaPucharu(s).toUpperCase() : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
           <div className="wielki-wynik"><div><Herb k={dom} barwy={dom.barwy} rozmiar={56} />{pelnaNazwa(dom)}</div><strong>{r.wynik[0]}:{r.wynik[1]}</strong><div><Herb k={gosc} barwy={gosc.barwy} rozmiar={56} />{pelnaNazwa(gosc)}</div></div>
           {r.warunki && <p className="sedziowal">Sędzia: {OPIS_SEDZIEGO[r.warunki.sedzia].nazwa}. Murawa: {OPIS_MURAWY[r.warunki.murawa].nazwa}.</p>}
           <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>

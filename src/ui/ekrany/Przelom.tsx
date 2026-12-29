@@ -12,6 +12,8 @@ import { nazwaLigi, klub, mojKlub, nazwaSezonu, pelnaNazwa } from '../../sim/sta
 import { dzwiek } from '../../audio/dzwiek.ts';
 import { useGra } from '../../state/gra.ts';
 import { useUstawienia } from '../../state/ustawienia.ts';
+import { umowionaPensja } from '../../sim/club/negocjacje.ts';
+import { Negocjacje } from '../negocjacje.tsx';
 import { x1, zl, zlZnak } from '../format.ts';
 import { Herb } from '../herb.tsx';
 import { Konfetti } from '../konfetti.tsx';
@@ -31,7 +33,7 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
   // Wyzwanie może się skończyć bez pucharu, więc wtedy nikt nie jedzie na przyczepie.
   const zScena = swieto && e.typ !== 'scenariusz' && grafika !== 'tekst';
   useEffect(() => { if (swieto) dzwiek.fanfara(); }, [e, swieto]);
-  const tekst = e.typ === 'koniecSezonu' ? '' : e.typ === 'scenariusz' ? SCENARIUSZE_TEKSTY[e.scenariusz][e.udany ? 'sukces' : 'porazka'] : t.tekst.replaceAll('{klub}', e.klub).replaceAll('{liga}', LIGI[e.poziom].nazwa);
+  const tekst = e.typ === 'koniecSezonu' ? '' : e.typ === 'scenariusz' ? SCENARIUSZE_TEKSTY[e.scenariusz][e.udany ? 'sukces' : 'porazka'] : (e.typ === 'puchar' && e.kraj ? `{klub} zdobywa ${KRAJE[e.kraj].puchar}. Prezes całuje trofeum, trener całuje prezesa, a tłumacz nie nadąża.` : t.tekst).replaceAll('{klub}', e.klub).replaceAll('{liga}', LIGI[e.poziom].nazwa);
   const lista = (x: string[], pusto: string) => (x.length ? <ul>{(zwin ? x.slice(0, 8) : x).map((o) => <li key={o}>{o}</li>)}{x.length > 8 && zwin && <li><button type="button" className="link" onClick={() => setZwin(false)}>i jeszcze {x.length - 8}</button></li>}</ul> : <p className="cichy">{pusto}</p>);
   return (
     <main className={`przelom ${e.typ} ${zScena ? 'swieto' : ''} ${e.typ === 'scenariusz' && e.udany ? 'udany' : ''}`}>
@@ -71,15 +73,16 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
           <>
             <div className="wybory" role="group" aria-label="Propozycje pracy">{e.oferty.map((o, i) => {
               const k = o.kraj ? { ...klubZagraniczny(s.seed, o.kraj, o.klub), herb: undefined } : klub(s, o.klub);
-              return <button type="button" key={i} aria-pressed={praca === i} onClick={() => setPraca(praca === i ? null : i)}><strong><Herb k={{ id: k.id, nazwa: k.nazwa, ...(k.herb && { herb: k.herb }) }} barwy={k.barwy} /> {o.nazwa}</strong>
+              return <button type="button" key={i} aria-pressed={praca === i} disabled={o.rozmowa?.odpowiedz === 'koniec'} onClick={() => setPraca(praca === i ? null : i)}><strong><Herb k={{ id: k.id, nazwa: k.nazwa, ...(k.herb && { herb: k.herb }) }} barwy={k.barwy} /> {o.nazwa}</strong>
                 <span>{o.kraj && `${KRAJE[o.kraj].nazwa}, `}{nazwaLigi({ poziom: o.poziom, zagranica: o.kraj })}, ostatnio {o.miejsce}. miejsce</span>
                 <span>{o.kraj ? KRAJE[o.kraj].zaproszenie : '„Panie trenerze, u nas czajnik jest nowy, a cierpliwość stara.”'}</span>
-                <small>siła {x1(o.sila)}, u nas {x1(silaKlubu(s, moj))}{o.kraj && `, poziom jak ${LIGI[o.poziom].nazwa}`}. Pensja {zl(Math.round(pensjaPodstawowa(o.poziom) * o.mnoznik))} za sezon, teraz {zl(pensjaTrenera(s))}.</small></button>;
+                <small>siła {x1(o.sila)}, u nas {x1(silaKlubu(s, moj))}{o.kraj && `, poziom jak ${LIGI[o.poziom].nazwa}`}. Pensja {zl(Math.round(pensjaPodstawowa(o.poziom) * umowionaPensja(o)))} za sezon, teraz {zl(pensjaTrenera(s))}.</small></button>;
             })}</div>
-            {praca !== null && <p className="cichy">Zostawisz kadrę, kasę i sztab, a dawny klub będzie miał żal. Zabierzesz portfel, umiejętności i renomę.{e.oferty[praca]!.kraj && ' Za granicą nie ma awansów, spadków ani pucharu gminnego: gra się o mistrzostwo. Wrócić można po każdym sezonie, gdy ktoś z kraju zadzwoni.'} Tego nie da się cofnąć.</p>}
+            {praca !== null && <Negocjacje key={praca} s={s} p={e.oferty[praca]!} nr={praca} />}
+            {praca !== null && <p className="cichy">Zostawisz kadrę, kasę i sztab, a dawny klub będzie miał żal. Zabierzesz portfel, umiejętności i renomę.{e.oferty[praca]!.kraj && ' Za granicą nie ma awansów ani spadków: gra się o mistrzostwo i puchar krajowy. Szatnia mówi w swoim języku, więc na początku rozmowy działają słabiej. Wrócić można po każdym sezonie, gdy ktoś z kraju zadzwoni.'} Tego nie da się cofnąć.</p>}
             <div className="przyciski">
               <button type="button" className={praca === null ? 'glowny' : ''} onClick={() => zrob({ typ: 'zamknijEkran' })}>Zostaję w klubie ›</button>
-              <button type="button" className={praca === null ? '' : 'glowny'} disabled={praca === null} onClick={() => zrob({ typ: 'przyjmijPropozycje', nr: praca! })}>Podpisz umowę</button>
+              <button type="button" className={praca === null ? '' : 'glowny'} disabled={praca === null || e.oferty[praca]?.rozmowa?.odpowiedz === 'koniec'} onClick={() => zrob({ typ: 'przyjmijPropozycje', nr: praca! })}>Podpisz umowę</button>
             </div>
           </>
         ) : (

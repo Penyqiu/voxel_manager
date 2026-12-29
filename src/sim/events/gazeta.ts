@@ -4,6 +4,7 @@ import { skrot } from '../rng/rng.ts';
 import type { Mecz, StanGry } from '../model/typy.ts';
 import { kolejkaTygodnia, wiadomosc } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
+import { gazetaKlubu } from '../club/jezyk.ts';
 import { zastosuj } from './zdarzenia.ts';
 
 export const pytanie = (id: string): Pytanie | undefined => PYTANIA.find((p) => p.id === id);
@@ -28,6 +29,6 @@ export function odpowiedzPrasie(s: StanGry, nr: number): string | null {
   if (!o) return 'Dziennikarz już poszedł.';
   for (const x of skutkiOdpowiedzi(s, o.skutki)) zastosuj(s, x, null, 'Gazeta');
   s.gazeta = null;
-  wiadomosc(s, `Głos Gminy: ${o.epilog}`);
+  wiadomosc(s, `${gazetaKlubu(s)}: ${o.epilog}`);
   return null;
 }

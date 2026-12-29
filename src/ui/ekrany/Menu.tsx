@@ -169,6 +169,7 @@ export function UstawieniaEkran() {
       {tn('powtorki', 'Powtórki goli')}
       {tn('oprawa', 'Wejście drużyn i składy', 'Krótka plansza przed pierwszym gwizdkiem. Można ją pominąć.')}
       {tn('akcje', 'Decyzje na boisku', 'W kluczowych sytuacjach wybierasz strzał, podanie, drybling albo wślizg. Bez tego zawodnicy decydują sami.')}
+      {u.akcje && (u.umieAtak || u.umieObrone) && <div className="wiersz-ust"><span>Nauka decyzji na boisku<small>Trzy krótkie kroki przy najbliższej akcji w ataku i w obronie.</small></span><button type="button" onClick={() => u.ustaw({ umieAtak: false, umieObrone: false })}>Pokaż jeszcze raz</button></div>}
       {tn('rzuty', 'Wybór przy karnych i wolnych', 'Bez tego zawodnicy strzelają i bronią sami, z tą samą średnią skutecznością.')}
       {tn('animacje', 'Animacje menu', 'Przejścia ekranów, dobiegające liczby i konfetti.')}
       {tn('licznikFps', 'Licznik klatek w meczu')}

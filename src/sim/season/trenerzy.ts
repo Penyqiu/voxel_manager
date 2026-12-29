@@ -1,19 +1,19 @@
 import { LIGI } from '../../config/ligi.ts';
 import { KADENCJA, PODGLAD, TRENER_RYWALA } from '../../config/otoczenie.ts';
 import { NAUKA } from '../../config/warsztat.ts';
-import { IMIONA, NAZWISKA } from '../../content/ludzie.ts';
+import { krajKlubu, osoba } from '../model/osoba.ts';
 import { okraglaKwota } from '../liczby.ts';
-import { nowyRng, skrot, wybierz, wybierzWazony } from '../rng/rng.ts';
+import { nowyRng, skrot, wybierzWazony } from '../rng/rng.ts';
 import { TYPY_TRENEROW, type Klub, type Poziom, type StanGry, type Taktyka, type TypTrenera } from '../model/typy.ts';
 import { klub, ksieguj, mojKlub } from '../stan.ts';
 
 const kadencja = (id: number, rok: number): number => Math.floor((rok + (id % KADENCJA)) / KADENCJA);
 
 /** Trener rywala wynika z numeru klubu i roku, więc nie trzeba go zapisywać. Charakter ma znaczenie tylko w meczach z graczem. */
-export function trenerRywala(s: Pick<StanGry, 'seed' | 'sezon' | 'nemezis'>, id: number): { nazwa: string; typ: TypTrenera } {
+export function trenerRywala(s: Pick<StanGry, 'seed' | 'sezon' | 'nemezis' | 'kluby'>, id: number): { nazwa: string; typ: TypTrenera } {
   if (s.nemezis?.klub === id) return { nazwa: s.nemezis.nazwa, typ: s.nemezis.typ };
   const r = nowyRng(skrot(s.seed, 'trener', id, kadencja(id, s.sezon.rok)));
-  return { nazwa: `${wybierz(r, IMIONA)} ${wybierz(r, NAZWISKA)}`, typ: wybierzWazony(r, TYPY_TRENEROW, (t) => TRENER_RYWALA[t].waga)! };
+  return { nazwa: osoba(r, krajKlubu(s.kluby, id)), typ: wybierzWazony(r, TYPY_TRENEROW, (t) => TRENER_RYWALA[t].waga)! };
 }
 
 export const kluczTaktyki = (t: Pick<Taktyka, 'pressing' | 'tempo' | 'nastawienie'>): string => `${t.pressing},${t.tempo},${t.nastawienie}`;

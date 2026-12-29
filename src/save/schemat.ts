@@ -70,6 +70,7 @@ const mecz = z.object({
 
 const cel = z.object({ miejsce: int, opis: z.string() });
 const osoba = z.object({ nazwa: z.string(), klub: z.string(), gole: id });
+const rozmowa = z.object({ proby: int, odpowiedz: z.enum(['zgoda', 'blisko', 'daleko', 'koniec']), warunki: z.object({ pensja: int.min(0).max(3), budzet: int.min(0).max(3), cel: z.union([z.literal(-1), z.literal(0), z.literal(1)]) }) });
 const wspolne = { rok: int, klub: z.string(), poziom };
 const ekran = z.discriminatedUnion('typ', [
   z.object({
@@ -81,8 +82,8 @@ const ekran = z.discriminatedUnion('typ', [
     }),
   }),
   z.object({ typ: z.enum(['awans', 'spadek', 'mistrzostwo']), ...wspolne, miejsce: int, punkty: int, kraj: kraj.optional() }),
-  z.object({ typ: z.literal('propozycje'), ...wspolne, oferty: z.array(z.object({ klub: int.min(1).max(NAJWYZSZY), kraj: kraj.optional(), nazwa: z.string(), poziom, sila: z.number(), miejsce: int, mnoznik: z.number() })).min(1) }),
-  z.object({ typ: z.literal('puchar'), ...wspolne, rywal: z.string(), wynik: z.string() }),
+  z.object({ typ: z.literal('propozycje'), ...wspolne, oferty: z.array(z.object({ klub: int.min(1).max(NAJWYZSZY), kraj: kraj.optional(), nazwa: z.string(), poziom, sila: z.number(), miejsce: int, mnoznik: z.number(), rozmowa: rozmowa.optional() })).min(1) }),
+  z.object({ typ: z.literal('puchar'), ...wspolne, rywal: z.string(), wynik: z.string(), kraj: kraj.optional() }),
   z.object({ typ: z.literal('europa'), ...wspolne, rywal: z.string(), wynik: z.string(), rozgrywki: z.enum(TYPY_EUROPY) }),
   z.object({ typ: z.literal('scenariusz'), ...wspolne, scenariusz: z.enum(SCENARIUSZE_ID), udany: z.boolean() }),
   z.object({ typ: z.literal('zwolnienie'), ...wspolne, propozycje: z.array(id) }),
@@ -130,7 +131,7 @@ export const schematStanu = z.object({
   kariera: z.array(z.object({ rok: int, klub: z.string(), poziom, kraj: kraj.optional(), miejsce: int, punkty: int, wydarzenie: z.enum(['', 'awans', 'spadek', 'mistrzostwo', 'zwolnienie', 'bankructwo', 'rozwiazanie']) })),
   samouczek: int, odsloniete: z.boolean(),
   puchar: z.object({ runda: int.min(1).max(5), mecze: z.array(mecz).max(15), zwyciezca: id.nullable() }).nullable(),
-  puchary: z.array(z.object({ rok: int, klub: z.string() })),
+  puchary: z.array(z.object({ rok: int, klub: z.string(), kraj: kraj.optional() })),
   derby: z.object({ rywal: id, bilanse: z.record(z.string(), z.tuple([id, id, id])), serie: z.record(z.string(), int) }),
   relacje: z.array(z.object({ a: id, b: id, typ: z.enum(['klotnia', 'przyjazn']), bracia: z.boolean().optional() })),
   poRozmowie: z.boolean(), tony: z.array(z.enum(TONY)).max(2), akademia: z.array(zawodnik), podOpieka: z.array(id),
@@ -140,7 +141,8 @@ export const schematStanu = z.object({
     mecze: z.array(mecz).max(7), kluby: z.array(klub.extend({ kraj: z.string() })).max(7),
   }).nullable(),
   pucharyEuropy: z.array(z.object({ rok: int, klub: z.string(), typ: z.enum(TYPY_EUROPY) })),
-  renoma: z.number().min(0).max(100), ofertaPracy: z.object({ klub: int.min(1).max(NAJWYZSZY), mnoznik: z.number() }).nullable(), dawneKluby: z.array(id),
+  renoma: z.number().min(0).max(100), ofertaPracy: z.object({ klub: int.min(1).max(NAJWYZSZY), mnoznik: z.number(), rozmowa: rozmowa.optional() }).nullable(),
+  jezyki: z.partialRecord(kraj, z.number().min(0).max(100)), lekcje: z.boolean(), dawneKluby: z.array(id),
   mistrzowieZagranicy: z.array(z.object({ rok: int, kraj, klub: z.string() })),
   skrot: z.object({
     ...czas, kasa: int, pozycje: z.array(z.tuple([kategoria, int])), miejsce: dwie, kibice: dwie, zaufanie: dwie,

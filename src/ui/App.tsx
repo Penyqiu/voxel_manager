@@ -4,7 +4,7 @@ import { dzwiek } from '../audio/dzwiek.ts';
 import { biezacePytanie } from '../sim/events/konferencja.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
-import { cosUkryte, nowosc, widacEkran } from '../sim/season/odslony.ts';
+import { widac, cosUkryte, nowosc, widacEkran } from '../sim/season/odslony.ts';
 import { nazwaLigi, mojKlub, nazwaSezonu } from '../sim/stan.ts';
 import { UMIEJETNOSCI, type StanGry } from '../sim/model/typy.ts';
 import { useGra } from '../state/gra.ts';
@@ -98,7 +98,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   const cel = SAMOUCZEK[s.samouczek]?.cel;
   // Liczba w kółku i słowa dla czytnika ekranu.
   const znaczki: Partial<Record<Ekran, readonly [number, string]>> = {
-    klub: [[s.zdarzenie, s.ofertaPracy, s.prosba, biezacePytanie(s), s.wybory, s.ofertySponsorow.length].filter(Boolean).length, 'sprawy do decyzji'],
+    klub: [[s.zdarzenie, s.ofertaPracy, s.prosba, biezacePytanie(s), s.wybory, widac(s, 'sponsorzy') && s.ofertySponsorow.length].filter(Boolean).length, 'sprawy do decyzji'],
     transfery: [s.oferty.length, 'oferty za zawodników'], taktyka: [krok.typ === 'sklad' ? 1 : 0, 'skład do poprawy'],
     trener: [s.trener.umiejetnosci.length < UMIEJETNOSCI.length ? s.trener.punkty : 0, 'punkty nauki'],
   };

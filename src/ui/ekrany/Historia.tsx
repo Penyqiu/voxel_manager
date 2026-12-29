@@ -89,7 +89,8 @@ export function Historia({ s }: { s: StanGry }) {
       <div className="kolumna"><Kronika s={s} /><Kartki s={s} />
         {s.turnieje.length > 0 && <Panel tytul="Wielkie turnieje"><ul className="krotka">{[...s.turnieje].reverse().map((x) => { const t = turniejRoku(s.seed, x.rok)!; return <li key={x.rok}><span>{NAZWA_TURNIEJU[t.typ]} {x.rok}: {t.final[0]}{x.kadrowicz && `. W kadrze: ${x.kadrowicz}`}</span> <b>{x.trafione === null ? 'bez kuponu' : `kupon ${x.trafione} z 3`}</b></li>; })}</ul></Panel>}
         <Panel tytul={`${pelnaNazwa(k)}`}><p>{k.zagranica ? 'Mistrzostwa kraju' : 'Mistrzostwa Polski'}: {k.tytuly}. Reputacja: {Math.round(k.reputacja)} na 100.</p>
-          <p>Puchary gminne: {s.puchary.length ? s.puchary.map((p) => `${nazwaSezonu(p.rok)} (${p.klub})`).join(', ') : 'jeszcze żadnego'}.</p>
+          <p>Puchary gminne: {s.puchary.some((p) => !p.kraj) ? s.puchary.filter((p) => !p.kraj).map((p) => `${nazwaSezonu(p.rok)} (${p.klub})`).join(', ') : 'jeszcze żadnego'}.</p>
+          {s.puchary.some((p) => p.kraj) && <p>Puchary krajowe za granicą: {s.puchary.filter((p) => p.kraj).map((p) => `${KRAJE[p.kraj!].puchar} ${nazwaSezonu(p.rok)} (${p.klub})`).join(', ')}.</p>}
           {s.pucharyHali.length > 0 && <p>Turnieje w hali: {s.pucharyHali.map((p) => `zima ${p.rok + 1} (${p.klub})`).join(', ')}.</p>}</Panel>
         {s.pucharyEuropy.length > 0 && <Panel tytul="Trofea z zagranicy"><ul className="krotka">{s.pucharyEuropy.map((p) => <li key={p.rok}>{nazwaSezonu(p.rok)}: {PUCHARY_EUROPY[p.typ].nazwa} ({p.klub})</li>)}</ul></Panel>}
         <Panel tytul="Mistrzowie Polski">

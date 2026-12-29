@@ -1,10 +1,11 @@
 import { DERBY, FINANSE, ROZBUDOWY, TRYBUNA, CZTERY_TRYBUNY, ZADASZENIE } from '../../config/klub.ts';
 import { JESIEN, LIGI, TYGODNI, WIOSNA } from '../../config/ligi.ts';
+import { KLIMAT } from '../../config/zagranica.ts';
 import { MECZ } from '../../config/mecz.ts';
 import { ogranicz, okraglaKwota, rata } from '../liczby.ts';
 import { losZakres, nowyRng, skrot } from '../rng/rng.ts';
 import type { Klub, Mecz, Poziom, StanGry } from '../model/typy.ts';
-import { kadra, ksieguj, kolejkaTygodnia, miesiac } from '../stan.ts';
+import { kadra, KLUBOW_W_POLSCE, ksieguj, kolejkaTygodnia, miesiac } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
 import { miejsceKlubu } from '../season/tabela.ts';
 import { kosztSztabu, mnoznikKibicow, pensjaTrenera } from './otoczenie.ts';
@@ -38,9 +39,16 @@ export const popyt = (cena: number, poziom: Poziom): number => {
 };
 
 /** Pogoda zależy tylko od seeda, tygodnia i gospodarza, więc widok 3D i kasa widzą to samo. */
-export function pogodaMeczu(s: Pick<StanGry, 'seed' | 'sezon'>, tydzien: number, dom: number): Pogoda {
+export function pogodaMeczu(s: Pick<StanGry, 'seed' | 'sezon' | 'kluby'>, tydzien: number, dom: number): Pogoda {
   const x = skrot(s.seed, 'pogoda', s.sezon.rok, tydzien, dom) / 4294967296;
   const m = miesiac(tydzien);
+  const kraj = dom > KLUBOW_W_POLSCE ? s.kluby[dom - 1]?.zagranica : undefined;
+  if (kraj) {
+    const kl = KLIMAT[kraj];
+    if ((m === 'styczeń' || m === 'luty') && x > kl.zima) return 'snieg';
+    if ((tydzien === JESIEN.do || tydzien === WIOSNA.od) && x > kl.pozny) return 'snieg';
+    return x < kl.slonce ? 'slonce' : x < kl.chmury ? 'chmury' : 'deszcz';
+  }
   // Pierwszy śnieg zaskakuje na koniec jesieni, a ostatni na start wiosny.
   if (m === 'kwiecień' && x > (tydzien === WIOSNA.od ? 0.82 : 0.95)) return 'snieg';
   if (tydzien === JESIEN.do && x > 0.85) return 'snieg';

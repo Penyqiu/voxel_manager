@@ -18,6 +18,8 @@ export const WIDOK = {
     taktyka: { y: 98, z: 4, kat: 45 },
     powtorka: { odleglosc: 15, y: 5.5, kat: 42 },
     zblizenie: { y: 11, z: 27, kat: 24 },
+    /** Przelot nad okolicą przed meczem za granicą: ile sekund i skąd. */
+    okolica: { czas: 3.2, x: -34, y: 27, z: 52, kat: 40, przejazd: 5 },
     /** Gdy trener jeszcze wybiera, kamera stoi dalej, żeby panel na dole nie zasłonił strzelca. */
     wybor: { zaPilka: 11.5, y: 6, kat: 36, wDol: 1.5 },
     /** Za strzelcem karnego: odległość za piłką i lekkie przesunięcie w bok, żeby nie zasłaniał bramki. */

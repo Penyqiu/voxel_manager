@@ -6,7 +6,7 @@ import { pogodaMeczu, stadionMeczowy, type Pogoda } from '../sim/club/finanse.ts
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
 import { strojeMeczowe } from '../sim/club/stroje.ts';
 import { NA_DRUZYNE } from '../sim/match/os.ts';
-import type { Barwy, Klub, Mecz, StanGry, StanMeczu, StanMurawy, Wies, Zawodnik } from '../sim/model/typy.ts';
+import type { Barwy, Klub, Kraj, Mecz, StanGry, StanMeczu, StanMurawy, Wies, Zawodnik } from '../sim/model/typy.ts';
 import { TRANSPARENTY } from '../content/sezon.ts';
 import { twarz } from '../sim/model/twarz.ts';
 import { nazwaZawodnika } from '../sim/model/zawodnik.ts';
@@ -37,6 +37,7 @@ export interface OprawaMeczu {
   murawa: StanMurawy;
   transparenty: string[];
   wies: Wies | null;
+  kraj?: Kraj | undefined;
   epoka: Epoka;
   /** Tablice przy boisku. */
   reklamy: readonly string[];
@@ -57,7 +58,7 @@ export function oprawaMeczu(s: StanGry, m: Mecz): OprawaMeczu {
     murawa: stanMurawy(s, s.sezon.tydzien, m.dom), transparenty: hasla(s, m),
     epoka: epoka(s.sezon.rok), reklamy: REKLAMY[epoka(s.sezon.rok)]!,
     // Wynajęty stadion stoi w innej miejscowości.
-    wies: m.dom === s.klubGracza && poziom === dom.stadion ? s.wies : null,
+    wies: m.dom === s.klubGracza && poziom === dom.stadion ? s.wies : null, kraj: dom.zagranica,
   };
 }
 

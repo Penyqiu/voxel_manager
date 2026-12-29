@@ -4,7 +4,7 @@ import { FINANSE } from '../../config/klub.ts';
 import { definicja, wypelnij } from '../../sim/events/zdarzenia.ts';
 import { biezacePytanie } from '../../sim/events/konferencja.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
-import { meczeRundy, RUNDY, rundaTygodnia } from '../../sim/season/puchar.ts';
+import { meczeRundy, nazwaPucharu, nazwaRundy, rundaTygodnia } from '../../sim/season/puchar.ts';
 import { OPIS_TRENERA } from '../../content/otoczenie.ts';
 import { PUCHARY_EUROPY, RUNDY_EUROPY, SCENARIUSZE_TEKSTY, TEKSTY_ODWETU } from '../../content/kariera.ts';
 import { barwyKlubu } from '../../sim/club/sponsorzy.ts';
@@ -33,6 +33,9 @@ import { Konferencja, ProsbaOWolne, Wyjazd } from '../zycie.tsx';
 import { KuponTurnieju } from '../turniej.tsx';
 import { moznaTypowac } from '../../sim/season/turniej.ts';
 import { Skutki, znaczek, znaczkiSkutkow } from '../skutki.tsx';
+import { propozycja, umowionaPensja } from '../../sim/club/negocjacje.ts';
+import { gazetaKlubu, GAZETY } from '../../sim/club/jezyk.ts';
+import { Negocjacje } from '../negocjacje.tsx';
 import { SkrotPanel } from '../skrot.tsx';
 import { Zwijane } from '../zwijane.tsx';
 import { TabelaLigowa } from './Liga.tsx';
@@ -76,7 +79,7 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
 }
 
 interface Pilne { klucz: string; tytul: string; od: string; tresc: ReactNode }
-const nadawca = (tekst: string): string => (/Głos/.test(tekst) ? 'Głos Gminy' : /[Zz]arząd|[Pp]rezes/.test(tekst) ? 'Zarząd' : /kontuzj|zdrow|uraz/i.test(tekst) ? 'Masażysta' : 'Kierownik drużyny');
+const nadawca = (tekst: string): string => (GAZETY.find((g) => tekst.startsWith(g)) ?? (/[Zz]arząd|[Pp]rezes/.test(tekst) ? 'Zarząd' : /kontuzj|zdrow|uraz/i.test(tekst) ? 'Masażysta' : 'Kierownik drużyny'));
 
 /** Skrzynka jak w biurze trenera: na górze sprawy do decyzji, pod nimi wiadomości, obok otwarta treść. */
 function Skrzynka({ s, pilne }: { s: StanGry; pilne: Pilne[] }) {
@@ -138,24 +141,25 @@ export function KlubEkran({ s }: { s: StanGry }) {
         <section className="panel zdarzenie" aria-label="Oferta pracy">
           <header><h2>Dzwoni prezes: {pelnaNazwa(praca)}</h2></header>
           <p className="opowiesc">„Panie trenerze, obserwujemy Pana. Mamy dla Pana biurko, czajnik i drużynę.” {nazwaLigi(praca)}, {miejsceKlubu(s, praca.id)}. miejsce, siła {x1(silaKlubu(s, praca))}, kasa {zl(praca.saldo)}. Oferta jest ważna do końca tygodnia.</p>
+          <Negocjacje key={praca.id} s={s} p={propozycja(s, null)!} nr={null} />
           <div className="wybory">
-            <button type="button" onClick={() => setOdejscie(true)}><strong>Przyjmij pracę</strong><span>Pensja {zl(Math.round(pensjaPodstawowa(praca.poziom) * s.ofertaPracy!.mnoznik))} za sezon, teraz masz {zl(pensjaTrenera(s))} · dawny klub będzie miał żal</span></button>
+            <button type="button" onClick={() => setOdejscie(true)}><strong>Przyjmij pracę</strong><span>Pensja {zl(Math.round(pensjaPodstawowa(praca.poziom) * umowionaPensja(propozycja(s, null)!)))} za sezon, teraz masz {zl(pensjaTrenera(s))} · dawny klub będzie miał żal</span></button>
             <button type="button" onClick={() => zrob({ typ: 'odrzucPrace' })}><strong>Zostaję</strong><Skutki lista={[znaczek('zarzad', 'Zaufanie zarządu +5', 1), znaczek('kibice', 'Nastrój kibiców +4', 1)]} /></button>
           </div>
         </section>
   ) });
   if (s.prosba) doZalatwienia.push({ klucz: 'prosba', tytul: `Prośba o wolne: ${s.zawodnicy[s.prosba.zawodnik]!.nazwisko}`, od: 'Zawodnik', tresc: <ProsbaOWolne s={s} /> });
-  if (biezacePytanie(s)) doZalatwienia.push({ klucz: 'konferencja', tytul: 'Konferencja prasowa', od: 'Głos Gminy', tresc: <Konferencja s={s} /> });
+  if (biezacePytanie(s)) doZalatwienia.push({ klucz: 'konferencja', tytul: 'Konferencja prasowa', od: gazetaKlubu(s), tresc: <Konferencja s={s} /> });
   if (s.wybory) doZalatwienia.push({ klucz: 'wybory', tytul: 'Wybory prezesa', od: 'Komisja przy stoliku', tresc: <WyboryPrezesa s={s} /> });
   if (moznaTypowac(s)) doZalatwienia.push({ klucz: 'turniej', tytul: `Kupon na turniej ${s.turniej!.rok}`, od: 'Szatnia', tresc: <KuponTurnieju s={s} /> });
-  if (s.ofertySponsorow.length) doZalatwienia.push({ klucz: 'sponsorzy', tytul: 'Kto będzie na koszulkach?', od: 'Skarbnik', tresc: <Sponsorzy s={s} /> });
+  if (s.ofertySponsorow.length && widac(s, 'sponsorzy')) doZalatwienia.push({ klucz: 'sponsorzy', tytul: 'Kto będzie na koszulkach?', od: 'Skarbnik', tresc: <Sponsorzy s={s} /> });
   const pilnych = lista.filter((b) => b.zle).length;
   const bezOgladaniaPrzycisk = !s.zdarzenie && !s.oferty.length && <button type="button" className="lekki" disabled={liczy} onClick={() => void bezOgladania()}>Rozegraj bez oglądania</button>;
   return (
     <>
     {odejscie && praca && <Potwierdz tytul="Zmienić klub?" tak="Odchodzę" naNie={() => setOdejscie(false)} naTak={() => { setOdejscie(false); if (!zrob({ typ: 'przyjmijPrace' }).blad) useGra.getState().powiedz(`Od dziś prowadzisz: ${pelnaNazwa(praca)}.`); }}
       tekst={<p>Zostawiasz {pelnaNazwa(k)} z całą kadrą i kasą. Zabierasz prywatny portfel, umiejętności i renomę. Tego nie da się cofnąć.</p>} />}
-      <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.europa ? <span className="znacznik uwaga">{PUCHARY_EUROPY[s.europa!.typ].nazwa}, {RUNDY_EUROPY[m.kolejka]}</span> : m.puchar && <span className="znacznik uwaga">Puchar gminny, {RUNDY[rundaTygodnia(s.sezon.tydzien)]}</span>}</span>}>
+      <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.europa ? <span className="znacznik uwaga">{PUCHARY_EUROPY[s.europa!.typ].nazwa}, {RUNDY_EUROPY[m.kolejka]}</span> : m.puchar && <span className="znacznik uwaga">{nazwaPucharu(s)}, {nazwaRundy(s, rundaTygodnia(s.sezon.tydzien))}</span>}</span>}>
         {m && rywal ? (
           <div className="przed-meczem">
           <div>
@@ -179,13 +183,13 @@ export function KlubEkran({ s }: { s: StanGry }) {
             </Zwijane>}
             <Warunki s={s} m={m} />
             {widac(s, 'odprawa') && <Odprawa s={s} rywal={rywal.id} />}
-            {!m.europa && (m.dom === k.id ? <OrganizacjaMeczu s={s} m={m} /> : <Wyjazd s={s} m={m} />)}
+            {!m.europa && widac(s, 'organizacja') && (m.dom === k.id ? <OrganizacjaMeczu s={s} m={m} /> : <Wyjazd s={s} m={m} />)}
           </div>
           </div>
         ) : (
           <>
             <p>{opisTygodnia(s.sezon.tydzien)}. {widac(s, 'stadion') ? 'To czas na trening, transfery i rozbudowę stadionu.' : 'To czas na poznanie drużyny i pierwsze treningi.'}</p>
-            {pucharowy && <p>Puchar gminny, {RUNDY[pucharowy.kolejka]}: <NazwaKlubu k={klub(s, pucharowy.dom)} /> – <NazwaKlubu k={klub(s, pucharowy.gosc)} />.</p>}
+            {pucharowy && <p>{nazwaPucharu(s)}, {nazwaRundy(s, pucharowy.kolejka)}: <NazwaKlubu k={klub(s, pucharowy.dom)} /> – <NazwaKlubu k={klub(s, pucharowy.gosc)} />.</p>}
             {nastepny && <p>Następny mecz ligowy: kolejka {nastepny.kolejka}, <NazwaKlubu k={klub(s, nastepny.dom)} /> – <NazwaKlubu k={klub(s, nastepny.gosc)} />.</p>}
           </>
         )}
@@ -195,23 +199,24 @@ export function KlubEkran({ s }: { s: StanGry }) {
     <div className="siatka dwa-rowne">
       <div className="kolumna">
         <ZaproszenieDoHali s={s} />
-        <ObozPrzygotowawczy s={s} />
-        <Panel tytul="Sprawy do załatwienia" zwijany="sprawy" obok={pilnych ? <b className="znacznik zly">pilne: {pilnych}</b> : lista.length ? String(lista.length) : 'spokój'}>
+        {widac(s, 'oboz') && <ObozPrzygotowawczy s={s} />}
+        {(pilnych > 0 || s.sezon.tydzien > 0 || widac(s, 'historia')) && <Panel tytul="Sprawy do załatwienia" zwijany="sprawy" obok={pilnych ? <b className="znacznik zly">pilne: {pilnych}</b> : lista.length ? String(lista.length) : 'spokój'}>
           {lista.length ? <ul className="braki">{lista.map((b) => <li key={b.tekst} className={b.zle ? 'zle' : ''}>{b.zle && <b>Pilne: </b>}{b.tekst}</li>)}</ul> : <p className="cichy">Wszystko gra. Nawet kret się uspokoił.</p>}
-        </Panel>
-        <TabelaLigowa s={s} poziom={k.poziom} kraj={k.zagranica} wiersze={tabelaKlubu(s, k.id)} skrocona />
-        <button type="button" className="lekki" onClick={() => przejdz('liga')}>Zobacz wszystkie ligi</button>
+        </Panel>}
+        {/* Zanim ruszy pierwsza liga, w tabeli są same zera. */}
+        {widac(s, 'sasiedzi') && <><TabelaLigowa s={s} poziom={k.poziom} kraj={k.zagranica} wiersze={tabelaKlubu(s, k.id)} skrocona />
+        <button type="button" className="lekki" onClick={() => przejdz('liga')}>Zobacz wszystkie ligi</button></>}
         {k.trening && mojaKadra(s).some((z) => z.goleKariera > 0) && <Panel tytul="Najskuteczniejsi" zwijany="strzelcy">
           <ol className="krotka">{mojaKadra(s).filter((z) => z.stat.gole > 0).sort((a, b) => b.stat.gole - a.stat.gole).slice(0, 5).map((z) => <li key={z.id}>{nazwaZawodnika(z)} <b>{z.stat.gole}</b></li>)}</ol>
         </Panel>}
       </div>
       <div className="kolumna">
         {s.scenariusz?.stan === 'trwa' && <Panel tytul={`Wyzwanie: ${SCENARIUSZE_TEKSTY[s.scenariusz.typ].nazwa}`}><p>{SCENARIUSZE_TEKSTY[s.scenariusz.typ].cel}</p><p className="cichy">{SCENARIUSZE_TEKSTY[s.scenariusz.typ].zasady}</p></Panel>}
-        <Panel tytul="Zarząd" klasa="karteczka" zwijany="zarzad" obok={`zaufanie ${Math.round(s.zaufanie)} na 100`}><Prezes s={s} /><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
-        <PowracajacyRywal s={s} m={m ?? null} />
-        {derby && <Panel tytul="Rywal zza miedzy" zwijany="derby" obok={derby.nazwa}><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>
+        <Panel tytul="Zarząd" klasa="karteczka" zwijany="zarzad" obok={`zaufanie ${Math.round(s.zaufanie)} na 100`}>{widac(s, 'sponsorzy') && <Prezes s={s} />}<p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
+        {widac(s, 'sasiedzi') && <PowracajacyRywal s={s} m={m ?? null} />}
+        {derby && widac(s, 'sasiedzi') && <Panel tytul="Rywal zza miedzy" zwijany="derby" obok={derby.nazwa}><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>
           <p className="cichy">{seria < 0 ? 'Ostatnio górą byli oni, więc nasi wyjdą na boisko z zadrą.' : seria > 0 ? 'Ostatnio wygraliśmy my. Oni to pamiętają i będą groźniejsi.' : 'Derby mocniej zmieniają nastroje i reputację niż zwykły mecz.'}</p></Panel>}
-        <WiesKlubu s={s} />
+        {widac(s, 'okolica') && <WiesKlubu s={s} />}
       </div>
     </div>
     </>

@@ -413,3 +413,16 @@ button.kolega { cursor: pointer; } button.kolega:hover { background: #3a3150; bo
 /* Wstęga akcji wjeżdża z boku i nie może przy tym poszerzyć strony. */
 .mecz { overflow-x: clip; }
 .siatka-skrotu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .4rem 1.6rem; } .siatka-skrotu h3 { margin: .3rem 0; font-size: 1rem; } .siatka-skrotu .plus, .siatka-skrotu .minus { white-space: nowrap; }
+
+/* Nauka pierwszej akcji: karteczka pod podpisem i podświetlona część pulpitu. */
+.nauka-akcji { display: flex; gap: .8rem; max-width: 27rem; margin: .5rem auto auto .8rem; padding: .6rem .8rem; background: #33265cf2; border: 1px solid var(--akcent); border-radius: 5px; } .nauka-akcji p { margin: .15rem 0 .45rem; font-size: .92rem; line-height: 1.35; } .nauka-akcji .krok { font: 600 1.3rem/1.1 var(--tekst); color: #cdbcff; }
+.nauka-0 .kafle-akcji, .nauka-1 .miernik, .nauka-2 .wykonaj { outline: 3px solid #cdbcff; outline-offset: 3px; border-radius: 5px; }
+.schemat ~ .pulpit .nauka-akcji { margin: 0 .8rem .5rem; }
+.negocjacje { margin: .8rem 0; } .negocjacje .wiersz-ust { padding-block: .35rem; }
+@media (max-width: 760px) { .nauka-akcji { margin-right: .8rem; padding: .45rem .6rem; gap: .5rem; } .nauka-akcji p { font-size: .84rem; } }
+/* Za granicą kamera najpierw przelatuje nad okolicą, a składy pojawiają się po niej. Przycisk „Do gry” działa od razu. */
+.przedmecz.przelot, :root[data-ruch='tak'] .przedmecz.przelot { background: none; animation: none; }
+.przedmecz.przelot::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#15111df2, #15111dbf 45%, #15111df2); animation: po-przelocie .6s 2.7s backwards; }
+.przedmecz.przelot > :not(button) { animation: po-przelocie .6s 2.7s backwards; } @keyframes po-przelocie { from { opacity: 0; } }
+/* W pierwszym tygodniu jedna z kolumn bywa pusta. */
+.dwa-rowne > .kolumna:empty { display: none; } .dwa-rowne:has(> .kolumna:empty) { grid-template-columns: minmax(0, 1fr); }

@@ -2,6 +2,7 @@ import { MIEJSCE_WSI, WIES } from '../../config/okolica.ts';
 import { OPIS_WSI } from '../../content/okolica.ts';
 import { ogranicz } from '../liczby.ts';
 import { MIEJSCA_WSI, type MiejsceWsi, type StanGry, type Wies } from '../model/typy.ts';
+import { gazetaKlubu } from './jezyk.ts';
 import { mojKlub, pelnaNazwa, wiadomosc } from '../stan.ts';
 
 /** Okolica w chwili objęcia klubu: taka, jakiej można się spodziewać po jego lidze. */
@@ -36,7 +37,7 @@ export function tydzienWsi(s: StanGry): void {
   const w = s.wies;
   const { cel } = ocenaWsi(s);
   const ostatnie = MIEJSCA_WSI[w.stopien - 1];
-  const pisz = (tekst: string, dobrze: boolean) => wiadomosc(s, `Głos Gminy: ${tekst}`, dobrze ? 'dobra' : 'zla');
+  const pisz = (tekst: string, dobrze: boolean) => wiadomosc(s, `${gazetaKlubu(s)}: ${tekst}`, dobrze ? 'dobra' : 'zla');
   if (cel >= w.stopien && w.gasnie) {
     w.gasnie = false;
     pisz(OPIS_WSI[ostatnie!].ratunek, true);

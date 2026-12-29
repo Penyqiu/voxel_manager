@@ -70,7 +70,8 @@ describe('praca za granicą', () => {
     expect(new Set(s.sezon.mecze.map((m) => m.id)).size).toBe(810);
     expect(mojKlub(s)).toMatchObject({ id: 83, zagranica: 'czechy', poziom: 6 });
     expect(Math.abs(silaKlubu(s, mojKlub(s)) - silaZagraniczna(s.seed, 'czechy', 83, s.sezon.rok))).toBeLessThan(0.5);
-    expect(s.puchar).toBeNull();
+    expect(s.puchar!.mecze.length).toBe(2);
+    expect(s.puchar!.mecze.every((m) => m.dom > 80 && m.gosc > 80)).toBe(true);
     expect(klub(s, s.derby.rywal).zagranica).toBe('czechy');
     expect(klub(s, s.nemezis!.klub).zagranica).toBe('czechy');
     expect(s.cel.opis).not.toMatch(/Awans|Utrzymanie/);

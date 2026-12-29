@@ -365,7 +365,7 @@ export type EkranPrzelomowy =
   | { typ: 'koniecSezonu'; dane: PodsumowanieSezonu }
   | { typ: 'awans' | 'spadek' | 'mistrzostwo'; rok: number; klub: string; poziom: Poziom; miejsce: number; punkty: number; kraj?: Kraj }
   | { typ: 'propozycje'; rok: number; klub: string; poziom: Poziom; oferty: OfertaPoSezonie[] }
-  | { typ: 'puchar'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string }
+  | { typ: 'puchar'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string; kraj?: Kraj }
   | { typ: 'europa'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string; rozgrywki: TypEuropy }
   | { typ: 'scenariusz'; rok: number; klub: string; poziom: Poziom; scenariusz: Scenariusz; udany: boolean }
   | { typ: 'zwolnienie'; rok: number; klub: string; poziom: Poziom; propozycje: number[] }
@@ -381,6 +381,16 @@ export interface OfertaPoSezonie {
   /** Miejsce w ostatnim sezonie. */
   miejsce: number;
   mnoznik: number;
+  rozmowa?: RozmowaOPracy;
+}
+
+/** O co prosi trener: stopień pensji i budżetu (0-3) oraz łatwiejszy albo trudniejszy cel. */
+export interface WarunkiPracy { pensja: number; budzet: number; cel: -1 | 0 | 1 }
+export interface RozmowaOPracy {
+  proby: number;
+  /** Ostatnia odpowiedź prezesa. Po `zgoda` obowiązują `warunki`, a po `koniec` klub wycofał propozycję. */
+  odpowiedz: 'zgoda' | 'blisko' | 'daleko' | 'koniec';
+  warunki: WarunkiPracy;
 }
 
 /** Zmiany z ostatniego tygodnia. Pary to stan przed i po. */
@@ -448,7 +458,7 @@ export interface Pozyczka {
   splataW: number;
 }
 
-/** Puchar gminny: 16 klubów, cztery rundy w przerwie zimowej. */
+/** Puchar gminny: 16 klubów, cztery rundy w przerwie zimowej. Za granicą puchar krajowy: 10 klubów, sześć zaczyna od drugiej rundy. */
 export interface Puchar {
   /** Runda do rozegrania, 1-4; 5 po finale. */
   runda: number;
@@ -654,7 +664,11 @@ export interface StanGry {
   /** Renoma trenera, 0-100. Od niej zależą telefony z innych klubów. */
   renoma: number;
   /** Propozycja pracy ważna do końca tygodnia. `mnoznik` dotyczy pensji trenera. */
-  ofertaPracy: { klub: number; mnoznik: number } | null;
+  ofertaPracy: { klub: number; mnoznik: number; rozmowa?: RozmowaOPracy } | null;
+  /** Jak dobrze trener mówi w językach krajów, w których pracował, 0-100. */
+  jezyki: Partial<Record<Kraj, number>>;
+  /** Czy trener płaci za lekcje języka z własnego portfela. */
+  lekcje: boolean;
   /** Mistrzowie lig zagranicznych z sezonów, które rozegrał tam gracz. */
   mistrzowieZagranicy: { rok: number; kraj: Kraj; klub: string }[];
   skrot: SkrotTygodnia | null;
@@ -736,7 +750,7 @@ export interface StanGry {
   kariera: WpisKariery[];
   puchar: Puchar | null;
   /** Zdobyte puchary gminne. */
-  puchary: { rok: number; klub: string }[];
+  puchary: { rok: number; klub: string; kraj?: Kraj }[];
   derby: Derby;
   relacje: Relacja[];
   /** Czy trener wykorzystał już rozmowę w cztery oczy w tym tygodniu. */
@@ -901,6 +915,8 @@ export interface DruzynaMeczu {
   tony: Ton[];
   rozmowa: { ton: Ton; wGore: number; wDol: number } | null;
   umiejetnosci: Umiejetnosc[];
+  /** Jaka część dobrych słów trenera dociera do drużyny. Brak oznacza wszystko. */
+  zrozumienie?: number;
   /** Charakter trenera rywala. Drużyna gracza widzi go jako przeciwnika. */
   trener?: TypTrenera;
   /** Po drugiej stronie: trener, nasze ostatnie suwaki, zapamiętane ustawienia i pilność rywala. */
