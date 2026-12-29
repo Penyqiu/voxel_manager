@@ -1,7 +1,9 @@
 import { TRANSMISJA } from '../config/transmisja.ts';
 import { interpoluj, klatkiFazy, LUDZI, nowaOs, type OsFazy, type StanOsi } from '../sim/match/os.ts';
 import { MECZ } from '../config/mecz.ts';
-import { krokMeczu, sprawdzOkrzyk, sprawdzZmiane } from '../sim/match/silnik.ts';
+import { krokMeczu, rzutPrzedNami, sprawdzOkrzyk, sprawdzZmiane } from '../sim/match/silnik.ts';
+import type { CzekaRzut } from '../sim/match/rzuty.ts';
+import { RZUTY } from '../config/rzuty.ts';
 import type { DecyzjaMeczu, Moment, OpisFazy, StanMeczu, StatyDruzyny, Ton, ZdarzenieMeczu } from '../sim/model/typy.ts';
 
 const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo']);
@@ -43,6 +45,11 @@ export class Transmisja {
   zMomentami = false;
   /** Gra stoi i czeka na decyzję trenera. */
   moment: Moment | null = null;
+  /** Czy pytać o karne i groźne wolne. Bez tego strzał liczy się sam. */
+  zRzutami = false;
+  /** Piłka stoi na wapnie i czeka na wybór trenera. */
+  rzut: CzekaRzut | null = null;
+  private wolnych = 0;
   /** Statystyki sprzed bieżącej fazy, żeby liczby nie zdradzały strzału przed strzałem. */
   staty: [StatyDruzyny, StatyDruzyny];
   /** Rośnie przy każdej zmianie widocznej w interfejsie. */
@@ -113,6 +120,16 @@ export class Transmisja {
       this.moment = this.stan.moment;
       this.wersja++;
       return;
+    }
+    if (this.zRzutami && !this.decyzje.some((d) => d.faza === this.stan.faza && d.rzut !== undefined)) {
+      const mlody = this.stan.moment?.typ === 'karny' && this.decyzje.some((d) => d.faza === this.stan.faza && d.moment === 1) ? this.stan.moment.zawodnik : undefined;
+      const r = rzutPrzedNami(this.stan, mlody);
+      if (r && (r.typ !== 'wolny' || this.wolnych < RZUTY.wolnychWMeczu)) {
+        if (r.typ === 'wolny') this.wolnych++;
+        this.rzut = r;
+        this.wersja++;
+        return;
+      }
     }
     this.staty = this.kopiaStatow();
     const od = this.stan.zdarzenia.length;
@@ -199,6 +216,8 @@ export class Transmisja {
   doKonca(): void {
     this.pauza = false;
     this.zMomentami = false;
+    this.zRzutami = false;
+    if (this.rzut) this.wybierzRzut(0);
     if (this.moment) this.wybierzWMomencie(0);
     if (this.szatnia) this.wyjdzZSzatni(null);
     this.zSzatnia = false;
@@ -227,8 +246,17 @@ export class Transmisja {
     this.nastepnaFaza();
   }
 
+  /** Wybór przy karnym albo wolnym. Zero zostawia strzał zawodnikom. */
+  wybierzRzut(kod: number): void {
+    if (!this.rzut) return;
+    this.decyzje.push({ faza: this.fazaDecyzji, rzut: kod });
+    this.rzut = null;
+    this.wersja++;
+    this.nastepnaFaza();
+  }
+
   private get stoi(): boolean {
-    return this.szatnia || this.moment !== null;
+    return this.szatnia || this.moment !== null || this.rzut !== null;
   }
 
   get trwaPowtorka(): boolean {

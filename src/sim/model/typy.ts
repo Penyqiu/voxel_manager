@@ -589,6 +589,8 @@ export interface ZdarzenieMeczu {
   karne?: [number, number];
   /** Rozstrzygnięta kluczowa chwila: wybór trenera i czy się opłacił. */
   moment?: { typ: TypMomentu; wybor: number; udany?: boolean };
+  /** Strony wybrane przy karnym albo wolnym. */
+  rzut?: { miejsce: MiejsceRzutu; bramkarz: MiejsceRzutu; sposob: SposobRzutu };
 }
 
 export interface StatyDruzyny {
@@ -689,6 +691,11 @@ export interface Moment {
   zawodnik?: number;
 }
 
+/** Lewo, środek albo prawo, patrząc od strzelca. */
+export type MiejsceRzutu = 0 | 1 | 2;
+/** Pewnie, mocno albo podcinka. */
+export type SposobRzutu = 0 | 1 | 2;
+
 export interface OpisFazy {
   /** Bramkarz atakujących pobiegł w pole karne rywala. */
   bramkarzWPolu?: boolean;
@@ -713,6 +720,8 @@ export interface OpisFazy {
   boisko: [number[], number[]];
   /** Czy drużyny grają już drugą połowę, po zmianie stron. */
   drugaPolowa: boolean;
+  /** Karny albo wolny z wyborem gracza: gdzie poszła piłka i gdzie rzucił się bramkarz, patrząc od strzelca. */
+  rzut?: { miejsce: MiejsceRzutu; bramkarz: MiejsceRzutu; sposob: SposobRzutu };
   /** Strzał w serii rzutów karnych po meczu pucharowym. */
   seria?: boolean;
 }
@@ -738,6 +747,8 @@ export interface StanMeczu {
   momenty?: { strona: 0 | 1; rng: Rng; plan: number[]; byly: TypMomentu[]; morale: [zawodnik: number, ile: number][]; mlody?: { id: number; stary: number }; szturm?: boolean };
   /** Czeka na decyzję przed następną fazą. Bez niej rozstrzyga ostrożny asystent. */
   moment: Moment | null;
+  /** Karne i wolne drużyny gracza. Mają własne losy, a `kod` to wybór na bieżącą fazę. */
+  rzuty?: { strona: 0 | 1; rng: Rng; kod: number };
   /** Drużyna, której bramka stoi pusta w następnej fazie. */
   pustaBramka?: 0 | 1;
 }
@@ -749,6 +760,8 @@ export interface DecyzjaMeczu {
   okrzyk?: Okrzyk;
   /** Numer wyboru w kluczowej chwili, która czeka na tę fazę. */
   moment?: number;
+  /** Karny albo wolny w tej fazie: miejsce i sposób strzału albo strona bramkarza. */
+  rzut?: number;
   /** Działa tylko w fazie, która zaczyna drugą połowę. */
   rozmowa?: Ton;
   taktyka?: Partial<Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie' | 'ostrosc' | 'autoZmiany'>>;

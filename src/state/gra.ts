@@ -127,6 +127,7 @@ export const useGra = create<Magazyn>()((set, get) => {
         t.powtorki = u.powtorki;
         t.zSzatnia = true;
         t.zMomentami = true;
+        t.zRzutami = u.rzuty;
         return set({ mecz: t, ekran: 'mecz' });
       }
       get().przejdz(k.ekran);

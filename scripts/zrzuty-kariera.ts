@@ -102,6 +102,7 @@ const szturm = await p.evaluate(async () => {
       if (t.szatnia) t.wyjdzZSzatni(null);
       if (t.moment?.typ === 'bramkarz') { t.waznyTryb = false; t.wybierzWMomencie(1); return true; }
       if (t.moment) t.wybierzWMomencie(0);
+      if (t.rzut) t.wybierzRzut(0);
       t.pomin();
       t.tik(4);
     }

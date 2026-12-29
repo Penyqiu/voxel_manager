@@ -36,8 +36,10 @@ export const zmien = (page: Page, f: (s: StanGry) => void): Promise<void> =>
   }, f.toString());
 
 /** W kluczowych chwilach gra stoi i pyta trenera. Test odpowiada za każdym razem ostrożnie, jak gracz, klikając w panel. */
-export const odpowiadajWChwilach = (page: Page): Promise<void> =>
-  page.addLocatorHandler(page.getByLabel('Decyzja trenera'), (panel) => panel.locator('.wybory button').first().click());
+export async function odpowiadajWChwilach(page: Page): Promise<void> {
+  await page.addLocatorHandler(page.getByLabel('Decyzja trenera'), (panel) => panel.locator('.wybory button').first().click());
+  await page.addLocatorHandler(page.getByLabel('Wybór rzutu'), (panel) => panel.locator('.bramka button').first().click());
+}
 
 export const dalej = (page: Page) => page.locator('.dalej button');
 

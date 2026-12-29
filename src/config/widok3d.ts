@@ -8,6 +8,8 @@ export const WIDOK = {
     tv: { y: 33, z: 62, kat: 30, sledzenie: 0.62 },
     taktyka: { y: 98, z: 4, kat: 45 },
     powtorka: { odleglosc: 15, y: 5.5, kat: 42 },
+    /** Za strzelcem karnego: odległość za piłką i lekkie przesunięcie w bok, żeby nie zasłaniał bramki. */
+    karny: { zaPilka: 9, obok: 2.6, y: 4.4, kat: 40 },
   },
   cien: 2048,
   deszcz: 1400,

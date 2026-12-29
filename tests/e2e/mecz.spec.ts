@@ -12,7 +12,7 @@ test('zmiana i korekta taktyki działają, a wynik na ekranie trafia do ligi', a
   await doMeczu(page);
   await expect(page.locator('canvas')).toBeVisible();
   // Ten test liczy decyzje, więc chwile meczowe rozstrzyga asystent. Mają osobny test niżej.
-  await page.evaluate(() => { window.__gra.getState().mecz!.zMomentami = false; });
+  await page.evaluate(() => { window.__gra.getState().mecz!.zMomentami = false; window.__gra.getState().mecz!.zRzutami = false; });
   await page.keyboard.press('4');
   await page.waitForFunction(() => window.__gra.getState().mecz!.sekunda > 1200, null, { timeout: 60_000 });
   const przed = await page.evaluate(() => window.__gra.getState().mecz!.zdarzenia.map((z) => `${z.sekunda}${z.typ}`));
@@ -86,7 +86,7 @@ test('w kluczowej chwili mecz staje, a wybór trafia do relacji i do wyniku', as
   await nowaGra(page, 'chwile');
   await doMeczu(page);
   const panel = page.getByLabel('Decyzja trenera');
-  await page.evaluate(() => { const t = window.__gra.getState().mecz!; for (let i = 0; i < 9000 && !t.moment; i++) { if (t.szatnia) t.wyjdzZSzatni('spokojna'); t.tik(1); } });
+  await page.evaluate(() => { const t = window.__gra.getState().mecz!; for (let i = 0; i < 9000 && !t.moment; i++) { if (t.szatnia) t.wyjdzZSzatni('spokojna'); if (t.rzut) t.wybierzRzut(0); t.tik(1); } });
   await expect(panel).toBeVisible();
   const faza = await page.evaluate(() => window.__gra.getState().mecz!.stan.faza);
   await page.waitForTimeout(600);
@@ -101,6 +101,38 @@ test('w kluczowej chwili mecz staje, a wybór trafia do relacji i do wyniku', as
   await expect(page.locator('.wielki-wynik strong')).toHaveText(m.wynik.join(':'));
 });
 
+test('przy karnym mecz staje, a wybór z klawiatury trafia do wyniku', async ({ page }) => {
+  await nowaGra(page, 'karny');
+  await doMeczu(page);
+  const panel = page.getByLabel('Wybór rzutu');
+  await page.evaluate(() => {
+    const t = window.__gra.getState().mecz!;
+    t.zMomentami = false;
+    // Rywal dostaje karnego, a potem my: oba razy gra ma zapytać.
+    t.stan.nastepna = { typ: 'karny', druzyna: t.strona === 0 ? 1 : 0, kontra: 0 };
+    for (let i = 0; i < 900 && !t.rzut; i++) t.tik(0.5);
+  });
+  await expect(panel.getByText('W którą stronę rzuca się bramkarz?')).toBeVisible();
+  const faza = await page.evaluate(() => window.__gra.getState().mecz!.stan.faza);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.__gra.getState().mecz!.stan.faza)).toBe(faza);
+  await panel.getByRole('button', { name: 'Prawo' }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await page.evaluate(() => window.__gra.getState().mecz!.stan.ostatnia!.rzut!.bramkarz)).toBe(2);
+  await page.evaluate(() => {
+    const t = window.__gra.getState().mecz!;
+    t.stan.nastepna = { typ: 'karny', druzyna: t.strona, kontra: 0 };
+    for (let i = 0; i < 900 && !t.rzut; i++) t.tik(0.5);
+  });
+  await expect(panel.getByText('Rzut karny. Gdzie uderzyć?')).toBeVisible();
+  await panel.getByRole('button', { name: 'Podcinka' }).press('Enter');
+  await panel.getByRole('button', { name: 'Środek' }).press('Enter');
+  await expect(panel).toHaveCount(0);
+  const o = await page.evaluate(() => { const t = window.__gra.getState().mecz!; return { rzut: t.stan.ostatnia!.rzut, kody: t.decyzje.map((d) => d.rzut) }; });
+  expect(o.rzut).toMatchObject({ miejsce: 1, sposob: 2 });
+  expect(o.kody).toEqual([3, 6]);
+});
+
 test('mecz pucharowy pokazuje rundę, a wynik i karne trafiają do raportu', async ({ page }) => {
   await nowaGra(page, 'puchar');
   await zmien(page, (s) => { s.sezon.tydzien = 12; s.zdarzenie = null; s.oferty = []; s.samouczek = 99; });
@@ -111,7 +143,7 @@ test('mecz pucharowy pokazuje rundę, a wynik i karne trafiają do raportu', asy
   await expect(page.locator('.mecz')).toBeVisible();
   const w = await page.evaluate(() => {
     const t = window.__gra.getState().mecz!;
-    for (let i = 0; i < 9000 && !t.szatnia; i++) { if (t.moment) t.wybierzWMomencie(0); t.tik(1); }
+    for (let i = 0; i < 9000 && !t.szatnia; i++) { if (t.moment) t.wybierzWMomencie(0); if (t.rzut) t.wybierzRzut(0); t.tik(1); }
     t.wyjdzZSzatni('ostra');
     t.doKonca();
     return { wynik: t.wynik, karne: t.karne };

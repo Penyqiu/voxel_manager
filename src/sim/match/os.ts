@@ -30,6 +30,8 @@ export interface OsFazy {
   /** Pozycje nie łączą się z poprzednią fazą: widok robi cięcie montażowe. */
   ciecie: boolean;
   dlugosc: number;
+  /** Karny albo bezpośredni wolny: skąd leci piłka, w którą stronę i do kiedy kamera stoi za strzelcem. */
+  zza?: { x: number; z: number; ka: 1 | -1; do: number };
 }
 
 export interface StanOsi {
@@ -269,6 +271,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   const szturmowiec = opis.bramkarzWPolu ? ludzie.find((o) => o.druzyna === at && o.p === 'BR')?.nr ?? -1 : -1;
   const stronaV = los(r) < 0.5 ? -1 : 1;
   let tSkutku = -1;
+  let zza: { x: number; z: number; ka: 1 | -1 } | null = null;
 
   function strzel(nr: number, glowa: boolean): void {
     const bramka = POL * ka;
@@ -287,17 +290,26 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       tx = sx + (bramka - sx) * 0.3; ty = 0.6; tz = sz * 0.8;
       if (d >= 0) { cel.set(d, [tx, tz]); akcje.push({ t: czas(), typ: 'wslizg', kto: d }); }
     } else { tx = bramka + 4 * ka; const gora = los(r) < 0.45; ty = gora ? losZakres(r, 3.4, 5.5) : losZakres(r, 0.4, 1.6); tz = gora ? losZakres(r, -4, 4) : rog * losZakres(r, 4.8, 8); }
+    const w = opis.rzut;
+    if (w && opis.wynik !== 'blok') {
+      // Lewo od strzelca to ujemne z przy ataku w prawo.
+      const bok = (w.miejsce - 1) * ka;
+      if (opis.wynik === 'gol') tz = bok ? bok * losZakres(r, 2, 3.1) : losZakres(r, -0.5, 0.5);
+      else if (opis.wynik === 'obrona') tz = bok ? bok * losZakres(r, 1.4, 2.6) : losZakres(r, -0.4, 0.4);
+      else if (bok) { tz = bok * losZakres(r, 4.6, 6.5); ty = losZakres(r, 0.4, 2.6); } else { tz = losZakres(r, -1, 1); ty = losZakres(r, 3.6, 5.2); }
+    }
+    const lot = w?.sposob === 2 ? 0.5 : w?.sposob === 1 ? 1.2 : 1;
     const dyst = Math.hypot(tx - sx, tz - sz);
-    const n = Math.max(2, Math.ceil(dyst / OS.strzal / DT));
+    const n = Math.max(2, Math.ceil(dyst / (OS.strzal * lot) / DT));
     if (bramkarz >= 0 && opis.wynik !== 'blok') {
       // Przy golu bramkarz rzuca się za późno albo w złą stronę; przy obronie trafia w tor piłki.
-      const zb = opis.wynik === 'obrona' ? tz : opis.wynik === 'gol' ? tz * losZakres(r, -0.4, 0.45) : tz * 0.4;
+      const zb = opis.wynik === 'obrona' ? tz : w ? (w.bramkarz === w.miejsce ? tz * 0.6 : (w.bramkarz - 1) * 2.6 * ka) : opis.wynik === 'gol' ? tz * losZakres(r, -0.4, 0.45) : tz * 0.4;
       cel.set(bramkarz, [bramka - 0.9 * ka, ogranicz(zb, -3, 3)]);
-      akcje.push({ t: czas() + Math.max(0, (n - 2) * DT), typ: 'interwencja', kto: bramkarz, strona: Math.sign(zb * ka) || 1 });
+      if (!w || Math.abs(zb) > 0.6 || opis.wynik === 'obrona') akcje.push({ t: czas() + Math.max(0, (n - 2) * DT), typ: 'interwencja', kto: bramkarz, strona: Math.sign(zb * ka) || 1 });
     }
     for (let i = 1; i <= n; i++) {
       const u = i / n;
-      krok(() => { os.pilka = [sx + (tx - sx) * u, sy + (ty - sy) * u + Math.sin(Math.PI * u) * Math.min(1.2, dyst * 0.03), sz + (tz - sz) * u]; });
+      krok(() => { os.pilka = [sx + (tx - sx) * u, sy + (ty - sy) * u + Math.sin(Math.PI * u) * (w?.sposob === 2 ? 1.5 : Math.min(1.2, dyst * 0.03)), sz + (tz - sz) * u]; });
     }
     tSkutku = czas();
     const dobitka = zdarzenia.some((z) => z.typ === 'rozny');
@@ -353,6 +365,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     const [x, z] = pkt(POL - BOISKO.karny, 0);
     if (!seria) for (const o of ludzie) if (o.p !== 'BR' && o.nr !== strzelec) cel.set(o.nr, pkt(POL - 19 - (o.idx % 3) * 1.5, ((o.idx + (o.druzyna === at ? 0.5 : 0)) / 11 - 0.5) * 34));
     if (bramkarz >= 0) cel.set(bramkarz, pkt(POL - 0.4, 0));
+    zza = { x, z, ka };
     przygotujStaly(strzelec, x, z);
     strzel(strzelec, false);
   } else if (opis.typ === 'rozny' || opis.typ === 'wolny') {
@@ -389,6 +402,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       strzel(strzelec, true);
     } else if (strzal) {
       cel.delete(wykonawca);
+      if (opis.rzut) zza = { x, z, ka };
       strzel(wykonawca, false);
     } else {
       const [sx, sz] = rozny ? slupek() : pkt(POL - 9, losZakres(r, -6, 6));
@@ -522,7 +536,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     })();
     return { t, zdarzenie };
   }).sort((a, b) => a.t - b.t || a.zdarzenie.sekunda - b.zdarzenie.sekunda);
-  return { klatki, akcje: akcje.sort((a, b) => a.t - b.t), znaczniki, ciecie: odGwizdka, dlugosc: koniec };
+  return { klatki, akcje: akcje.sort((a, b) => a.t - b.t), znaczniki, ciecie: odGwizdka, dlugosc: koniec, ...(zza && { zza: { ...zza, do: tSkutku + 1.3 } }) };
 }
 
 /** Pozycje w chwili `t` fazy, płynnie między klatkami. Wynik trafia do podanego bufora. */

@@ -21,12 +21,12 @@ export const KOMENTARZ: Record<Exclude<TypZdarzeniaMeczu, 'moment'>, readonly st
   okrzyk: ['{d}: trener krzyczy z ławki.'],
   rozmowa: ['{d}: rozmowa w szatni zakończona.', '{d} wychodzi z szatni. Suszarka jeszcze ciepła.'],
   seria: ['Remis, a w pucharze ktoś musi odpaść. RZUTY KARNE!', '{w} po 90 minutach. O awansie zdecydują karne, a o zdrowiu kibiców nic już nie zdecyduje.'],
-  karnyGol: ['{z} trafia! W karnych {k}.', '{z} pewnie, bramkarz w drugą stronę. Karne: {k}.', 'Siedzi! {z}, karne {k}.', '{z} podcina w sam środek! Bezczelne i piękne. Karne: {k}.'],
+  karnyGol: ['{z} trafia! W karnych {k}.', '{z} pewnie i bez namysłu. Karne: {k}.', 'Siedzi! {z}, karne {k}.'],
   karnyPudlo: ['{z} nie trafia! Karne: {k}.', '{z} i jęk trybun. W karnych {k}.', 'Nie ma gola! {z} patrzy w ziemię. Karne: {k}.', '{z} posłał piłkę nad stodołę, jak pewien Włoch z kucykiem. Karne: {k}.'],
   walkower: ['Za mało zawodników na boisku. Sędzia kończy mecz: walkower, {w}.'],
 };
 
-/** Krótkie wiadomości do Telegazety w menu. */
+/** Krótkie wiadomości w menu głównym. */
 export const ZAJAWKI: readonly string[] = [
   'Sołtys obiecuje nowe siatki. Trzeci rok z rzędu.',
   'Kret znów przeszedł do pierwszego składu.',

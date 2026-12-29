@@ -8,10 +8,11 @@ import { MURAWA, OSTROSC, SEDZIOWIE } from '../../config/sezon.ts';
 import { kluczUstawienia, trafienie, znane } from '../season/trenerzy.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { logit, ogranicz, sigmoid } from '../liczby.ts';
-import { los, losInt, losNormalny, losZakres, nowyRng, szansa, wybierzWazony } from '../rng/rng.ts';
+import { los, losInt, losNormalny, losZakres, nowyRng, skrot, szansa, wybierzWazony } from '../rng/rng.ts';
 import { mnoznikStanu, silaZCech } from '../model/zawodnik.ts';
 import { MOMENTY } from '../../config/kariera.ts';
 import { moznaZmienic, planMomentow, szukajMomentu, WYBOROW, ZE_ZMIANA } from './momenty.ts';
+import { czekaRzut, rozegrajRzut, type CzekaRzut } from './rzuty.ts';
 import { KRYCIE, ZADANIA } from '../../config/zadania.ts';
 import { dopasowanie, mnoznikZysku, poziomDruzyny, zadanieZawodnika } from './zadania.ts';
 import { przeprowadzRozmowe } from './rozmowa.ts';
@@ -311,7 +312,10 @@ export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: S
     zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null, moment: null, ...(warunki && { warunki }),
   };
   if (warunki) (st.druzyny as Druzyna[]).forEach((d, i) => { d.murawa = warunki.murawa; d.pozwala = SEDZIOWIE[warunki.sedzia].pozwala[i]!; przelicz(d); });
-  if (dom.momenty || gosc.momenty) st.momenty = planMomentow(seed, dom.momenty ? 0 : 1);
+  if (dom.momenty || gosc.momenty) {
+    st.momenty = planMomentow(seed, dom.momenty ? 0 : 1);
+    st.rzuty = { strona: st.momenty.strona, rng: nowyRng(skrot(seed, 'rzuty')), kod: 0 };
+  }
   zdarzenie(st, 'poczatek', 0);
   for (const d of [0, 1] as const) sprawdzWalkower(st, d);
   return st;
@@ -319,12 +323,13 @@ export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: S
 
 export const wynikMeczu = (st: StanMeczu): [number, number] => [st.druzyny[0].staty.gole, st.druzyny[1].staty.gole];
 
-function zdarzenie(st: StanMeczu, typ: TypZdarzeniaMeczu, druzyna: Strona, zawodnik?: number, zawodnik2?: number, co?: ZdarzenieMeczu['co'], moment?: ZdarzenieMeczu['moment']): void {
+function zdarzenie(st: StanMeczu, typ: TypZdarzeniaMeczu, druzyna: Strona, zawodnik?: number, zawodnik2?: number, co?: ZdarzenieMeczu['co'], moment?: ZdarzenieMeczu['moment'], rzut?: OpisFazy['rzut']): void {
   const z: ZdarzenieMeczu = { faza: st.faza, sekunda: Math.round(st.sekunda), typ, druzyna, wynik: wynikMeczu(st) };
   if (zawodnik !== undefined) z.zawodnik = zawodnik;
   if (zawodnik2 !== undefined) z.zawodnik2 = zawodnik2;
   if (co) z.co = co;
   if (moment) z.moment = moment;
+  if (rzut) z.rzut = rzut;
   if (st.seria) z.karne = [...st.seria.gole];
   st.zdarzenia.push(z);
 }
@@ -647,6 +652,28 @@ function wykonawcaStrzalu(st: StanMeczu, strona: Strona, typ: 'gra' | 'rozny', b
   return kto >= 0 ? kto : d.boisko.find((i) => i >= 0)!;
 }
 
+/** Kto podejdzie do karnego: wyznaczony albo najlepszy strzelec na boisku. */
+function wykonawcaKarnego(d: DruzynaMeczu): number {
+  const wyznaczony = d.boisko.find((i) => i >= 0 && d.zawodnicy[i]!.id === d.taktyka.karny);
+  return wyznaczony ?? d.boisko.filter((i) => i >= 0).reduce((a, b) => (d.zawodnicy[b]!.cechy.strzal > d.zawodnicy[a]!.cechy.strzal ? b : a));
+}
+
+/** Karny albo wolny, przed którym gra pyta trenera. `mlody` to junior, któremu właśnie oddano piłkę. */
+export function rzutPrzedNami(st: StanMeczu, mlody?: number): CzekaRzut | null {
+  const s = st.seria;
+  const strona: Strona = s ? (s.strzaly[0] === s.strzaly[1] ? s.pierwsza : rywal(s.pierwsza)) : st.nastepna.druzyna === 1 ? 1 : 0;
+  const d = st.druzyny[strona];
+  return czekaRzut(st, () => strzelecSerii(d, s!.strzaly[strona]), (typ) => (typ === 'karny' ? d.zawodnicy[wykonawcaKarnego(d)]! : wykonawcaStalego(d, 'wolny')), mlody);
+}
+
+/** Wybór gracza zmienia szansę gola i ustala strony. Bez wyboru wszystko zostaje po staremu. */
+function zWyborem(st: StanMeczu, strona: Strona, opis: OpisFazy, p: number, strzelec: ZawodnikMeczu, bramkarz: ZawodnikMeczu | null, wolny: boolean): number {
+  const w = st.rzuty?.kod ? rozegrajRzut(st.rzuty.rng, p, st.rzuty.kod, st.rzuty.strona === strona, strzelec, bramkarz, wolny) : null;
+  if (!w) return p;
+  opis.rzut = w.rzut;
+  return w.p;
+}
+
 function strzelaCzesciej(d: DruzynaMeczu, id: number, p: Pozycja): number {
   const t = zadanieZawodnika(d.taktyka, id);
   return t && ZADANIA[t].pozycja === p ? ZADANIA[t].strzaly ?? 1 : 1;
@@ -662,14 +689,16 @@ const WAGA_ASYSTY: Record<Pozycja, number> = { BR: 0, OB: 1, PO: 3, NA: 2 };
 const WAGA_FAULU: Record<Pozycja, number> = { BR: 0.05, OB: 3, PO: 3, NA: 1 };
 const WAGA_FAULOWANEGO: Record<Pozycja, number> = { BR: 0, OB: 0.5, PO: 2, NA: 3 };
 
+/** Jaka część niestrzelonych karnych to obrony. Bramkarz, który poleciał gdzie indziej, niczego nie obroni. */
+const obronaKarnego = (opis: OpisFazy): number => (!opis.rzut ? 0.7 : opis.rzut.miejsce === opis.rzut.bramkarz ? 0.9 : 0);
+
 function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: OpisFazy, dodatek: number): void {
   const d = st.druzyny[strona];
   const o = st.druzyny[rywal(strona)];
   const r = st.rng;
   let idx: number;
   if (typ === 'karny') {
-    const wyznaczony = d.boisko.find((i) => i >= 0 && d.zawodnicy[i]!.id === d.taktyka.karny);
-    idx = wyznaczony ?? d.boisko.filter((i) => i >= 0).reduce((a, b) => (d.zawodnicy[b]!.cechy.strzal > d.zawodnicy[a]!.cechy.strzal ? b : a));
+    idx = wykonawcaKarnego(d);
   } else if (typ === 'wolny' && opis.wariant === 'strzal' && opis.wykonawca !== undefined) idx = d.boisko.find((i) => i >= 0 && d.zawodnicy[i]!.id === opis.wykonawca)!;
   else idx = wykonawcaStrzalu(st, strona, typ === 'gra' ? 'gra' : 'rozny', opis.wykonawca);
   if (opis.bramkarzWPolu && opis.wariant !== 'strzal' && d.boisko[0]! >= 0 && szansa(st.momenty!.rng, MOMENTY.bramkarz.glowka)) idx = d.boisko[0]!;
@@ -678,15 +707,15 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
   // Bramkarz strzela głową jak przeciętny obrońca, a do pustej bramki trafia prawie każdy.
   const pusta = opis.pustaBramka === true;
   const pZwykle = szansaKroku(st, strona, 'strzal', baza, { wykonawca: idx === d.boisko[0] && opis.bramkarzWPolu ? [LIGI[st.poziom].sila - 8, 0] : silaStrzalu(d, idx), dodatek });
-  const p = pusta ? MOMENTY.bramkarz.pustaBramka : pZwykle;
-  const pCelnyBezGola = pusta ? 0 : typ === 'karny' ? (1 - p) * 0.7 : (1 - p) * MECZ.celnyBezGola;
+  const bramkarz = o.boisko[0]! >= 0 ? o.zawodnicy[o.boisko[0]!]! : null;
+  const p = pusta ? MOMENTY.bramkarz.pustaBramka : typ === 'karny' || (typ === 'wolny' && opis.wariant === 'strzal') ? zWyborem(st, strona, opis, pZwykle, strzelec, bramkarz, typ === 'wolny') : pZwykle;
+  const pCelnyBezGola = pusta ? 0 : typ === 'karny' ? (1 - p) * obronaKarnego(opis) : (1 - p) * MECZ.celnyBezGola;
   const pCelny = p + pCelnyBezGola;
   const golZCelnego = p / pCelny;
   d.staty.strzaly++;
   if (st.sekunda >= 4200) d.staty.strzalyPo70++;
   d.staty.xg += p;
   opis.strzelec = strzelec.id;
-  const bramkarz = o.boisko[0]! >= 0 ? o.zawodnicy[o.boisko[0]!]! : null;
   const x = los(r);
   if (typ === 'gra' && szansa(r, 0.72)) {
     const as = losujNaBoisku(st, strona, (z, p2, i) => (i === idx ? 0 : WAGA_ASYSTY[p2] * z.cechy.podania));
@@ -709,19 +738,20 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
         else if (p2 === 'OB') o.zawodnicy[i]!.ocena += OCENY.wpuszczonyOB;
       });
       opis.wynik = 'gol';
-      zdarzenie(st, 'gol', strona, strzelec.id, opis.asysta);
+      zdarzenie(st, 'gol', strona, strzelec.id, opis.asysta, undefined, undefined, opis.rzut);
       st.nastepna = { typ: 'gra', druzyna: rywal(strona), kontra: 0 };
       return;
     }
     o.wklad.bramkarz += golZCelnego;
     if (bramkarz) bramkarz.ocena += OCENY.obrona;
     opis.wynik = 'obrona';
-    zdarzenie(st, 'obrona', strona, strzelec.id, bramkarz?.id);
+    if (opis.rzut) opis.rzut = { ...opis.rzut, bramkarz: opis.rzut.miejsce };
+    zdarzenie(st, 'obrona', strona, strzelec.id, bramkarz?.id, undefined, undefined, opis.rzut);
   } else {
     d.wklad.skutecznosc -= p;
     strzelec.ocena += OCENY.pudlo;
     opis.wynik = typ !== 'karny' && x < pCelny + (1 - pCelny) * MECZ.zablokowany ? 'blok' : 'pudlo';
-    zdarzenie(st, opis.wynik, strona, strzelec.id);
+    zdarzenie(st, opis.wynik, strona, strzelec.id, undefined, undefined, undefined, opis.rzut);
   }
   if (opis.wynik !== 'pudlo' && szansa(r, MECZ.roznyPoStrzale)) {
     d.staty.rozne++;
@@ -811,6 +841,7 @@ function zmecz(st: StanMeczu): void {
 /** Rozgrywa jedną fazę. Decyzje z numerem tej fazy działają od jej początku. */
 export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], stronaGracza: Strona = 0): OpisFazy | null {
   if (st.koniec) return null;
+  if (st.rzuty) st.rzuty.kod = decyzje.find((x) => x.faza === st.faza && x.rzut !== undefined)?.rzut ?? 0;
   if (st.seria) return strzalSerii(st);
   const r = st.rng;
   if (st.moment) {
@@ -947,16 +978,18 @@ function strzalSerii(st: StanMeczu): OpisFazy {
   const o = st.druzyny[rywal(strona)];
   const z = strzelecSerii(d, s.strzaly[strona]);
   const br = o.boisko[0]! >= 0 ? o.zawodnicy[o.boisko[0]!]! : null;
-  const p = sigmoid(logit(MECZ.karny) + MECZ.k * (z.cechy.strzal * z.mnoznik - (br ? br.cechy.bramkarstwo * br.mnoznik : 10)));
-  const x = los(st.rng);
-  const wynik = x < p ? 'gol' : x < p + (1 - p) * 0.7 ? 'obrona' : 'pudlo';
-  s.strzaly[strona]++;
-  if (wynik === 'gol') s.gole[strona]++;
-  zdarzenie(st, wynik === 'gol' ? 'karnyGol' : 'karnyPudlo', strona, z.id, br?.id);
   const opis: OpisFazy = {
-    nr: st.faza++, odSekundy: st.sekunda, doSekundy: st.sekunda, typ: 'karny', druzyna: strona, kontra: false, wynik, strzelec: z.id,
+    nr: st.faza, odSekundy: st.sekunda, doSekundy: st.sekunda, typ: 'karny', druzyna: strona, kontra: false, wynik: 'brak', strzelec: z.id,
     boisko: [[...st.druzyny[0].boisko], [...st.druzyny[1].boisko]], drugaPolowa: true, seria: true,
   };
+  const p = zWyborem(st, strona, opis, sigmoid(logit(MECZ.karny) + MECZ.k * (z.cechy.strzal * z.mnoznik - (br ? br.cechy.bramkarstwo * br.mnoznik : 10))), z, br, false);
+  const x = los(st.rng);
+  const wynik = x < p ? 'gol' : x < p + (1 - p) * obronaKarnego(opis) ? 'obrona' : 'pudlo';
+  opis.wynik = wynik;
+  s.strzaly[strona]++;
+  if (wynik === 'gol') s.gole[strona]++;
+  zdarzenie(st, wynik === 'gol' ? 'karnyGol' : 'karnyPudlo', strona, z.id, br?.id, undefined, undefined, opis.rzut);
+  st.faza++;
   st.ostatnia = opis;
   if (koniecSerii(s.strzaly, s.gole)) zakoncz(st);
   return opis;

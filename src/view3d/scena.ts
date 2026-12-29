@@ -75,6 +75,7 @@ export class Scena {
   private skok = true;
   private czas = 0;
   private ostatniePilka: [number, number, number] = [0, 0.2, 0];
+  private byloZza = false;
   private bylaPowtorka = false;
   emocje = 0;
   kamera: Kamera = 'tv';
@@ -201,7 +202,7 @@ export class Scena {
     const [bx, by, bz] = this.ostatniePilka;
     // Sędzia trzyma się kilka metrów od piłki, a przy kartce podchodzi do winnego.
     const kara = k.os?.akcje.find((a) => a.typ === 'kartka' && k.t >= a.t - 1 && k.t <= a.t + 1.6);
-    const [cx, cz] = kara ? [k.ludzie[kara.kto * 2]! + 1.8, k.ludzie[kara.kto * 2 + 1]! + 0.6] : [bx * 0.86 - 3, bz * 0.7 + (bz > 0 ? -8 : 8)];
+    const [cx, cz] = kara ? [k.ludzie[kara.kto * 2]! + 1.8, k.ludzie[kara.kto * 2 + 1]! + 0.6] : k.os?.zza ? [k.os.zza.x + k.os.zza.ka * 3, 13] : [bx * 0.86 - 3, bz * 0.7 + (bz > 0 ? -8 : 8)];
     const d = Math.hypot(cx - this.sedzia.x, cz - this.sedzia.z);
     const v = this.skok ? d : Math.min(d, 9 * dt);
     if (d > 0.4) { this.sedzia.x += ((cx - this.sedzia.x) / d) * v; this.sedzia.z += ((cz - this.sedzia.z) / d) * v; }
@@ -273,6 +274,8 @@ export class Scena {
     const K = WIDOK.kamera;
     const [bx, by, bz] = this.ostatniePilka;
     let kat: number = K.tv.kat;
+    const zza = k?.os?.zza && k.t < k.os.zza.do && !k.powtorka && this.kamera === 'tv' ? k.os.zza : null;
+    if ((zza !== null) !== this.byloZza) { this.byloZza = zza !== null; this.skok = true; }
     if (!k || this.kamera === 'obrot') {
       if (this.obrot.sam) this.obrot.kat += dt * 0.07;
       const { kat: a, wys, odl } = this.obrot;
@@ -285,6 +288,14 @@ export class Scena {
       this.polozenie.set(strona * (BOISKO.dlugosc / 2 - 24), K.powtorka.y, Math.sign(bz || 1) * 9 + K.powtorka.odleglosc * 0.55);
       this.patrz.set(strona * Math.max(BOISKO.dlugosc / 2 - 14, Math.min(BOISKO.dlugosc / 2, Math.abs(bx) + 4)), 1.2 + by * 0.3, bz * 0.5);
       kat = K.powtorka.kat;
+    } else if (zza) {
+      // Karny z oczu strzelca: kamera stoi za piłką i patrzy w bramkę.
+      const bramka = (BOISKO.dlugosc / 2) * zza.ka;
+      const [dx, dz] = [bramka - zza.x, -zza.z];
+      const d = Math.hypot(dx, dz) || 1;
+      this.polozenie.set(zza.x - (dx / d) * K.karny.zaPilka + (dz / d) * K.karny.obok, K.karny.y, zza.z - (dz / d) * K.karny.zaPilka - (dx / d) * K.karny.obok);
+      this.patrz.set(bramka, 1.4, 0);
+      kat = K.karny.kat;
     } else if (this.kamera === 'taktyka') {
       this.polozenie.set(0, K.taktyka.y, K.taktyka.z);
       this.patrz.set(0, 0, 0);

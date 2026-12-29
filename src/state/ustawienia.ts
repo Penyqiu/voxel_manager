@@ -8,11 +8,13 @@ export interface Ustawienia {
   predkosc: 1 | 2 | 4;
   wazne: boolean;
   powtorki: boolean;
+  /** Czy pytać o miejsce strzału przy karnych i wolnych. */
+  rzuty: boolean;
   tekst: 'normalny' | 'duzy' | 'najwiekszy';
   licznikFps: boolean;
 }
 export const DOMYSLNE: Ustawienia = {
-  glosnosc: 60, muzyka: true, grafika: 'wysoka', predkosc: 1, wazne: true, powtorki: true, tekst: 'normalny', licznikFps: false,
+  glosnosc: 60, muzyka: true, grafika: 'wysoka', predkosc: 1, wazne: true, powtorki: true, rzuty: true, tekst: 'normalny', licznikFps: false,
 };
 const KLUCZ = 'b-klasa-ustawienia';
 
@@ -22,7 +24,7 @@ export function oczysc(x: unknown): Ustawienia {
   if (!x || typeof x !== 'object') return w;
   const o = x as Record<string, unknown>;
   if (typeof o.glosnosc === 'number' && o.glosnosc >= 0 && o.glosnosc <= 100) w.glosnosc = o.glosnosc;
-  for (const k of ['muzyka', 'wazne', 'powtorki', 'licznikFps'] as const) if (typeof o[k] === 'boolean') w[k] = o[k];
+  for (const k of ['muzyka', 'wazne', 'powtorki', 'rzuty', 'licznikFps'] as const) if (typeof o[k] === 'boolean') w[k] = o[k];
   if (o.grafika === 'wysoka' || o.grafika === 'niska' || o.grafika === 'tekst') w.grafika = o.grafika;
   if (o.predkosc === 1 || o.predkosc === 2 || o.predkosc === 4) w.predkosc = o.predkosc;
   if (o.tekst === 'normalny' || o.tekst === 'duzy' || o.tekst === 'najwiekszy') w.tekst = o.tekst;
