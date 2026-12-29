@@ -1,7 +1,7 @@
 import { PUCHARY_EUROPY } from '../../content/kariera.ts';
 import { TYTUL_GAZETY } from '../../content/gazeta.ts';
 import { pytanie, skutkiOdpowiedzi } from '../../sim/events/gazeta.ts';
-import { opisSkutku } from '../../sim/events/zdarzenia.ts';
+import { Skutki, znaczkiSkutkow } from '../skutki.tsx';
 import { OPIS_ODPRAWY } from '../../content/warsztat.ts';
 import { OPIS_MURAWY, OPIS_SEDZIEGO } from '../../content/sezon.ts';
 import { useGra } from '../../state/gra.ts';
@@ -34,7 +34,7 @@ function Gazeta({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
   const p = s.gazeta ? pytanie(s.gazeta) : undefined;
   const echo = s.raport?.konferencja;
-  const wspomnienie = echo && <p className="echo-prasy"><b>Po konferencji: </b>{echo.naglowek}{echo.skutki && <small>{(['kibice', 'zaufanie', 'morale'] as const).flatMap((typ) => (echo.skutki![typ] ? [opisSkutku(s, { typ, ile: echo.skutki![typ] })] : [])).join(' · ')}</small>}</p>;
+  const wspomnienie = echo && <p className="echo-prasy"><b>Po konferencji: </b>{echo.naglowek}{echo.skutki && <Skutki lista={znaczkiSkutkow(s, (['kibice', 'zaufanie', 'morale'] as const).flatMap((typ) => (echo.skutki![typ] ? [{ typ, ile: echo.skutki![typ] }] : [])))} />}</p>;
   if (!p) return echo ? <section className="panel gazeta" aria-label="Gazeta po meczu"><header><h2>{TYTUL_GAZETY}</h2></header>{wspomnienie}</section> : null;
   return (
     <section className="panel gazeta" aria-label="Pytanie z gazety">
@@ -43,7 +43,7 @@ function Gazeta({ s }: { s: StanGry }) {
       <p className="opowiesc">{p.pytanie}</p>
       <div className="wybory">{p.odpowiedzi.map((o, i) => (
         <button type="button" key={o.tekst} onClick={() => { if (!zrob({ typ: 'odpowiedzPrasie', wybor: i }).blad) powiedz(o.epilog); }}>
-          <strong>{o.tekst}</strong><span>{skutkiOdpowiedzi(s, o.skutki).map((x) => opisSkutku(s, x)).filter(Boolean).join(' · ') || 'Bez skutków'}</span>
+          <strong>{o.tekst}</strong><Skutki lista={znaczkiSkutkow(s, skutkiOdpowiedzi(s, o.skutki))} />
         </button>
       ))}</div>
     </section>

@@ -20,6 +20,7 @@ import { Forma, MiejsceNaBoisku } from '../wykresy.tsx';
 const Figurka = lazy(() => import('../Figurka.tsx').then((m) => ({ default: m.Figurka })));
 
 type Kolumna = 'pozycja' | 'nazwisko' | 'wiek' | 'sila' | 'kondycja' | 'morale' | 'mecze' | 'gole' | 'ocena' | 'wartosc' | 'umowa';
+const SORTOWANIE: readonly (readonly [Kolumna, string])[] = [['pozycja', 'pozycja'], ['nazwisko', 'nazwisko'], ['wiek', 'wiek'], ['sila', 'siła'], ['kondycja', 'kondycja'], ['morale', 'morale'], ['mecze', 'mecze'], ['gole', 'gole'], ['ocena', 'ocena'], ['wartosc', 'wartość'], ['umowa', 'umowa']];
 const sredniaOcena = (z: Zawodnik): number => (z.stat.mecze ? z.stat.sumaOcen / z.stat.mecze : 0);
 
 /** Strzałka i liczba: ile siły przybyło przez ostatnie tygodnie. */
@@ -50,9 +51,10 @@ export function KadraEkran({ s }: { s: StanGry }) {
     const r = typeof x === 'string' ? x.localeCompare(y as string, 'pl') : x - (y as number);
     return malejaco ? -r : r;
   });
+  const sortuj = (c: Kolumna, odwroc: boolean) => { setMalejaco(odwroc ? !malejaco : !['pozycja', 'nazwisko', 'wiek', 'umowa'].includes(c)); setKol(c); };
   const th = (c: Kolumna, nazwa: string, tytul?: string) => (
     <th scope="col" aria-sort={kol === c ? (malejaco ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" title={tytul} onClick={() => { setMalejaco(kol === c ? !malejaco : !['pozycja', 'nazwisko', 'wiek', 'umowa'].includes(c)); setKol(c); }}>{nazwa}{kol === c && <span aria-hidden="true">{malejaco ? ' ▼' : ' ▲'}</span>}</button>
+      <button type="button" title={tytul} onClick={() => sortuj(c, kol === c)}>{nazwa}{kol === c && <span aria-hidden="true">{malejaco ? ' ▼' : ' ▲'}</span>}</button>
     </th>
   );
   const wybrany = karta !== null ? s.zawodnicy[karta] : undefined;
@@ -61,17 +63,21 @@ export function KadraEkran({ s }: { s: StanGry }) {
   return (<>
     <Panel tytul={`Kadra: ${ile(kz.length, 'zawodnik', 'zawodników', 'zawodników')}`} obok={
       <Zakladki nazwa="Filtr kadry" wybrana={filtr} ustaw={setFiltr} opcje={[['wszyscy', 'Wszyscy'], ['BR', 'Bramkarze'], ['OB', 'Obrońcy'], ['PO', 'Pomocnicy'], ['NA', 'Napastnicy'], ['zdolni', 'Zdolni do gry']] as const} />}>
-      <table className="dane z-nazwiskiem">
+      <div className="sortowanie-kart">
+        <label>Sortuj: <select value={kol} onChange={(e) => sortuj(e.target.value as Kolumna, false)}>{SORTOWANIE.filter(([c]) => c !== 'umowa' || zawodowa).map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></label>
+        <button type="button" onClick={() => setMalejaco(!malejaco)}>{malejaco ? 'Malejąco ▼' : 'Rosnąco ▲'}</button>
+      </div>
+      <table className="dane z-nazwiskiem karty kadra">
         <thead><tr>{th('pozycja', 'Poz.', 'Pozycja')}{th('nazwisko', 'Zawodnik')}{th('wiek', 'Wiek')}{th('sila', 'Siła')}<th scope="col">Klasa</th><th scope="col">Trend</th>{th('kondycja', 'Kondycja')}{th('morale', 'Morale')}{th('mecze', 'Mecze')}{th('gole', 'Gole')}{th('ocena', 'Ocena', 'Średnia ocena w sezonie')}{th('wartosc', 'Wartość')}{zawodowa && th('umowa', 'Umowa')}<th scope="col">Stan</th></tr></thead>
         <tbody>
           {lista.map((z) => (
             <tr key={z.id} className={dostepny(z) ? '' : 'poza-gra'}>
               <td><ZnakPozycji p={z.pozycja} /></td>
               <td><div className="z-buzia"><Buzia z={z} /><div><button type="button" className="link" onClick={() => setKarta(z.id)}>{nazwaZawodnika(z)}</button>{z.id === s.kapitan && <em className="opaska" title="Kapitan">C</em>}<small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small></div></div></td>
-              <td>{z.wiek}</td><td><Wartosc x={silaZawodnika(z)} liga={liga} /></td><td><Gwiazdki x={silaZawodnika(z)} liga={liga} /></td><td><Trend z={z} /></td>
-              <td><Pasek x={z.kondycja} opis="Kondycja" zle={50} /></td><td><Pasek x={z.morale} opis={`Morale ${morale(z.morale)}`} zle={35} dobrze={55} /></td>
-              <td>{z.stat.mecze}</td><td>{z.stat.gole}</td><td>{z.stat.mecze ? x1(sredniaOcena(z)) : '–'}</td><td className="kwota">{zl(wartosc(z, k.poziom, s.sezon.rok))}</td>
-              {zawodowa && <td className="kwota">{zl(z.kontrakt.pensja)}<small>do {nazwaSezonu(z.kontrakt.doSezonu)}</small></td>}
+              <td data-l="Wiek">{z.wiek}</td><td className="k-sila"><Wartosc x={silaZawodnika(z)} liga={liga} /></td><td data-l="Klasa"><Gwiazdki x={silaZawodnika(z)} liga={liga} /></td><td data-l="Trend"><Trend z={z} /></td>
+              <td data-l="Kondycja"><Pasek x={z.kondycja} opis="Kondycja" zle={50} /></td><td data-l="Morale"><Pasek x={z.morale} opis={`Morale ${morale(z.morale)}`} zle={35} dobrze={55} /></td>
+              <td data-l="Mecze">{z.stat.mecze}</td><td data-l="Gole">{z.stat.gole}</td><td data-l="Ocena">{z.stat.mecze ? x1(sredniaOcena(z)) : '–'}</td><td className="kwota" data-l="Wartość">{zl(wartosc(z, k.poziom, s.sezon.rok))}</td>
+              {zawodowa && <td className="kwota" data-l="Umowa">{zl(z.kontrakt.pensja)}<small>do {nazwaSezonu(z.kontrakt.doSezonu)}</small></td>}
               <td><Stan z={z} /></td>
             </tr>
           ))}

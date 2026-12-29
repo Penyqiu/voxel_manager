@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode
 import { LIGI } from '../config/ligi.ts';
 import { SAMOUCZEK } from '../content/samouczek.ts';
 import { dzwiek } from '../audio/dzwiek.ts';
+import { biezacePytanie } from '../sim/events/konferencja.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
 import { mojKlub, nazwaSezonu } from '../sim/stan.ts';
@@ -95,10 +96,13 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   // Gdy decyzja czeka już na tym ekranie, przycisk nie ma dokąd prowadzić i mówi, co zrobić.
   const stoi = krok.powod && krok.ekran === ekran ? krok.powod : '';
   const cel = SAMOUCZEK[s.samouczek]?.cel;
-  const znaczki: Partial<Record<Ekran, string>> = {
-    klub: s.zdarzenie ? 'zdarzenie' : s.ofertySponsorow.length ? 'sponsor' : '', transfery: s.oferty.length ? 'oferta' : '', taktyka: krok.typ === 'sklad' ? 'skład' : '',
-    trener: s.trener.punkty && s.trener.umiejetnosci.length < UMIEJETNOSCI.length ? 'nauka' : '',
+  // Liczba w kółku i słowa dla czytnika ekranu.
+  const znaczki: Partial<Record<Ekran, readonly [number, string]>> = {
+    klub: [[s.zdarzenie, s.ofertaPracy, s.prosba, biezacePytanie(s), s.wybory, s.ofertySponsorow.length].filter(Boolean).length, 'sprawy do decyzji'],
+    transfery: [s.oferty.length, 'oferty za zawodników'], taktyka: [krok.typ === 'sklad' ? 1 : 0, 'skład do poprawy'],
+    trener: [s.trener.umiejetnosci.length < UMIEJETNOSCI.length ? s.trener.punkty : 0, 'punkty nauki'],
   };
+  const odznaka = (ile: number, opis: string) => ile > 0 && <em title={`${opis}: ${ile}`}><span className="ukryte">, {opis}: </span>{ile}</em>;
   const ukryte = MENU.filter(([e]) => !POD_KCIUKIEM.has(e));
   return (
     <div className="powloka" style={{ '--klub': barwy.koszulka, '--klub-2': barwy.dodatek } as CSSProperties}>
@@ -121,7 +125,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
       <nav className={`menu-boczne ${otwarte ? 'otwarte' : ''}`} aria-label="Ekrany klubu" onKeyDown={(e) => { if (e.key === 'Escape') setOtwarte(false); }}>
         {MENU.map(([e, n]) => (
           <button type="button" key={e} aria-current={ekran === e ? 'page' : undefined} className={`${POD_KCIUKIEM.has(e) ? 'glowne-menu' : ''} ${cel === e ? 'wskazany' : ''}`} onClick={() => idz(e)}>
-            <Ikona co={e} />{n}{znaczki[e] && <em>{znaczki[e]}</em>}
+            <Ikona co={e} />{n}{odznaka(...(znaczki[e] ?? [0, '']))}
           </button>
         ))}
         {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => idz('raport')}><Ikona co="raport" />Ostatni mecz</button>}
@@ -130,7 +134,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
         <button type="button" aria-current={ekran === 'ustawienia' ? 'page' : undefined} onClick={() => idz('ustawienia')}><Ikona co="ustawienia" />Ustawienia</button>
         <button type="button" onClick={doMenu}><Ikona co="wyjscie" />Menu główne</button>
         <button type="button" className={`wiecej ${!otwarte && ukryte.some(([e]) => e === cel) ? 'wskazuje' : ''} ${!otwarte && !POD_KCIUKIEM.has(ekran) ? 'tutaj' : ''}`} aria-expanded={otwarte} onClick={() => setOtwarte(!otwarte)}>
-          <Ikona co="wiecej" />{otwarte ? 'Zwiń' : 'Więcej'}{!otwarte && ukryte.some(([e]) => znaczki[e]) && <em>nowe</em>}
+          <Ikona co="wiecej" />{otwarte ? 'Zwiń' : 'Więcej'}{!otwarte && odznaka(ukryte.reduce((a, [e]) => a + (znaczki[e]?.[0] ?? 0), 0), 'czeka')}
         </button>
       </nav>
       <main key={ekran}>

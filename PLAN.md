@@ -659,6 +659,9 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Konferencję można pominąć bez kary. Nie zatrzymuje tygodnia | przyjęte po wersji 1.0 |
 | Po meczu gazeta cytuje tylko najgłośniejszą odpowiedź, żeby jeden mecz nie dawał dwóch kar | przyjęte po wersji 1.0 |
 | Zaczepka zmienia siłę rywala tylko w tym meczu, zależnie od charakteru trenera. Hazardzista się gubi, Kosiarz się wścieka. Dzięki temu opłaca się znać rywala | przyjęte po wersji 1.0 |
+| Ekran „Klub” zaczyna się od meczu, a skrzynka jest pod nim. Gdy coś czeka na decyzję, nad meczem jest przycisk, który do tego prowadzi | przyjęte po wersji 1.0 |
+| Panele i przygotowanie do meczu dają się zwijać. Na dużym ekranie są na początku rozwinięte, na małym zwinięte, a wybór gracza zapisuje przeglądarka, nie zapis gry | przyjęte po wersji 1.0 |
+| Skutki decyzji to znaczki z rysunkiem i kolorem. Znak liczby zostaje, żeby kolor nigdy nie był jedyną wskazówką | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -677,7 +680,9 @@ Potem: prośby o wolne, wybór dojazdu, asystent z własnym zdaniem, nowe ruchy 
 
 Potem: decyzje na boisku w kluczowych sytuacjach, w ataku i w obronie.
 
-Najnowsze: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyniku.
+Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyniku.
+
+Najnowsze: krótszy ekran „Klub”, kadra na telefonie jako karty, znaczki skutków i liczby w menu.
 
 ### 18.1 Partia z karnymi, wsią, halą i budżetem na głupoty: zrobiona
 

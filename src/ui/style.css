@@ -52,7 +52,7 @@ button:disabled, button[aria-disabled='true'] { cursor: not-allowed; background:
 .menu-boczne button:hover { background: #ffffff0d; color: #fff; }
 .menu-boczne button[aria-current] { background: var(--zaznaczone); border-left-color: var(--akcent); color: #fff; }
 .ikona { flex: none; width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ikona .p { fill: currentColor; stroke: none; opacity: .18; }
-.menu-boczne em { margin-left: auto; font: 600 .68rem/1 var(--tekst); background: var(--grozny-c); color: #fff; padding: .2rem .35rem; border-radius: 9px; }
+.menu-boczne em { margin-left: auto; min-width: 1.2rem; font: 700 .72rem/1.2rem var(--tekst); background: var(--grozny-c); color: #fff; padding: 0 .3rem; border-radius: .6rem; text-align: center; }
 .wskazany { box-shadow: 0 0 0 2px var(--zolty); }
 .powloka > main { padding: .9rem .9rem 3rem; min-width: 0; }
 .siatka { display: grid; gap: .7rem; align-items: start; }
@@ -240,12 +240,12 @@ input:not([type]), input[type='number'], select { border: 1px solid var(--linia-
 .klauzula { display: grid; gap: .4rem; margin-top: 1rem; }
 .w-rzedzie.lewo { justify-content: flex-start; margin: .5rem 0; } .wplata { display: flex; align-items: flex-end; gap: .6rem; margin: .6rem 0; } .wplata input { width: 11rem; display: block; }
 .sztab li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem .5rem; border-bottom: 1px solid var(--linia); } .sztab li:last-child { border: 0; } .sztab button { flex: none; } .sztab li > div { display: grid; gap: .1rem; min-width: 0; } .sztab .zatrudniony { background: var(--zaznaczone); } .sztab .zatrudniony small { color: #ddd6ea; } .wyprawy .z-powodem { flex: 0 0 8.5rem; }
-.trener-rywala, .warunki { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .5rem; } .trener-rywala p, .warunki p { margin: .25rem 0; }
+.trener-rywala p, .warunki p { margin: .25rem 0; }
 .rada { background: #2a2350; border-left: 3px solid var(--akcent); padding: .4rem .8rem; border-radius: 0 4px 4px 0; } .rada.uwaga { background: #4a3a14; border-color: var(--zolty); }
 .gazeta header span { color: var(--cichy); } .echo-prasy { margin: 0 0 .6rem; padding: .5rem .75rem; border-left: 3px solid #a98bff; background: #ffffff0a; } .echo-prasy small { display: block; margin-top: .2rem; color: var(--cichy); }
 .rekordy th { font-size: .88rem; border-bottom: 0; }
 .osiagniecia { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; } .osiagniecia li { border-radius: 4px; display: grid; align-content: start; gap: .1rem; padding: .5rem .7rem; background: #ffffff08; border-left: 3px solid var(--linia-c); color: var(--cichy); } .osiagniecia .zdobyte { border-left-color: var(--zolty); background: var(--zaznaczone); color: var(--tusz); } .osiagniecia .zdobyte small { color: #ddd6ea; }
-.odprawa { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .1rem; } .plany button { padding: .5rem .7rem; }
+.plany button { padding: .5rem .7rem; }
 .opaska { display: inline-block; font: 600 .78rem/1.1rem var(--waski); width: 1.2rem; text-align: center; background: var(--zolty); color: #17111f; border-radius: 3px; margin-left: .4rem; }
 .hierarchia { display: grid; gap: .1rem; } .hierarchia li { display: flex; align-items: center; gap: .8rem; padding: .3rem .6rem; border-radius: 4px; } .hierarchia li:nth-child(even) { background: #ffffff08; } .hierarchia li > span:nth-of-type(2) { flex: 1; } .hierarchia li.z-opaska { background: var(--zaznaczone); } .hierarchia .miejsce { font-weight: 600; width: 1.4rem; text-align: center; color: var(--cichy); }
 .nauka li { display: flex; align-items: center; gap: .8rem; padding: .45rem 0; border-bottom: 1px solid var(--linia); } .nauka li > span:first-of-type { flex: 1; }
@@ -346,3 +346,16 @@ section.akcja header { display: flex; align-items: baseline; justify-content: sp
 .odpal { display: flex; align-items: center; gap: .8rem; } .odpal label { display: flex; align-items: center; gap: .6rem; flex: 1; font-size: .9rem; } .odpal input { flex: 1; min-width: 5rem; } .odpal span { min-width: 8.5rem; font-size: .9rem; }
 .ekran-meczu:has(section.akcja) > :is(.podpis, .plakietka, .wynajem) { visibility: hidden; }
 .celowanie.schemat { position: relative; width: min(40rem, 100%); margin: .5rem auto; aspect-ratio: 640 / 400; } .celowanie.schemat ~ section.akcja { position: static; transform: none; margin: 0 auto .5rem; } .schemat .trawa { fill: #2f5a34; } .schemat .linie rect { fill: none; stroke: #ffffffb0; stroke-width: 2; } .schemat .swoj { fill: #7fb8ff; stroke: #fff; stroke-width: 2; } .schemat .rywal { fill: #ff7a6b; stroke: #1a1524; stroke-width: 2; } .schemat .pilka-s { fill: #fff; stroke: #000; }
+
+/* Znaczki skutków, zwijane panele i mecz na górze ekranu „Klub”. */
+.skutki { display: flex; flex-wrap: wrap; gap: .25rem .3rem; margin-top: .15rem; }
+.skutki em, .wybory button[aria-pressed='true'] .skutki em { display: inline-flex; align-items: center; gap: .28rem; padding: .08rem .42rem; border-radius: 3px; background: #ffffff12; color: #d8d0e6; font: 600 .8rem/1.35 var(--tekst); }
+.skutki svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.skutki em.plus, .wybory button[aria-pressed='true'] .skutki em.plus { background: #17452d; color: #a5f2c5; } .skutki em.minus, .wybory button[aria-pressed='true'] .skutki em.minus { background: #57242a; color: #ffc9c0; }
+.zwijany > summary { display: flex; align-items: center; gap: .35rem .6rem; flex-wrap: wrap; margin: -.7rem -.9rem; padding: .45rem .9rem; min-height: 2.5rem; background: var(--panel-j); border-radius: 4px; cursor: pointer; list-style: none; }
+.zwijany[open] > summary { margin-bottom: .7rem; border-bottom: 1px solid var(--linia); border-radius: 4px 4px 0 0; } .zwijany:not([open]) { padding-bottom: .7rem; }
+.zwijany > summary::-webkit-details-marker { display: none; } .zwijany > summary::after { content: '▸'; color: var(--akcent); } .zwijany[open] > summary::after { content: '▾'; } .zwijany > summary > span { margin-left: auto; font-size: .88rem; color: var(--cichy); } .zwijany > summary h2 + ::after { margin-left: auto; } .zwijany > summary:hover { background: #342b47; }
+.przed-meczem { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: .2rem 1.6rem; align-items: start; } .przed-meczem > div > .organizacja:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+.mecz-tygodnia { margin-bottom: .7rem; } .do-decyzji { display: block; width: 100%; text-align: left; margin-bottom: .6rem; background: #5e4710; border-color: #8d6d1f; font-weight: 400; } .do-decyzji:hover { background: #6f5517; } .skrzynka { scroll-margin-top: 5rem; } .odprawa .wybory:last-of-type { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 1199px) { .przed-meczem { grid-template-columns: minmax(0, 1fr); } .przed-meczem > div > .organizacja:first-child { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .3rem; } }
+@media (max-width: 760px) { .odprawa .wybory:last-of-type { grid-template-columns: 1fr 1fr; } .zwijany > summary { margin: -.8rem; padding-inline: .8rem; } .zwijany:not([open]) { padding-bottom: .8rem; } .organizacja { margin-top: .35rem; } .organizacja > summary { padding: .6rem 0; } }

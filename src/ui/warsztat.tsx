@@ -15,6 +15,7 @@ import { useGra } from '../state/gra.ts';
 import { POZYCJA, tygodni, zl } from './format.ts';
 import { Buzia } from './obrazki.tsx';
 import { Panel, Pasek, Przycisk, Stan, ZnakPozycji } from './wspolne.tsx';
+import { Zwijane } from './zwijane.tsx';
 
 /** Plan na najbliższy mecz i ostrzeżenie, że rywale znają nas na pamięć. */
 export function Odprawa({ s, rywal }: { s: StanGry; rywal: number }) {
@@ -23,8 +24,7 @@ export function Odprawa({ s, rywal }: { s: StanGry; rywal: number }) {
   const znaja = znane(s.pamiecRywali.map((x) => x.ustawienie), kluczUstawienia(mojKlub(s).taktyka));
   const gwiazda = rozpracowany(s);
   return (
-    <div className="odprawa">
-      <h3>Odprawa przed meczem</h3>
+    <Zwijane klucz="odprawa" klasa="organizacja odprawa" tytul={<b>Odprawa przed meczem</b>} skrot={s.odprawa ? OPIS_ODPRAWY[s.odprawa].nazwa : 'Gramy swoje'}>
       <div className="wybory plany" role="group" aria-label="Plan na mecz">
         <button type="button" aria-pressed={!s.odprawa} onClick={() => zrob({ typ: 'ustawOdprawe', plan: null })}><strong>Gramy swoje</strong><span>Bez planu, bez ryzyka.</span></button>
         {TYPY_ODPRAW.map((o) => (
@@ -35,7 +35,7 @@ export function Odprawa({ s, rywal }: { s: StanGry; rywal: number }) {
         : <p className="cichy">Trafiony plan pomaga, chybiony szkodzi. Podgląd rywala podpowie, gdzie szukać.</p>}
       {znaja > 0 && <p className="rada uwaga"><b>Znają nas: </b>to samo ustawienie gramy od wielu meczów i rywale się na nie przygotowują. Zmień formację albo któryś suwak.</p>}
       {gwiazda && s.zawodnicy[gwiazda.id]?.klubId === s.klubGracza && <p className="rada uwaga"><b>Będą go kryć: </b>{nazwaZawodnika(s.zawodnicy[gwiazda.id]!)} od kilku meczów ma to samo zadanie ({OPIS_ZADANIA[gwiazda.zadanie].nazwa.toLowerCase()}).</p>}
-    </div>
+    </Zwijane>
   );
 }
 

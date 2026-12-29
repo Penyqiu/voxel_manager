@@ -179,6 +179,13 @@ Przed ważnym meczem redakcja „Głosu Gminy” zadaje dwa pytania. Odpowiedź 
 
 Pomiar na 4 karierach po 5 sezonów: średnio 4,9 konferencji na sezon, 30 pytań, ostatnie 12 się nie powtarza. Zapisy z poprzedniej wersji wczytują się bez zmian.
 
+### Czytelniejsze ekrany
+
+- „Klub” zaczyna się od meczu, a reszta to zwijane panele. Na telefonie 375 px ma 2546 px wysokości zamiast 4262.
+- Kadra na telefonie to karty z sortowaniem. Kondycja, morale i stan są widoczne bez przewijania w bok.
+- Skutki decyzji to kolorowe znaczki: w zdarzeniach, konferencji, gazecie, prośbach i na treningu.
+- Menu pokazuje liczbę spraw zamiast napisu, który zasłaniał ikonę.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -189,6 +196,8 @@ Pomiar na 4 karierach po 5 sezonów: średnio 4,9 konferencji na sezon, 30 pyta�
 
 ## Do sprawdzenia ręcznie
 
+- Czy zwinięte części na telefonie nie ukrywają czegoś, czego szukasz co tydzień.
+- Czy karty w kadrze czyta się wygodniej niż dawną tabelę.
 - Czy konferencje bawią, czy pięć na sezon to dobra liczba i czy widać, czym ryzykuje obietnica, a czym zaczepka.
 - Czy decyzje na boisku wciągają, czy pięć na mecz to dobra liczba i czy bez procentów wiadomo, co jest dobrym wyborem.
 - Czy celowanie palcem na prawdziwym telefonie jest wygodne.

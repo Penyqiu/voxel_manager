@@ -61,7 +61,7 @@ export function WiesKlubu({ s }: { s: StanGry }) {
   const { cel, liga, staz, wynik } = ocenaWsi(s);
   const nastepne = MIEJSCA_WSI[stopien];
   return (
-    <Panel tytul="Wieś" klasa="wies" obok={<span>{stopien} z {MIEJSCA_WSI.length}</span>}>
+    <Panel tytul="Wieś" klasa="wies" zwijany="wies" obok={<span>{stopien} z {MIEJSCA_WSI.length}</span>}>
       <ul>{MIEJSCA_WSI.map((m, i) => {
         const niszczeje = gasnie && i === stopien - 1;
         return <li key={m} className={i >= stopien ? 'brak' : niszczeje ? 'gasnie' : ''}><b>{OPIS_WSI[m].nazwa}</b><small>{i >= stopien ? 'jeszcze nie ma' : niszczeje ? 'niszczeje, nie pomaga' : OPIS_WSI[m].skutek}</small></li>;

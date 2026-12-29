@@ -13,6 +13,7 @@ import { LIGI } from '../config/ligi.ts';
 import { useGra } from '../state/gra.ts';
 import { ile, SUWAK, tygodni, x1, zl } from './format.ts';
 import { NazwaKlubu, Panel, Przycisk } from './wspolne.tsx';
+import { Zwijane } from './zwijane.tsx';
 
 /** Kto gwiżdże i po czym gramy, z radą i skrótem do zmiany ostrości. */
 export function Warunki({ s, m }: { s: StanGry; m: Mecz }) {
@@ -22,11 +23,11 @@ export function Warunki({ s, m }: { s: StanGry; m: Mecz }) {
   const teraz = mojKlub(s).taktyka.ostrosc ?? 0;
   const rada = radaOstrosci(sedzia, m.dom === s.klubGracza);
   return (
-    <div className="warunki">
+    <Zwijane klucz="warunki" klasa="organizacja warunki" tytul={<b>Sędzia i murawa</b>} skrot={`${o.nazwa}, murawa: ${OPIS_MURAWY[murawa].nazwa.toLowerCase()}`}>
       <p><b>Sędzia: {o.nazwa}, {o.przydomek}.</b> {o.opis}</p>
       <p className="rada"><b>Rada: </b>{o.rada} Nasza gra jest teraz {OSTROSC_OPIS[teraz].nazwa}. {teraz !== rada && <button type="button" className="lekki" onClick={() => zrob({ typ: 'ustawTaktyke', taktyka: { ostrosc: rada } })}>Zmień na: {SUWAK.ostrosc.poziomy[rada]}</button>}</p>
       <p><b>Murawa: {OPIS_MURAWY[murawa].nazwa}.</b> {OPIS_MURAWY[murawa].opis}</p>
-    </div>
+    </Zwijane>
   );
 }
 
@@ -40,7 +41,7 @@ export function PowracajacyRywal({ s, m }: { s: StanGry; m: Mecz | null }) {
   const dzis = m && zNemezisem(s, m);
   const { morale, kibice, zaufanie } = stawka(s);
   return (
-    <Panel tytul="Wciąż wraca" klasa={`nemezis ${dzis ? 'dzis' : ''}`} obok={dzis ? <span className="znacznik uwaga">dziś gramy</span> : undefined}>
+    <Panel tytul="Wciąż wraca" zwijany="nemezis" klasa={`nemezis ${dzis ? 'dzis' : ''}`} obok={dzis ? <b className="znacznik uwaga">dziś gramy</b> : n.nazwa}>
       <p><b>{n.nazwa}</b>{znamyTrenera(s, n.klub) && `, ${OPIS_TRENERA[n.typ].nazwa.toLowerCase()}`}. Prowadzi: <NazwaKlubu k={k} />, {k.poziom === moj.poziom ? `${miejsceKlubu(s, k.id)}. miejsce` : LIGI[k.poziom].nazwa}.</p>
       {n.slowa && <blockquote>„{n.slowa}”</blockquote>}
       <p>Nasz bilans: {ile(w, 'wygrana', 'wygrane', 'wygranych')}, {ile(r, 'remis', 'remisy', 'remisów')}, {ile(p, 'porażka', 'porażki', 'porażek')}.</p>

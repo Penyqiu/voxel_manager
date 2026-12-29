@@ -7,6 +7,7 @@ import { CECHY, type RodzajTreningu, type StanGry } from '../../sim/model/typy.t
 import { mojaKadra, mojKlub } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { CECHA, TRENING_NAZWA, x1 } from '../format.ts';
+import { Skutki, znaczek } from '../skutki.tsx';
 import { Panel, Pasek, Stan, ZnakPozycji } from '../wspolne.tsx';
 import { Nauka } from '../warsztat.tsx';
 import { Trend } from './Kadra.tsx';
@@ -26,7 +27,7 @@ export function Trening({ s }: { s: StanGry }) {
               return (
                 <button type="button" key={t} aria-pressed={k.trening === t} onClick={() => zrob({ typ: 'ustawTrening', trening: t })}>
                   <strong>{TRENING_NAZWA[t]}</strong><span>{OPIS_TRENINGU[t]}</span>
-                  <small>{c > 0 ? `Kondycja −${c}` : `Kondycja +${-c}`}{TRENING[t].morale > 0 && `, morale +${TRENING[t].morale}`}{t === 'taktyka' && `, siła w meczu +${x1(ZGRANIE)}`}{t === 'stale' && `, wyćwiczenie ${Math.round(s.stale)} na 100`}</small>
+                  <Skutki lista={[znaczek('kondycja', `Kondycja ${c > 0 ? '−' : '+'}${Math.abs(c)}`, -c), ...(TRENING[t].morale > 0 ? [znaczek('morale', `Morale +${TRENING[t].morale}`, 1)] : []), ...(t === 'taktyka' ? [znaczek('sila', `Siła w meczu +${x1(ZGRANIE)}`, 1)] : []), ...(t === 'stale' ? [znaczek('inne', `Wyćwiczenie ${Math.round(s.stale)} na 100`)] : [])]} />
                 </button>
               );
             })}

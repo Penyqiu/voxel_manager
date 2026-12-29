@@ -38,7 +38,7 @@ for (const [nazwa, viewport] of [['1280 px', { width: 1280, height: 800 }], ['te
     // Pierwszy mecz u siebie: ochrona i orkiestra, a po porażce diagnoza.
     await zmien(page, (s) => { s.wybory = null; s.zdarzenie = null; const m = s.sezon.mecze.find((x) => x.dom === s.klubGracza && x.kolejka === 1) ?? s.sezon.mecze.find((x) => x.kolejka === 1 && x.gosc === s.klubGracza)!; if (m.dom !== s.klubGracza) [m.dom, m.gosc] = [m.gosc, m.dom]; s.sezon.tydzien = 3; });
     await ekran('klub');
-    await page.locator('.organizacja summary').click();
+    await page.locator('.organizacja summary', { hasText: 'Organizacja meczu' }).click();
     await page.getByRole('button', { name: /^Firma z psem/ }).click();
     await page.getByRole('button', { name: /^Orkiestra dęta/ }).click();
     expect((await stan(page)).organizacja).toMatchObject({ ochrona: 2, atrakcja: 'orkiestra' });

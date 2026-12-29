@@ -2,7 +2,6 @@ import { ASYSTENT, PODROZ, PROSBY } from '../config/zycie.ts';
 import { LIGI } from '../config/ligi.ts';
 import { OKAZJE_KONFERENCJI, OPIS_TONU } from '../content/konferencja.ts';
 import { biezacePytanie, nazwaRywalaKonferencji } from '../sim/events/konferencja.ts';
-import { opisSkutku } from '../sim/events/zdarzenia.ts';
 import { ODPOWIEDZI, OPIS_TRANSPORTU, OPIS_WADY, PROSBY_TEKSTY } from '../content/zycie.ts';
 import { imieAsystenta, radaZmiany, radyAsystenta, wadaAsystenta, znamyWade } from '../sim/club/asystent.ts';
 import { kilometry, kosztPrzejazdu, powodBezTransportu, transport, zmeczenieDroga } from '../sim/club/podroz.ts';
@@ -14,6 +13,7 @@ import { useGra } from '../state/gra.ts';
 import type { Transmisja } from '../state/transmisja.ts';
 import { ile, POZYCJA, zl } from './format.ts';
 import { Buzia } from './obrazki.tsx';
+import { Skutki, znaczek, znaczkiSkutkow, type Znaczek } from './skutki.tsx';
 import { Panel, ZnakPozycji } from './wspolne.tsx';
 
 const znak = (x: number): string => `${x > 0 ? '+' : '−'}${Math.abs(Math.round(x))}`;
@@ -24,17 +24,17 @@ export function ProsbaOWolne({ s }: { s: StanGry }) {
   const z = s.prosba && s.zawodnicy[s.prosba.zawodnik];
   if (!s.prosba || !z) return null;
   const p = PROSBY_TEKSTY[s.prosba.powod];
-  const wybory: readonly [OdpowiedzNaProsbe, string, string][] = [
-    ['zgoda', ODPOWIEDZI.zgoda, `Nie zagra w tym meczu · Jego morale ${znak(PROSBY.zgoda.morale)}`],
-    ['uklad', p.uklad, `Zagra, ale kondycja ${znak(p.kondycja)} · Jego morale ${znak(PROSBY.uklad.morale)}`],
-    ['odmowa', ODPOWIEDZI.odmowa, `Zagra wypoczęty · Jego morale ${znak(PROSBY.odmowa.morale)}, drużyny ${znak(PROSBY.odmowa.druzyna)} · Może i tak nie przyjechać`],
+  const wybory: readonly [OdpowiedzNaProsbe, string, Znaczek[]][] = [
+    ['zgoda', ODPOWIEDZI.zgoda, [znaczek('osoba', 'Nie zagra w tym meczu', -1), znaczek('morale', `Jego morale ${znak(PROSBY.zgoda.morale)}`, PROSBY.zgoda.morale)]],
+    ['uklad', p.uklad, [znaczek('osoba', 'Zagra', 1), znaczek('kondycja', `Kondycja ${znak(p.kondycja)}`, p.kondycja), znaczek('morale', `Jego morale ${znak(PROSBY.uklad.morale)}`, PROSBY.uklad.morale)]],
+    ['odmowa', ODPOWIEDZI.odmowa, [znaczek('osoba', 'Zagra wypoczęty', 1), znaczek('morale', `Jego morale ${znak(PROSBY.odmowa.morale)}`, PROSBY.odmowa.morale), znaczek('morale', `Morale drużyny ${znak(PROSBY.odmowa.druzyna)}`, PROSBY.odmowa.druzyna), znaczek('inne', 'Może i tak nie przyjechać', -1)]],
   ];
   return (
     <section className="panel zdarzenie prosba" aria-label="Prośba o wolne">
       <header><h2>{p.tytul}</h2></header>
       <div className="osoba"><Buzia z={z} rozmiar={56} barwy={mojKlub(s).barwy} /><div><strong>{nazwaZawodnika(z)}</strong><small>{POZYCJA[z.pozycja]}, siła {Math.round(silaZawodnika(z))}, {z.zawod}</small><p>{p.opis.replaceAll('{z}', nazwaZawodnika(z))}</p></div></div>
       <div className="wybory">{wybory.map(([o, tekst, skutek]) => (
-        <button type="button" key={o} onClick={() => { if (!zrob({ typ: 'odpowiedzNaProsbe', odpowiedz: o }).blad) powiedz(useGra.getState().stan!.wiadomosci[0]!.tekst); }}><strong>{tekst}</strong><span>{skutek}</span></button>
+        <button type="button" key={o} onClick={() => { if (!zrob({ typ: 'odpowiedzNaProsbe', odpowiedz: o }).blad) powiedz(useGra.getState().stan!.wiadomosci[0]!.tekst); }}><strong>{tekst}</strong><Skutki lista={skutek} /></button>
       ))}</div>
       <p className="cichy">Możesz też milczeć. Wtedy zagra, ale będzie mu przykro.</p>
     </section>
@@ -60,7 +60,7 @@ export function Konferencja({ s }: { s: StanGry }) {
       {nr === 0 && <p className="cichy">{OKAZJE_KONFERENCJI[s.konferencja.okazja]}</p>}
       <p className="opowiesc">„{p.pytanie}”</p>
       <div className="wybory">{p.odpowiedzi.map((o, i) => (
-        <button type="button" key={o.tekst} onClick={() => odpowiedz(i)}><strong>{o.tekst}</strong><span>{OPIS_TONU[o.ton].nazwa}: {OPIS_TONU[o.ton].opis} · {o.skutki.map((x) => opisSkutku(s, x)).join(' · ')}</span></button>
+        <button type="button" key={o.tekst} onClick={() => odpowiedz(i)}><strong>{o.tekst}</strong><span>{OPIS_TONU[o.ton].nazwa}: {OPIS_TONU[o.ton].opis}</span><Skutki lista={znaczkiSkutkow(s, o.skutki)} /></button>
       ))}</div>
       <p className="cichy">Możesz nie iść na konferencję. Wtedy nic nie zyskasz i nikt Ci niczego nie wypomni.</p>
     </section>
