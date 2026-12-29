@@ -1,6 +1,8 @@
 import { BOISKO, OS } from '../../config/transmisja.ts';
 import { MECZ, MIEJSCA } from '../../config/mecz.ts';
 import { ogranicz } from '../liczby.ts';
+import { broni, celObrony, rozegrajAkcje } from './akcje.ts';
+import { kadrAkcji } from './osAkcji.ts';
 import { los, losZakres, nowyRng, skrot, type Rng } from '../rng/rng.ts';
 import type { Formacja, OpisFazy, Pozycja, StanMeczu, ZdarzenieMeczu } from '../model/typy.ts';
 
@@ -34,6 +36,8 @@ export interface OsFazy {
   dlugosc: number;
   /** Karny albo bezpośredni wolny: skąd leci piłka, w którą stronę i do kiedy kamera stoi za strzelcem. */
   zza?: { x: number; z: number; ka: 1 | -1; do: number };
+  /** Kluczowa akcja: gdzie jest piłka, na co patrzy kamera i do kiedy trzyma ten kadr. */
+  kadr?: { strona: 'atak' | 'obrona'; x: number; z: number; px: number; pz: number; ka: 1 | -1; do: number };
   /** Trener jeszcze wybiera miejsce strzału. */
   czeka?: boolean;
   /** Drużyny wychodzą na boisko przed pierwszym gwizdkiem. */
@@ -86,7 +90,7 @@ function szyk(p: Pozycja, nr: number, ilu: number, pu: number, pv: number, atak:
 
 interface Osoba { nr: number; druzyna: 0 | 1; idx: number; p: Pozycja; wLinii: number; ilu: number }
 
-function obsada(st: StanMeczu, opis: Pick<OpisFazy, 'boisko'>): Osoba[] {
+export function obsada(st: StanMeczu, opis: Pick<OpisFazy, 'boisko'>): Osoba[] {
   const w: Osoba[] = [];
   for (const d of [0, 1] as const) {
     const miejsca = MIEJSCA[st.druzyny[d].taktyka.formacja as Formacja];
@@ -371,6 +375,9 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   const stronaV = los(r) < 0.5 ? -1 : 1;
   let tSkutku = -1;
   let zza: { x: number; z: number; ka: 1 | -1 } | null = null;
+  let kadr: OsFazy['kadr'];
+  /** Strzał z wyborem: gdzie mierzył strzelec, w układzie atakujących. */
+  let mierz: { z: number; y: number; moc: number; jak: 'plasko' | 'gora' | 'rotacja' } | null = null;
 
   function strzel(nr: number, typ: 'strzal' | 'glowka' | 'wolej'): void {
     const bramka = POL * ka;
@@ -398,21 +405,34 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       else if (opis.wynik === 'obrona') tz = bok ? bok * losZakres(r, 1.4, 2.6) : losZakres(r, -0.4, 0.4);
       else if (bok) { tz = bok * losZakres(r, 4.6, 6.5); ty = losZakres(r, 0.4, 2.6); } else { tz = losZakres(r, -1, 1); ty = losZakres(r, 3.6, 5.2); }
     }
+    if (mierz && opis.wynik !== 'blok') {
+      const m = mierz;
+      const bok = Math.sign(m.z) || rog;
+      ty = Math.min(2.15, m.y + losZakres(r, -0.15, 0.25));
+      if (opis.wynik !== 'pudlo') tz = ogranicz(m.z + losZakres(r, -0.3, 0.3), -3.3, 3.3) * ka;
+      else if (Math.abs(m.z) < 3.3 && m.jak === 'gora') { tz = m.z * ka; ty = losZakres(r, 3, 4); } else tz = bok * ogranicz(Math.abs(m.z), losZakres(r, 4.2, 5), 14) * ka;
+      // Bramkarz daleko od linii broni tam, gdzie stoi.
+      if (opis.wynik === 'obrona' && bramkarz >= 0 && os.x[bramkarz]! * ka < POL - 3) { const c = (os.x[bramkarz]! - sx) / (tx - sx); tx = os.x[bramkarz]!; tz = sz + (tz - sz) * ogranicz(c, 0, 1); }
+    }
     uderzenie.ku = [tx, tz];
     const [kx, kz] = strona(nr, tx, tz);
     cel.set(nr, [os.x[nr]! + kx * 0.8, os.z[nr]! + kz * 0.8]);
-    const lot = w?.sposob === 2 ? 0.5 : w?.sposob === 1 ? 1.2 : 1;
+    const lot = mierz ? 0.55 + 0.6 * mierz.moc : w?.sposob === 2 ? 0.5 : w?.sposob === 1 ? 1.2 : 1;
+    const [dlX, dlZ] = [tx - sx, tz - sz];
+    const luk = mierz?.jak === 'rotacja' ? (1.7 * (Math.sign(mierz.z) || 1) * ka) / Math.max(1, Math.hypot(dlX, dlZ)) : 0;
     const dyst = Math.hypot(tx - sx, tz - sz);
     const n = Math.max(2, Math.ceil(dyst / (OS.strzal * lot) / DT));
     if (bramkarz >= 0 && opis.wynik !== 'blok') {
       // Przy golu bramkarz rzuca się za późno albo w złą stronę; przy obronie trafia w tor piłki.
       const zb = opis.wynik === 'obrona' ? tz : w ? (w.bramkarz === w.miejsce ? tz * 0.6 : (w.bramkarz - 1) * 2.6 * ka) : opis.wynik === 'gol' ? tz * losZakres(r, -0.4, 0.45) : tz * 0.4;
-      cel.set(bramkarz, [bramka - 0.9 * ka, ogranicz(zb, -3, 3)]);
+      const wyszedl = mierz && os.x[bramkarz]! * ka < POL - 3;
+      cel.set(bramkarz, wyszedl ? [os.x[bramkarz]!, opis.wynik === 'obrona' ? tz : os.z[bramkarz]! + Math.sign(tz - os.z[bramkarz]!) * 0.8] : [bramka - 0.9 * ka, ogranicz(zb, -3, 3)]);
       if (!w || Math.abs(zb) > 0.6 || opis.wynik === 'obrona') akcje.push({ t: czas() + Math.max(0, (n - 2) * DT), typ: 'interwencja', kto: bramkarz, strona: Math.sign(zb * ka) || 1, ku: [sx, sz] });
     }
     for (let i = 1; i <= n; i++) {
       const u = i / n;
-      krok(() => { os.pilka = [sx + (tx - sx) * u, sy + (ty - sy) * u + Math.sin(Math.PI * u) * (w?.sposob === 2 ? 1.5 : Math.min(1.2, dyst * 0.03)), sz + (tz - sz) * u]; });
+      const s = Math.sin(Math.PI * u);
+      krok(() => { os.pilka = [sx + dlX * u, sy + (ty - sy) * u + s * (w?.sposob === 2 ? 1.5 : mierz?.jak === 'gora' ? 1.4 : Math.min(1.2, dyst * 0.03)), sz + dlZ * u + Math.abs(dlX) * luk * s]; });
     }
     cel.delete(nr);
     tSkutku = czas();
@@ -483,8 +503,89 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     return dostaje;
   }
 
+  /** Zderzenie, leżący, kartka i czas na wstanie. */
+  function poFaulu(kto: number, winny: number): void {
+    akcje.push({ t: czas() + 0.15, typ: 'upadek', kto });
+    tSkutku = czas();
+    cel.clear();
+    nacisk = false;
+    cel.set(kto, [os.x[kto]!, os.z[kto]!]);
+    const kartka = zdarzenia.find((q) => q.typ === 'zolta' || q.typ === 'czerwona');
+    if (kartka && winny >= 0) akcje.push({ t: czas() + 0.7, typ: 'kartka', kto: winny, strona: zdarzenia.some((q) => q.typ === 'czerwona') ? 1 : 0 });
+    const [bx, , bz] = os.pilka;
+    // Tyle trwa upadek i wstanie.
+    for (let i = 0; i < 8; i++) krok(() => { os.pilka = [bx, 0.2, bz]; });
+    cel.clear();
+    os.posiadacz = kto;
+  }
+
+  /** Ostatnie zagranie akcji z wyborem. Wcześniejsze podania i dryblingi widz już zobaczył. */
+  function akcjaZWyborem({ akcja, ruchy }: NonNullable<OpisFazy['akcja']>): void {
+    const w = rozegrajAkcje(akcja, ruchy, true);
+    const x = w.wyniki.at(-1)!;
+    const przed = w.uklady.at(-2)!;
+    const ruch = ruchy[w.wyniki.length - 1];
+    const nr = (id: number) => ludzie.find((o) => st.druzyny[o.druzyna].zawodnicy[o.idx]!.id === id)?.nr ?? -1;
+    const stoj = () => { for (const o of [...przed.koledzy, ...przed.obroncy, ...(przed.bramkarz ? [przed.bramkarz] : [])]) if (nr(o.id) >= 0) cel.set(nr(o.id), pkt(o.u, o.v)); };
+    nacisk = false;
+    kadr = kadrAkcji(akcja.strona, przed, ka);
+    let kto = nr(przed.kto.id);
+    stoj();
+    /** Nasz obrońca albo bramkarz rusza, a rywal prowadzi piłkę dalej. */
+    const starcie = (nasz: number, u: number, v: number, dokad: readonly [number, number]) => {
+      cel.set(nasz, pkt(u, v));
+      cel.set(kto, pkt(...dokad));
+      for (let t = 0; t < 1.5 && (odl(nasz, ...pkt(u, v)) > 0.9 || odl(kto, ...pkt(...dokad)) > 0.6); t += DT) krok(przyNodze(kto));
+    };
+    if (x.stan === 'strzal') {
+      if (akcja.strona === 'obrona' && ruch) {
+        const nasz = nr((ruch.typ === 'bramkarz' ? przed.bramkarz : broni(przed, ruch.typ))?.id ?? -1);
+        const [u, v] = celObrony(ruch.typ === 'bramkarz' ? przed.bramkarz! : broni(przed, ruch.typ)!, ruch);
+        const podaje = x.uklad.kto.id !== przed.kto.id;
+        if (ruch.typ === 'wslizg') akcje.push({ t: czas() + 0.4, typ: 'wslizg', kto: nasz, ku: pkt(u, v) });
+        starcie(nasz, u, v, podaje ? [przed.kto.u + przed.bieg[0] * 2, przed.kto.v + przed.bieg[1] * 2] : [x.uklad.kto.u, x.uklad.kto.v]);
+        if (podaje) { const drugi = nr(x.uklad.kto.id); podaj(kto, drugi, ...pkt(x.uklad.kto.u, x.uklad.kto.v), 'podanie', 'noga'); kto = drugi; }
+      } else if (x.uklad.kto.id !== przed.kto.id) kto = nr(x.uklad.kto.id);
+      mierz = { z: x.ocena.cel[0], y: x.ocena.cel[1], moc: x.ruch.moc, jak: x.ruch.uderzenie ?? 'plasko' };
+      if (!przed.zPowietrza) obroc(kto, ...pkt(POL, mierz.z));
+      strzel(kto, przed.zPowietrza ? 'glowka' : 'strzal');
+      return;
+    }
+    if (x.stan === 'dalej') return;
+    if (x.stan === 'faul' || akcja.strona === 'obrona') {
+      const nasz = nr(x.stan === 'faul' ? x.winny : x.zabral);
+      const bramkarski = ruch?.typ === 'bramkarz';
+      starcie(nasz, ...x.cel, x.cel);
+      akcje.push({ t: czas(), typ: bramkarski && x.stan === 'strata' ? 'interwencja' : 'wslizg', kto: nasz, strona: 1, ku: [os.pilka[0], os.pilka[2]] });
+      if (x.stan === 'faul') return poFaulu(kto, nasz);
+      cel.clear();
+      os.posiadacz = nasz;
+      tSkutku = czas();
+      for (let i = 0; i < 5; i++) krok(przyNodze(nasz));
+      return;
+    }
+    const zabiera = nr(x.zabral);
+    if (zabiera < 0) { wPuste(kto, ...pkt(...x.cel), 'podanie'); tSkutku = czas(); return; }
+    if (ruch?.typ === 'drybling') {
+      starcie(zabiera, ...x.cel, x.cel);
+      akcje.push({ t: czas(), typ: 'wslizg', kto: zabiera, ku: [os.pilka[0], os.pilka[2]] });
+    } else {
+      // Przejmujący wchodzi na tor podania.
+      const [sx, sz] = [os.pilka[0], os.pilka[2]];
+      const [mx, mz] = pkt(...x.cel);
+      const d = Math.max(1, Math.hypot(mx - sx, mz - sz));
+      const u = ruch?.typ === 'dosrodkowanie' ? 1 : ogranicz(((os.x[zabiera]! - sx) * (mx - sx) + (os.z[zabiera]! - sz) * (mz - sz)) / (d * d), 0.25, 1);
+      podaj(kto, zabiera, sx + (mx - sx) * u, sz + (mz - sz) * u, 'podanie', ruch?.typ === 'dosrodkowanie' ? 'glowa' : 'noga');
+    }
+    cel.clear();
+    os.posiadacz = zabiera;
+    tSkutku = czas();
+    for (let i = 0; i < 4; i++) krok(przyNodze(zabiera));
+  }
+
   const strzal = ['gol', 'obrona', 'pudlo', 'blok'].includes(opis.wynik);
-  if (opis.typ === 'karny') {
+  if (opis.akcja) akcjaZWyborem(opis.akcja);
+  else if (opis.typ === 'karny') {
     const [x, z] = pkt(POL - BOISKO.karny, 0);
     if (!seria) for (const o of ludzie) if (o.p !== 'BR' && o.nr !== strzelec) cel.set(o.nr, pkt(POL - 19 - (o.idx % 3) * 1.5, ((o.idx + (o.druzyna === at ? 0.5 : 0)) / 11 - 0.5) * 34));
     if (bramkarz >= 0) cel.set(bramkarz, pkt(POL - 0.4, 0));
@@ -609,18 +710,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
         for (let t = 0; t < OS.dojscieFaul && odl(winny, os.x[kto]!, os.z[kto]!) > OS.zasiegFaul; t += DT) { cel.set(winny, [os.x[kto]!, os.z[kto]!]); cel.set(kto, [os.x[kto]! + ka * 0.5, os.z[kto]!]); krok(przyNodze(kto)); }
         akcje.push({ t: czas(), typ: 'wslizg', kto: winny, ku: [os.x[kto]!, os.z[kto]!] });
       }
-      akcje.push({ t: czas() + 0.15, typ: 'upadek', kto });
-      tSkutku = czas();
-      cel.clear();
-      nacisk = false;
-      cel.set(kto, [os.x[kto]!, os.z[kto]!]);
-      const kartka = zdarzenia.find((q) => q.typ === 'zolta' || q.typ === 'czerwona');
-      if (kartka && winny >= 0) akcje.push({ t: czas() + 0.7, typ: 'kartka', kto: winny, strona: zdarzenia.some((q) => q.typ === 'czerwona') ? 1 : 0 });
-      const [bx, , bz] = os.pilka;
-      // Tyle trwa upadek i wstanie.
-      for (let i = 0; i < 8; i++) krok(() => { os.pilka = [bx, 0.2, bz]; });
-      cel.clear();
-      os.posiadacz = kto;
+      poFaulu(kto, winny);
     } else {
       // Atak: przez środek albo skrzydło pod pole karne.
       const skrzydlo = los(r) < 0.55 ? stronaV * losZakres(r, 16, 27) : losZakres(r, -10, 10);
@@ -678,7 +768,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       if (!seria && zdarzenie.sekunda <= Math.round(opis.odSekundy)) return 0;
       switch (zdarzenie.typ) {
         case 'poczatek': case 'przerwa': case 'taktyka': case 'okrzyk': case 'rozmowa': case 'moment': return 0;
-        case 'gol': case 'obrona': case 'pudlo': case 'blok': case 'faul': case 'karnyGol': case 'karnyPudlo': return skutek;
+        case 'gol': case 'obrona': case 'pudlo': case 'blok': case 'faul': case 'akcja': case 'karnyGol': case 'karnyPudlo': return skutek;
         case 'zolta': return Math.min(koniec, skutek + 0.7);
         case 'czerwona': return Math.min(koniec, skutek + 0.9);
         case 'rozny': case 'wolny': case 'karny': return Math.min(koniec, skutek + 0.5);
@@ -687,7 +777,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     })();
     return { t, zdarzenie };
   }).sort((a, b) => a.t - b.t || a.zdarzenie.sekunda - b.zdarzenie.sekunda);
-  return { klatki, akcje: akcje.sort((a, b) => a.t - b.t), znaczniki, ciecie: odGwizdka, dlugosc: koniec, ...(zza && { zza: { ...zza, do: tSkutku + 1.3 } }) };
+  return { klatki, akcje: akcje.sort((a, b) => a.t - b.t), znaczniki, ciecie: odGwizdka, dlugosc: koniec, ...(zza && { zza: { ...zza, do: tSkutku + 1.3 } }), ...(kadr && { kadr: { ...kadr, do: tSkutku + 0.8 } }) };
 }
 
 /** Pozycje w chwili `t` fazy, płynnie między klatkami. Wynik trafia do podanego bufora. */

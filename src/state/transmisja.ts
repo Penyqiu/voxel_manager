@@ -1,10 +1,12 @@
 import { TRANSMISJA } from '../config/transmisja.ts';
 import { interpoluj, klatkiFazy, LUDZI, nowaOs, ustawkaRzutu, wejscieDruzyn, type OsFazy, type StanOsi } from '../sim/match/os.ts';
 import { MECZ } from '../config/mecz.ts';
-import { krokMeczu, rzutPrzedNami, sprawdzOkrzyk, sprawdzRozmowe, sprawdzZmiane } from '../sim/match/silnik.ts';
+import { akcjaPrzedNami, krokMeczu, rzutPrzedNami, sprawdzOkrzyk, sprawdzRozmowe, sprawdzZmiane } from '../sim/match/silnik.ts';
 import type { CzekaRzut } from '../sim/match/rzuty.ts';
+import { rozegrajAkcje } from '../sim/match/akcje.ts';
+import { klatkiRuchu, ustawkaAkcji } from '../sim/match/osAkcji.ts';
 import { RZUTY } from '../config/rzuty.ts';
-import type { DecyzjaMeczu, Moment, OpisFazy, PrzebiegMeczu, StanMeczu, StatyDruzyny, Ton, ZdarzenieMeczu } from '../sim/model/typy.ts';
+import type { Akcja, DecyzjaMeczu, Moment, OpisFazy, PrzebiegMeczu, RuchAkcji, StanMeczu, StatyDruzyny, Ton, Uklad, ZdarzenieMeczu } from '../sim/model/typy.ts';
 
 const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo']);
 
@@ -51,6 +53,10 @@ export class Transmisja {
   zRzutami = false;
   /** Piłka stoi na wapnie i czeka na wybór trenera. */
   rzut: CzekaRzut | null = null;
+  /** Czy oddawać graczowi kluczowe akcje na boisku. Bez tego zawodnicy decydują sami. */
+  zAkcjami = false;
+  /** Kluczowa akcja: dotychczasowe zagrania i to, co jest teraz na boisku. `trwa` oznacza, że zawodnicy jeszcze biegną. */
+  akcja: { a: Akcja; ruchy: RuchAkcji[]; uklad: Uklad; trwa: boolean } | null = null;
   private wolnych = 0;
   /** Statystyki sprzed bieżącej fazy, żeby liczby nie zdradzały strzału przed strzałem. */
   staty: [StatyDruzyny, StatyDruzyny];
@@ -144,6 +150,16 @@ export class Transmisja {
         return;
       }
     }
+    if (this.zAkcjami && !this.decyzje.some((d) => d.faza === this.stan.faza && d.akcja !== undefined)) {
+      const a = akcjaPrzedNami(this.stan, this.decyzje, this.strona);
+      if (a) {
+        this.akcja = { a, ruchy: [], uklad: a.uklad, trwa: !this.bezKlatek };
+        if (!this.bezKlatek) this.pokazRuch(ustawkaAkcji(this.osStan, this.stan, this.atakuje(a), a));
+        this.poSkoku = false;
+        this.wersja++;
+        return;
+      }
+    }
     this.staty = this.kopiaStatow();
     this.przebieg = { przewaga: [...this.stan.przebieg.przewaga], strzaly: [...this.stan.przebieg.strzaly] };
     const od = this.stan.zdarzenia.length;
@@ -162,7 +178,7 @@ export class Transmisja {
     this.ujawnione = 0;
     this.tempo = 1;
     // Pierwszą fazę widać zawsze, żeby drużyny wyszły na boisko.
-    const pomin = this.waznyTryb && !this.wazna(nowe) && (opis.nr > 0 || this.bezKlatek);
+    const pomin = this.waznyTryb && !this.wazna(nowe) && !opis.akcja && (opis.nr > 0 || this.bezKlatek);
     if (this.bezKlatek || pomin) {
       this.os = null;
       this.dlugosc = pomin ? TRANSMISJA.pominieta : TRANSMISJA.tekstFaza + (this.wazna(nowe) ? TRANSMISJA.tekstZdarzenie : 0);
@@ -180,6 +196,40 @@ export class Transmisja {
     this.dlugosc = this.os.dlugosc;
     if (nowe.every((z) => SPOKOJNE.has(z.typ))) this.tempo = TRANSMISJA.tempoSpokojnej;
     this.znaczniki = this.os.znaczniki;
+  }
+
+  private atakuje(a: Akcja): 0 | 1 {
+    return a.strona === 'atak' ? this.strona : this.strona === 0 ? 1 : 0;
+  }
+  private pokazRuch(os: OsFazy): void {
+    this.os = os;
+    this.t = 0;
+    this.dlugosc = os.dlugosc;
+    this.tempo = 1;
+    if (os.ciecie) this.ciecia++;
+  }
+
+  /** Zagranie w kluczowej akcji. Bez zagrania resztę robią zawodnicy. */
+  zagraj(r: RuchAkcji | null): void {
+    const k = this.akcja;
+    if (!k || k.trwa) return;
+    if (r) {
+      const w = rozegrajAkcje(k.a, [...k.ruchy, r]);
+      const x = w.wyniki[k.ruchy.length];
+      if (!x) return;
+      const przed = k.uklad;
+      k.ruchy.push(r);
+      if (x.stan === 'dalej') {
+        k.uklad = x.uklad;
+        if (!this.bezKlatek) { k.trwa = true; this.pokazRuch(klatkiRuchu(this.osStan, this.stan, this.atakuje(k.a), przed, x.uklad, r)); }
+        this.wersja++;
+        return;
+      }
+    }
+    this.decyzje.push({ faza: this.stan.faza, akcja: k.ruchy });
+    this.akcja = null;
+    this.wersja++;
+    this.nastepnaFaza();
   }
 
   /** Pokazuje wejście drużyn przed pierwszą fazą. Wołane raz, przez ekran meczu. */
@@ -205,6 +255,15 @@ export class Transmisja {
     }
     let zostalo = dt * this.predkosc;
     while (zostalo > 0 && !this.koniec && !this.stoi) {
+      if (this.akcja) {
+        const krok = Math.min(zostalo, this.dlugosc - this.t);
+        this.t += krok;
+        zostalo -= krok;
+        if (this.t < this.dlugosc - 1e-6) return;
+        this.akcja.trwa = false;
+        this.wersja++;
+        return;
+      }
       if (this.powtorka) {
         const krok = Math.min(zostalo * TRANSMISJA.powtorkaTempo, this.powtorka.do - this.powtorka.t);
         this.powtorka.t += krok;
@@ -253,6 +312,8 @@ export class Transmisja {
     this.pauza = false;
     this.zMomentami = false;
     this.zRzutami = false;
+    this.zAkcjami = false;
+    if (this.akcja) { this.akcja.trwa = false; this.zagraj(null); }
     if (this.rzut) this.wybierzRzut(0);
     if (this.moment) this.wybierzWMomencie(0);
     if (this.szatnia) this.wyjdzZSzatni(null);
@@ -292,9 +353,13 @@ export class Transmisja {
   }
 
   private get stoi(): boolean {
-    return this.szatnia || this.moment !== null || this.rzut !== null;
+    return this.szatnia || this.moment !== null || this.rzut !== null || (this.akcja !== null && !this.akcja.trwa);
   }
 
+  /** Czy kamera stoi jeszcze przy kluczowej akcji: od jej początku do skutku. */
+  get przyAkcji(): boolean {
+    return this.akcja !== null || (this.os?.kadr !== undefined && this.t < this.os.kadr.do);
+  }
   get trwaPowtorka(): boolean {
     return this.powtorka !== null;
   }
@@ -309,9 +374,14 @@ export class Transmisja {
     return { ludzie: this.bufor, pilka, os: this.os, t, powtorka: this.powtorka !== null, ujecie: this.nrPowtorki };
   }
 
-  /** Numer fazy, od której zadziała następna decyzja. */
+  /** Numer fazy, od której zadziała następna decyzja. Trwająca akcja jest już rozpisana, więc krzyk z ławki trafi do następnej. */
   get fazaDecyzji(): number {
-    return this.stan.faza;
+    return this.stan.faza + (this.akcja ? 1 : 0);
+  }
+
+  /** Czy decyzja jest już wydana, ale silnik jeszcze jej nie wykonał. */
+  czeka(d: DecyzjaMeczu): boolean {
+    return d.faza >= this.stan.faza;
   }
 
   /** Dodaje korektę. Działa od następnej fazy; wcześniejszy przebieg się nie zmienia. */
@@ -319,7 +389,7 @@ export class Transmisja {
     if (this.koniec || this.stan.koniec) return 'Mecz się skończył.';
     if (d.zmiana) {
       const moja = this.stan.druzyny[this.strona];
-      const czekajace = this.decyzje.filter((x) => x.faza === this.fazaDecyzji && x.zmiana).map((x) => x.zmiana!);
+      const czekajace = this.decyzje.filter((x) => this.czeka(x) && x.zmiana).map((x) => x.zmiana!);
       if (czekajace.length >= moja.zmiany) return 'Nie masz już zmian.';
       if (czekajace.some((x) => x.schodzi === d.zmiana!.schodzi || x.wchodzi === d.zmiana!.wchodzi)) return 'Ten zawodnik już czeka na zmianę.';
       const blad = sprawdzZmiane(moja, d.zmiana.schodzi, d.zmiana.wchodzi);
@@ -327,12 +397,12 @@ export class Transmisja {
     }
     if (d.okrzyk) {
       if (this.stan.seria) return 'W karnych krzyk nie pomoże.';
-      if (this.decyzje.some((x) => x.faza === this.fazaDecyzji && x.okrzyk)) return 'Drużyna już to słyszała.';
+      if (this.decyzje.some((x) => this.czeka(x) && x.okrzyk)) return 'Drużyna już to słyszała.';
       const blad = sprawdzOkrzyk(this.stan.druzyny[this.strona], this.stan.sekunda);
       if (blad) return { brak: 'Głos już zdarty: nie masz więcej okrzyków w tym meczu.', trwa: 'Poprzedni okrzyk jeszcze działa.', zaWczesnie: 'Drużyna musi odetchnąć. Spróbuj za kilka minut.' }[blad];
     }
     if (d.lawka) {
-      if (this.decyzje.some((x) => x.faza === this.fazaDecyzji && x.lawka)) return 'Jedna rozmowa naraz.';
+      if (this.decyzje.some((x) => this.czeka(x) && x.lawka)) return 'Jedna rozmowa naraz.';
       const blad = sprawdzRozmowe(this.stan);
       if (blad) return { brak: 'Sędzia nie chce już z Tobą rozmawiać.', trybuny: 'Z trybun nikt Cię nie usłyszy.', zaWczesnie: 'Dopiero co rozmawialiście. Odczekaj kilka minut.' }[blad];
     }

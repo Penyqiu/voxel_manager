@@ -12,7 +12,7 @@ test('zmiana i korekta taktyki działają, a wynik na ekranie trafia do ligi', a
   await doMeczu(page);
   await expect(page.locator('canvas')).toBeVisible();
   // Ten test liczy decyzje, więc chwile meczowe rozstrzyga asystent. Mają osobny test niżej.
-  await page.evaluate(() => { window.__gra.getState().mecz!.zMomentami = false; window.__gra.getState().mecz!.zRzutami = false; });
+  await page.evaluate(() => { window.__gra.getState().mecz!.zMomentami = false; window.__gra.getState().mecz!.zRzutami = false; window.__gra.getState().mecz!.zAkcjami = false; });
   await page.keyboard.press('4');
   await page.waitForFunction(() => window.__gra.getState().mecz!.sekunda > 1200, null, { timeout: 60_000 });
   const przed = await page.evaluate(() => window.__gra.getState().mecz!.zdarzenia.map((z) => `${z.sekunda}${z.typ}`));
@@ -86,7 +86,7 @@ test('w kluczowej chwili mecz staje, a wybór trafia do relacji i do wyniku', as
   await nowaGra(page, 'chwile');
   await doMeczu(page);
   const panel = page.getByLabel('Decyzja trenera');
-  await page.evaluate(() => { const t = window.__gra.getState().mecz!; for (let i = 0; i < 9000 && !t.moment; i++) { if (t.szatnia) t.wyjdzZSzatni('spokojna'); if (t.rzut) t.wybierzRzut(0); t.tik(1); } });
+  await page.evaluate(() => { const t = window.__gra.getState().mecz!; t.zAkcjami = false; for (let i = 0; i < 9000 && !t.moment; i++) { if (t.szatnia) t.wyjdzZSzatni('spokojna'); if (t.rzut) t.wybierzRzut(0); t.tik(1); } });
   await expect(panel).toBeVisible();
   const faza = await page.evaluate(() => window.__gra.getState().mecz!.stan.faza);
   await page.waitForTimeout(600);
@@ -107,7 +107,7 @@ test('przy karnym mecz staje, a wybór z klawiatury trafia do wyniku', async ({ 
   const panel = page.getByLabel('Wybór rzutu');
   await page.evaluate(() => {
     const t = window.__gra.getState().mecz!;
-    t.zMomentami = false;
+    t.zMomentami = false; t.zAkcjami = false;
     // Rywal dostaje karnego, a potem my: oba razy gra ma zapytać.
     t.stan.nastepna = { typ: 'karny', druzyna: t.strona === 0 ? 1 : 0, kontra: 0 };
     for (let i = 0; i < 900 && !t.rzut; i++) t.tik(0.5);
@@ -143,6 +143,7 @@ test('mecz pucharowy pokazuje rundę, a wynik i karne trafiają do raportu', asy
   await expect(page.locator('.mecz')).toBeVisible();
   const w = await page.evaluate(() => {
     const t = window.__gra.getState().mecz!;
+    t.zAkcjami = false;
     for (let i = 0; i < 9000 && !t.szatnia; i++) { if (t.moment) t.wybierzWMomencie(0); if (t.rzut) t.wybierzRzut(0); t.tik(1); }
     t.wyjdzZSzatni('ostra');
     t.doKonca();

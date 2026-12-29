@@ -91,6 +91,8 @@ export class Scena {
   private czas = 0;
   private ostatniePilka: [number, number, number] = [0, 0.2, 0];
   private byloZza = false;
+  private readonly blisko = 1;
+  private readonly pomocniczy = new Vector3();
   private bylaPowtorka = false;
   emocje = 0;
   kamera: Kamera = 'tv';
@@ -354,7 +356,8 @@ export class Scena {
     const [bx, by, bz] = this.ostatniePilka;
     let kat: number = K.tv.kat;
     const zza = k?.os?.zza && k.t < k.os.zza.do && !k.powtorka && this.kamera === 'tv' ? k.os.zza : null;
-    if ((zza !== null) !== this.byloZza) { this.byloZza = zza !== null; this.skok = true; }
+    const kadr = k?.os?.kadr && k.t < k.os.kadr.do && !k.powtorka && this.kamera !== 'obrot' ? k.os.kadr : null;
+    if ((zza !== null || kadr !== null) !== this.byloZza) { this.byloZza = !this.byloZza; this.skok = true; }
     // Po golu operator szuka strzelca.
     const cieszy = this.kamera === 'tv' && !k?.powtorka ? k?.os?.akcje.find((a) => a.typ === 'radosc' && a.strona !== undefined && k.t > a.t + 0.5 && !Number.isNaN(this.ciala.x[a.kto]!)) : undefined;
     if (!k || this.kamera === 'obrot') {
@@ -386,6 +389,14 @@ export class Scena {
       this.polozenie.set(strona * Math.min(BOISKO.dlugosc / 2 - 24, xb - 9), K.powtorka.y, Math.max(bz * 0.6, 0) + K.powtorka.odleglosc);
       this.patrz.set(strona * (xb * 0.6 + (BOISKO.dlugosc / 2) * 0.4), 1.2 + by * 0.3, bz * 0.6);
       kat = K.powtorka.kat;
+    } else if (kadr) {
+      const u = K.akcja[kadr.strona];
+      const [dx, dz] = [kadr.px - kadr.x, kadr.pz - kadr.z];
+      const d = Math.hypot(dx, dz) || 1;
+      if (kadr.strona === 'atak') this.polozenie.set(kadr.x - (dx / d) * u.za, u.y, kadr.z - (dz / d) * u.za);
+      else this.polozenie.set((BOISKO.dlugosc / 2 + u.za) * kadr.ka, u.y, kadr.z * 0.35);
+      this.patrz.set(kadr.px, 0.8 - u.wDol, kadr.pz);
+      kat = u.kat;
     } else if (zza) {
       // Karny z oczu strzelca: kamera stoi za piłką i patrzy w bramkę.
       const bramka = (BOISKO.dlugosc / 2) * zza.ka;
@@ -415,9 +426,26 @@ export class Scena {
     this.cel.lerp(this.patrz, k ? t : 1);
     this.skok = false;
     // Wąskie okno potrzebuje szerszego kąta, żeby nie ucinać bramek.
+    const blisko = kadr?.strona === 'obrona' ? K.akcja.obrona.odcina : this.blisko;
+    if (this.kam.near !== blisko) { this.kam.near = blisko; this.kam.updateProjectionMatrix(); }
     const f = Math.min(75, kat * Math.max(1, 1.5 / this.kam.aspect));
     if (Math.abs(this.kam.fov - f) > 0.01) { this.kam.fov = t === 1 || !k ? f : this.kam.fov + (f - this.kam.fov) * t; this.kam.updateProjectionMatrix(); }
     this.kam.lookAt(this.cel);
+  }
+
+  /** Punkt świata na płótnie, w pikselach CSS. Null, gdy jest za kamerą. */
+  naEkran(x: number, y: number, z: number): [number, number] | null {
+    const c = this.renderer.domElement;
+    const p = this.pomocniczy.set(x, y, z).project(this.kam);
+    return p.z > 1 ? null : [((p.x + 1) / 2) * c.clientWidth, ((1 - p.y) / 2) * c.clientHeight];
+  }
+  /** Miejsce murawy pod punktem płótna. Null nad horyzontem. */
+  naBoisko(px: number, py: number): [number, number] | null {
+    const c = this.renderer.domElement;
+    const p = this.pomocniczy.set((px / c.clientWidth) * 2 - 1, 1 - (py / c.clientHeight) * 2, 0.5).unproject(this.kam).sub(this.kam.position);
+    if (p.y >= -1e-4) return null;
+    const t = -this.kam.position.y / p.y;
+    return [this.kam.position.x + p.x * t, this.kam.position.z + p.z * t];
   }
 
   staty(): { wywolania: number; trojkaty: number; geometrie: number; tekstury: number } {

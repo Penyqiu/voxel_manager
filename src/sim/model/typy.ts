@@ -701,7 +701,44 @@ export type StrefaCzynnika = 'sila' | 'taktyka' | 'zmeczenie' | 'oslabienie' | '
 export type TypZdarzeniaMeczu =
   | 'poczatek' | 'przerwa' | 'koniec' | 'gol' | 'obrona' | 'pudlo' | 'blok' | 'faul'
   | 'zolta' | 'czerwona' | 'kontuzja' | 'zmiana' | 'karny' | 'rozny' | 'wolny' | 'taktyka' | 'walkower'
-  | 'okrzyk' | 'rozmowa' | 'lawka' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo';
+  | 'okrzyk' | 'rozmowa' | 'lawka' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo' | 'akcja';
+
+/** Zagranie wybrane przez gracza w kluczowej sytuacji: trzy ostatnie dotyczą obrony. */
+export type TypRuchu = 'strzal' | 'podanie' | 'drybling' | 'dosrodkowanie' | 'wslizg' | 'krycie' | 'bramkarz';
+export type Uderzenie = 'plasko' | 'gora' | 'rotacja';
+export interface RuchAkcji {
+  typ: TypRuchu;
+  /** Kąt w radianach: zero to na wprost bramki rywala (w obronie: od własnej bramki), dodatni w prawo. */
+  kat: number;
+  /** Od 0 do 1. */
+  moc: number;
+  uderzenie?: Uderzenie;
+}
+export type RodzajAkcji = 'sam' | 'przewaga' | 'szesnastka' | 'skrzydlo';
+/** Cechy w danej chwili, po zmęczeniu i formie, liczone od poziomu ligi. */
+export type CechyAkcji = Pick<Cechy, 'strzal' | 'technika' | 'podania' | 'szybkosc' | 'obrona' | 'bramkarstwo'>;
+export interface OsobaAkcji { id: number; u: number; v: number; c: CechyAkcji }
+/** Kto gdzie stoi, w metrach od środka boiska w stronę atakowanej bramki (u) i w prawo (v). */
+export interface Uklad {
+  kto: OsobaAkcji;
+  bieg: [u: number, v: number];
+  koledzy: OsobaAkcji[];
+  obroncy: OsobaAkcji[];
+  bramkarz: OsobaAkcji | null;
+  /** Piłka spada z dośrodkowania: zostaje strzał głową. */
+  zPowietrza: boolean;
+}
+export interface Akcja {
+  /** Czy drużyna gracza atakuje, czy broni. */
+  strona: 'atak' | 'obrona';
+  rodzaj: RodzajAkcji;
+  /** Szansa gola wyliczona przez silnik, gdy gracz nic nie wybierze. */
+  p: number;
+  seed: number;
+  uklad: Uklad;
+  /** Kto jest na boisku po zmianach z tej fazy. */
+  boisko?: [number[], number[]];
+}
 
 export interface ZdarzenieMeczu {
   faza: number;
@@ -723,6 +760,8 @@ export interface ZdarzenieMeczu {
   moment?: { typ: TypMomentu; wybor: number; udany?: boolean };
   /** Strony wybrane przy karnym albo wolnym. */
   rzut?: { miejsce: MiejsceRzutu; bramkarz: MiejsceRzutu; sposob: SposobRzutu };
+  /** Akcja z wyborem gracza skończyła się bez strzału: które zagranie ją zamknęło. */
+  akcja?: TypRuchu;
 }
 
 export interface StatyDruzyny {
@@ -858,6 +897,8 @@ export interface OpisFazy {
   rzut?: { miejsce: MiejsceRzutu; bramkarz: MiejsceRzutu; sposob: SposobRzutu };
   /** Strzał w serii rzutów karnych po meczu pucharowym. */
   seria?: boolean;
+  /** Akcja rozegrana według wyborów gracza. */
+  akcja?: { akcja: Akcja; ruchy: RuchAkcji[] };
 }
 
 /** Przewaga w odcinkach po pięć minut (dodatnia: gospodarze) i wszystkie strzały. */
@@ -891,6 +932,8 @@ export interface StanMeczu {
   lawka?: { strona: 0 | 1; rng: Rng; zostalo: number; od: number; uwagi: number; wyrzucony: boolean };
   /** Karne i wolne drużyny gracza. Mają własne losy, a `kod` to wybór na bieżącą fazę. */
   rzuty?: { strona: 0 | 1; rng: Rng; kod: number };
+  /** Akcje z wyborem na boisku: ile już było, od której sekundy może być następna i wybory na bieżącą fazę. */
+  akcje?: { strona: 0 | 1; seed: number; atak: number; obrona: number; od: number; ruchy: RuchAkcji[] | null; podglad?: Akcja | true };
   /** Dane do wykresów po meczu. Niczego nie rozstrzygają. */
   przebieg: PrzebiegMeczu;
   /** Drużyna, której bramka stoi pusta w następnej fazie. */
@@ -907,6 +950,8 @@ export interface DecyzjaMeczu {
   moment?: number;
   /** Karny albo wolny w tej fazie: miejsce i sposób strzału albo strona bramkarza. */
   rzut?: number;
+  /** Zagrania w kluczowej akcji tej fazy. Pusta lista zostawia ją zawodnikom. */
+  akcja?: RuchAkcji[];
   /** Działa tylko w fazie, która zaczyna drugą połowę. */
   rozmowa?: Ton;
   taktyka?: Partial<Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie' | 'ostrosc' | 'autoZmiany'>>;

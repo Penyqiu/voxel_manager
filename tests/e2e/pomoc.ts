@@ -39,6 +39,7 @@ export const zmien = (page: Page, f: (s: StanGry) => void): Promise<void> =>
 export async function odpowiadajWChwilach(page: Page): Promise<void> {
   await page.addLocatorHandler(page.getByLabel('Decyzja trenera'), (panel) => panel.locator('.wybory button').first().click());
   await page.addLocatorHandler(page.getByLabel('Wybór rzutu'), (panel) => panel.locator('.bramka button').first().click());
+  await page.addLocatorHandler(page.getByLabel('Akcja na boisku'), (panel) => panel.getByRole('button', { name: 'Zostaw zawodnikom' }).click());
 }
 
 export const dalej = (page: Page) => page.locator('.dalej button');

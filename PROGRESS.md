@@ -146,8 +146,36 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 | Faulować! | 49,9 | 14,9 | **51,9** | 87,8 |
 | Na czas! | 49,4 | 12,0 | 50,3 | **88,3** |
 
+### Decyzje na boisku
+
+W kluczowych sytuacjach gra staje i pyta o zagranie: strzał, podanie, drybling, dośrodkowanie, a w obronie wślizg, krycie albo wyjście bramkarza. Celuje się przeciągnięciem po boisku, suwakiem albo strzałkami. Działa w 3D, na telefonie i na schemacie w relacji tekstowej.
+
+Pomiar `balans-akcji`, 1200 meczów równych drużyn na styl, średnio 2,9 akcji w ataku i 1,9 w obronie:
+
+| Gracz | gol z akcji | gol rywala z akcji | punkty na mecz |
+|---|---|---|---|
+| bez decyzji | 12,5% | 13,9% | 1,42 |
+| klika na ślepo | 2,8% | 15,5% | 1,17 |
+| zwykły, z ludzkim błędem | 12,2% | 12,9% | 1,42 |
+| liczy wszystko idealnie | 23,0% | 7,0% | 1,69 |
+
+„Zwykły” to program udający człowieka, a nie prawdziwy gracz.
+
+Płynność z włączonymi decyzjami, Intel UHD, 1080p: średnio 126 FPS (stadion 0) i 95 FPS (stadion 7), 25 wywołań rysowania.
+
+Po przeglądzie i około 1000 losowych meczów z przypadkowymi kliknięciami poprawione:
+
+- zmiana zlecona tuż przed akcją mogła wywalić animację, bo wchodzący nie miał miejsca na boisku,
+- akcja oddana zawodnikom często znikała bez pokazania skutku,
+- drugi okrzyk albo zmiana wydane w trakcie akcji mogły przepaść po cichu,
+- wpis o stracie z akcji wyskakiwał z relacji na dół ekranu,
+- po utracie obrazu 3D w trakcie akcji nie było czym celować,
+- z klawiatury dało się wycelować daleko poza boisko,
+- na dużym stadionie trybuna zasłaniała widok w obronie.
+
 ## Uwagi do balansu
 
+- Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
 - Trudność poziomów ustawia `TRUDNOSC` w `src/config/otoczenie.ts`. Najmocniej działa `rywal`: na twardym zmiana z 2 na 2,5 zauważalnie zmniejsza liczbę awansów do Ekstraklasy.
 - B-klasa odbiega od wzoru finansów z planu o 689 zł na sezon przy granicy 700 zł. Po zmianie frekwencji lub premii sprawdź to najpierw.
 - Losowy automat zawsze kończy rozwiązaniem klubu.
@@ -155,6 +183,8 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 
 ## Do sprawdzenia ręcznie
 
+- Czy decyzje na boisku wciągają, czy pięć na mecz to dobra liczba i czy bez procentów wiadomo, co jest dobrym wyborem.
+- Czy celowanie palcem na prawdziwym telefonie jest wygodne.
 - Czy prośby o wolne są prawdziwym dylematem i czy nie przychodzą za często.
 - Czy ktoś w ogóle wybierze prywatne auta i czy zagubiony zawodnik bawi, a nie złości.
 - Czy z dziennika asystenta da się wyczuć, kiedy go słuchać.

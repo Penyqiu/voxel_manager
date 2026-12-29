@@ -32,6 +32,7 @@ import { oprawaMeczu, wygladLudzi } from '../../state/widokMeczu.ts';
 import { maWebGL, type Kamera, type Scena } from '../../view3d/scena.ts';
 import { Plotno, type Pomiar } from '../Plotno.tsx';
 import { Herb } from '../herb.tsx';
+import { AkcjaNaBoisku } from '../Akcja.tsx';
 import { Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
 import { Buzia } from '../obrazki.tsx';
@@ -123,7 +124,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   useEffect(() => { if (scena.current) scena.current.kamera = kamera; }, [kamera, bez3d]);
 
   const okrzyk = t.stan.druzyny[ja].okrzyk;
-  const czekaOkrzyk = t.decyzje.find((x) => x.faza === t.fazaDecyzji && x.okrzyk)?.okrzyk;
+  const czekaOkrzyk = t.decyzje.find((x) => t.czeka(x) && x.okrzyk)?.okrzyk;
   const zostaloOkrzykow = t.stan.druzyny[ja].okrzykow - (czekaOkrzyk ? 1 : 0);
   const tytul = m.europa ? `${PUCHARY_EUROPY[s.europa!.typ].nazwa}, ${RUNDY_EUROPY[m.kolejka]}` : m.puchar ? `Puchar gminny, ${RUNDY[m.kolejka]}` : jestDerby(s, m) ? 'Derby' : '';
   const spozniony = zagubiony(s, m);
@@ -141,7 +142,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     </div>
   );
   return (
-    <main className={`mecz ${bez3d ? 'tekstowy' : ''}`}>
+    <main className={`mecz ${bez3d ? 'tekstowy' : ''} ${t.przyAkcji ? 'w-akcji' : ''}`}>
       <div className="ekran-meczu">
         {bez3d ? (
           <div className="tabela relacja-tekstowa">
@@ -155,7 +156,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
             <Plotno opcje={opcje} scenaRef={scena} klatka={krok} naBlad={() => setBez3d(true)} pomiar={u.licznikFps ? setPomiar : undefined} opis={`Mecz ${pelnaNazwa(dom)} i ${pelnaNazwa(gosc)} w widoku 3D. Przebieg opisuje relacja obok.`} />
             {tablica}
             {t.trwaPowtorka && <p className="plakietka powtorka">POWTÓRKA <button type="button" onClick={() => t.pomin()}>Pomiń</button></p>}
-            {t.przewija && !t.pauza && !t.szatnia && !t.moment && !t.rzut && <p className="plakietka">Przewijamy do następnej ważnej akcji</p>}
+            {t.przewija && !t.pauza && !t.szatnia && !t.moment && !t.rzut && !t.akcja && <p className="plakietka">Przewijamy do następnej ważnej akcji</p>}
             {t.wejscie && <Sklady s={s} t={t} kluby={[dom, gosc]} barwy={oprawa.barwy} odswiez={() => odswiez((n) => n + 1)} />}
             {t.pauza && !t.koniec && <p className="plakietka">PAUZA</p>}
             {ostatni && !t.wejscie && (strzelec ? <div className="podpis gol belka-strzelca" key={ostatni.i}><Buzia z={strzelec} rozmiar={54} barwy={oprawa.barwy[ostatni.z.druzyna]} /><p><b>{nazwaZawodnika(strzelec)}</b><small>{minuta(ostatni.z.sekunda)}'. {ostatni.z.druzyna ? gosc.nazwa : dom.nazwa}, gol w sezonie: {strzelec.stat.gole + golWMeczu}</small><span>{ostatni.tekst}</span></p></div>
@@ -167,6 +168,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
           </>
         )}
         {t.szatnia && <Szatnia t={t} odswiez={() => odswiez((n) => n + 1)} />}
+        {t.akcja && !t.akcja.trwa && <AkcjaNaBoisku key={`akcja-${t.stan.faza}-${t.akcja.ruchy.length}`} t={t} s={s} scena={bez3d ? null : scena} odswiez={() => odswiez((n) => n + 1)} />}
         {t.rzut && <Rzut key={`rzut-${t.stan.faza}`} t={t} s={s} odswiez={() => odswiez((n) => n + 1)} />}
         {t.moment && <Chwila key={t.stan.faza} t={t} s={s} odswiez={() => odswiez((n) => n + 1)} />}
         <div className="sterowanie okrzyki" role="group" aria-label="Okrzyki z ławki">
@@ -287,7 +289,7 @@ function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () =
   const powiedz = useGra((g) => g.powiedz);
   const d = t.stan.druzyny[t.strona];
   const rywalId = t.stan.druzyny[t.strona === 0 ? 1 : 0].klubId;
-  const czekaja = t.decyzje.filter((x) => x.faza === t.fazaDecyzji);
+  const czekaja = t.decyzje.filter((x) => t.czeka(x));
   const obecna: Taktyka = Object.assign({ ...d.taktyka }, ...czekaja.map((x) => x.taktyka ?? {}));
   const [plan, setPlan] = useState<Partial<Taktyka>>({});
   const [schodzi, setSchodzi] = useState<number | null>(null);

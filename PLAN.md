@@ -214,6 +214,17 @@ Suwaki mają trzy poziomy. Pojedyncze ustawienie zmienia siłę kroku o najwyże
 - Pełny mecz trwa niecałe 9 minut przy x1. Tryb ważnych akcji, włączony domyślnie, skraca go do około 105 sekund.
 - Mecze innych klubów nie tworzą pozycji.
 
+### 6.7.1 Decyzje na boisku
+
+W kluczowych sytuacjach gra oddaje graczowi głos: najwyżej 3 razy w ataku i 2 razy w obronie na mecz. Zasady są w `src/sim/match/akcje.ts`, liczby w `src/config/akcje.ts`.
+
+- Silnik zagląda do następnej fazy na kopii stanu. Gdy ma w niej paść ważny strzał z gry (kontra, końcówka przy bliskim wyniku albo część zwykłych), faza czeka na wybór.
+- Atak: strzał (dołem, górą, podkręcony), podanie do kolegi, drybling, dośrodkowanie. Udane zagranie oddaje następną decyzję, razem najwyżej trzy.
+- Obrona: wślizg, krycie, wyjście bramkarza. Jedna decyzja na sytuację.
+- O szansie decyduje miejsce zawodników, kąt, moc i cechy. Dobry strzelec ma mniejszy rozrzut, obrońca na torze blokuje, spóźniony wślizg to faul.
+- Punktem wyjścia jest szansa gola z silnika, więc taktyka i siła drużyny nadal są najważniejsze.
+- Bez wyboru albo po „Zostaw zawodnikom” na pierwszym pytaniu mecz jest identyczny jak bez tej funkcji. Oddaną akcję widz i tak ogląda do końca, z tego samego kadru.
+
 ### 6.8 Raport po meczu
 
 Każdy mecz zapisuje wkład czynników w powodzenie faz: siła formacji, taktyka, zmęczenie, osłabienie, skuteczność, bramkarz.
@@ -640,6 +651,10 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Nowe ruchy z piłką są tylko obrazem. Silnik nadal liczy podanie, stratę albo strzał, a oś czasu wybiera, jak to wygląda | przyjęte po wersji 1.0 |
 | Szatnia ma cztery standardy, po jednym na dwie ligi. Puchary na półce to te zdobyte przez obecny klub | przyjęte po wersji 1.0 |
 | Ceremonia jest tłem ekranu przełomowego, więc nie trzeba na nią czekać. Nie ma jej w trybie tekstowym ani po wyzwaniach | przyjęte po wersji 1.0 |
+| Decyzje na boisku pojawiają się tylko przed strzałem z gry, bo to jedyny moment, w którym jedna decyzja zmienia wynik. Liczba strzałów zależy od taktyki, więc taktyka decyduje też o liczbie szans | przyjęte po wersji 1.0 |
+| Układ zawodników w kluczowej akcji ustawia silnik, a obraz go odtwarza. Dzięki temu gracz celuje w to samo, co jest liczone. Reszta zawodników zostaje z tyłu | przyjęte po wersji 1.0 |
+| Po przeciągnięciu trzeba jeszcze nacisnąć przycisk. Kopnięcie od razu po puszczeniu palca byłoby szybsze, ale na telefonie łatwo o pomyłkę | przyjęte po wersji 1.0 |
+| Gra pokazuje rozrzut strzału, ale nie podaje procentów, żeby celowanie nie zmieniło się w porównywanie liczb | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -654,7 +669,9 @@ Potem: ciemny wygląd menedżera, karne i wolne z wyborem, budżet na głupoty, 
 
 Ostatnio: herby, twarze, wykresy i oprawa meczu, prezes z charakterem i wybory, negocjacje przy stole, drużyna rezerw, organizacja meczu, rozmowy z sędzią i ławką rywala oraz analiza porażki.
 
-Najnowsze: prośby o wolne, wybór dojazdu, asystent z własnym zdaniem, nowe ruchy z piłką, szatnia w 3D i ceremonia po sezonie.
+Potem: prośby o wolne, wybór dojazdu, asystent z własnym zdaniem, nowe ruchy z piłką, szatnia w 3D i ceremonia po sezonie.
+
+Najnowsze: decyzje na boisku w kluczowych sytuacjach, w ataku i w obronie.
 
 ### 18.1 Partia z karnymi, wsią, halą i budżetem na głupoty: zrobiona
 

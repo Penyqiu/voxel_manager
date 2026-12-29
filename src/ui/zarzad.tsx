@@ -160,7 +160,7 @@ const POWOD_LAWKI = { brak: 'Sędzia nie chce już z Tobą rozmawiać.', trybuny
 export function LawkaTrenera({ t, odswiez }: { t: Transmisja; odswiez: () => void }) {
   const l = t.stan.lawka;
   if (!l) return null;
-  const czeka = t.decyzje.some((x) => x.faza === t.fazaDecyzji && x.lawka);
+  const czeka = t.decyzje.some((x) => t.czeka(x) && x.lawka);
   const powod = t.koniec ? 'brak' : sprawdzRozmowe(t.stan);
   const zagadaj = (lawka: (typeof ROZMOWY_LAWKI)[number]) => { const blad = t.zdecyduj({ lawka }); if (blad) useGra.getState().powiedz(blad, 'zly'); odswiez(); };
   return (
