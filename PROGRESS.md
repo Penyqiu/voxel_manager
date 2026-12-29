@@ -217,6 +217,15 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Płynność na zintegrowanej karcie Intel UHD: 143 FPS w B-klasie i 110 na największym stadionie, a w śniegu co najmniej 75. Do 28 wywołań rysowania.
 - Zrzuty: `node scripts/zrzuty-wygladu.ts [adres] [nazwa...]`.
 
+### Oprawa decyzji na boisku
+
+- Zamiast okna z formularzem jest niski pulpit pod boiskiem: kafle zagrań z ikonami, rodzaje uderzenia, wskaźnik mocy i duży przycisk. Pasek meczu na ten czas znika.
+- Tytuł sytuacji z portretem i licznikiem zagrań stoi pod wynikiem.
+- Tor to wstęga w perspektywie z grotem, na murawie widać cel i kręgi pod nogami, a przy strzale celownik w bramce. Czerwony celownik oznacza strzał obok.
+- Podpisy mają numer i nie zasłaniają już obrońcy przed zawodnikiem z piłką.
+- Przy karnym i wolnym kamera stoi bliżej, a miejsce wybiera się wprost na bramce albo w panelu.
+- Mechanika i szanse są bez zmian.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -258,6 +267,7 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Test z 3 osobami: czy rozumieją grę bez pomocy i czy chcą grać dalej.
 - Pięć meczów z rzędu oglądanych przez człowieka.
 - Dźwięk na słuch.
+- Celowanie palcem na prawdziwym telefonie.
 - Czy zbliżenie i drgania kamery nie męczą po kilku meczach i czy fala oraz szaliki dobrze wyglądają w ruchu.
 - Firefox i Safari. Testy szły tylko w Edge.
 

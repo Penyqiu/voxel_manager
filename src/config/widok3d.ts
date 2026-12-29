@@ -19,10 +19,10 @@ export const WIDOK = {
     powtorka: { odleglosc: 15, y: 5.5, kat: 42 },
     zblizenie: { y: 11, z: 27, kat: 24 },
     /** Gdy trener jeszcze wybiera, kamera stoi dalej, żeby panel na dole nie zasłonił strzelca. */
-    wybor: { zaPilka: 15, y: 7.5, kat: 40, wDol: 3.2 },
+    wybor: { zaPilka: 11.5, y: 6, kat: 36, wDol: 1.5 },
     /** Za strzelcem karnego: odległość za piłką i lekkie przesunięcie w bok, żeby nie zasłaniał bramki. */
     /** Kluczowa akcja: zza pleców zawodnika z piłką albo zza naszej bramki. `wDol` robi miejsce na panel wyboru, a `odcina` usuwa z kadru trybunę stojącą tuż przed kamerą. */
-    akcja: { atak: { za: 17, y: 12, kat: 50, wDol: 5 }, obrona: { za: 8, y: 12.5, kat: 46, wDol: 5, odcina: 9.5 } },
+    akcja: { atak: { za: 17, y: 12, kat: 50, wDol: 3.6 }, obrona: { za: 8, y: 12.5, kat: 46, wDol: 3.6, odcina: 9.5 } },
     karny: { zaPilka: 9, obok: 2.6, y: 4.4, kat: 40 },
   },
   cien: 2048,

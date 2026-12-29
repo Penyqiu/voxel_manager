@@ -17,10 +17,8 @@ import { RUNDY, widzowiePucharu } from '../../sim/season/puchar.ts';
 import { DERBY } from '../../config/klub.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
-import { FORMACJE, OKRZYKI, TONY, type Barwy, type Klub, type SposobRzutu, type StanGry, type Taktyka, type ZdarzenieMeczu } from '../../sim/model/typy.ts';
+import { FORMACJE, OKRZYKI, TONY, type Barwy, type Klub, type StanGry, type Taktyka, type ZdarzenieMeczu } from '../../sim/model/typy.ts';
 import { nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
-import { kodObrony, kodStrzalu, ulubiona } from '../../sim/match/rzuty.ts';
-import { MIEJSCE_RZUTU, SPOSOB_RZUTU, W_STRONE } from '../../content/rzuty.ts';
 import { jakZabladzil, zagubiony } from '../../sim/club/podroz.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
 import { komentarz } from '../../state/komentarz.ts';
@@ -37,6 +35,7 @@ import { liczba } from '../format.ts';
 import { Plotno, type Pomiar } from '../Plotno.tsx';
 import { Herb } from '../herb.tsx';
 import { AkcjaNaBoisku } from '../Akcja.tsx';
+import { Rzut } from '../Rzut.tsx';
 import { Koszulka, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
 import { Buzia, Znak } from '../obrazki.tsx';
@@ -177,8 +176,8 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
           </>
         )}
         {t.szatnia && <Szatnia t={t} odswiez={() => odswiez((n) => n + 1)} />}
-        {t.akcja && !t.akcja.trwa && <AkcjaNaBoisku key={`akcja-${t.stan.faza}-${t.akcja.ruchy.length}`} t={t} s={s} scena={bez3d ? null : scena} odswiez={() => odswiez((n) => n + 1)} />}
-        {t.rzut && <Rzut key={`rzut-${t.stan.faza}`} t={t} s={s} odswiez={() => odswiez((n) => n + 1)} />}
+        {t.akcja && !t.akcja.trwa && <AkcjaNaBoisku key={`akcja-${t.stan.faza}-${t.akcja.ruchy.length}`} t={t} s={s} scena={bez3d ? null : scena} barwy={oprawa.barwy} odswiez={() => odswiez((n) => n + 1)} />}
+        {t.rzut && <Rzut key={`rzut-${t.stan.faza}`} t={t} s={s} scena={bez3d ? null : scena} barwy={oprawa.barwy} odswiez={() => odswiez((n) => n + 1)} />}
         {t.moment && <Chwila key={t.stan.faza} t={t} s={s} odswiez={() => odswiez((n) => n + 1)} />}
         <div className="dymki">
         {dymek === 'okrzyki' && <div className="sterowanie okrzyki" id="dymek-okrzyki" role="group" aria-label="Okrzyki z ławki">
@@ -298,36 +297,6 @@ function Chwila({ s, t, odswiez }: { s: StanGry; t: Transmisja; odswiez: () => v
         const brak = i === 2 && bezZmian;
         return <button type="button" key={w.tekst} aria-disabled={brak || undefined} onClick={() => { if (!brak) { t.wybierzWMomencie(i); odswiez(); } }}><strong>{w.tekst}</strong><span>{brak ? 'Nie ma już zmian albo rezerwowych' : skutek(w.skutek)}</span></button>;
       })}</div>
-    </section>
-  );
-}
-
-/** Karny albo groźny wolny: miejsce i sposób strzału albo strona, w którą rzuci się nasz bramkarz. */
-function Rzut({ s, t, odswiez }: { s: StanGry; t: Transmisja; odswiez: () => void }) {
-  const [sposob, setSposob] = useState<SposobRzutu>(0);
-  const pierwszy = useRef<HTMLButtonElement>(null);
-  useEffect(() => pierwszy.current?.focus(), []);
-  const { typ, strzelec, bramkarz } = t.rzut!;
-  const bronimy = typ === 'obrona';
-  const zawodnicy = t.stan.druzyny.flatMap((d) => d.zawodnicy);
-  const z = zawodnicy.find((x) => x.id === strzelec)!;
-  const nazwa = (id: number) => nazwaZawodnika(s.zawodnicy[id]!);
-  const obcy = bronimy ? strzelec : bramkarz;
-  const znany = obcy !== null && (znamyTrenera(s, t.stan.druzyny[t.strona === 0 ? 1 : 0].klubId) || (s.wiedza[obcy] ?? 0) >= 2);
-  const roznica = z.cechy.strzal - z.cechy.technika;
-  const wybierz = (kod: number) => { t.wybierzRzut(kod); odswiez(); };
-  return (
-    <section className="szatnia rzut" aria-label="Wybór rzutu">
-      <h2>{t.stan.seria ? `Karne ${t.stan.seria.gole.join(':')}.` : `${minuta(t.stan.sekunda)}'.`} {bronimy ? 'W którą stronę rzuca się bramkarz?' : typ === 'wolny' ? 'Groźny wolny. Gdzie uderzyć?' : 'Rzut karny. Gdzie uderzyć?'}</h2>
-      <p>{bronimy ? 'Strzela' : 'Do piłki podchodzi'} {nazwa(strzelec)}. {bramkarz !== null && `Broni ${nazwa(bramkarz)}.`} {obcy === null ? 'W bramce nie ma nikogo z rękawicami.' : znany ? <b>{bronimy ? 'Strzela najczęściej' : 'Bramkarz rzuca się najczęściej'} {W_STRONE[ulubiona(obcy, bronimy ? 'strzelec' : 'bramkarz')]}.</b> : `Nie znamy nawyków ${bronimy ? 'strzelca' : 'bramkarza'}. Podgląd rywala przed meczem by pomógł.`}</p>
-      {!bronimy && <>
-        <Zakladki nazwa="Sposób strzału" opcje={SPOSOB_RZUTU.map((x, i) => [i as SposobRzutu, x.nazwa] as const)} wybrana={sposob} ustaw={setSposob} />
-        <p className="cichy">{typ === 'wolny' ? 'Z wolnego gol pada rzadko, więc wybór znaczy tu mniej.' : SPOSOB_RZUTU[sposob].opis} {Math.abs(roznica) >= 4 && `${s.zawodnicy[strzelec]!.nazwisko} woli ${roznica > 0 ? 'uderzyć mocno' : 'podcinkę'}.`}</p>
-      </>}
-      <div className="bramka" role="group" aria-label={bronimy ? 'Strona bramkarza' : 'Miejsce strzału'}>
-        {([0, 1, 2] as const).map((m) => <button type="button" key={m} ref={m === 0 ? pierwszy : undefined} onClick={() => wybierz(bronimy ? kodObrony(m) : kodStrzalu(m, sposob))}>{MIEJSCE_RZUTU[m]}</button>)}
-      </div>
-      <button type="button" className="lekki" onClick={() => wybierz(0)}>{bronimy ? 'Niech bramkarz sam zdecyduje' : 'Niech sam zdecyduje'}</button>
     </section>
   );
 }

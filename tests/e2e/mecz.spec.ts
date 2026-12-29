@@ -132,6 +132,16 @@ test('przy karnym mecz staje, a wybór z klawiatury trafia do wyniku', async ({ 
   const o = await page.evaluate(() => { const t = window.__gra.getState().mecz!; return { rzut: t.stan.ostatnia!.rzut, kody: t.decyzje.map((d) => d.rzut) }; });
   expect(o.rzut).toMatchObject({ miejsce: 1, sposob: 2 });
   expect(o.kody).toEqual([3, 6]);
+  // Trzeci karny: tym razem wybór wprost na bramce na obrazie.
+  await page.evaluate(() => {
+    const t = window.__gra.getState().mecz!;
+    t.stan.nastepna = { typ: 'karny', druzyna: t.strona, kontra: 0 };
+    for (let i = 0; i < 900 && !t.rzut; i++) t.tik(0.5);
+  });
+  await expect(panel).toBeVisible();
+  await page.locator('.na-bramce polygon').nth(2).click();
+  await expect(panel).toHaveCount(0);
+  expect(await page.evaluate(() => window.__gra.getState().mecz!.stan.ostatnia!.rzut!.miejsce)).toBe(2);
 });
 
 test('mecz pucharowy pokazuje rundę, a wynik i karne trafiają do raportu', async ({ page }) => {

@@ -43,7 +43,7 @@ await Promise.all((['atak', 'obrona', 'tekst'] as const).map(async (co) => {
   }
   if (await panel.getByRole('button', { name: co === 'obrona' ? 'Krycie' : 'Strzał', exact: true }).count()) {
     if (co !== 'obrona') { await panel.getByRole('button', { name: 'Strzał', exact: true }).click(); await panel.getByRole('button', { name: 'Podkręcona' }).click().catch(() => undefined); for (let i = 0; i < 4; i++) await p.keyboard.press('ArrowRight'); await zrzut('5'); }
-    await panel.locator('.glowny').click();
+    await panel.locator('.wykonaj').click();
     for (let i = 6; i < 10; i++) { await p.waitForTimeout(450); await zrzut(String(i)); }
   }
   console.log(co, await p.evaluate(() => { const t = (window as unknown as Okno).__gra.getState().mecz!; const o = t.stan.ostatnia!; return JSON.stringify([o.wynik, o.akcja?.akcja.rodzaj, o.akcja?.ruchy]); }));

@@ -9,7 +9,7 @@ const p = await b.newPage({ viewport: { width: +szer, height: +wys } });
 const bledy: string[] = [];
 p.on('console', (m) => { if (m.type() === 'error') bledy.push(m.text()); });
 p.on('pageerror', (e) => bledy.push(e.message));
-await p.addInitScript(() => localStorage.setItem('b-klasa-ustawienia', JSON.stringify({ glosnosc: 0 })));
+await p.addInitScript(() => localStorage.setItem('b-klasa-ustawienia', JSON.stringify({ glosnosc: 0, oprawa: false })));
 await p.goto(adres);
 const s = testowaGra('karny');
 Object.assign(s, { samouczek: 99, zdarzenie: null, oferty: [] });
@@ -20,7 +20,7 @@ for (const typ of ['karny', 'obrona'] as const) {
   // Prosto do rzutu karnego: silnik dostaje karnego dla wybranej strony.
   await p.evaluate((typ) => {
     const t = (window as unknown as { __gra: typeof useGra }).__gra.getState().mecz!;
-    t.zMomentami = false; t.zSzatnia = false; t.powtorki = false;
+    t.zMomentami = false; t.zAkcjami = false; t.zSzatnia = false; t.powtorki = false;
     const ja = t.strona;
     for (let i = 0; i < 400; i++) t.tik(0.05);
     if (t.rzut) t.wybierzRzut(0);

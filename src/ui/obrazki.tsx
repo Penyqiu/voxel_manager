@@ -33,6 +33,12 @@ const ZNAKI = {
   oko: <><path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z" /><circle cx="12" cy="12" r="2.600" /></>, gwiazda: <path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z" />,
   kamera: <><rect x="3" y="7" width="12" height="10" rx="1.500" /><path d="M15 11l6-3v8l-6-3z" /></>, zGory: <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M12 5v14" /><circle cx="12" cy="12" r="2.600" /></>,
   tuba: <><path d="M4 10v4h3l9 4.500v-13L7 10z" /><path d="M19 9.500a4 4 0 0 1 0 5M8 14l1.500 5" /></>, gwizdek: <><circle cx="9" cy="14" r="5" /><path d="M9 9h11v3.500h-6.300M9 14h.1M8 5V3M12 5l1-2" /></>,
+  strzal: <><circle cx="6" cy="18" r="3" /><path d="M9 15l9-9M12 5.500h6.500V12" /></>, podanie: <><circle cx="5" cy="17" r="2.500" /><circle cx="19" cy="7" r="2.500" /><path d="M8 15l7-5M11.500 9.500l3.500.5-1 3.400" /></>,
+  drybling: <path d="M3 19l5-4-2-4 7-1-1-5 8 0M16.500 2l3.500 3-3.500 3" />, dosrodkowanie: <><path d="M4 18C6 6 15 3 20 13M16.500 11.500l3.500 1.500 1.500-3.500" /><circle cx="4" cy="19" r="2" /></>,
+  wslizg: <><path d="M3 20h18M4 16l8-3 5 3h4M12 13l-2-4 4-2" /><circle cx="15" cy="4.500" r="1.800" /></>, krycie: <path d="M12 3l7.500 3v5.500c0 5-3.500 8-7.500 9.500-4-1.500-7.500-4.500-7.500-9.500V6z" />,
+  bramkarz: <path d="M7 20v-5L4.500 11.500 6 10.500l2 2V5.500a1.300 1.300 0 0 1 2.600 0V10 4a1.300 1.300 0 0 1 2.600 0v6-5a1.300 1.300 0 0 1 2.600 0v6-3.500a1.200 1.200 0 0 1 2.400 0V15l-1.700 5z" />,
+  plasko: <><path d="M3 18h13M13 15l3.500 3L13 21" /><path d="M20 21V7h-3" /></>, gora: <><path d="M3 20C7 12 10 9 16 8M12.500 6L16.500 8l-2.500 3.500" /><path d="M20.500 21V5H17" /></>, rotacja: <path d="M4 20C2 10 9 4 19 7M15.500 3.500L19.500 7 15 10" />,
+  pewnie: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /></>, mocno: <path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z" fill="currentColor" />, podcinka: <><path d="M3 19C6 7 15 5 20 17" strokeDasharray="3 3" /><circle cx="20" cy="18" r="2.500" /></>,
 } as const;
 export const Znak = ({ co }: { co: keyof typeof ZNAKI }) => <svg className="ikona" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{ZNAKI[co]}</svg>;
 

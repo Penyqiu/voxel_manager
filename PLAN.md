@@ -675,6 +675,8 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Niska jakość grafiki wyłącza obwódkę, cienie chmur i zdjęcia 3D przed meczem, bo to one najmocniej obciążają kartę albo procesor | przyjęte po wersji 1.0 |
 | Pod boiskiem jest jeden pasek. Okrzyki i rozmowy z ławki otwierają się nad nim, z licznikiem na przycisku | przyjęte po wersji 1.0 |
 | Tabela przesuwa kluby ze starych miejsc na nowe tylko raz po każdej kolejce, a strzałka przy miejscu zostaje | przyjęte po wersji 1.0 |
+| Pulpit decyzji na boisku ma stałe barwy zagrań: strzał żółty, podanie niebieskie, drybling zielony, dośrodkowanie różowe. Ta sama barwa jest na kaflu, wstędze, celu i przycisku. Szanse i zasady się nie zmieniły | przyjęte po wersji 1.0 |
+| Karny i wolny wybiera się wprost na bramce albo w panelu. Panel zostaje, bo na telefonie bramka jest za mała dla palca | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -697,7 +699,9 @@ Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyni
 
 Potem: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
 
-Najnowsze: dziesięć zmian wyglądu, od numerów na koszulkach i śladów gry po ekran przed meczem i jeden pasek przycisków.
+Najnowsze: nowa oprawa decyzji na boisku, karnych i wolnych.
+
+Potem: dziesięć zmian wyglądu, od numerów na koszulkach i śladów gry po ekran przed meczem i jeden pasek przycisków.
 
 Potem: linia obrony w taktyce, gra bramkarzy oraz lot i odbicia piłki.
 
