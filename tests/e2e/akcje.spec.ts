@@ -71,7 +71,10 @@ test('w relacji tekstowej na telefonie akcja mieści się w oknie i da się ją 
   const panel = page.getByLabel('Akcja na boisku');
   await expect(page.locator('.celowanie.schemat svg')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-  for (const b of await panel.getByRole('button').all()) { const r = (await b.boundingBox())!; expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.width).toBeLessThanOrEqual(376); }
+  // Wszystkie przyciski naraz, bo panel może się przerysować między pomiarami.
+  const brzegi = await panel.getByRole('button').evaluateAll((b) => b.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.right] as const; }));
+  expect(brzegi.length).toBeGreaterThan(1);
+  for (const [lewy, prawy] of brzegi) { expect(lewy).toBeGreaterThanOrEqual(0); expect(prawy).toBeLessThanOrEqual(376); }
   await panel.getByRole('button', { name: 'Podanie' }).click();
   await panel.getByRole('button', { name: 'Podaj' }).click();
   const dalejTrwa = await page.evaluate(() => window.__gra.getState().mecz!.akcja?.ruchy.length ?? 0);

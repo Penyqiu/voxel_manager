@@ -30,8 +30,9 @@ export function reklamy(teksty: readonly string[], epoka: Epoka, stadion: number
   const [L, B] = [BOISKO.dlugosc / 2 + 3.05, BOISKO.szerokosc / 2 + 3.05];
   // Środek tablicy i kierunek jej tekstu, patrząc z boiska.
   const miejsca: [number, number, number, number][] = [];
-  for (const k of [-1, 1]) for (const z of [-15.5, -5.2, 5.2, 15.5]) miejsca.push([k * L, z, 0, k]);
-  for (const x of [-46, 46]) miejsca.push([x, -B, 1, 0]);
+  // Na gołym boisku wiszą na płocie tylko cztery tablice od znajomych.
+  for (const k of [-1, 1]) for (const z of stadion ? [-15.5, -5.2, 5.2, 15.5] : [-11.5 * k]) miejsca.push([k * L, z, 0, k]);
+  for (const x of stadion ? [-46, 46] : [-34, 27]) miejsca.push([x, -B, 1, 0]);
   const [w, uv, ind]: [number[], number[], number[]] = [[], [], []];
   miejsca.forEach(([x, z, dx, dz], i) => {
     const n = w.length / 3;

@@ -5,6 +5,7 @@ import { dzwiek } from '../audio/dzwiek.ts';
 import { biezacePytanie } from '../sim/events/konferencja.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
+import { cosUkryte, nowosc, widacEkran } from '../sim/season/odslony.ts';
 import { mojKlub, nazwaSezonu } from '../sim/stan.ts';
 import { UMIEJETNOSCI, type StanGry } from '../sim/model/typy.ts';
 import { useGra } from '../state/gra.ts';
@@ -103,7 +104,9 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
     trener: [s.trener.umiejetnosci.length < UMIEJETNOSCI.length ? s.trener.punkty : 0, 'punkty nauki'],
   };
   const odznaka = (ile: number, opis: string) => ile > 0 && <em title={`${opis}: ${ile}`}><span className="ukryte">, {opis}: </span>{ile}</em>;
-  const ukryte = MENU.filter(([e]) => !POD_KCIUKIEM.has(e));
+  // Ekran, na którym czeka sprawa albo na którym gracz już jest, widać zawsze.
+  const menu = MENU.filter(([e]) => widacEkran(s, e) || e === ekran || e === krok.ekran || (znaczki[e]?.[0] ?? 0) > 0);
+  const ukryte = menu.filter(([e]) => !POD_KCIUKIEM.has(e));
   return (
     <div className="powloka" style={{ '--klub': barwy.koszulka, '--klub-2': barwy.dodatek } as CSSProperties}>
       <header className="belka">
@@ -123,12 +126,13 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
       </header>
       {otwarte && <button type="button" className="zaslona" aria-label="Zamknij menu" onClick={() => setOtwarte(false)} />}
       <nav className={`menu-boczne ${otwarte ? 'otwarte' : ''}`} aria-label="Ekrany klubu" onKeyDown={(e) => { if (e.key === 'Escape') setOtwarte(false); }}>
-        {MENU.map(([e, n]) => (
+        {menu.map(([e, n]) => (
           <button type="button" key={e} aria-current={ekran === e ? 'page' : undefined} className={`${POD_KCIUKIEM.has(e) ? 'glowne-menu' : ''} ${cel === e ? 'wskazany' : ''}`} onClick={() => idz(e)}>
-            <Ikona co={e} />{n}{odznaka(...(znaczki[e] ?? [0, '']))}
+            <Ikona co={e} />{n}{odznaka(...(znaczki[e] ?? [0, '']))}{ekran !== e && nowosc(s, e) && <em className="nowe">nowe</em>}
           </button>
         ))}
         {s.raport && <button type="button" aria-current={ekran === 'raport' ? 'page' : undefined} onClick={() => idz('raport')}><Ikona co="raport" />Ostatni mecz</button>}
+        {cosUkryte(s) && <button type="button" className="odslon" title="Kolejne ekrany pojawiają się przez pierwszy sezon" onClick={() => useGra.getState().zrob({ typ: 'pokazWszystko' })}><Ikona co="wiecej" />Pokaż wszystko</button>}
         <hr />
         <button type="button" aria-current={ekran === 'zapisy' ? 'page' : undefined} onClick={() => idz('zapisy')}><Ikona co="zapisy" />Zapisy</button>
         <button type="button" aria-current={ekran === 'ustawienia' ? 'page' : undefined} onClick={() => idz('ustawienia')}><Ikona co="ustawienia" />Ustawienia</button>
@@ -170,7 +174,7 @@ function Samouczek({ s }: { s: StanGry }) {
       <div><h2>{k.tytul}</h2><p>{k.tekst}</p></div>
       <div className="przyciski">
         {k.cel === null && <button type="button" onClick={() => zrob({ typ: 'ustawSamouczek', krok: s.samouczek + 1 })}>Rozumiem</button>}
-        <button type="button" className="lekki" onClick={() => zrob({ typ: 'ustawSamouczek', krok: SAMOUCZEK_KONIEC })}>Wyłącz samouczek</button>
+        <button type="button" className="lekki" onClick={() => { zrob({ typ: 'ustawSamouczek', krok: SAMOUCZEK_KONIEC }); zrob({ typ: 'pokazWszystko' }); }}>Wyłącz samouczek</button>
       </div>
     </aside>
   );

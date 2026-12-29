@@ -33,7 +33,7 @@ import { nowyPuchar } from './season/puchar.ts';
 import { odswiezListe } from './club/transfery.ts';
 import { dodajDoKadry, kadra, klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
 
-export const WERSJA_ZAPISU = 12;
+export const WERSJA_ZAPISU = 13;
 
 const otwarcie = (s: Pick<StanGry, 'sezon'>, k: Klub): Transakcja[] =>
   k.saldo ? [{ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: k.saldo, kategoria: 'saldo', opis: 'Saldo początkowe' }] : [];
@@ -47,7 +47,7 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc =
     klubGracza: 0, cel: { miejsce: 6, opis: '' }, niespelnione: 0, transakcje: [], wiadomosci: [],
     lista: [], oferty: [], historiaTransferow: [], wiedza: {}, zdarzenie: null, ostatnieZdarzenia: {},
     efekty: { frekwencja: 1, sila: 0, bezDomu: false }, tygodniePodProgiem: 0, pozyczka: null, pozyczkaUzyta: false,
-    ekrany: [], raport: null, koniecGry: null, archiwum: [], kariera: [], samouczek: 0,
+    ekrany: [], raport: null, koniecGry: null, archiwum: [], kariera: [], samouczek: 0, odsloniete: scenariusz !== undefined,
     puchar: null, puchary: [], derby: { rywal: 0, bilanse: {}, serie: {} }, relacje: [], poRozmowie: false, tony: [],
     akademia: [], podOpieka: [], trener: { punkty: 0, umiejetnosci: [] },
     trudnosc, portfel: { gotowka: 0, mnoznik: 1, zakupy: [], grill: 0, prosbaRok: 0 }, zaufanie: 50, umowa: null, sztab: [], stale: 0,

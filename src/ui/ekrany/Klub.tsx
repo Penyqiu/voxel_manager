@@ -1,3 +1,4 @@
+import { widac } from '../../sim/season/odslony.ts';
 import { useState, type ReactNode } from 'react';
 import { FINANSE } from '../../config/klub.ts';
 import { definicja, wypelnij } from '../../sim/events/zdarzenia.ts';
@@ -171,19 +172,19 @@ export function KlubEkran({ s }: { s: StanGry }) {
             {bezOgladaniaPrzycisk}
           </div>
           <div>
-            {trener && <Zwijane klucz="trener" klasa="organizacja trener-rywala" tytul={<b>Trener rywala</b>} skrot={`${trener.nazwa}, ${znany ? OPIS_TRENERA[trener.typ].nazwa.toLowerCase() : 'nieznany'}`}>
+            {trener && widac(s, 'odprawa') && <Zwijane klucz="trener" klasa="organizacja trener-rywala" tytul={<b>Trener rywala</b>} skrot={`${trener.nazwa}, ${znany ? OPIS_TRENERA[trener.typ].nazwa.toLowerCase() : 'nieznany'}`}>
               <p><b>Trener rywala: {trener.nazwa}{znany && `, ${OPIS_TRENERA[trener.typ].nazwa.toLowerCase()}`}.</b> {znany ? OPIS_TRENERA[trener.typ].opis : 'Nie wiemy, jak gra jego drużyna.'}</p>
               {znany ? <p className="rada"><b>Rada: </b>{OPIS_TRENERA[trener.typ].rada}</p>
                 : <button type="button" onClick={() => zrob({ typ: 'podejrzyjRywala', klub: rywal.id })}>Wyślij kogoś na podgląd ({koszt ? zl(koszt) : 'za darmo'})</button>}
             </Zwijane>}
             <Warunki s={s} m={m} />
-            <Odprawa s={s} rywal={rywal.id} />
+            {widac(s, 'odprawa') && <Odprawa s={s} rywal={rywal.id} />}
             {!m.europa && (m.dom === k.id ? <OrganizacjaMeczu s={s} m={m} /> : <Wyjazd s={s} m={m} />)}
           </div>
           </div>
         ) : (
           <>
-            <p>{opisTygodnia(s.sezon.tydzien)}. To czas na trening, transfery i rozbudowę stadionu.</p>
+            <p>{opisTygodnia(s.sezon.tydzien)}. {widac(s, 'stadion') ? 'To czas na trening, transfery i rozbudowę stadionu.' : 'To czas na poznanie drużyny i pierwsze treningi.'}</p>
             {pucharowy && <p>Puchar gminny, {RUNDY[pucharowy.kolejka]}: <NazwaKlubu k={klub(s, pucharowy.dom)} /> – <NazwaKlubu k={klub(s, pucharowy.gosc)} />.</p>}
             {nastepny && <p>Następny mecz ligowy: kolejka {nastepny.kolejka}, <NazwaKlubu k={klub(s, nastepny.dom)} /> – <NazwaKlubu k={klub(s, nastepny.gosc)} />.</p>}
           </>

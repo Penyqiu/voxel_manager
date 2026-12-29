@@ -12,14 +12,14 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 | Turniej w hali 3D 1080p, Intel UHD | 60 FPS | średnio 239, 9 wywołań rysowania |
 | Szatnia i ceremonia 3D, Intel UHD | 60 FPS | średnio 240 i 94 |
 | Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 240, 240 |
-| Wywołania rysowania | poniżej 100 | 25 |
+| Wywołania rysowania | poniżej 100 | 28 |
 | Kolejka 40 meczów w workerze (Edge) | poniżej 1 s | mediana 16 ms, najdłuższa 37 ms |
 | Start do menu | poniżej 3 s | do 0,24 s, serwer lokalny |
 | Zapis po 10 sezonach | poniżej 10 MB | 1,62 MB |
 | Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 11,0 i 12,3 MB |
 | Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, w tym raz w 7 i trzy razy w 9 |
 | Losowy automat w Ekstraklasie | poniżej 5% | 0 z 50 |
-| Utrzymanie beniaminka | 35-65% | 63,9% |
+| Utrzymanie beniaminka | 35-65% | 57,5% |
 | Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 3,38 |
 | Wynik klubu na poziomach 7-1 | 0-15% przychodu | 10,8-13,5% |
 
@@ -244,13 +244,24 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Przy okazji: wydarzenie z odejściem zawodnika nie zabiera już jedynego bramkarza (wykrył to test 20 sezonów).
 - Pomiar na Intel UHD: 97 FPS w B-klasie, 89 na największym stadionie, 62 w ceremonii, 27 wywołań rysowania.
 
+### Poprawki balansu, meczu i początku gry
+
+- Beniaminek utrzymuje się w 57,5% przypadków (było 62,6%): `SWIAT.beniaminek` z -2,6 na -4,4.
+- B-klasa odbiega od wzoru z planu o 453 zł (było do 689 zł przy granicy 700 zł), a jej średni wynik o 1060 zł przy granicy 1500 zł.
+- Poziom twardy: rywale mocniejsi o 4,4 zamiast 2,3 punktu siły, sponsor 0,85 zamiast 0,88. Automat dochodzi do Ekstraklasy w 23 z 28 karier i jest 14 razy zwalniany. Wcześniej dochodził w 24 z 24, z 2 zwolnieniami.
+- Kupon: `zakladSzatni` w `src/sim/season/turniej.ts`. Zapis ma wersję 13, a kupon wrzucony w starszej wersji wraca pusty.
+- Komentarze: `src/state/komentarz.ts` tasuje zdania na mecz i nie powtarza żadnego, dopóki ma inne. O faulach jest ich 38, a w meczu jest średnio 26 fauli.
+- Powtórka wideo: `src/view3d/monitor.ts` i pole `wideo` w `src/state/transmisja.ts`. Mur i spray: pole `mur` w osi fazy.
+- Odsłanianie: tygodnie w `src/config/odslony.ts`, teksty w `src/content/odslony.ts`, reguły w `src/sim/season/odslony.ts`.
+- Przy okazji: wstęga akcji nie poszerza już na chwilę strony na telefonie. Testy: `tests/szybkie/odslony.test.ts` i `epoka.test.ts`.
+- Pomiar na Intel UHD: 115 FPS w B-klasie, 92 na największym stadionie, 96 w ceremonii, 28 wywołań rysowania.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
-- Trudność poziomów ustawia `TRUDNOSC` w `src/config/otoczenie.ts`. Najmocniej działa `rywal`: na twardym zmiana z 2 na 2,5 zauważalnie zmniejsza liczbę awansów do Ekstraklasy.
-- B-klasa odbiega od wzoru finansów z planu o 689 zł na sezon przy granicy 700 zł. Po zmianie frekwencji lub premii sprawdź to najpierw.
+- Trudność poziomów ustawia `TRUDNOSC` w `src/config/otoczenie.ts`. Najmocniej działa `rywal`: na twardym 3,2 nie zatrzymywało automatu, a 4,4 już tak.
+- Finanse B-klasy mają dwie granice, które ciągną w przeciwne strony: różnicę od wzoru (453 z 700 zł) i średni wynik (1060 z 1500 zł). Po zmianie frekwencji, sponsorów lub premii sprawdź obie.
 - Losowy automat zawsze kończy rozwiązaniem klubu.
-- Komentarz ma po kilka wariantów na zdarzenie, więc przy faulach się powtarza.
 
 ## Do sprawdzenia ręcznie
 
@@ -275,7 +286,8 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Czy wybór przy karnych jest ciekawy, a nie zgadywany, i czy nie przerywa meczu za często.
 - Czy oglądanie meczu w hali bawi i czy style rywali są zrozumiałe.
 - Czy zmiany we wsi widać i czy tempo (najwyżej jedno miejsce na pół roku) nie jest za wolne.
-- Czy poziom twardy nie jest dla ludzi za łatwy.
+- Czy poziom twardy po podniesieniu jest dla ludzi wyzwaniem, a nie karą.
+- Czy ekrany odsłaniają się w dobrym tempie i czy scena przy monitorze nie nudzi za piątym razem.
 - Czy odprawa jest ciekawą decyzją, a nie obowiązkiem, i czy historie zawodników nie powtarzają się za często.
 - Gra na prawdziwym telefonie: wygoda dotyku, płynność meczu 3D i zużycie baterii. Testy szły tylko w Edge udającym telefon.
 - Czy powracający rywal i obozy bawią, a nie nużą po kilku sezonach.

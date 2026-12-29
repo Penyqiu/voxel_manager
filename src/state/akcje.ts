@@ -86,6 +86,7 @@ export type Akcja =
   | { typ: 'zamknijEkran' }
   | { typ: 'wybierzKlub'; klub: number }
   | { typ: 'ustawSamouczek'; krok: number }
+  | { typ: 'pokazWszystko' }
   | { typ: 'rozegrajKolejke'; decyzje?: DecyzjaMeczu[] };
 
 export interface WynikAkcji {
@@ -204,6 +205,7 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
       return ok;
     case 'wybierzKlub': return jako(wybierzKlub(s, a.klub));
     case 'ustawSamouczek': s.samouczek = a.krok; return ok;
+    case 'pokazWszystko': s.odsloniete = true; return ok;
     case 'rozegrajKolejke': return jako(rozegrajTydzien(s, a.decyzje));
   }
 }

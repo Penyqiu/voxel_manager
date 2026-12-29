@@ -43,3 +43,18 @@ test('samouczek pokazuje wyjście, gdy zawodnik ze składu nie może grać', asy
   await wskazany.click();
   await expect(wskazany).toContainText('Zagraj mecz');
 });
+
+test('nowa kariera zaczyna od pięciu ekranów, a gracz może odsłonić resztę', async ({ page }) => {
+  await nowaGra(page, 'odslony', {}, false);
+  const menu = page.getByRole('navigation', { name: 'Ekrany klubu' });
+  for (const n of ['Klub', 'Kadra', 'Taktyka', 'Trening', 'Liga']) await expect(menu.getByRole('button', { name: new RegExp(`^${n}`) })).toBeVisible();
+  for (const n of ['Transfery', 'Stadion', 'Historia']) await expect(menu.getByRole('button', { name: n })).toHaveCount(0);
+  await menu.getByRole('button', { name: 'Taktyka' }).click();
+  await expect(page.getByRole('heading', { name: 'Stałe fragmenty' })).toHaveCount(0);
+  await zmien(page, (s) => { s.sezon.tydzien = 3; });
+  await expect(menu.getByRole('button', { name: 'Finanse' })).toContainText('nowe');
+  await menu.getByRole('button', { name: 'Pokaż wszystko' }).click();
+  await expect(menu.getByRole('button', { name: 'Historia' })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Pokaż wszystko' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Stałe fragmenty' })).toBeVisible();
+});

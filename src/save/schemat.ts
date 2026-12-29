@@ -121,7 +121,7 @@ export const schematStanu = z.object({
   ekrany: z.array(ekran), raport: raport.nullable(), koniecGry: z.enum(['bankructwo', 'rozwiazanie']).nullable(),
   archiwum: z.array(z.object({ rok: int, ligi: z.array(z.object({ poziom, tabela: z.array(z.tuple([int, int, int, int])), krol: z.object({ nazwa: z.string(), klub: id, gole: id }).nullable() })) })),
   kariera: z.array(z.object({ rok: int, klub: z.string(), poziom, miejsce: int, punkty: int, wydarzenie: z.enum(['', 'awans', 'spadek', 'mistrzostwo', 'zwolnienie', 'bankructwo', 'rozwiazanie']) })),
-  samouczek: int,
+  samouczek: int, odsloniete: z.boolean(),
   puchar: z.object({ runda: int.min(1).max(5), mecze: z.array(mecz).max(15), zwyciezca: id.nullable() }).nullable(),
   puchary: z.array(z.object({ rok: int, klub: z.string() })),
   derby: z.object({ rywal: id, bilanse: z.record(z.string(), z.tuple([id, id, id])), serie: z.record(z.string(), int) }),
@@ -184,7 +184,7 @@ export const schematStanu = z.object({
   }),
   pucharyHali: z.array(z.object({ rok: int, klub: z.string() })),
   umowaSponsora: sponsor.nullable(), ofertySponsorow: z.array(sponsor),
-  turniej: z.object({ rok: int, typy: z.tuple([int, int, int]).nullable(), kadrowicz: id }).nullable(), turnieje: z.array(z.object({ rok: int, trafione: int.nullable(), kadrowicz: z.string().nullable() })),
+  turniej: z.object({ rok: int, typy: z.tuple([int, int, int]).nullable(), kadrowicz: id, szatnia: z.object({ typerzy: z.array(z.string()).length(4), najlepszy: int.min(0).max(3), trzecie: int.min(0).max(2) }) }).nullable(), turnieje: z.array(z.object({ rok: int, trafione: int.nullable(), kadrowicz: z.string().nullable() })),
   osiagniecia: z.array(z.object({ id: z.enum(Object.keys(OSIAGNIECIA) as [string, ...string[]]), rok: int })),
   afera: z.object({ slady: id, zgloszenia: id }),
   kronika: z.object({

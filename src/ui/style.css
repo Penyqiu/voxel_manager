@@ -407,3 +407,8 @@ button.kolega { cursor: pointer; } button.kolega:hover { background: #3a3150; bo
 .tablica-wynikow.epoka-2 { border-radius: 0; background: #f4f4f2; color: #17111f; } .tablica-wynikow.epoka-2 strong { background: #c2321f; } .tablica-wynikow.epoka-2 time { background: #17111f; color: #fff; }
 .kupon fieldset { border: 0; margin: 0 0 .8rem; padding: 0; } .kupon legend { padding: 0 0 .35rem; font-weight: 600; } .kupon .rodzaje { flex-wrap: wrap; } .kupon .rodzaje button { min-height: 2.4rem; }
 .kupon .rodzaje button[aria-pressed='true'] { background: var(--fiolet); color: #fff; }
+
+/* Świeżo odsłonięty ekran i skrót do wszystkich. */
+.menu-boczne em.nowe { background: var(--zielen); color: #10210f; } .menu-boczne .odslon { color: var(--cichy); font-size: .86rem; }
+/* Wstęga akcji wjeżdża z boku i nie może przy tym poszerzyć strony. */
+.mecz { overflow-x: clip; }

@@ -47,6 +47,8 @@ export interface OsFazy {
   dlugosc: number;
   /** Karny albo bezpośredni wolny: skąd leci piłka, w którą stronę i do kiedy kamera stoi za strzelcem. */
   zza?: { x: number; z: number; ka: 1 | -1; do: number };
+  /** Każdy rzut wolny pod bramką: gdzie leży piłka i od kiedy stoi mur, a sędzia maluje linię. */
+  mur?: { x: number; z: number; ka: 1 | -1; od: number };
   /** Kluczowa akcja: gdzie jest piłka, na co patrzy kamera i do kiedy trzyma ten kadr. */
   kadr?: { strona: 'atak' | 'obrona'; x: number; z: number; px: number; pz: number; ka: 1 | -1; do: number };
   /** Trener jeszcze wybiera miejsce strzału. */
@@ -70,6 +72,14 @@ export interface StanOsi {
 
 const POL = BOISKO.dlugosc / 2;
 const BOK = BOISKO.szerokosc / 2;
+
+/** Mur staje dziewięć metrów od piłki, na drodze do bramki. */
+function miejsceWMurze(x: number, z: number, ka: number, nr: number): [number, number] {
+  const [dx, dz] = [POL * ka - x, -z];
+  const d = Math.hypot(dx, dz);
+  const bok = (nr - (OS.wMurze - 1) / 2) * 1.15;
+  return [x + (dx / d) * 9.15 - (dz / d) * bok, z + (dz / d) * 9.15 + (dx / d) * bok];
+}
 const DT = 1 / OS.klatekNaSekunde;
 /** Miejsce zmian przy linii bocznej, po stronie kamery telewizyjnej. */
 const ZMIANA = { x: 0, z: BOK + 2.5 };
@@ -462,6 +472,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   const stronaV = los(r) < 0.5 ? -1 : 1;
   let tSkutku = -1;
   let zza: { x: number; z: number; ka: 1 | -1 } | null = null;
+  let mur: OsFazy['mur'];
   let kadr: OsFazy['kadr'];
   /** Strzał z wyborem: gdzie mierzył strzelec, w układzie atakujących. */
   let mierz: { z: number; y: number; moc: number; jak: 'plasko' | 'gora' | 'rotacja' } | null = null;
@@ -743,9 +754,11 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     // Krótko rozegrany rożny: piłkę bierze najbliższy kolega i dopiero on dośrodkowuje.
     const bliski = opis.wariant === 'krotki' ? najblizszy(at, x, z, (o) => wPolu(o) && o.nr !== strzelec && o.nr !== wykonawca) : -1;
     let i = 0;
+    const murarze = new Set<number>();
     for (const o of ludzie) {
       if (o.p === 'BR' || o.nr === wykonawca) continue;
       i++;
+      if (!rozny && o.druzyna === ob && murarze.size < OS.wMurze) { cel.set(o.nr, miejsceWMurze(x, z, ka, murarze.size)); murarze.add(o.nr); continue; }
       if (o.druzyna === at && o.p !== 'OB') cel.set(o.nr, pkt(POL - 7 - (i % 4) * 2.4, ((i * 5) % 17) - 8));
       else if (o.druzyna === ob) cel.set(o.nr, pkt(POL - 5 - (i % 4) * 2.4, ((i * 7) % 19) - 9));
     }
@@ -755,6 +768,13 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     const doMiejsca = Math.hypot(mx - x, mz - z);
     const za: [number, number] = [x - ((mx - x) / doMiejsca) * 1.2, z - ((mz - z) / doMiejsca) * 1.2];
     przygotujStaly(wykonawca, x, z, za);
+    if (!rozny) {
+      // Sędzia czeka z gwizdkiem, aż mur dojdzie na miejsce, ale nie dłużej niż kilka sekund.
+      cel.set(wykonawca, [...za]);
+      const stoiMur = () => ludzie.every((o) => { const c = cel.get(o.nr); return !murarze.has(o.nr) || !c || odl(o.nr, c[0], c[1]) < 1; });
+      for (let t = 0; t < OS.czekaNaMur && !stoiMur(); t += DT) krok(() => { os.pilka = [x, 0.2, z]; });
+      mur = { x, z, ka, od: Math.max(0, czas() - 0.6) };
+    }
     // Do kopnięcia stoi przy piłce, nawet gdy koledzy dopiero dobiegają.
     const czeka = () => cel.set(wykonawca, [...za]);
     czeka();
@@ -948,7 +968,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     })();
     return { t, zdarzenie };
   }).sort((a, b) => a.t - b.t || a.zdarzenie.sekunda - b.zdarzenie.sekunda);
-  return { klatki, akcje: akcje.sort((a, b) => a.t - b.t), znaczniki, ciecie: odGwizdka, dlugosc: koniec, ...(zza && { zza: { ...zza, do: tSkutku + 1.3 } }), ...(kadr && { kadr: { ...kadr, do: tSkutku + 0.8 } }) };
+  return { klatki, akcje: akcje.sort((a, b) => a.t - b.t), znaczniki, ciecie: odGwizdka, dlugosc: koniec, ...(mur && { mur }), ...(zza && { zza: { ...zza, do: tSkutku + 1.3 } }), ...(kadr && { kadr: { ...kadr, do: tSkutku + 0.8 } }) };
 }
 
 /** Pozycje w chwili `t` fazy, płynnie między klatkami. Wynik trafia do podanego bufora. */
@@ -989,13 +1009,8 @@ export function ustawkaRzutu(os: StanOsi, st: StanMeczu, strzelecId: number): Os
     else if (o.p === 'BR') cel = nasz ? [seria ? POL - 14 : -(POL - 14) * ka, seria ? 24 : 0] : [(POL - 0.4) * ka, 0];
     else if (seria) cel = [(o.druzyna === 0 ? -1 : 1) * 2.5 + (o.idx % 2) * 0.9, (o.druzyna === 0 ? -1 : 1) * (2 + (o.idx % 11) * 1.4)];
     else if (karny) cel = [(POL - 19 - (o.idx % 3) * 1.5) * ka, ((o.idx + (nasz ? 0.5 : 0)) / 11 - 0.5) * 34 * ka];
-    else if (!nasz && mur < 4) {
-      // Mur staje dziewięć metrów od piłki, na drodze do bramki.
-      const [dx, dz] = [POL * ka - x, -z];
-      const d = Math.hypot(dx, dz);
-      const bok = (mur++ - 1.5) * 1.15;
-      cel = [x + (dx / d) * 9.15 - (dz / d) * bok, z + (dz / d) * 9.15 + (dx / d) * bok];
-    } else cel = [(POL - 9 - (o.idx % 4) * 2.4) * ka, (((o.idx * 5 + o.druzyna * 3) % 17) - 8) * 1.3];
+    else if (!nasz && mur < OS.wMurze) cel = miejsceWMurze(x, z, ka, mur++);
+    else cel = [(POL - 9 - (o.idx % 4) * 2.4) * ka, (((o.idx * 5 + o.druzyna * 3) % 17) - 8) * 1.3];
     os.x[o.nr] = cel[0]; os.z[o.nr] = cel[1]; os.vx[o.nr] = 0; os.vz[o.nr] = 0; os.naBoisku[o.nr] = 1;
   }
   os.pilka = [x, 0.2, z];
@@ -1004,7 +1019,7 @@ export function ustawkaRzutu(os: StanOsi, st: StanMeczu, strzelecId: number): Os
   os.drugaPolowa = st.poPrzerwie;
   const ludzie = new Float32Array(LUDZI * 2);
   for (let i = 0; i < LUDZI; i++) { ludzie[i * 2] = os.x[i]!; ludzie[i * 2 + 1] = os.z[i]!; }
-  return { klatki: [{ ludzie, pilka: [...os.pilka] }], akcje: [], znaczniki: [], ciecie: true, dlugosc: 1, czeka: true, zza: { x, z, ka, do: 99 } };
+  return { klatki: [{ ludzie, pilka: [...os.pilka] }], akcje: [], znaczniki: [], ciecie: true, dlugosc: 1, czeka: true, zza: { x, z, ka, do: 99 }, ...(!karny && { mur: { x, z, ka, od: 0 } }) };
 }
 
 /** Wejście drużyn: dwa rzędy wychodzą zza dalszej linii i ustawiają się twarzą do kamery. Tylko obraz, przed pierwszą fazą. */

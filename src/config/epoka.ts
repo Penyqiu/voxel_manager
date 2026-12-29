@@ -23,4 +23,6 @@ export const TURNIEJ = {
   morale: [0, 1, 2, 5] as const, portfel: [0, 0, 1, 3] as const,
   kadrowicz: { szansa: 0.85, kondycja: -15, uraz: 0.06, morale: 6, zaRunde: 3 },
   polskaWFinalach: 0.6,
+  /** Zakład szatni: od jakiego wieku liczy się doświadczenie i jak często kadrowicz siedzi na ławce, gra albo strzela gola. */
+  zaklad: { wiek: 14, wystep: { BR: [5, 5, 0], OB: [3, 6, 1.5], PO: [3, 5, 3], NA: [3, 4, 4] } as const },
 };

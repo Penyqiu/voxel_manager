@@ -4,7 +4,8 @@ import { WIES } from '../config/okolica.ts';
 import { zwyklaOrganizacja } from '../sim/club/organizacja.ts';
 import { zastanyPrezes } from '../sim/club/prezes.ts';
 import { noweRezerwy } from '../sim/club/rezerwy.ts';
-import type { Poziom } from '../sim/model/typy.ts';
+import { zakladSzatni } from '../sim/season/turniej.ts';
+import type { Poziom, StanGry } from '../sim/model/typy.ts';
 import { charakterZId } from '../sim/model/zawodnik.ts';
 
 type Surowy = Record<string, unknown>;
@@ -53,6 +54,11 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   10: (s) => ({ ...s, konferencja: null, prasa: { tydzien: 0, pytania: [] } }),
   // Wielkie turnieje. Trwającego nie ma, więc pierwszy kupon przyjdzie przed następnym.
   11: (s) => ({ ...s, turniej: null, turnieje: [] }),
+  // Nowe pytania na kuponie i odsłanianie ekranów. Stary kupon odpowiadał na inne pytania, więc wraca pusty.
+  12: (s) => {
+    const t = s.turniej as { rok: number; kadrowicz: number } | null;
+    return { ...s, odsloniete: true, turniej: t && { ...t, typy: null, szatnia: zakladSzatni(s as unknown as StanGry, t.rok, t.kadrowicz) } };
+  },
 };
 
 export class BladZapisu extends Error {}

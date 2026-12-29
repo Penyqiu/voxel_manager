@@ -16,7 +16,7 @@ export const test = baza.extend<{ dozwolone: RegExp[] }>({
 });
 export { expect };
 
-export async function nowaGra(page: Page, seed: string, ustawienia: object = {}): Promise<void> {
+export async function nowaGra(page: Page, seed: string, ustawienia: object = {}, odslonij = true): Promise<void> {
   await page.addInitScript((u) => { if (!localStorage.getItem('b-klasa-ustawienia')) localStorage.setItem('b-klasa-ustawienia', JSON.stringify({ glosnosc: 0, ...u })); }, ustawienia);
   await page.goto('/');
   await page.getByRole('button', { name: 'Nowa gra' }).click();
@@ -24,6 +24,7 @@ export async function nowaGra(page: Page, seed: string, ustawienia: object = {})
   await page.getByLabel('Seed świata').fill(seed);
   await page.getByRole('button', { name: 'Zacznij karierę' }).click();
   await expect(page.locator('.powloka')).toBeVisible();
+  if (odslonij) await zmien(page, (s) => { s.odsloniete = true; });
 }
 export const stan = (page: Page): Promise<StanGry> => page.evaluate(() => window.__gra.getState().stan!);
 

@@ -7,7 +7,7 @@ export const TRUDNOSC: Record<Trudnosc, { saldo: number; sponsor: number; rywal:
   /** `rywal` to punkty siły dla każdego przeciwnika gracza, `cierpliwosc` to liczba wyraźnych porażek do zwolnienia. */
   spokojny: { saldo: 6000, sponsor: 1.15, rywal: -1, zaufanie: 65, cierpliwosc: 3 },
   zwykly: { saldo: 3000, sponsor: 1, rywal: 1, zaufanie: 50, cierpliwosc: 2 },
-  twardy: { saldo: 1500, sponsor: 0.88, rywal: 2.3, zaufanie: 38, cierpliwosc: 2 },
+  twardy: { saldo: 1500, sponsor: 0.85, rywal: 4.4, zaufanie: 38, cierpliwosc: 2 },
 };
 
 export const PORTFEL = {

@@ -654,7 +654,7 @@ export interface StanGry {
   umowaSponsora: UmowaSponsora | null;
   ofertySponsorow: UmowaSponsora[];
   /** Nadchodzący turniej reprezentacji: kupon szatni i nasz zawodnik w kadrze (0, gdy nikt). */
-  turniej: { rok: number; typy: [number, number, number] | null; kadrowicz: number } | null;
+  turniej: { rok: number; typy: [number, number, number] | null; kadrowicz: number; szatnia: ZakladSzatni } | null;
   turnieje: { rok: number; trafione: number | null; kadrowicz: string | null }[];
   osiagniecia: { id: string; rok: number }[];
   kronika: Kronika;
@@ -708,7 +708,12 @@ export interface StanGry {
   podOpieka: number[];
   trener: { punkty: number; umiejetnosci: Umiejetnosc[] };
   samouczek: number;
+  /** Czy gracz widzi od razu wszystkie ekrany. Bez tego odsłaniają się przez pierwszy sezon. */
+  odsloniete: boolean;
 }
+
+/** Pytania z kuponu, na które odpowiedź zna tylko szatnia: typerzy, najlepszy z nich i wynik trzeciego pytania. */
+export interface ZakladSzatni { typerzy: string[]; najlepszy: number; trzecie: number }
 
 /* ---------- Mecz ---------- */
 

@@ -40,6 +40,9 @@ export const OS = {
   /** Obrońca wybija piłkę spod własnej bramki, część na aut. */
   wybicie: { od: 22, szansa: 0.3, aut: 0.45 },
   niecelne: 0.08,
+  /** Ilu zawodników staje w murze. */
+  wMurze: 4,
+  czekaNaMur: 2.5,
   /** O tyle metrów wyżej albo niżej stoi obrona z wysoką albo głęboką linią. */
   linia: 5,
   /** Spalony: ile metrów przed linią czeka napastnik, jak długo może na nią wracać o ile ją przekracza, gdy sędzia gwiżdże, i ile trwa przerwa po gwizdku. */
@@ -65,7 +68,9 @@ export const TRANSMISJA = {
   powtorkaPo: 0.9,
   powtorkaTempo: 0.5,
   /** Fazy bez strzału, karnego i kartki lecą trochę szybciej, żeby cały mecz trwał kilka minut. */
-  tempoSpokojnej: 1.35,
+  tempoSpokojnej: 1.4,
   /** Tryb ważnych akcji pokazuje pominięte fazy tylko jako przewijany zegar. */
   pominieta: 0.05,
+  /** Sekundy sędziego przy monitorze. */
+  wideo: 4.2,
 };

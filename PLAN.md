@@ -683,6 +683,12 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Wielkie turnieje: wyniki do 2026 roku są prawdziwe, późniejsze losuje seed. Kupon z trzema pytaniami jest dobrowolny, a lista faworytów to czterech półfinalistów w kolejności alfabetu | przyjęte po wersji 1.0 |
 | Kadrowicz nie opuszcza meczów ligowych, bo turniej trwa w przerwie. Wraca droższy, zmęczony i czasem z urazem | przyjęte po wersji 1.0 |
 | Cztery epoki wyglądu: do 2003, 2004-2011, 2012-2018, od 2019. Zmieniają pasek wyniku, piłkę, krój strojów, buty, fryzury i reklamy zmyślonych firm. Niczego nie rozstrzygają | przyjęte po wersji 1.0 |
+| Na kuponie turnieju tylko pytanie o mistrza da się znać na pamięć. Pozostałe dwa dotyczą szatni i losuje je seed, a podpowiedzi obok pytań są prawdziwe | przyjęte po wersji 1.0 |
+| Scena przy monitorze to sam obraz: gra stoi, a decyzja jest już policzona. Można ją pominąć, a w relacji tekstowej jej nie ma | przyjęte po wersji 1.0 |
+| Przy każdym wolnym pod bramką staje czteroosobowy mur, a od 2014 roku także linia ze sprayu | przyjęte po wersji 1.0 |
+| Na gołym boisku są cztery reklamy, na większych obiektach dziesięć | przyjęte po wersji 1.0 |
+| W pierwszym sezonie ekrany i trudniejsze panele odsłaniają się co tydzień lub dwa. Wyłączenie samouczka albo „Pokaż wszystko” odsłania całość. Wyzwania i stare zapisy pokazują wszystko od razu, a sprawa do decyzji zawsze pokazuje swój ekran | przyjęte po wersji 1.0 |
+| Sponsor, który opuścił ostatni klub B-klasy, oddaje połowę pieniędzy pozostałym klubom. Dzięki temu finanse są dalej od obu granic testu | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -705,7 +711,9 @@ Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyni
 
 Potem: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
 
-Najnowsze: wygląd epoki, technika i przepisy według lat, wielkie turnieje z kuponem.
+Najnowsze: poprawki balansu, kupon z pytaniami o szatnię, sędzia przy monitorze i ekrany odsłaniane w pierwszym sezonie.
+
+Potem: wygląd epoki, technika i przepisy według lat, wielkie turnieje z kuponem.
 
 Potem: piłka i popkultura rok po roku, do sezonu 2026/27.
 

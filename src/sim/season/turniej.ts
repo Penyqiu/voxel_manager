@@ -1,12 +1,12 @@
 import { TURNIEJ as T } from '../../config/epoka.ts';
 import { REPREZENTACJA } from '../../config/kariera.ts';
-import { DOKAD, EUROPA_TURNIEJU, NAZWA_TURNIEJU, NOWOSCI, PO_KUPONIE, SWIAT_TURNIEJU, TURNIEJE, type Dokad, type Turniej } from '../../content/turnieje.ts';
+import { DOKAD, EUROPA_TURNIEJU, REMIZA, WYSTEP, NAZWA_TURNIEJU, NOWOSCI, PO_KUPONIE, SWIAT_TURNIEJU, TURNIEJE, type Dokad, type Turniej } from '../../content/turnieje.ts';
 import { przyznaj } from '../club/kronika.ts';
 import { pensjaTrenera } from '../club/otoczenie.ts';
 import { ogranicz } from '../liczby.ts';
-import { losInt, nowyRng, potasuj, skrot, szansa } from '../rng/rng.ts';
+import { los, losInt, nowyRng, potasuj, skrot, szansa, type Rng } from '../rng/rng.ts';
 import { nazwaZawodnika, silaZawodnika } from '../model/zawodnik.ts';
-import type { StanGry } from '../model/typy.ts';
+import type { StanGry, Zawodnik, ZakladSzatni } from '../model/typy.ts';
 import { mojaKadra, wiadomosc, zmienMorale } from '../stan.ts';
 
 /** Turniej z historii, a po ostatnim znanym roku wylosowany z seeda. */
@@ -20,18 +20,37 @@ export function turniejRoku(seed: string, rok: number): Turniej | null {
   const gra = szansa(r, T.polskaWFinalach);
   const polska = (gra ? (szansa(r, 0.5) ? 1 : szansa(r, 0.6) ? 2 : 3) : 0) as Dokad;
   const stracone = Math.min(przegrany, ile - 1);
-  return { rok, typ, final: [a!, b!], wynik: `${ile}:${stracone}`, gole: ile + stracone, polfinal: [c!, d!], polska };
+  return { rok, typ, final: [a!, b!], wynik: `${ile}:${stracone}`, polfinal: [c!, d!], polska };
 }
 
 /** Cztery najlepsze drużyny w kolejności alfabetu, żeby lista niczego nie zdradzała. */
 export const faworyci = (t: Turniej): string[] => [...t.final, ...t.polfinal].sort((a, b) => a.localeCompare(b, 'pl'));
-/** Czy drugie pytanie dotyczy Polski, czy przegranego finału. */
-export const pytanieOPolske = (t: Turniej): boolean => t.polska > 0;
-const przedzialGoli = (gole: number): number => (gole <= 1 ? 0 : gole <= 3 ? 1 : 2);
 
-export function trafienia(t: Turniej, typy: readonly [number, number, number]): number {
-  const f = faworyci(t);
-  return +(f[typy[0]] === t.final[0]) + +(pytanieOPolske(t) ? typy[1] === t.polska - 1 : f[typy[1]] === t.final[1]) + +(typy[2] === przedzialGoli(t.gole));
+/** Mistrza można pamiętać, więc dwie pozostałe odpowiedzi zna tylko szatnia. */
+export const trafienia = (t: Turniej, z: ZakladSzatni, typy: readonly [number, number, number]): number =>
+  +(faworyci(t)[typy[0]] === t.final[0]) + +(typy[1] === z.najlepszy) + +(typy[2] === z.trzecie);
+
+const zWag = (r: Rng, wagi: readonly number[]): number => {
+  let x = los(r) * wagi.reduce((a, b) => a + b, 0);
+  const i = wagi.findIndex((w) => (x -= w) < 0);
+  return Math.max(0, i);
+};
+
+/** Losuje zakład z seeda. Podpowiedzi z kuponu są prawdziwe: doświadczenie, pozycja i nastrój kibiców przesuwają szanse. */
+export function zakladSzatni(s: StanGry, rok: number, kadrowicz: number): ZakladSzatni {
+  const r = nowyRng(skrot(s.seed, 'zaklad', rok));
+  const typerzy = potasuj(r, mojaKadra(s).filter((z) => z.id !== kadrowicz)).slice(0, 4);
+  const najlepszy = zWag(r, typerzy.map((z) => z.wiek - T.zaklad.wiek));
+  const jedzie = s.zawodnicy[kadrowicz];
+  const n = s.kibice.nastroj / 100;
+  const trzecie = zWag(r, jedzie ? T.zaklad.wystep[jedzie.pozycja] : [1.1 - n, 0.8, 0.1 + n]);
+  return { typerzy: typerzy.map((z) => `${nazwaZawodnika(z)}, ${z.wiek}`), najlepszy, trzecie };
+}
+
+/** Najlepszy z naszych, jeśli selekcjoner w ogóle o nim słyszał. */
+function powolany(s: StanGry, t: Turniej): Zawodnik | null {
+  const z = mojaKadra(s).filter((x) => !x.wypozyczenie && x.kontuzja < 4 && silaZawodnika(x) >= REPREZENTACJA.seniorzy).sort((a, b) => silaZawodnika(b) - silaZawodnika(a) || a.id - b.id)[0];
+  return z && szansa(nowyRng(skrot(s.seed, 'turniejowy', t.rok)), T.kadrowicz.szansa) ? z : null;
 }
 
 /** Kupon i powołania przed turniejem, wyniki po nim, a na początku sezonu zapowiedź nowych przepisów. */
@@ -43,31 +62,28 @@ export function tydzienTurnieju(s: StanGry): void {
   const otwarcie = zima && tydzien === T.zima.od ? rok : tydzien === T.lato.od && rok + 1 !== T.zima.rok ? rok + 1 : 0;
   const t = otwarcie ? turniejRoku(s.seed, otwarcie) : null;
   if (!t) return;
-  s.turniej = { rok: t.rok, typy: null, kadrowicz: 0 };
   const nazwa = NAZWA_TURNIEJU[t.typ];
   wiadomosc(s, `${nazwa} ${t.rok} za pasem. Szatnia zbiera typy, kupony przyjmuje kierownik.`);
-  if (!t.polska) return;
-  const r = nowyRng(skrot(s.seed, 'turniejowy', t.rok));
-  const z = mojaKadra(s).filter((x) => !x.wypozyczenie && x.kontuzja < 4 && silaZawodnika(x) >= REPREZENTACJA.seniorzy).sort((a, b) => silaZawodnika(b) - silaZawodnika(a) || a.id - b.id)[0];
-  if (!z || !szansa(r, T.kadrowicz.szansa)) return;
-  s.turniej.kadrowicz = z.id;
+  const z = t.polska ? powolany(s, t) : null;
+  s.turniej = { rok: t.rok, typy: null, kadrowicz: z?.id ?? 0, szatnia: zakladSzatni(s, t.rok, z?.id ?? 0) };
+  if (!z) return;
   zmienMorale(z, T.kadrowicz.morale);
   przyznaj(s, 'kadrowicz');
   wiadomosc(s, `${nazwaZawodnika(z)} jedzie na turniej z reprezentacją Polski! ${nazwa} ${t.rok} obejrzy cała gmina.`, 'dobra');
 }
 
 function wyniki(s: StanGry): void {
-  const { rok, typy, kadrowicz } = s.turniej!;
+  const { rok, typy, kadrowicz, szatnia } = s.turniej!;
   s.turniej = null;
   const t = turniejRoku(s.seed, rok);
   if (!t) return;
-  const trafione = typy && trafienia(t, typy);
+  const trafione = typy && trafienia(t, szatnia, typy);
   wiadomosc(s, `${NAZWA_TURNIEJU[t.typ]} ${rok}: ${t.final[0]} pokonuje w finale drużynę ${t.final[1]}, ${t.wynik}. Polska: ${['bez awansu', 'odpadła w grupie', '1/8 finału', 'ćwierćfinał', 'półfinał albo dalej'][t.polska]}.`);
   if (trafione !== null) {
     for (const z of mojaKadra(s)) zmienMorale(z, T.morale[trafione]!);
     const premia = Math.round((pensjaTrenera(s) * T.portfel[trafione]!) / 100);
     s.portfel.gotowka += premia;
-    wiadomosc(s, `Kupon: ${trafione} z 3. ${PO_KUPONIE[trafione]!}${premia ? ` Wygrana trafia do Twojego portfela: ${premia.toLocaleString('pl-PL')} zł.` : ''}`, trafione > 1 ? 'dobra' : 'info');
+    wiadomosc(s, `Kupon: ${trafione} z 3. ${PO_KUPONIE[trafione]!} Najlepiej typował ${szatnia.typerzy[szatnia.najlepszy]!.replace(/, \d+$/, '')}. ${(kadrowicz ? WYSTEP : REMIZA)[szatnia.trzecie]!.wynik}${premia ? ` Wygrana trafia do Twojego portfela: ${premia.toLocaleString('pl-PL')} zł.` : ''}`, trafione > 1 ? 'dobra' : 'info');
   }
   const z = s.zawodnicy[kadrowicz];
   const wrocil = z && z.klubId === s.klubGracza ? z : null;

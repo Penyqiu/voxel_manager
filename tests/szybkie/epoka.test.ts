@@ -5,7 +5,7 @@ import { silaDiagnozy } from '../../src/sim/club/analiza.ts';
 import { nowyMecz, rozegrajMecz } from '../../src/sim/match/silnik.ts';
 import type { ZasadyMeczu } from '../../src/sim/model/typy.ts';
 import { twarz } from '../../src/sim/model/twarz.ts';
-import { faworyci, moznaTypowac, trafienia, turniejRoku, tydzienTurnieju, typujTurniej } from '../../src/sim/season/turniej.ts';
+import { faworyci, moznaTypowac, trafienia, turniejRoku, tydzienTurnieju, typujTurniej, zakladSzatni } from '../../src/sim/season/turniej.ts';
 import { przygotujMeczGracza } from '../../src/sim/season/tydzien.ts';
 import { zasadyMeczu } from '../../src/sim/season/zasady.ts';
 import { rozstrzygnij } from '../../src/sim/events/zdarzenia.ts';
@@ -65,6 +65,46 @@ describe('przepisy według lat', () => {
     expect(widziany && t.koniec).toBe(true);
   });
 
+  it('sędzia najpierw ogląda powtórkę, a decyzja pada dopiero potem', () => {
+    const nr = Array.from({ length: 200 }, (_, i) => i + 1).find((i) => rozegrajMecz(mecz(i, zasadyMeczu(2018, 1), 1)).zdarzenia.some((z) => z.typ === 'cofniety'))!;
+    const t = new Transmisja(mecz(nr, zasadyMeczu(2018, 1), 1), 0, 5);
+    const cofniety = (): boolean => t.zdarzenia.some((z) => z.typ === 'cofniety');
+    for (let i = 0; i < 400_000 && !t.trwaWideo; i++) t.tik(0.05);
+    expect(t.trwaWideo && t.widok().wideo).toBe(true);
+    expect(cofniety()).toBe(false);
+    const stoi = t.widok().t;
+    t.tik(1);
+    expect(t.trwaWideo).toBe(true);
+    expect(t.widok().t).toBe(stoi);
+    t.pomin();
+    expect(t.trwaWideo).toBe(false);
+    expect(cofniety()).toBe(true);
+    t.doKonca();
+    expect(t.wynik).toEqual(t.stan.druzyny.map((d) => d.staty.gole));
+  });
+
+  it('przy każdym wolnym pod bramką stoi mur, a przy rożnym i karnym nie', () => {
+    let wolnych = 0;
+    for (let i = 1; i <= 12; i++) {
+      const t = new Transmisja(mecz(i), 0, i);
+      t.waznyTryb = false;
+      let os: unknown = null;
+      for (let j = 0; j < 60_000 && !t.koniec; j++) {
+        t.tik(0.2);
+        const w = t.widok();
+        if (!w.os?.mur || w.os === os || w.t < w.os.mur.od + 0.5) continue;
+        os = w.os;
+        wolnych++;
+        const { x, z, ka } = w.os.mur;
+        expect((x * ka)).toBeGreaterThan(20);
+        // Czterech broniących między piłką a bramką, około dziewięciu metrów od piłki.
+        const d = Array.from({ length: w.ludzie.length / 2 }, (_, n) => Math.hypot(w.ludzie[n * 2]! - x, w.ludzie[n * 2 + 1]! - z));
+        expect(d.filter((o) => o > 7 && o < 13).length).toBeGreaterThanOrEqual(3);
+      }
+    }
+    expect(wolnych).toBeGreaterThan(3);
+  });
+
   it('pianka podnosi skuteczność wolnych, a program wzmacnia diagnozę w obie strony', () => {
     expect(PRZEPISY.pianka.gol).toBeGreaterThan(1);
     expect(silaDiagnozy(2010, 2)).toBeGreaterThan(silaDiagnozy(2009, 2));
@@ -76,8 +116,7 @@ describe('wielkie turnieje', () => {
   it('historia jest spójna, a przyszłość powtarzalna', () => {
     for (const t of TURNIEJE) {
       expect(new Set(faworyci(t)).size, String(t.rok)).toBe(4);
-      const [a, b] = t.wynik.match(/^(\d+):(\d+)/)!.slice(1).map(Number);
-      expect(a! + b!, String(t.rok)).toBe(t.gole);
+      expect(t.wynik, String(t.rok)).toMatch(/^\d+:\d+/);
     }
     for (let rok = 2027; rok < 2060; rok++) {
       const t = turniejRoku('x', rok);
@@ -87,7 +126,6 @@ describe('wielkie turnieje', () => {
       expect(new Set(faworyci(t)).size).toBe(4);
       const [a, b] = t.wynik.split(':').map(Number);
       expect(a!).toBeGreaterThan(b!);
-      expect(a! + b!).toBe(t.gole);
     }
   });
 
@@ -97,10 +135,12 @@ describe('wielkie turnieje', () => {
     s.sezon.tydzien = TURNIEJ.lato.od;
     expect(moznaTypowac(s)).toBe(false);
     tydzienTurnieju(s);
-    expect(s.turniej).toEqual({ rok: 2006, typy: null, kadrowicz: 0 });
+    expect(s.turniej).toMatchObject({ rok: 2006, typy: null, kadrowicz: 0 });
+    const z = s.turniej!.szatnia;
+    expect(new Set(z.typerzy).size).toBe(4);
     const t = turniejRoku(s.seed, 2006)!;
-    const typy: [number, number, number] = [faworyci(t).indexOf('Włochy'), 0, 1];
-    expect(trafienia(t, typy)).toBe(3);
+    const typy: [number, number, number] = [faworyci(t).indexOf('Włochy'), z.najlepszy, z.trzecie];
+    expect(trafienia(t, z, typy)).toBe(3);
     expect(typujTurniej(s, [9, 0, 0])).toBeTruthy();
     expect(typujTurniej(s, typy)).toBeNull();
     expect(typujTurniej(s, typy)).toBeTruthy();
@@ -110,6 +150,27 @@ describe('wielkie turnieje', () => {
     expect(s.turniej).toBeNull();
     expect(s.turnieje).toEqual([{ rok: 2006, trafione: 3, kadrowicz: null }]);
     expect(s.portfel.gotowka).toBeGreaterThan(bylo);
+  });
+
+  it('sama pamięć do wyników daje jedno trafienie, a podpowiedzi z kuponu są prawdziwe', () => {
+    const s = gra('pamiec');
+    let [starsi, tlumy] = [0, 0];
+    const typerzy: string[] = [];
+    for (let rok = 2000; rok < 2400; rok++) {
+      s.kibice.nastroj = 90;
+      const z = zakladSzatni(s, rok, 0);
+      expect(z).toEqual(zakladSzatni(s, rok, 0));
+      const wiek = z.typerzy.map((x) => Number(x.split(', ')[1]));
+      starsi += wiek[z.najlepszy]! - wiek.reduce((a, b) => a + b, 0) / 4;
+      tlumy += +(z.trzecie === 2);
+      typerzy.push(String(z.najlepszy));
+    }
+    expect(starsi).toBeGreaterThan(0);
+    expect(tlumy / 400).toBeGreaterThan(0.4);
+    expect(new Set(typerzy).size).toBe(4);
+    const t = turniejRoku(s.seed, 2006)!;
+    const z = zakladSzatni(s, 2006, 0);
+    expect(trafienia(t, z, [faworyci(t).indexOf('Włochy'), (z.najlepszy + 1) % 4, (z.trzecie + 1) % 3])).toBe(1);
   });
 
   it('gwiazda jedzie na turniej i wraca droższa i zmęczona', () => {
@@ -151,7 +212,9 @@ describe('wielkie turnieje', () => {
 
   it('stary zapis dostaje puste turnieje', () => {
     const { turniej: _t, turnieje: _h, ...stary } = gra('stary');
-    expect(migruj({ ...stary, wersja: 11 })).toMatchObject({ turniej: null, turnieje: [] });
+    expect(migruj({ ...stary, wersja: 11 })).toMatchObject({ turniej: null, turnieje: [], odsloniete: true });
+    // Wrzucony już kupon odpowiadał na inne pytania, więc wraca pusty, ale kadrowicz zostaje.
+    expect(migruj({ ...gra('kupon'), wersja: 12, turniej: { rok: 2002, typy: [1, 1, 1], kadrowicz: 5 } })).toMatchObject({ turniej: { typy: null, kadrowicz: 5, szatnia: { typerzy: expect.any(Array) } } });
   });
 });
 

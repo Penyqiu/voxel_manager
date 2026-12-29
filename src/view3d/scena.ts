@@ -8,6 +8,7 @@ import { BRUD, CIALA, EFEKTY, NIEBO, PORY, SLONCE, WIDOK, type Swiatlo } from '.
 import { LUDZI, NA_DRUZYNE, type AkcjaOsi, type OsFazy } from '../sim/match/os.ts';
 import type { Epoka } from '../config/epoka.ts';
 import { reklamy } from './reklamy.ts';
+import { MONITOR, monitor } from './monitor.ts';
 import type { Barwy, StanMurawy, Wies } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
 import { Ciala } from './ciala.ts';
@@ -34,6 +35,8 @@ export interface OpcjeSceny {
   reklamy?: readonly string[];
   /** Sędzia rysuje linię dla muru. */
   pianka?: boolean;
+  /** Czy przy linii stoi monitor do powtórek. */
+  wideo?: boolean;
   /** Hasła kibiców na płocie naprzeciw kamery, najwyżej trzy. */
   transparenty: readonly string[];
   /** Okolica klubu gracza; null, gdy gramy u kogoś innego. */
@@ -57,6 +60,8 @@ export interface KlatkaWidoku {
   ujecie?: number;
   /** Jaka część meczu minęła: od niej zależy, jak brudne są stroje. */
   postep?: number;
+  /** Sędzia ogląda powtórkę przy monitorze. */
+  wideo?: boolean;
 }
 export type Kamera = 'tv' | 'taktyka' | 'obrot';
 
@@ -132,6 +137,7 @@ export class Scena {
   private bylaPowtorka = false;
   /** Biała linia sprayu przed murem. */
   private pianka: Mesh | null = null;
+  private byloWideo = false;
   emocje = 0;
   kamera: Kamera = 'tv';
   /** Kąt i wysokość widoku obracanego myszą. */
@@ -188,7 +194,8 @@ export class Scena {
     if (snieg) haldy(obiekt, r); else if (o.stadion < 2) podPlotem(obiekt, r);
     obiekt.snieg = false;
     if (o.reklamy?.length) this.scena.add(reklamy(o.reklamy, o.epoka ?? 0, o.stadion));
-    if (o.pianka) { this.pianka = new Mesh(new BoxGeometry(0.16, 0.03, 5.2), new MeshBasicMaterial({ color: '#ffffff' })); this.pianka.visible = false; this.scena.add(this.pianka); }
+    if (o.wideo) this.scena.add(monitor(obiekt));
+    if (o.pianka) { this.pianka = new Mesh(new BoxGeometry(0.3, 0.04, 5.4), new MeshBasicMaterial({ color: '#ffffff' })); this.pianka.visible = false; this.scena.add(this.pianka); }
     if (o.transparenty.length) this.scena.add(transparenty(obiekt, o.transparenty, o.barwyGospodarza));
     // Wieś leży poza zasięgiem cienia, więc nie płacimy za nią w mapie cieni.
     this.scena.add(wies.siatka(false, false), obiekt.siatka(wysoka, wysoka));
@@ -314,7 +321,7 @@ export class Scena {
     T.emocje.value = this.emocje;
     T.smutek.value = Math.max(0, T.smutek.value - dt * 0.16);
     // Im bliżej bramki jest piłka, tym więcej osób wstaje.
-    const cel = k?.os && !k.os.wejscie ? Math.min(1, Math.max(0, (Math.abs(this.ostatniePilka[0]) - 30) / 15)) : 0;
+    const cel = k?.wideo ? 1 : k?.os && !k.os.wejscie ? Math.min(1, Math.max(0, (Math.abs(this.ostatniePilka[0]) - 30) / 15)) : 0;
     T.napiecie.value += (cel - T.napiecie.value) * Math.min(1, dt * (cel > T.napiecie.value ? 3 : 1.2));
     this.sekundaFali -= dt;
     if (this.o.stadion < 5) return;
@@ -328,7 +335,7 @@ export class Scena {
     if (!e) return;
     const [bx, by, bz] = this.ostatniePilka;
     let kto = -1;
-    if (k?.os && !k.os.wejscie && !k.os.kadr && !k.os.zza && by < 2.4) {
+    if (k?.os && !k.os.wejscie && !k.os.kadr && !k.os.zza && by < 2.4 && !k.wideo) {
       let naj = 1.9;
       for (let i = 0; i < LUDZI; i++) { const d = Math.hypot(this.ciala.x[i]! - bx, this.ciala.z[i]! - bz); if (d < naj) { naj = d; kto = i; } }
     }
@@ -392,12 +399,17 @@ export class Scena {
     // Sędzia trzyma się kilka metrów od piłki, a przy kartce podchodzi do winnego.
     const kara = k.os?.akcje.find((a) => a.typ === 'kartka' && k.t >= a.t - 1 && k.t <= a.t + 1.6);
     const spalony = k.os?.akcje.find((a) => a.typ === 'spalony' && k.t >= a.t && k.t <= a.t + 2.2);
-    const [cx, cz] = kara ? [k.ludzie[kara.kto * 2]! + 1.8, k.ludzie[kara.kto * 2 + 1]! + 0.6] : k.os?.zza ? [k.os.zza.x + k.os.zza.ka * 3, 13] : [bx * 0.86 - 3, bz * 0.7 + (bz > 0 ? -8 : 8)];
+    const wideo = k.wideo === true;
+    if (wideo && !this.byloWideo) { this.sedzia.x = MONITOR.x - 7; this.sedzia.z = MONITOR.z + 5; }
+    this.byloWideo = wideo;
+    const [cx, cz] = wideo ? [MONITOR.x - 1.3, MONITOR.z + 1.9] : kara ? [k.ludzie[kara.kto * 2]! + 1.8, k.ludzie[kara.kto * 2 + 1]! + 0.6] : k.os?.zza ? [k.os.zza.x + k.os.zza.ka * 3, 13] : [bx * 0.86 - 3, bz * 0.7 + (bz > 0 ? -8 : 8)];
     const d = Math.hypot(cx - this.sedzia.x, cz - this.sedzia.z);
-    const v = this.skok ? d : Math.min(d, 9 * dt);
+    const v = this.skok && !wideo ? d : Math.min(d, 9 * dt);
     if (d > 0.4) { this.sedzia.x += ((cx - this.sedzia.x) / d) * v; this.sedzia.z += ((cz - this.sedzia.z) / d) * v; }
-    if (k.os) this.ludzie(k, k.os, dt, bx, bz);
-    P.ustaw(LUDZI, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.x : this.ciala.x[LUDZI]!, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.z : this.ciala.z[LUDZI]!, dt, kara && k.t >= kara.t ? { t: kara.t, typ: 'radosc', kto: LUDZI } : spalony ? { t: spalony.t, typ: 'spalony', kto: LUDZI, strona: 1 } : undefined, k.t, bx, bz);
+    // Przy monitorze zegar akcji stoi, więc rusza się tylko sędzia.
+    if (wideo) P.ustaw(LUDZI, this.sedzia.x, this.sedzia.z, dt, undefined, k.t, MONITOR.x, MONITOR.z);
+    else if (k.os) this.ludzie(k, k.os, dt, bx, bz);
+    if (!wideo) P.ustaw(LUDZI, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.x : this.ciala.x[LUDZI]!, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.z : this.ciala.z[LUDZI]!, dt, kara && k.t >= kara.t ? { t: kara.t, typ: 'radosc', kto: LUDZI } : spalony ? { t: spalony.t, typ: 'spalony', kto: LUDZI, strona: 1 } : undefined, k.t, bx, bz);
     this.ruchLiniowych(k, dt, spalony, bx, bz);
     P.koniecKlatki();
     this.numery!.ruch(P);
@@ -553,12 +565,11 @@ export class Scena {
     const zza = k?.os?.zza && k.t < k.os.zza.do && !k.powtorka && this.kamera === 'tv' ? k.os.zza : null;
     const kadr = k?.os?.kadr && k.t < k.os.kadr.do && !k.powtorka && this.kamera !== 'obrot' ? k.os.kadr : null;
     if (this.pianka) {
-      const w = k?.os?.zza;
+      const w = k?.os?.mur;
       const [dx, dz] = w ? [(BOISKO.dlugosc / 2) * w.ka - w.x, -w.z] : [0, 0];
       const d = Math.hypot(dx, dz);
-      // Przy karnym nie ma muru, więc nie ma i linii.
-      this.pianka.visible = d > BOISKO.karny + 5;
-      if (w && this.pianka.visible) { this.pianka.position.set(w.x + (dx / d) * 8.4, 0.03, w.z + (dz / d) * 8.4); this.pianka.rotation.y = -Math.atan2(dz, dx); }
+      this.pianka.visible = !!w && k!.t >= w.od;
+      if (w && this.pianka.visible) { this.pianka.position.set(w.x + (dx / d) * 8.4, 0.05, w.z + (dz / d) * 8.4); this.pianka.rotation.y = -Math.atan2(dz, dx); }
     }
     if ((zza !== null || kadr !== null) !== this.byloZza) { this.byloZza = !this.byloZza; this.skok = true; }
     // Po golu operator szuka strzelca.
@@ -569,6 +580,11 @@ export class Scena {
       this.polozenie.set(Math.sin(a) * Math.cos(wys) * odl, Math.sin(wys) * odl, Math.cos(a) * Math.cos(wys) * odl);
       this.patrz.set(0, 0, -6);
       kat = 40;
+    } else if (k.wideo) {
+      // Zza ramienia sędziego: ekran, stojak i trybuna, która wstrzymała oddech.
+      this.polozenie.set(MONITOR.x + 3.6, 4.4, MONITOR.z + 8.2);
+      this.patrz.set(MONITOR.x - 0.7, 2.1, MONITOR.z);
+      kat = 38;
     } else if (k.os?.wejscie) {
       // Wolny przejazd wzdłuż szpaleru.
       this.polozenie.set(-15 + k.t * 3.2, 5.2, 15);

@@ -45,6 +45,7 @@ import { silaGadzetow, tydzienGadzetow } from '../club/gadzety.ts';
 import { tydzienWsi } from '../club/wies.ts';
 import { silaAnalizy } from '../club/analiza.ts';
 import { tydzienTurnieju } from './turniej.ts';
+import { tydzienOdslon } from './odslony.ts';
 import { zasadyMeczu } from './zasady.ts';
 import { silaOrkiestry, tydzienOrganizacji } from '../club/organizacja.ts';
 import { tydzienPrezesa } from '../club/prezes.ts';
@@ -457,6 +458,7 @@ export function nowyTydzien(s: StanGry): void {
   zwrocWypozyczonych(s);
   powolania(s);
   tydzienTurnieju(s);
+  tydzienOdslon(s);
   noweOferty(s);
   podbieranie(s);
   podkupywanie(s);

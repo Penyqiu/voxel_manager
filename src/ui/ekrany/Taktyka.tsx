@@ -11,6 +11,7 @@ import { TYPY_ZADAN, type TypZadania } from '../../sim/model/typy.ts';
 import { ZADANIA } from '../../config/zadania.ts';
 import { bledySkladu, meczGracza } from '../../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../../sim/stan.ts';
+import { widac } from '../../sim/season/odslony.ts';
 import { barwyKlubu } from '../../sim/club/sponsorzy.ts';
 import { SAMOUCZEK } from '../../content/samouczek.ts';
 import { useGra } from '../../state/gra.ts';
@@ -146,10 +147,10 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
             })}
           </div>
         </Panel>
-        <Panel tytul="Zadania zawodników" obok={<button type="button" onClick={() => ustaw({ zadania: proponowaneZadania(t, s.zawodnicy) })}>Dobierz zadania za mnie</button>}>
+        {widac(s, 'zadania') && <Panel tytul="Zadania zawodników" obok={<button type="button" onClick={() => ustaw({ zadania: proponowaneZadania(t, s.zawodnicy) })}>Dobierz zadania za mnie</button>}>
           <p className="cichy">Zadanie pomaga tylko temu, kto do niego pasuje. Źle dobrane szkodzi. Jeden zawodnik może mieć jedno zadanie i kończy je, gdy zejdzie z boiska.</p>
           {TYPY_ZADAN.map(zadanie)}
-        </Panel>
+        </Panel>}
       </div>
       <div className="kolumna">
         {bledy.length > 0 && <section className="panel blad-skladu" role="alert"><h2>Ten skład nie może zagrać</h2><ul>{bledy.map((b) => <li key={b}>{b}</li>)}</ul></section>}
@@ -161,14 +162,14 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
             <select value={t.karny} onChange={(e) => ustaw({ karny: +e.target.value })}><option value={0}>wybiera asystent</option>{t.sklad.filter((id) => id > 0).map((id) => <option key={id} value={id}>{s.zawodnicy[id]!.nazwisko} (strzał {Math.round(s.zawodnicy[id]!.cechy.strzal)})</option>)}</select></label>
           <label className="wiersz-ust"><span>Asystent sam robi zmiany w meczu</span><input type="checkbox" checked={t.autoZmiany} onChange={(e) => ustaw({ autoZmiany: e.target.checked })} /></label>
         </Panel>
-        <Panel tytul="Stałe fragmenty" obok={<span>wyćwiczenie {Math.round(s.stale)} na 100</span>}>
+        {widac(s, 'stale') && <Panel tytul="Stałe fragmenty" obok={<span>wyćwiczenie {Math.round(s.stale)} na 100</span>}>
           {wykonawca('rozny', 'Rzuty rożne', 'podania')}
           <Zakladki nazwa="Wariant rożnego" opcje={WARIANTY_ROZNEGO.map((w) => [w, OPIS_ROZNEGO[w].nazwa] as const)} wybrana={t.wariantRoznego} ustaw={(wariantRoznego) => ustaw({ wariantRoznego })} />
           <p className="cichy">{OPIS_ROZNEGO[t.wariantRoznego].opis}</p>
           {wykonawca('wolny', 'Rzuty wolne', t.wariantWolnego === 'strzal' ? 'strzal' : 'podania')}
           <Zakladki nazwa="Wariant wolnego" opcje={WARIANTY_WOLNEGO.map((w) => [w, OPIS_WOLNEGO[w].nazwa] as const)} wybrana={t.wariantWolnego} ustaw={(wariantWolnego) => ustaw({ wariantWolnego })} />
           <p className="cichy">{OPIS_WOLNEGO[t.wariantWolnego].opis} Wyćwiczenie rośnie na treningu „Stałe fragmenty”.</p>
-        </Panel>
+        </Panel>}
         <Panel tytul={`Ławka: ${t.lawka.length} z ${MECZ.lawka}`}><div className="kafle">{Array.from({ length: MECZ.lawka }, (_, nr) => <span key={nr}>{kafel({ typ: 'lawka', nr })}</span>)}</div></Panel>
         <Panel tytul="Poza składem"><div className="kafle">{rezerwa.length ? rezerwa.map((z) => <span key={z.id}>{kafel({ typ: 'rezerwa', id: z.id })}</span>) : <p className="cichy">Wszyscy są w składzie albo na ławce.</p>}</div></Panel>
       </div>

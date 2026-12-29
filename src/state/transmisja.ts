@@ -12,6 +12,8 @@ const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria'
 
 const SPOKOJNE = new Set(['faul', 'spalony', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa', 'lawka', 'moment']);
 
+const ZWIDEO = new Set(['cofniety', 'reka']);
+
 export interface WidokTransmisji {
   ludzie: Float32Array;
   pilka: [number, number, number];
@@ -22,6 +24,8 @@ export interface WidokTransmisji {
   ujecie: number;
   /** Jaka część meczu minęła. */
   postep?: number;
+  /** Sędzia ogląda powtórkę przy monitorze, a gra stoi. */
+  wideo?: boolean;
 }
 
 /**
@@ -72,6 +76,8 @@ export class Transmisja {
   private readonly osStan: StanOsi;
   /** Drużyny wychodzą na boisko: czas stoi, a widz ogląda składy. */
   wejscie: { os: OsFazy; t: number } | null = null;
+  /** Sekundy, które zostały sędziemu przy monitorze. Null, gdy gra się toczy. */
+  private wideo: number | null = null;
   private nrPowtorki = 0;
   private os: OsFazy | null = null;
   private opis: OpisFazy | null = null;
@@ -104,6 +110,7 @@ export class Transmisja {
   /** Karta graficzna odmówiła współpracy: dalej idzie sama relacja tekstowa. */
   bezObrazu(): void {
     this.wejscie = null;
+    this.wideo = null;
     this.bezKlatek = true;
   }
 
@@ -277,10 +284,30 @@ export class Transmisja {
         this.nastepnaFaza();
         continue;
       }
+      if (this.wideo !== null) {
+        const krok = Math.min(zostalo, this.wideo);
+        this.wideo -= krok;
+        zostalo -= krok;
+        if (this.wideo > 1e-6) return;
+        this.wideo = null;
+        this.ciecia++;
+        this.ujawnij(this.znaczniki[this.ujawnione++]!.zdarzenie);
+        continue;
+      }
       const krok = Math.min(zostalo * this.tempo, this.dlugosc - this.t);
       this.t += krok;
       zostalo -= krok / this.tempo;
-      while (this.ujawnione < this.znaczniki.length && this.znaczniki[this.ujawnione]!.t <= this.t + 1e-6) this.ujawnij(this.znaczniki[this.ujawnione++]!.zdarzenie);
+      while (this.ujawnione < this.znaczniki.length && this.znaczniki[this.ujawnione]!.t <= this.t + 1e-6) {
+        if (this.os && ZWIDEO.has(this.znaczniki[this.ujawnione]!.zdarzenie.typ)) {
+          // Decyzja zapada dopiero po scenie przy monitorze.
+          this.wideo = TRANSMISJA.wideo;
+          this.ciecia++;
+          this.wersja++;
+          break;
+        }
+        this.ujawnij(this.znaczniki[this.ujawnione++]!.zdarzenie);
+      }
+      if (this.wideo !== null) continue;
       const o = this.opis!;
       const nowa = Math.max(this.sekunda, o.odSekundy + (o.doSekundy - o.odSekundy) * (this.dlugosc ? this.t / this.dlugosc : 1));
       if (Math.floor(nowa / 60) !== Math.floor(this.sekunda / 60)) this.wersja++;
@@ -300,7 +327,8 @@ export class Transmisja {
   pomin(): void {
     if (this.koniec) return;
     if (this.wejscie) return this.koniecWejscia();
-    if (this.powtorka) this.powtorka.t = this.powtorka.do;
+    if (this.wideo !== null) this.wideo = 0;
+    else if (this.powtorka) this.powtorka.t = this.powtorka.do;
     else this.t = this.dlugosc;
     const pauza = this.pauza;
     this.pauza = false;
@@ -365,6 +393,9 @@ export class Transmisja {
   get trwaPowtorka(): boolean {
     return this.powtorka !== null;
   }
+  get trwaWideo(): boolean {
+    return this.wideo !== null;
+  }
   get przewija(): boolean {
     return !this.koniec && !this.wejscie && !this.powtorka && this.os === null && !this.bezKlatek;
   }
@@ -373,7 +404,7 @@ export class Transmisja {
     if (this.wejscie) return { ludzie: this.bufor, pilka: interpoluj(this.wejscie.os, this.wejscie.t, this.bufor), os: this.wejscie.os, t: this.wejscie.t, powtorka: false, ujecie: 0 };
     const t = this.powtorka?.t ?? this.t;
     const pilka = this.os ? interpoluj(this.os, t, this.bufor) : ([0, 0.2, 0] as [number, number, number]);
-    return { ludzie: this.bufor, pilka, os: this.os, t, powtorka: this.powtorka !== null, ujecie: this.nrPowtorki, postep: this.sekunda / MECZ.sekund };
+    return { ludzie: this.bufor, pilka, os: this.os, t, powtorka: this.powtorka !== null, ujecie: this.nrPowtorki, postep: this.sekunda / MECZ.sekund, wideo: this.wideo !== null };
   }
 
   /** Numer fazy, od której zadziała następna decyzja. Trwająca akcja jest już rozpisana, więc krzyk z ławki trafi do następnej. */

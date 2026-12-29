@@ -21,7 +21,7 @@ import { FORMACJE, OKRZYKI, TONY, type Barwy, type Klub, type StanGry, type Takt
 import { nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { jakZabladzil, zagubiony } from '../../sim/club/podroz.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
-import { komentarz } from '../../state/komentarz.ts';
+import { komentarze } from '../../state/komentarz.ts';
 import { useGra } from '../../state/gra.ts';
 import type { Transmisja } from '../../state/transmisja.ts';
 import { OPIS_TRENERA } from '../../content/otoczenie.ts';
@@ -71,7 +71,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const scena = useRef<Scena | null>(null);
   const podpisPilki = useRef<HTMLParagraphElement>(null);
   const [dymek, setDymek] = useState<'okrzyki' | 'lawka' | null>(null);
-  const pamiec = useRef({ wersja: -1, ciecia: 0, zdarzen: 0, os: null as unknown, akcja: 0 });
+  const pamiec = useRef({ wersja: -1, ciecia: 0, zdarzen: 0, os: null as unknown, akcja: 0, wideo: false });
   const oprawa = useMemo(() => oprawaMeczu(s, m), [s, m]);
   const widzow = useMemo(() => {
     const d = klub(s, m.dom);
@@ -80,7 +80,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     return frekwencja(d, { mnoznik: jestDerby(s, m) ? DERBY.frekwencja : 1, miejsce: miejsceKlubu(s, d.id), miejsceRywala: miejsceKlubu(s, m.gosc), pogoda: oprawa.pogoda });
   }, [s, m, oprawa]);
   const opcje = useMemo(() => ({
-    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, swiatlo: oprawa.swiatlo, derby: oprawa.derby, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow, epoka: oprawa.epoka, reklamy: oprawa.reklamy, pianka: t.stan.zasady?.pianka ?? false,
+    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, swiatlo: oprawa.swiatlo, derby: oprawa.derby, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow, epoka: oprawa.epoka, reklamy: oprawa.reklamy, wideo: t.stan.zasady?.wideo ?? false, pianka: t.stan.zasady?.pianka ?? false,
     barwyGospodarza: klub(s, m.dom).barwy, ludzie: wygladLudzi(s, t.stan, oprawa.barwy), jakosc: u.grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
     nazwiska: nazwiskaLudzi(s, t.stan), spokojnie: !u.animacje || bezRuchu(),
   }), [oprawa, widzow, s, m, t, u.grafika, u.animacje]);
@@ -91,6 +91,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     t.tik(dt);
     if (scena.current) scena.current.etykieta = podpisPilki.current;
     const w = t.widok();
+    if (t.trwaWideo !== p.wideo) { p.wideo = t.trwaWideo; if (p.wideo) { dzwiek.gwizdek(); dzwiek.tlumEmocje(-0.3, 3 / t.predkosc); } }
     if (w.os !== p.os) { p.os = w.os; p.akcja = 0; }
     while (w.os && !w.powtorka && p.akcja < w.os.akcje.length && w.os.akcje[p.akcja]!.t <= w.t) {
       const a = w.os.akcje[p.akcja++]!;
@@ -138,7 +139,8 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const karne = t.karne && <small className="karne">karne {t.karne[0]}:{t.karne[1]}</small>;
   const [dom, gosc] = [klub(s, m.dom), klub(s, m.gosc)];
   const kluby = [m.dom, m.gosc] as const;
-  const relacja = t.zdarzenia.map((z, i) => ({ z, i, tekst: komentarz(s, kluby, z, i) })).reverse();
+  const teksty = komentarze(s, kluby, t.zdarzenia);
+  const relacja = t.zdarzenia.map((z, i) => ({ z, i, tekst: teksty[i]! })).reverse();
   const ostatni = relacja[0];
   const strzelec = ostatni?.z.typ === 'gol' && ostatni.z.zawodnik !== undefined ? s.zawodnicy[ostatni.z.zawodnik] : undefined;
   const golWMeczu = t.zdarzenia.filter((z) => z.typ === 'gol' && z.zawodnik === strzelec?.id).length;
@@ -164,6 +166,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
             <p className="przy-pilce" ref={podpisPilki} aria-hidden="true" hidden />
             {tablica}
             {t.trwaPowtorka && <p className="plakietka powtorka">POWTÓRKA <button type="button" onClick={() => t.pomin()}>Pomiń</button></p>}
+            {t.trwaWideo && <p className="plakietka powtorka">SĘDZIA PRZY MONITORZE <button type="button" onClick={() => t.pomin()}>Pomiń</button></p>}
             {t.przewija && !t.pauza && !t.szatnia && !t.moment && !t.rzut && !t.akcja && <p className="plakietka">Przewijamy do następnej ważnej akcji</p>}
             {t.wejscie && <PrzedMeczem s={s} t={t} kluby={[dom, gosc]} barwy={oprawa.barwy} rozgrywki={tytul || `${LIGI[dom.poziom].nazwa}, kolejka ${m.kolejka}`} widzow={widzow} prosto={u.grafika === 'niska'} odswiez={() => odswiez((n) => n + 1)} />}
             {t.pauza && !t.koniec && <p className="plakietka">PAUZA</p>}

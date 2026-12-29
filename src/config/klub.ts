@@ -89,7 +89,7 @@ export const SWIAT = {
   ambicjaPamiec: 0.7,
   ambicjaSzum: 1.9,
   ambicjaMax: 4.5,
-  beniaminek: -2.6,
+  beniaminek: -4.4,
   spadkowicz: 2.4,
   /** Największa rezerwa klubu AI, część przychodu; resztę wydaje na rozwój. */
   rezerwa: 0.45,

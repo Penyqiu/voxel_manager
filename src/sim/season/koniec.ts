@@ -241,7 +241,8 @@ function podsumujKluby(s: StanGry, tabele: Map<Poziom, WierszTabeli[]>): Set<num
       const nagroda = FINANSE.nagrody[i];
       if (nagroda) ksieguj(s, k, LIGI[poziom].przychod * nagroda, 'nagroda', `Nagroda za ${i + 1}. miejsce`);
       k.reputacja = ogranicz(k.reputacja + (50 - k.reputacja) * REPUTACJA.powrot + (5.5 - (i + 1)) * REPUTACJA.naMiejsce, 5, 95);
-      k.sponsor = sponsorZaMiejsce(i + 1);
+      // Sponsor, który porzucił ostatni klub B-klasy, nie znika: połowę jego pieniędzy dzielą między siebie pozostali.
+      k.sponsor = sponsorZaMiejsce(i + 1) + (poziom === 8 ? sponsorZaMiejsce(KLUBOW_W_LIDZE) / 2 / (KLUBOW_W_LIDZE - 1) : 0);
       if (poziom === 1 && i === 0) {
         k.tytuly++;
         k.reputacja = Math.min(95, k.reputacja + REPUTACJA.mistrz);

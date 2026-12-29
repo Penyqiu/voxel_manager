@@ -192,7 +192,7 @@ test('poziom trudności, portfel, sztab, podgląd rywala, stałe fragmenty i gaz
   await page.getByLabel('Seed świata').fill('otoczenie');
   await page.getByRole('button', { name: 'Zacznij karierę' }).click();
   await expect(page.locator('.powloka')).toBeVisible();
-  await zmien(page, (s) => { s.samouczek = 99; s.sezon.tydzien = 3; s.zdarzenie = null; s.oferty = []; s.portfel.gotowka = 5000; });
+  await zmien(page, (s) => { s.samouczek = 99; s.odsloniete = true; s.sezon.tydzien = 3; s.zdarzenie = null; s.oferty = []; s.portfel.gotowka = 5000; });
   expect((await stan(page)).trudnosc).toBe('twardy');
   const menu = (n: string) => page.locator('.menu-boczne').getByRole('button', { name: n }).click();
 
