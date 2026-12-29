@@ -282,7 +282,7 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Nową treść dokładaj do istniejącej podstrony, a nie jako kolejny panel pod spodem.
 - `Zwijane` zaczyna zwinięte na każdym ekranie. `Panel` nie ma już opcji `zwijany`.
 - Testy mieszczenia się na 1280 px i na telefonie przechodzą teraz także przez każdą podstronę (`poPodstronach` w `tests/e2e/pomoc.ts`).
-- Liczba okienek i wysokość ekranów: `node scripts/zrzuty-ukladu.ts`. „Klub” na 1440 px: 4 okienka zamiast 9 i 1507 px zamiast 2607. Na telefonie wysokość jest podobna (2659 px), bo tabela ligi jest teraz otwarta.
+- Liczba okienek i wysokość ekranów: `node scripts/zrzuty-ukladu.ts`. Skrzynka nie ma nic do rozwijania, a starsze wiadomości są na podstronie „Wiadomości”. „Klub” na 1440 px: 4 okienka zamiast 9 i 1554 px zamiast 2607. Na telefonie wysokość jest podobna (2786 px), bo tabela ligi jest teraz otwarta.
 
 ## Uwagi do balansu
 

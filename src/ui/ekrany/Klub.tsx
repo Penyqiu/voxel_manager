@@ -16,7 +16,7 @@ import { kosztPodgladu, trenerRywala, znamyTrenera } from '../../sim/season/tren
 import { naWynajetym, pogodaMeczu, prognoza, progBankructwa } from '../../sim/club/finanse.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { dostepny, nazwaZawodnika } from '../../sim/model/zawodnik.ts';
-import { POZYCJE, type StanGry } from '../../sim/model/typy.ts';
+import { POZYCJE, type StanGry, type Wiadomosc } from '../../sim/model/typy.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu, tabelaKlubu } from '../../sim/season/tabela.ts';
 import { taSamaLiga, nazwaLigi, klub, mojaKadra, mojKlub, miesiac, pelnaNazwa, rokKalendarzowy } from '../../sim/stan.ts';
@@ -82,35 +82,41 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
 interface Pilne { klucz: string; tytul: string; od: string; tresc: ReactNode }
 const nadawca = (tekst: string): string => (GAZETY.find((g) => tekst.startsWith(g)) ?? (/[Zz]arząd|[Pp]rezes/.test(tekst) ? 'Zarząd' : /kontuzj|zdrow|uraz/i.test(tekst) ? 'Masażysta' : 'Kierownik drużyny'));
 
-/** Tyle wiadomości widać od razu, na telefonie mniej. Starsze czekają pod przyciskiem. */
-const najnowszych = (): number => (matchMedia('(max-width: 760px)').matches ? 2 : 4);
+/** Tyle najnowszych wiadomości stoi w skrzynce. Wszystkie są na podstronie „Wiadomości”. */
+const NAJNOWSZYCH = 5;
+const NA_PODSTRONIE = 20;
 
-/** Skrzynka jak w biurze trenera: na górze sprawy do decyzji, pod nimi skrót tygodnia i wiadomości, obok otwarta treść. */
+const Wiadomosci = ({ lista, zTygodniem }: { lista: Wiadomosc[]; zTygodniem?: boolean }) => (
+  <ul className="wiadomosci">{lista.map((x, i) => <li key={i} className={x.typ}><p>{x.tekst}</p><small>{nadawca(x.tekst)}{zTygodniem && `, ${opisTygodnia(x.tydzien).toLowerCase()}`}</small></li>)}</ul>
+);
+
+/** Skrzynka bez rozwijania: wszystkie sprawy do decyzji w całości, a obok pełne treści najnowszych wiadomości. */
 function Skrzynka({ s, pilne }: { s: StanGry; pilne: Pilne[] }) {
-  const listy = s.wiadomosci.slice(0, 14);
-  const [klucz, setKlucz] = useState<string | number>(pilne[0]?.klucz ?? (s.skrot ? 'skrot' : 0));
-  const [starsze, setStarsze] = useState(false);
-  const [ileNowych] = useState(najnowszych);
-  const skrot = klucz === 'skrot' ? s.skrot : null;
-  const p = pilne.find((x) => x.klucz === klucz);
-  const w = listy[typeof klucz === 'number' ? klucz : 0];
-  const od = p ? p.od : !skrot && w ? nadawca(w.tekst) : '';
+  const nowe = s.wiadomosci.slice(0, NAJNOWSZYCH);
   return (
     <section className={`panel skrzynka ${pilne.length ? '' : 'spokojna'}`} aria-label="Skrzynka">
       <header><h2>Skrzynka</h2><span className={pilne.length ? 'znacznik uwaga' : 'cichy'}>{pilne.length ? `do decyzji: ${pilne.length}` : 'nic nie czeka na decyzję'}</span></header>
       <div className="uklad">
-        <ul className="lista">
-          {pilne.map((x) => <li key={x.klucz}><button type="button" className="pilna" aria-pressed={klucz === x.klucz} onClick={() => setKlucz(x.klucz)}><b>{x.tytul}</b><small>{x.od}, czeka na decyzję</small></button></li>)}
-          {s.skrot && <li><button type="button" aria-pressed={klucz === 'skrot'} onClick={() => setKlucz('skrot')}><b>Co się zmieniło</b><small>{naglowekSkrotu(s.skrot)}</small></button></li>}
-          {listy.slice(0, starsze ? undefined : ileNowych).map((x, i) => <li key={i}><button type="button" className={x.typ} aria-pressed={klucz === i} onClick={() => setKlucz(i)}><b>{x.tekst}</b><small>{nadawca(x.tekst)}, {opisTygodnia(x.tydzien).toLowerCase()}</small></button></li>)}
-          {!starsze && listy.length > ileNowych && <li><button type="button" className="starsze" onClick={() => setStarsze(true)}>Pokaż starsze ({listy.length - ileNowych})</button></li>}
-        </ul>
-        <div className="tresc">
-          {od && <div className="nadawca"><span aria-hidden="true">{od[0]}</span><span><b>{od}</b><small>{p ? opisTygodnia(s.sezon.tydzien) : w && opisTygodnia(w.tydzien)}</small></span></div>}
-          {p ? p.tresc : skrot ? <SkrotPanel skrot={skrot} /> : w ? <p className="opowiesc">{w.tekst}</p> : <p className="cichy">Skrzynka jest pusta.</p>}
+        {pilne.length > 0 && <div className="decyzje">{pilne.map((x) => <article key={x.klucz}><small className="od">{x.od}</small>{x.tresc}</article>)}</div>}
+        <div>
+          {pilne.length > 0 && <h3>Wiadomości</h3>}
+          {s.skrot && <p className="w-skrocie"><b>Miniony tydzień:</b> {naglowekSkrotu(s.skrot)}.</p>}
+          {nowe.length ? <Wiadomosci lista={nowe} zTygodniem /> : <p className="cichy">Skrzynka jest pusta.</p>}
         </div>
       </div>
     </section>
+  );
+}
+
+/** Cały miniony tydzień w liczbach i starsze wiadomości, ułożone tygodniami. */
+function WszystkieWiadomosci({ s }: { s: StanGry }) {
+  const lista = s.wiadomosci.slice(0, NA_PODSTRONIE);
+  const tygodnie = [...new Set(lista.map((x) => x.rok * 100 + x.tydzien))];
+  return (
+    <div className="kolumna">
+      {s.skrot && <SkrotPanel skrot={s.skrot} />}
+      <Panel tytul="Wiadomości" klasa="archiwum">{tygodnie.map((t) => <section key={t}><h3>{opisTygodnia(t % 100)}</h3><Wiadomosci lista={lista.filter((x) => x.rok * 100 + x.tydzien === t)} /></section>)}</Panel>
+    </div>
   );
 }
 
@@ -211,7 +217,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
           </>
         )}
       </Panel>
-    <Skrzynka key={`${s.sezon.rok}-${s.sezon.tydzien}-${doZalatwienia.map((x) => x.klucz).join()}`} s={s} pilne={doZalatwienia} />
+    <Skrzynka s={s} pilne={doZalatwienia} />
     <ZaproszenieDoHali s={s} />
     {widac(s, 'oboz') && <ObozPrzygotowawczy s={s} />}
     <Podstrony klucz="klub" strony={[
@@ -232,6 +238,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
           <p className="cichy">{seria < 0 ? 'Ostatnio górą byli oni, więc nasi wyjdą na boisko z zadrą.' : seria > 0 ? 'Ostatnio wygraliśmy my. Oni to pamiętają i będą groźniejsi.' : 'Derby mocniej zmieniają nastroje i reputację niż zwykły mecz.'}</p></Panel>}
       </div>],
       widac(s, 'okolica') && ['Wieś', <WiesKlubu s={s} />],
+      !!s.skrot && ['Wiadomości', <WszystkieWiadomosci s={s} />],
     ]} />
     </>
   );

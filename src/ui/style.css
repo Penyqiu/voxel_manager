@@ -105,16 +105,12 @@ main > .panel + .panel { margin-top: .7rem; }
 .krotka li { padding: .2rem 0; } .krotka b { float: right; }
 
 /* Skrzynka: lista po lewej, treść po prawej. */
-.skrzynka { padding: 0; margin-bottom: .7rem; } .skrzynka > header { margin: 0; }
-.skrzynka .uklad { display: grid; grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr); }
-.skrzynka .lista { max-height: 24rem; overflow: auto; border-right: 1px solid var(--linia); }
-.skrzynka .lista button { display: grid; gap: .05rem; width: 100%; text-align: left; font-weight: 400; border: 0; border-left: 3px solid transparent; border-bottom: 1px solid #ffffff0f; border-radius: 0; background: none; padding: .5rem .8rem; }
-.skrzynka .lista button:hover { background: #ffffff0d; } .skrzynka .lista button[aria-pressed='true'] { background: var(--zaznaczone); border-left-color: var(--akcent); }
-.skrzynka .lista b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; } .skrzynka .lista .pilna b { font-weight: 600; } .skrzynka .lista .pilna b::before { content: ''; display: inline-block; width: .5rem; height: .5rem; margin-right: .45rem; border-radius: 50%; background: var(--zolty); }
-.skrzynka .lista .zla b { color: var(--grozny); } .skrzynka .lista .dobra b { color: var(--zielen); }
-.skrzynka .tresc { padding: 1rem 1.3rem 1.2rem; min-width: 0; } .skrzynka .tresc .panel { border: 0; padding: 0; background: none; margin: 0; } .skrzynka .tresc .panel > header { margin: 0 0 .4rem; padding: 0; background: none; border: 0; min-height: 0; } .skrzynka .tresc h2 { font-size: 1.45rem; }
-.skrzynka.spokojna .lista { max-height: 13.2rem; }
-.nadawca { display: flex; align-items: center; gap: .7rem; padding-bottom: .7rem; margin-bottom: .8rem; border-bottom: 1px solid var(--linia); } .nadawca > span:first-child { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--fiolet-c); font-weight: 600; } .nadawca small { font-size: .82rem; }
+.skrzynka .uklad { display: grid; gap: 1.4rem 2.4rem; } .skrzynka:not(.spokojna) .uklad { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } .skrzynka .uklad h3 { margin: 0 0 .6rem; }
+.decyzje { display: grid; gap: 1.6rem; align-content: start; min-width: 0; } .decyzje article + article { border-top: 1px solid var(--linia); padding-top: 1.4rem; } .decyzje .od { font-size: .88rem; color: var(--zolty); }
+.decyzje .panel { padding: 0; margin: 0; background: none; } .decyzje .panel > header { margin: 0 0 .4rem; } .decyzje .panel > header h2 { font-size: 1.4rem; }
+.wiadomosci { display: grid; gap: .9rem; } .wiadomosci li { padding-left: .9rem; border-left: 3px solid var(--linia-c); } .wiadomosci .zla { border-color: var(--grozny); } .wiadomosci .dobra { border-color: var(--zielen); }
+.wiadomosci p { margin: 0; font-size: 1rem; line-height: 1.45; max-width: 68ch; } .wiadomosci small { margin-top: .1rem; font-size: .84rem; } .w-skrocie { margin: 0 0 .9rem; }
+.archiwum { display: grid; gap: 1.4rem; } .archiwum > header { margin: 0; } .archiwum h3 { margin: 0 0 .6rem; color: var(--cichy); }
 
 /* Klub */
 .afisz { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; font: 600 1.25rem/1.15 var(--tekst); color: #fff; background: radial-gradient(circle at 50% 120%, #4a3a86, transparent 65%), var(--panel-c); border-radius: 4px; padding: 1rem; margin: 0 0 .8rem; text-align: center; }
@@ -434,8 +430,6 @@ button.kolega { cursor: pointer; } button.kolega:hover { background: #3a3150; bo
 .panel > header h2 { font-size: 1.12rem; }
 main > .panel + .panel, .mecz-tygodnia, .skrzynka, .widok-szatni { margin: 0 0 1rem; } main > .panel + .panel { margin-top: 1rem; } .kolumna > .widok-szatni { margin: 0; }
 .panel .wybory button:not([aria-pressed='true'], :hover, :focus-visible) { border-color: transparent; }
-.skrzynka { padding: 0; } .skrzynka > header { margin: 0; padding: .9rem 1.2rem .5rem; } .skrzynka .uklad { padding-bottom: .4rem; }
-.skrzynka .lista { border-right: 0; } .skrzynka .lista button { border-bottom: 0; padding: .55rem 1.2rem; } .skrzynka .lista small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .skrzynka .lista .starsze { color: var(--akcent); }
 .podstrony { display: flex; gap: .2rem 1.5rem; border-bottom: 1px solid var(--linia); overflow-x: auto; scrollbar-width: none; }
 .podstrony button { flex: none; padding: .55rem .1rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--cichy); font-size: 1rem; } .podstrony button:hover { color: #fff; }
 .podstrony button:focus-visible { outline-offset: -2px; } .podstrony button[aria-pressed='true'] { color: #fff; border-bottom-color: var(--akcent); }
@@ -445,7 +439,8 @@ main > .panel + .panel, .mecz-tygodnia, .skrzynka, .widok-szatni { margin: 0 0 1
 .braki { margin: .4rem 0; } .wies ul { grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); }
 .siatka.historia > .panel { min-width: 0; }
 @media (max-width: 1199px) { .przed-meczem > div > .organizacja:first-child { margin-top: 0; } }
-@media (max-width: 760px) { .panel { padding: .9rem; } .skrzynka { padding: 0; } .skrzynka > header { padding: .8rem .9rem .4rem; } .skrzynka .lista button { padding-inline: .9rem; } .podstrony { gap: 1.2rem; } .podstrony button { min-height: 2.75rem; } }
-.tabela { border-color: transparent; border-radius: 8px; } .skrzynka .lista:has(.starsze) { max-height: none; }
+@media (max-width: 760px) { .panel { padding: .9rem; } .podstrony { gap: 1.2rem; } .podstrony button { min-height: 2.75rem; } }
+.tabela { border-color: transparent; border-radius: 8px; }
 /* W jednej kolumnie ławka stoi zaraz pod boiskiem, żeby zamieniać zawodników bez przewijania przez rady. */
 @media (max-width: 1199px) { .taktyka > .kolumna { display: contents; } .taktyka .asystent { order: 1; } }
+.archiwum .wiadomosci { grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: .9rem 2rem; }

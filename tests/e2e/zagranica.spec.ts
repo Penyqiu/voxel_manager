@@ -1,4 +1,4 @@
-import { expect, nowaGra, stan, test, zmien } from './pomoc.ts';
+import { expect, nowaGra, podstrona, stan, test, zmien } from './pomoc.ts';
 
 for (const [nazwa, width, height] of [['komputer', 1280, 800], ['telefon', 375, 812]] as const) {
   test(`propozycje po sezonie, wyjazd za granicę i skrót tygodnia: ${nazwa}`, async ({ page }) => {
@@ -41,7 +41,7 @@ for (const [nazwa, width, height] of [['komputer', 1280, 800], ['telefon', 375, 
     await zmien(page, (s) => { s.zdarzenie = null; s.oferty = []; });
     await page.evaluate(async () => { window.__gra.getState().zrob({ typ: 'automatycznySklad' }); await window.__gra.getState().dalej(); });
     await page.waitForFunction(() => { const g = window.__gra.getState(); return !g.liczy && g.stan!.sezon.tydzien === 1; });
-    await page.locator('.skrzynka .lista button', { hasText: 'Co się zmieniło' }).click();
+    await podstrona(page, 'Wiadomości');
     const skrot = page.locator('.skrot-tygodnia');
     await expect(skrot).toContainText('Co się zmieniło');
     await expect(skrot.getByText('Umiejętności')).toBeVisible();

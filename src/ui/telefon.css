@@ -33,7 +33,7 @@
   .menu-boczne em { position: absolute; top: .15rem; left: calc(50% + .5rem); margin: 0; }
   .menu-boczne.otwarte { grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); max-height: 80dvh; overflow: auto; border-radius: 16px 16px 0 0; padding-top: .8rem; }
   .menu-boczne :is(.tutaj, [aria-current]) { background: var(--zaznaczone); border-top-color: var(--akcent); color: #fff; }
-  .skrzynka .uklad { grid-template-columns: minmax(0, 1fr); } .skrzynka .lista { order: 1; max-height: 11.5rem; border-right: 0; border-top: 1px solid var(--linia); } .skrzynka .tresc { padding: .8rem; }
+  .skrzynka:not(.spokojna) .uklad { grid-template-columns: minmax(0, 1fr); }
   .wskazuje { box-shadow: 0 0 0 3px var(--zolty) !important; }
   .zaslona { position: fixed; inset: 0; z-index: 7; border: 0; border-radius: 0; background: #0b0812b3; box-shadow: none; }
   .komunikaty { bottom: calc(4.6rem + env(safe-area-inset-bottom)); width: min(44rem, 94vw); } .komunikat { width: 100%; }
@@ -70,7 +70,7 @@
 }
 
 @media (max-width: 760px) {
-  h2 { font-size: 1.25rem; } .panel { padding: .8rem .8rem .9rem; } .skrzynka .tresc h2 { font-size: 1.25rem; }
+  h2 { font-size: 1.25rem; } .panel { padding: .8rem .8rem .9rem; } .decyzje .panel > header h2 { font-size: 1.25rem; }
   .wybory, .oboz .plany, .oboz .plany:has(> :nth-child(4)), .treningi, .osiagniecia, .dwie, .dwa-rowne, .nowa .dwie { grid-template-columns: minmax(0, 1fr); }
   .wybory { gap: .5rem; } .wybory button { padding: .65rem .8rem; } .umiejetnosci { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .fakty dt { flex-basis: 7.5rem; } .afisz { font-size: 1.15rem; gap: .4rem; padding: .6rem .5rem; } .przed-meczem .fakty { grid-template-columns: 1fr 1fr; } .przed-meczem .fakty > div { display: block; }

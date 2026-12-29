@@ -706,7 +706,7 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Sponsor, obóz, derby, organizacja meczu i okolica pojawiają się na ekranie „Klub” w pierwszych jedenastu tygodniach | nowy gracz widzi na początku tylko mecz, skrzynkę i cel |
 | Gęste ekrany dzielą się na podstrony. „Klub” ma stały mecz i skrzynkę, a pod nimi: Liga, Zarząd, Rywale, Wieś | mniej okienek naraz, a każda treść jest o jedno kliknięcie |
 | Przygotowanie do meczu zaczyna zwinięte do czterech linijek ze stanem, także na komputerze | gracz rozwija to, co chce zmienić, a wybór jest pamiętany |
-| Skrót tygodnia jest wiadomością w skrzynce, a braki w kadrze listą przy meczu. Skrzynka pokazuje cztery ostatnie wiadomości, na telefonie dwie, a reszta jest pod przyciskiem | trzy osobne okienka mniej |
+| Skrzynka niczego nie zwija: pokazuje wszystkie sprawy do decyzji i pełne treści pięciu ostatnich wiadomości. Skrót tygodnia i starsze wiadomości są na podstronie „Wiadomości”, a braki w kadrze przy meczu | wiadomość czyta się od razu, bez klikania |
 | Okienka nie mają ramek ani pasków nagłówka, a odstępy są większe | kształt wyznacza odstęp, nie kreska |
 | Podstrona jest pamiętana do zamknięcia gry i nie trafia do zapisu | to stan okna, a nie kariery |
 
