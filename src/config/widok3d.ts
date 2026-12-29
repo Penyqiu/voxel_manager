@@ -2,6 +2,8 @@
 export const WIDOK = {
   /** Zawodnicy są więksi niż naprawdę, żeby było ich widać z kamery telewizyjnej. */
   skalaLudzi: 1.6,
+  /** Promień piłki, też trochę powiększonej, i obwódka zawodników. */
+  pilka: 0.36, obwodka: 0.026,
   /** Liniowi: metry za linią boczną i na sekundę. */
   liniowy: { bok: 1.5, bieg: 9 },
   /** Najwięcej kibiców rysowanych na scenie; frekwencja powyżej tylko zagęszcza trybuny. */
@@ -9,7 +11,10 @@ export const WIDOK = {
   /** Kąty powtórek: z boku pola karnego, zza bramki i z wysoka. */
   ujec: 3,
   kamera: {
-    tv: { y: 33, z: 62, kat: 30, sledzenie: 0.62, blisko: 18 },
+    /** W polu karnym obiektyw się zwęża i kamera idzie za piłką. `pole`: od której i do której odległości od środka. */
+    tv: { y: 33, z: 62, kat: 28, sledzenie: 0.68, blisko: 18, pole: [24, 40], poleKat: 20 },
+    /** Drgnięcie po golu i po strzale w słupek, w metrach, i jak szybko mija. */
+    wstrzas: { gol: 0.5, slupek: 0.8, mija: 3.2 },
     taktyka: { y: 98, z: 4, kat: 45 },
     powtorka: { odleglosc: 15, y: 5.5, kat: 42 },
     zblizenie: { y: 11, z: 27, kat: 24 },
@@ -34,18 +39,18 @@ export const PORY = {
 } as const;
 
 export const NIEBO = {
-  slonce: { gora: '#6fb1e0', dol: '#d9ecf2', slonce: 2.9, tlo: 1.5, mgla: 420 },
+  slonce: { gora: '#5fa8e0', dol: '#dcecee', slonce: 3.15, tlo: 1.4, mgla: 420 },
   chmury: { gora: '#a9b9c4', dol: '#d5dcdc', slonce: 1.5, tlo: 1.9, mgla: 340 },
   deszcz: { gora: '#7f8c96', dol: '#aab4b6', slonce: 0.9, tlo: 1.7, mgla: 230 },
   mgla: { gora: '#c4cbcb', dol: '#ccd2d0', slonce: 0.8, tlo: 1.9, mgla: 130 },
   snieg: { gora: '#b9c4cd', dol: '#dfe5e8', slonce: 1.2, tlo: 2.1, mgla: 230 },
-  zachod: { gora: '#5a76b4', dol: '#f3bd8c', slonce: 2.7, tlo: 1.1, mgla: 420 },
+  zachod: { gora: '#5a76b4', dol: '#f3bd8c', slonce: 3.1, tlo: 1.45, mgla: 420 },
   wieczor: { gora: '#0c1330', dol: '#36406a', slonce: 1.75, tlo: 0.55, mgla: 215 },
 } as const;
 
 /** Barwa i położenie słońca. O zachodzie stoi nisko, więc cienie są kilka razy dłuższe. */
 export const SLONCE = {
-  dzien: { barwa: '#fff1d6', poz: [-55, 80, 50] },
+  dzien: { barwa: '#ffe6ba', poz: [-60, 72, 46] },
   zachod: { barwa: '#ffb16b', poz: [-96, 34, 34] },
   wieczor: { barwa: '#eef3ff', poz: [-40, 90, 45] },
 } as const;
@@ -54,7 +59,12 @@ export type Swiatlo = keyof typeof SLONCE;
 /** Ozdoby sceny. Liczby trzymają obraz w granicach płynności na zintegrowanej karcie. */
 export const EFEKTY = {
   sladow: 160,
-  czastek: 520,
+  czastek: 640,
+  /** Smuga za mocno kopniętą piłką: od jakiej prędkości i ile punktów wstecz. */
+  smugaOd: 23, smuga: 12,
+  /** Grudki spod butów i ślady stóp, które widać naraz. */
+  grudek: 160, stop: 420,
+  chmur: 9,
   klebowMgly: 34,
   /** Co ile sekund każdy wypuszcza parę z ust. */
   oddech: 2.6,
@@ -62,6 +72,12 @@ export const EFEKTY = {
   flagaNa: 28, flag: 16,
   race: 5, dymu: 16,
 } as const;
+
+/** Kury i pies przy wiejskim boisku. Pies biega `zaLinia` metrów za linią boczną. */
+export const ZWIERZETA = { kur: 6, pies: 8.5, zaLinia: 2.6 } as const;
+
+/** Jak bardzo stroje brudzą się do końca meczu i ile dokłada każdy upadek, zależnie od murawy. */
+export const BRUD = { stopni: 5, upadek: 0.16, mecz: { sucha: 0.18, mokra: 0.5, bloto: 0.85, snieg: 0.15 }, barwa: '#5a4227' } as const;
 
 /** Ciała ludzi na boisku: tylko obraz, silnik meczu nic o nich nie wie. Odległości w metrach, czas w sekundach meczu. */
 export const CIALA = {

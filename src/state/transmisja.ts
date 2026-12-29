@@ -20,6 +20,8 @@ export interface WidokTransmisji {
   powtorka: boolean;
   /** Numer powtórki: kolejne gole widać z innych stron. */
   ujecie: number;
+  /** Jaka część meczu minęła. */
+  postep?: number;
 }
 
 /**
@@ -371,7 +373,7 @@ export class Transmisja {
     if (this.wejscie) return { ludzie: this.bufor, pilka: interpoluj(this.wejscie.os, this.wejscie.t, this.bufor), os: this.wejscie.os, t: this.wejscie.t, powtorka: false, ujecie: 0 };
     const t = this.powtorka?.t ?? this.t;
     const pilka = this.os ? interpoluj(this.os, t, this.bufor) : ([0, 0.2, 0] as [number, number, number]);
-    return { ludzie: this.bufor, pilka, os: this.os, t, powtorka: this.powtorka !== null, ujecie: this.nrPowtorki };
+    return { ludzie: this.bufor, pilka, os: this.os, t, powtorka: this.powtorka !== null, ujecie: this.nrPowtorki, postep: this.sekunda / MECZ.sekund };
   }
 
   /** Numer fazy, od której zadziała następna decyzja. Trwająca akcja jest już rozpisana, więc krzyk z ławki trafi do następnej. */

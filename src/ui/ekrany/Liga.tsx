@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AWANSUJE, KLUBOW_W_LIDZE, KOLEJEK, LIGI, SPADA } from '../../config/ligi.ts';
 import { nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
 import type { Mecz, Poziom, StanGry } from '../../sim/model/typy.ts';
 import { meczeKolejki } from '../../sim/season/terminarz.ts';
-import { miejscaPoKolejkach, strzelcy, tabelaLigi, type WierszTabeli } from '../../sim/season/tabela.ts';
+import { miejscaPoKolejkach, poprzednieMiejsca, strzelcy, tabelaLigi, type WierszTabeli } from '../../sim/season/tabela.ts';
 import { klub, kolejkaTygodnia, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
 import { x1, liczba } from '../format.ts';
+import { bezRuchu } from '../../state/ustawienia.ts';
 import { Herb } from '../herb.tsx';
 import { WykresLinii } from '../wykresy.tsx';
 import { Okno, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
@@ -23,20 +24,39 @@ export function strefa(poziom: Poziom, miejsce: number): { znak: string; opis: s
   return null;
 }
 
+/** Tabele, których przetasowanie gracz już widział. */
+const widziane = new Set<string>();
+
 export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: StanGry; poziom: Poziom; wiersze: WierszTabeli[]; skrocona?: boolean; wybierz?: (id: number) => void }) {
   const ukarany = klub(s, s.sezon.karaKlub ?? s.klubGracza);
+  const przedtem = useMemo(() => poprzednieMiejsca(s, poziom), [s, poziom]);
+  const cialo = useRef<HTMLTableSectionElement>(null);
+  const klucz = `${s.seed}|${s.sezon.rok}|${poziom}|${wiersze.reduce((a, w) => a + w.mecze, 0)}|${skrocona ? 1 : 0}`;
+  // Pierwszy raz po kolejce kluby przesuwają się ze starych miejsc na nowe.
+  useLayoutEffect(() => {
+    if (widziane.has(klucz) || !przedtem.size) return;
+    widziane.add(klucz);
+    if (bezRuchu()) return;
+    const w = [...(cialo.current?.rows ?? [])];
+    w.forEach((tr, i) => {
+      const stare = w[(przedtem.get(Number(tr.dataset.klub)) ?? i + 1) - 1];
+      const dy = stare ? stare.offsetTop - tr.offsetTop : 0;
+      if (dy) tr.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 900, delay: 250, easing: 'cubic-bezier(.3, .8, .3, 1)', fill: 'backwards' });
+    });
+  }, [klucz, przedtem]);
   return (
     <div className="tabela">
       <p className="pasek-tabeli"><span>{LIGI[poziom].nazwa}</span><span>tabela</span></p>
       <table>
         <thead><tr><th scope="col">M</th><th scope="col" className="lewo">Klub</th><th scope="col"><abbr title="Mecze">Me</abbr></th>{!skrocona && <><th scope="col"><abbr title="Wygrane">W</abbr></th><th scope="col"><abbr title="Remisy">R</abbr></th><th scope="col"><abbr title="Porażki">P</abbr></th><th scope="col">Bramki</th></>}<th scope="col">Pkt</th><th scope="col" className="lewo">Strefa</th></tr></thead>
-        <tbody>
+        <tbody ref={cialo}>
           {wiersze.map((w, i) => {
             const k = klub(s, w.klub);
             const st = strefa(poziom, i + 1);
+            const zmiana = (przedtem.get(w.klub) ?? i + 1) - i - 1;
             return (
-              <tr key={w.klub} className={`${w.klub === s.klubGracza ? 'moj' : ''} ${st?.klasa ?? ''}`}>
-                <td>{i + 1}</td>
+              <tr key={w.klub} data-klub={w.klub} className={`${w.klub === s.klubGracza ? 'moj' : ''} ${st?.klasa ?? ''}`}>
+                <td>{i + 1}{zmiana !== 0 && <i className={`ruch-w-tabeli ${zmiana > 0 ? 'plus' : 'minus'}`} title={`Przed kolejką: ${i + 1 + zmiana}. miejsce`}>{zmiana > 0 ? '▴' : '▾'}</i>}</td>
                 <td className="lewo"><span className="z-herbem"><Herb k={k} barwy={k.barwy} rozmiar={20} />{wybierz ? <button type="button" onClick={() => wybierz(w.klub)}>{pelnaNazwa(k)}</button> : skrocona ? k.nazwa : pelnaNazwa(k)}</span></td>
                 <td>{w.mecze}</td>
                 {!skrocona && <><td>{w.wygrane}</td><td>{w.remisy}</td><td>{w.porazki}</td><td>{w.goleZa}:{w.golePrzeciw}</td></>}

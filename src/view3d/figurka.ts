@@ -2,7 +2,20 @@ import { AmbientLight, CylinderGeometry, DirectionalLight, HemisphereLight, Icos
 import { posprzataj } from './bryly.ts';
 import { Postacie, type Wyglad } from './postacie.ts';
 
-export interface OpcjeFigurki { wyglad: Wyglad; ruch: boolean; morale: number }
+export interface OpcjeFigurki { wyglad: Wyglad; ruch: boolean; morale: number; kat?: number }
+
+/** Zdjęcie zawodnika w 3D: scena powstaje na jedną klatkę i od razu zwalnia kartę. */
+export function zdjecie(wyglad: Wyglad, szer: number, wys: number, odwrocony: boolean): string {
+  const c = document.createElement('canvas');
+  const s = new FigurkaScena(c, { wyglad, ruch: false, morale: 50, kat: odwrocony ? -0.45 : 0.45 });
+  s.rozmiar(szer, wys);
+  // Druga klatka ma już postać obróconą we właściwą stronę.
+  s.rysuj(0.5);
+  s.rysuj(0.5);
+  const obraz = c.toDataURL();
+  s.zwolnij();
+  return obraz;
+}
 
 /** Jeden zawodnik na podstawce, do karty zawodnika. Zadowolony co jakiś czas podnosi ręce. */
 export class FigurkaScena {
@@ -47,7 +60,7 @@ export class FigurkaScena {
 
   rysuj(dt: number): void {
     if (this.o.ruch) this.t += dt;
-    const kat = 0.35 + Math.sin(this.t * 0.55) * 0.65;
+    const kat = this.o.kat ?? 0.35 + Math.sin(this.t * 0.55) * 0.65;
     const w = this.t % 9;
     const cieszy = this.o.ruch && this.o.morale >= 60 && w > 5 && w < 8.6;
     this.postac.ustaw(0, 0, 0, dt, cieszy ? { t: 5, typ: 'radosc', kto: 0 } : undefined, w, Math.sin(kat) * 5, Math.cos(kat) * 5);

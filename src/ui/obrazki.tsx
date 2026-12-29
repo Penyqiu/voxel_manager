@@ -27,6 +27,15 @@ const IKONY: Partial<Record<Ekran | 'wyjscie' | 'wiecej', ReactNode>> = {
 };
 export const Ikona = ({ co }: { co: Ekran | 'wyjscie' | 'wiecej' }) => <svg className="ikona" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{IKONY[co]}</svg>;
 
+/** Znaki na pasku meczu. */
+const ZNAKI = {
+  pauza: <><path d="M8 5v14M16 5v14" strokeWidth="3" /></>, graj: <path d="M7 4.500l12 7.500-12 7.500z" fill="currentColor" />, koniec: <><path d="M4 5l8 7-8 7zM12 5l8 7-8 7z" fill="currentColor" /></>,
+  oko: <><path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z" /><circle cx="12" cy="12" r="2.600" /></>, gwiazda: <path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z" />,
+  kamera: <><rect x="3" y="7" width="12" height="10" rx="1.500" /><path d="M15 11l6-3v8l-6-3z" /></>, zGory: <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M12 5v14" /><circle cx="12" cy="12" r="2.600" /></>,
+  tuba: <><path d="M4 10v4h3l9 4.500v-13L7 10z" /><path d="M19 9.500a4 4 0 0 1 0 5M8 14l1.500 5" /></>, gwizdek: <><circle cx="9" cy="14" r="5" /><path d="M9 9h11v3.500h-6.300M9 14h.1M8 5V3M12 5l1-2" /></>,
+} as const;
+export const Znak = ({ co }: { co: keyof typeof ZNAKI }) => <svg className="ikona" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">{ZNAKI[co]}</svg>;
+
 const WLOSY_NA: Record<Fryzura, string> = {
   lysy: '', zakola: 'M2.500 6V4H3.500V6zM12.500 4h1v2h-1zM3 3h2v1H3zM11 3h2v1h-2z', jez: 'M3 2h10v2H3zM3 4h1v1.500H3zM12 4h1v1.500h-1z',
   grzywka: 'M2.500 1.500h11V4H2.500zM3 4h10v1.500H3zM2.500 4h1.200v3.500H2.500zM12.300 4h1.200v3.500h-1.200z', przedzialek: 'M2.500 1.500h11V3.500H9V5H3v3H2.500zM12.500 3h1v5h-1z',

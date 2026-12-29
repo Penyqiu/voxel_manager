@@ -204,6 +204,19 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Około 12% pudeł obija słupek albo poprzeczkę, z dźwiękiem i własnym komentarzem.
 - Pomiar: `node scripts/bramkarze.ts [mecze]`, zrzuty: `node scripts/zrzuty-obrony.ts [adres] [ile] [gol|obrona|pudlo]`.
 
+### Wygląd meczu i ekranów
+
+- Piłkarze mają numery na plecach i cienką obwódkę, a nad zawodnikiem z piłką jest numer i nazwisko.
+- Kamera zbliża się przy polu karnym i lekko drga po golu i słupku. Piłka ma łaty, obraca się, zostawia smugę po mocnym strzale, a plama pod nią pokazuje, gdzie spadnie.
+- Spod butów lecą grudki, z kałuż rozbryzguje się woda, na mokrej murawie, w błocie i na śniegu zostają ślady, a stroje brudzą się do końca meczu.
+- Wokół wiejskiego boiska rosną trawa, krzaki i kwiaty, są ścieżki, rowery przy płocie, kury i pies. Znikają z rozbudową stadionu.
+- Kałuże mają nieregularny kształt i odbijają niebo, po murawie płyną cienie chmur, a słońce jest cieplejsze.
+- Kibice wstają, gdy piłka zbliża się do bramki, po naszym golu skaczą i podnoszą szaliki, po straconym siadają. Na dużych stadionach idzie fala.
+- Pod boiskiem jest jeden pasek przycisków zamiast trzech rzędów. Przed meczem widać herby, oba składy na boisku i najlepszego zawodnika każdej drużyny w 3D.
+- Po kolejce kluby przesuwają się w tabeli, a strzałka pokazuje awans albo spadek. Karty i paski wchodzą krótką animacją.
+- Płynność na zintegrowanej karcie Intel UHD: 143 FPS w B-klasie i 110 na największym stadionie, a w śniegu co najmniej 75. Do 28 wywołań rysowania.
+- Zrzuty: `node scripts/zrzuty-wygladu.ts [adres] [nazwa...]`.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -245,6 +258,7 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Test z 3 osobami: czy rozumieją grę bez pomocy i czy chcą grać dalej.
 - Pięć meczów z rzędu oglądanych przez człowieka.
 - Dźwięk na słuch.
+- Czy zbliżenie i drgania kamery nie męczą po kilku meczach i czy fala oraz szaliki dobrze wyglądają w ruchu.
 - Firefox i Safari. Testy szły tylko w Edge.
 
 **Znane błędy:** brak znanych.

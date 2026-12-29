@@ -59,6 +59,7 @@ test('rozmowa z sędzią w trakcie meczu trafia do relacji i do zapisu decyzji',
   await zmien(page, (s) => { s.samouczek = 99; s.zdarzenie = null; s.sezon.tydzien = 3; });
   await page.getByRole('button', { name: 'Zagraj mecz' }).click();
   await page.getByRole('button', { name: 'Do gry' }).click();
+  await page.getByRole('button', { name: /^Sędzia i ławka/ }).click();
   await page.getByRole('button', { name: /^Uspokój swoich/ }).click();
   await expect(page.getByText('Sędzia i ławka: zostało 2')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Protestuj/ })).toBeDisabled();

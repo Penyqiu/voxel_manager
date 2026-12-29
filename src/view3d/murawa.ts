@@ -51,12 +51,24 @@ export function murawa(poziom: number, trawa: string, stan: StanMurawy, pora: Po
     if (stan === 'mokra') { g.fillStyle = 'rgba(10,40,30,.13)'; g.fillRect(0, 0, c.width, c.height); }
     for (let i = 0; i < (stan === 'bloto' ? 26 : 9); i++) {
       const [px, pz] = srodek((r() - 0.5) * 100, (r() - 0.5) * 62);
-      const w = 2 + Math.floor(r() * 5);
-      const [kx, kz] = [(Math.floor(px / 8) * 8) / PX - SZER / 2, (Math.floor(pz / 8) * 8) / PX - WYS / 2];
-      kaluze.push([kx + w / 2, kz + 0.95, w - 0.6, 1.2], [kx + w / 2 + 0.2, kz + 1, w * 0.62, 1.8]);
-      for (let j = 0; j < 4; j++) {
-        g.fillStyle = j ? 'rgba(168,190,200,.5)' : 'rgba(96,84,62,.5)';
-        g.fillRect(Math.floor(px / 8) * 8 + j * 4, Math.floor(pz / 8) * 8 + j * 6, (w - j * 0.6) * PX, PX * (1.9 - j * 0.4));
+      const w = 1.4 + r() * 2.6;
+      const [kx, kz] = [Math.floor(px / 4) * 4, Math.floor(pz / 4) * 4];
+      const fazy = [r() * 6, r() * 6, r() * 6] as const;
+      // Kształt z klocków po ćwierć metra: elipsa z falującym brzegiem, a dookoła błotnisty rant.
+      const promien = (a: number): number => 1 + 0.2 * Math.sin(a * 2 + fazy[0]) + 0.14 * Math.sin(a * 3 + fazy[1]) + 0.09 * Math.sin(a * 5 + fazy[2]);
+      const zasieg = (dz: number, zapas: number): [number, number] | null => {
+        let [od, doo] = [99, -99];
+        for (let dx = -Math.ceil(w * 1.5); dx <= w * 1.5; dx += 0.25) if (Math.hypot(dx / w, dz / (w * 0.55)) < promien(Math.atan2(dz, dx)) + zapas) { od = Math.min(od, dx); doo = Math.max(doo, dx); }
+        return od < doo ? [od, doo] : null;
+      };
+      for (const [zapas, kolor] of [[0.3, 'rgba(92,74,46,.5)'], [0.12, 'rgba(74,58,36,.7)'], [0, '']] as const) for (let dz = -Math.ceil(w); dz <= w; dz += 0.25) {
+        const q = zasieg(dz, zapas);
+        if (!q) continue;
+        if (kolor) { g.fillStyle = kolor; g.fillRect(kx + q[0] * PX, kz + dz * PX, (q[1] - q[0]) * PX, 0.25 * PX); } else {
+          g.fillStyle = '#7f929b';
+          g.fillRect(kx + q[0] * PX, kz + dz * PX, (q[1] - q[0]) * PX, 0.25 * PX);
+          kaluze.push([kx / PX - SZER / 2 + (q[0] + q[1]) / 2, kz / PX - WYS / 2 + dz + 0.125, q[1] - q[0], 0.25]);
+        }
       }
     }
   }

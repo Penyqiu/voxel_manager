@@ -1,10 +1,10 @@
 import {
-  AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, IcosahedronGeometry, InstancedMesh,
+  AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, InstancedMesh,
   LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, type ShaderMaterial, Vector3, WebGLRenderer,
   type Material, type Object3D, type Texture,
 } from 'three';
 import { BOISKO } from '../config/transmisja.ts';
-import { CIALA, EFEKTY, NIEBO, PORY, SLONCE, WIDOK, type Swiatlo } from '../config/widok3d.ts';
+import { BRUD, CIALA, EFEKTY, NIEBO, PORY, SLONCE, WIDOK, type Swiatlo } from '../config/widok3d.ts';
 import { LUDZI, NA_DRUZYNE, type AkcjaOsi, type OsFazy } from '../sim/match/os.ts';
 import type { Barwy, StanMurawy, Wies } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
@@ -12,8 +12,9 @@ import { Ciala } from './ciala.ts';
 import { murawa } from './murawa.ts';
 import { transparenty } from './transparenty.ts';
 import { Czastki, Flagi, kaluze, niebo, Siatki, Slady } from './efekty.ts';
+import { chmury, CienieChmur, Grudki, Numery, obwodka, Pilka, Plamy, podloze, stanTrybun, widownia, Zwierzeta } from './ozdoby.ts';
 import { miejsca3d } from './wies.ts';
-import { budowa, haldy, okolica, stadion, type Miejsce, type Pora } from './otoczenie.ts';
+import { budowa, haldy, okolica, podPlotem, stadion, zarosla, type Miejsce, type Pora } from './otoczenie.ts';
 import { Postacie, trwajacaAkcja, type Wyglad } from './postacie.ts';
 
 export interface OpcjeSceny {
@@ -35,6 +36,10 @@ export interface OpcjeSceny {
   /** Wygląd każdego numeru osi czasu; null, gdy oglądamy sam stadion. */
   ludzie: (Wyglad | null)[] | null;
   jakosc: 'wysoka' | 'niska';
+  /** Nazwiska do podpisu nad zawodnikiem z piłką, w kolejności osi czasu. */
+  nazwiska?: (string | null)[];
+  /** Bez drgań kamery: tak chce gracz albo jego system. */
+  spokojnie?: boolean;
 }
 export interface KlatkaWidoku {
   ludzie: Float32Array;
@@ -43,6 +48,8 @@ export interface KlatkaWidoku {
   t: number;
   powtorka: boolean;
   ujecie?: number;
+  /** Jaka część meczu minęła: od niej zależy, jak brudne są stroje. */
+  postep?: number;
 }
 export type Kamera = 'tv' | 'taktyka' | 'obrot';
 
@@ -65,9 +72,28 @@ export class Scena {
   private readonly scena = new Scene();
   private readonly kam = new PerspectiveCamera(30, 16 / 9, 1, 900);
   private readonly slonce: DirectionalLight;
-  private readonly tlum: InstancedMesh[] = [];
+  private readonly trybuny = stanTrybun();
   private readonly postacie: Postacie | null;
-  private readonly pilka: Mesh | null = null;
+  private readonly pilka: Pilka | null = null;
+  private readonly numery: Numery | null = null;
+  private readonly plamy: Plamy | null = null;
+  private readonly grudki: Grudki | null = null;
+  private readonly stopy: Slady | null = null;
+  private readonly cienieChmur: CienieChmur | null = null;
+  private readonly chmury: InstancedMesh | null = null;
+  private readonly zwierzeta: Zwierzeta | null = null;
+  private readonly woda2d: [number, number, number, number][];
+  /** Droga od ostatniego śladu stopy, część meczu przy wejściu na boisko i liczba upadków. */
+  private readonly droga = new Float32Array(LUDZI);
+  private readonly wszedl = new Float32Array(LUDZI).fill(-1);
+  private readonly upadkow = new Uint8Array(LUDZI);
+  private readonly smuga: [number, number, number, number][] = [];
+  private wstrzas = 0;
+  /** Podpis nad zawodnikiem z piłką: zwykły element strony, który scena tylko przesuwa. */
+  etykieta: HTMLElement | null = null;
+  private przyPilce = -1;
+  private zmianaPilki = 0;
+  private sekundaFali = 40;
   private readonly kartka: Mesh | null = null;
   private opad: LineSegments | Points | null = null;
   private readonly sedzia = { x: 6, z: 6 };
@@ -129,7 +155,7 @@ export class Scena {
     this.scena.add(this.slonce, this.slonce.target);
 
     const snieg = o.pogoda === 'snieg';
-    const ziemia = new Mesh(new PlaneGeometry(1400, 1400), new MeshLambertMaterial({ color: snieg ? '#dfe6e9' : p.trawa }));
+    const ziemia = new Mesh(new PlaneGeometry(1400, 1400), new MeshLambertMaterial({ map: podloze(snieg ? '#dfe6e9' : p.trawa, snieg) }));
     ziemia.rotation.x = -Math.PI / 2;
     ziemia.position.y = -0.03;
     ziemia.receiveShadow = true;
@@ -144,17 +170,26 @@ export class Scena {
     const wies = new Bryly();
     wies.snieg = snieg;
     okolica(wies, r, o.pora, o.stadion, o.wies, o.swiatlo === 'wieczor');
+    if (o.stadion < 5 && !snieg) zarosla(wies, r, o.pora, o.stadion);
     if (o.wies) miejsca3d(wies, o.wies, o.barwyGospodarza);
     const obiekt = new Bryly();
     obiekt.snieg = snieg;
     const miejsca = stadion(obiekt, r, o.stadion, [o.barwyGospodarza.koszulka, o.barwyGospodarza.dodatek]);
     if (o.budowa) budowa(obiekt, r, o.budowa.cel, o.budowa.postep);
-    if (snieg) haldy(obiekt, r);
+    if (snieg) haldy(obiekt, r); else if (o.stadion < 2) podPlotem(obiekt, r);
     obiekt.snieg = false;
     if (o.transparenty.length) this.scena.add(transparenty(obiekt, o.transparenty, o.barwyGospodarza));
     // Wieś leży poza zasięgiem cienia, więc nie płacimy za nią w mapie cieni.
     this.scena.add(wies.siatka(false, false), obiekt.siatka(wysoka, wysoka));
     this.widownia(miejsca, o, r, wysoka);
+
+    this.woda2d = snieg ? [] : plyta.kaluze;
+    if (o.swiatlo !== 'wieczor' && (o.pogoda === 'slonce' || o.pogoda === 'chmury')) {
+      if (wysoka) { this.cienieChmur = new CienieChmur(o.pogoda === 'slonce' ? 0.42 : 0.3); this.scena.add(this.cienieChmur.siatka); }
+      this.chmury = chmury(o.swiatlo === 'zachod' ? '#ffd9b8' : o.pogoda === 'slonce' ? '#ffffff' : '#c3ccd0', EFEKTY.chmur);
+      this.scena.add(this.chmury);
+    }
+    if (o.stadion < 3 && !snieg) { this.zwierzeta = new Zwierzeta(wysoka); this.scena.add(this.zwierzeta.grupa); }
 
     if (o.ludzie) {
       const pusty: Wyglad = SEDZIA;
@@ -162,44 +197,53 @@ export class Scena {
       this.postacie = new Postacie([...o.ludzie.map((w) => w ?? pusty), SEDZIA, SEDZIA, SEDZIA], wysoka);
       ['#e8e2cf', '#ff7a1a', '#e8e2cf', '#ff7a1a'].forEach((c, i) => this.choragiewki.setColorAt(i, new Color(c)));
       this.choragiewki.frustumCulled = false;
-      this.pilka = new Mesh(new IcosahedronGeometry(0.34, 1), new MeshLambertMaterial(snieg ? { color: '#ff6a13', emissive: '#6b2200' } : { color: '#ffffff', emissive: '#555555' }));
-      this.pilka.castShadow = wysoka;
+      this.pilka = new Pilka(WIDOK.pilka, snieg, wysoka);
+      this.numery = new Numery(o.ludzie.map((w) => w && w.barwy.koszulka), NA_DRUZYNE);
+      this.plamy = new Plamy(LUDZI + 4);
+      this.grudki = new Grudki();
+      this.scena.add(this.numery.siatka, this.plamy.siatka, this.grudki.siatka);
+      if (o.murawa !== 'sucha') { this.stopy = new Slady(o.murawa === 'snieg' ? '#8b9778' : '#4a3720', EFEKTY.stop, o.murawa === 'mokra' ? 0.3 : 0.5); this.scena.add(this.stopy.siatka); }
+      if (wysoka) this.scena.add(obwodka(this.postacie.siatka, WIDOK.obwodka, this.postacie.siatka.count));
       this.kartka = new Mesh(new BoxGeometry(0.45, 0.65, 0.08), new MeshBasicMaterial({ color: '#f2c230' }));
       this.kartka.visible = false;
-      this.scena.add(this.postacie.siatka, this.pilka, this.kartka, this.choragiewki);
+      this.scena.add(this.postacie.siatka, this.pilka.siatka, this.kartka, this.choragiewki);
     } else this.postacie = null;
     if (wysoka && plyta.kaluze.length && !snieg) {
-      const [m, ...odbicie] = kaluze(plyta.kaluze, n.gora, this.postacie?.siatka ?? null);
+      const [m, ...odbicie] = kaluze(plyta.kaluze, n.gora, n.dol, this.postacie?.siatka ?? null);
       this.woda = (m as Mesh).material as ShaderMaterial;
       this.scena.add(m!, ...odbicie);
     }
     if (o.pogoda === 'deszcz' || o.pogoda === 'snieg') this.opady(o.pogoda, r);
   }
 
-  /** Kibice w czterech grupach. Podskakują grupami, więc animacja nie wymaga przeliczania każdej osoby. */
+  /** Kibice. Każdy ma własną fazę, więc zrywają się i podskakują osobno, a liczy to karta graficzna. */
   private widownia(miejsca: Miejsce[], o: OpcjeSceny, r: () => number, cien: boolean): void {
     const wolne = [...miejsca];
     for (let i = wolne.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [wolne[i], wolne[j]] = [wolne[j]!, wolne[i]!]; }
     // Obiekt mieści mniej figurek niż prawdziwych ludzi, więc przy dużych liczbach pokazujemy zapełnienie.
     const ilu = Math.min(wolne.length, WIDOK.kibicow, o.widzow <= 250 ? o.widzow : Math.round(250 + (o.widzow - 250) * 0.28));
-    const grupy = [0, 1, 2, 3].map(() => new Bryly());
+    const b = new Bryly();
+    const osoby: number[] = [];
     for (let i = 0; i < ilu; i++) {
       const { x, y, z, obrot, siedzi } = wolne[i]!;
-      const b = grupy[i % 4]!;
+      const faza = r();
+      const dopisz = (szalik: 0 | 1): void => { while (osoby.length < b.ile * 2) osoby.push(faza, szalik); };
       const klubowy = r() < 0.4;
       const ubranie = klubowy ? o.barwyGospodarza.koszulka : UBRANIA[Math.floor(r() * UBRANIA.length)]!;
       const [w, h] = [siedzi ? 0.95 : 1.55, 0.42];
       b.dodaj(x, y, z, 0.62, w, h, ubranie, obrot).dodaj(x, y + w, z, 0.4, 0.42, 0.4, ['#f0c8a0', '#e3b48a', '#d9a577'][Math.floor(r() * 3)]!, obrot);
       // Szalik rozciągnięty nad głową.
-      if (klubowy && r() < 0.3) b.dodaj(x, y + w + 0.62, z, 0.62, 0.24, 0.1, o.barwyGospodarza.koszulka, obrot).dodaj(x, y + w + 0.62, z, 1.15, 0.22, 0.07, o.barwyGospodarza.dodatek, obrot);
+      dopisz(0);
+      if (klubowy && r() < 0.6) { b.dodaj(x, y + w + 0.62, z, 0.62, 0.24, 0.46, o.barwyGospodarza.koszulka, obrot).dodaj(x, y + w + 0.62, z, 1.15, 0.22, 0.09, o.barwyGospodarza.dodatek, obrot); dopisz(1); }
       const czapka = r();
       if (czapka < 0.55) b.dodaj(x, y + w + 0.4, z, 0.44, 0.14, 0.44, klubowy ? o.barwyGospodarza.dodatek : czapka < 0.3 ? '#4a3524' : '#7d8a94', obrot);
+      dopisz(0);
     }
     const naFlagi = wolne.slice(0, ilu).filter((m) => m.y < 9);
     this.flagi = new Flagi(naFlagi.slice(0, Math.min(EFEKTY.flag, Math.floor((o.widzow / EFEKTY.flagaNa) * (o.derby ? 2 : 1)))), o.barwyGospodarza);
     this.scena.add(this.flagi.siatka);
     if (o.derby) this.race.push(...naFlagi.filter((m) => m.z < 0).slice(-EFEKTY.race));
-    for (const g of grupy) if (g.ile) { const m = g.siatka(cien, false); this.tlum.push(m); this.scena.add(m); }
+    if (b.ile) this.scena.add(widownia(b, osoby, this.trybuny, cien));
   }
 
   private opady(typ: 'deszcz' | 'snieg', r: () => number): void {
@@ -229,15 +273,65 @@ export class Scena {
   rysuj(dt: number, k: KlatkaWidoku | null): void {
     this.czas += dt;
     if (k && this.postacie) this.ruch(k, dt);
-    this.emocje = Math.max(0, this.emocje - dt * 0.35);
-    this.tlum.forEach((m, i) => { m.position.y = this.emocje > 0.02 ? Math.abs(Math.sin(this.czas * 8 + i * 1.4)) * 0.55 * Math.min(1, this.emocje) : 0; });
+    this.ruchTrybun(dt, k);
+    this.cienieChmur?.ruch(this.czas);
+    if (this.chmury) this.chmury.position.x = ((this.czas * 0.7 + 60) % 240) - 120;
+    this.zwierzeta?.ruch(this.czas, dt, k ? this.ostatniePilka[0] : Math.sin(this.czas * 0.15) * 30);
+    this.grudki?.ruch(dt);
     if (this.opad) this.opad.position.y = -((this.czas * (this.opad instanceof Points ? 3 : 32)) % 45) * (this.opad instanceof Points ? 0.2 : 0.5);
     this.siatki.ruch(dt);
     this.flagi?.ruch(this.czas, this.emocje);
     if (this.woda) this.woda.uniforms.t!.value = this.czas;
     this.ustawKamere(dt, k);
     this.klebyDymu();
+    this.podpisz(dt, k);
     this.renderer.render(this.scena, this.kam);
+  }
+
+  /** Bramka: kibice gospodarzy skaczą albo siadają, a na dużym stadionie po chwili idzie fala. */
+  gol(druzyna: 0 | 1): void {
+    if (druzyna === 0) { this.emocje = 1.3; this.sekundaFali = Math.min(this.sekundaFali, 5); } else { this.emocje = 0.25; this.trybuny.smutek.value = 1; }
+    this.uderz(WIDOK.kamera.wstrzas.gol);
+  }
+  /** Drgnięcie kamery, na przykład po strzale w słupek. */
+  uderz(sila: number = WIDOK.kamera.wstrzas.slupek): void { if (!this.o.spokojnie) this.wstrzas = sila; }
+
+  private ruchTrybun(dt: number, k: KlatkaWidoku | null): void {
+    this.emocje = Math.max(0, this.emocje - dt * 0.35);
+    const T = this.trybuny;
+    T.t.value = this.czas % 1000;
+    T.emocje.value = this.emocje;
+    T.smutek.value = Math.max(0, T.smutek.value - dt * 0.16);
+    // Im bliżej bramki jest piłka, tym więcej osób wstaje.
+    const cel = k?.os && !k.os.wejscie ? Math.min(1, Math.max(0, (Math.abs(this.ostatniePilka[0]) - 30) / 15)) : 0;
+    T.napiecie.value += (cel - T.napiecie.value) * Math.min(1, dt * (cel > T.napiecie.value ? 3 : 1.2));
+    this.sekundaFali -= dt;
+    if (this.o.stadion < 5) return;
+    if (this.sekundaFali < 0) { this.sekundaFali = 75; T.fala.value = -75; }
+    if (T.fala.value > -900) T.fala.value = T.fala.value > 80 ? -999 : T.fala.value + dt * 26;
+  }
+
+  /** Nazwisko nad zawodnikiem, który ma piłkę. Zmienia się z małym opóźnieniem, żeby nie migało przy walce o nią. */
+  private podpisz(dt: number, k: KlatkaWidoku | null): void {
+    const e = this.etykieta;
+    if (!e) return;
+    const [bx, by, bz] = this.ostatniePilka;
+    let kto = -1;
+    if (k?.os && !k.os.wejscie && !k.os.kadr && !k.os.zza && by < 2.4) {
+      let naj = 1.9;
+      for (let i = 0; i < LUDZI; i++) { const d = Math.hypot(this.ciala.x[i]! - bx, this.ciala.z[i]! - bz); if (d < naj) { naj = d; kto = i; } }
+    }
+    this.zmianaPilki = kto === this.przyPilce ? 0 : this.zmianaPilki + dt;
+    if (this.zmianaPilki > (kto < 0 ? 0.05 : 0.15)) { this.przyPilce = kto; this.zmianaPilki = 0; }
+    const i = this.przyPilce;
+    const nazwisko = i < 0 ? null : this.o.nazwiska?.[i];
+    const p = nazwisko && k?.os && !k.os.kadr && !k.os.wejscie ? this.naEkran(this.ciala.x[i]!, WIDOK.skalaLudzi * 1.95 + 0.7, this.ciala.z[i]!) : null;
+    e.hidden = !p;
+    if (!p) return;
+    const tekst = `${(i % NA_DRUZYNE) + 1} ${nazwisko}`;
+    if (e.textContent !== tekst) e.textContent = tekst;
+    e.dataset.druzyna = String(Math.floor(i / NA_DRUZYNE));
+    e.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -100%)`;
   }
 
   /** Mgła, para z ust, race i poświata lamp: wszystko, co miękkie, w jednym rysowaniu. */
@@ -250,6 +344,8 @@ export class Scena {
       const x = ((i * 37 + t * (0.8 + (i % 3) * 0.4)) % 150) - 75;
       C.dodaj(x, 2 + (i % 4), ((i * 53) % 96) - 52, 26 + (i % 5) * 4, 0.82, 0.85, 0.85, 0.13, 1);
     }
+    // Smuga za strzałem: im starszy punkt, tym mniejszy i bledszy.
+    this.smuga.forEach(([x, y, z, sila], i) => { const w = (i + 1) / this.smuga.length; const p = this.smuga[i - 1]; if (sila > 0 && p) for (const u of [0, 0.33, 0.66]) C.dodaj(x + (p[0] - x) * u, y + (p[1] - y) * u, z + (p[2] - z) * u, 0.3 + w * 0.45, 1, 1, 1, 0.24 * w * sila, 0.5); });
     const P = this.postacie;
     const [pr, pg, pb] = o.pogoda === 'snieg' ? [0.6, 0.7, 0.8] as const : [1, 1, 1] as const;
     if (P && (o.pogoda === 'snieg' || o.pora === 'zima')) for (let i = 0; i < P.ilu; i++) {
@@ -293,10 +389,15 @@ export class Scena {
     P.ustaw(LUDZI, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.x : this.ciala.x[LUDZI]!, Number.isNaN(this.ciala.x[LUDZI]!) ? this.sedzia.z : this.ciala.z[LUDZI]!, dt, kara && k.t >= kara.t ? { t: kara.t, typ: 'radosc', kto: LUDZI } : spalony ? { t: spalony.t, typ: 'spalony', kto: LUDZI, strona: 1 } : undefined, k.t, bx, bz);
     this.ruchLiniowych(k, dt, spalony, bx, bz);
     P.koniecKlatki();
-    const pilka = this.pilka!;
-    pilka.rotation.x += (bz - pilka.position.z) * 2;
-    pilka.rotation.z -= (bx - pilka.position.x) * 2;
-    pilka.position.set(bx, Math.max(0.34, by + 0.14), bz);
+    this.numery!.ruch(P);
+    const y = Math.max(WIDOK.pilka, by + 0.14);
+    this.sladyGry(k, bx, y, bz);
+    this.pilka!.ustaw(bx, y, bz);
+    const S = this.plamy!;
+    for (let i = 0; i < LUDZI + 3; i++) { const [x, z] = P.usta(i); S.ustaw(i, x, z, 0.85); }
+    // Im wyżej piłka, tym większa plama pod nią, żeby było widać, gdzie spadnie.
+    S.ustaw(LUDZI + 3, bx, bz, 0.42 + Math.min(0.65, y * 0.09));
+    S.gotowe();
     const wSiatce = Math.abs(bx) > BOISKO.dlugosc / 2 + 0.7 && Math.abs(bz) < BOISKO.bramka / 2 && by < BOISKO.wysokoscBramki;
     if (wSiatce && !this.wBramce) this.siatki.traf(bx, by, bz);
     this.wBramce = wSiatce;
@@ -305,6 +406,54 @@ export class Scena {
     if (widac) {
       this.kartka!.position.set(this.sedzia.x, 4.1, this.sedzia.z);
       (this.kartka!.material as MeshBasicMaterial).color.set(kara!.strona ? '#d32020' : '#f7d02c');
+    }
+  }
+
+  /** Smuga, grudki, rozbryzgi, ślady stóp i brud na strojach. */
+  private sladyGry(k: KlatkaWidoku, bx: number, y: number, bz: number): void {
+    const m = this.o.murawa;
+    const zima = m === 'snieg';
+    const stara = this.pilka!.siatka.position;
+    const d = Math.hypot(bx - stara.x, y - stara.y, bz - stara.z);
+    const ruch = k.os ? this.zegar.dt : 0;
+    const v = ruch > 0 ? d / ruch : 0;
+    if (this.skok || d > 4) this.smuga.length = 0;
+    else if (ruch > 0) { this.smuga.push([bx, y, bz, v > EFEKTY.smugaOd ? 1 : 0]); if (this.smuga.length > EFEKTY.smuga) this.smuga.shift(); }
+    if (ruch <= 0) return;
+    const mokro = (x: number, z: number): boolean => this.woda2d.some(([wx, wz, sx, sz]) => Math.abs(x - wx) < sx / 2 && Math.abs(z - wz) < sz / 2 + 0.1);
+    const WODA = ['#cfe2ea', '#a9c4d2', '#e8f2f6'];
+    const ZIEMIA = zima ? ['#ffffff', '#dfe8ee'] : ['#5d4527', '#6f5432', '#4d7a34'];
+    const G = this.grudki!;
+    // Piłka, która spada w kałużę albo mocno odbija się od ziemi.
+    if (v > 9 && y < 0.5 && stara.y > y + 0.05) { if (mokro(bx, bz)) G.rzuc(bx, bz, 0, 0, 9, WODA); else if (m !== 'sucha') G.rzuc(bx, bz, 0, 0, 3, ZIEMIA, 0.7); }
+    const C = this.ciala;
+    for (const a of k.os?.akcje ?? []) {
+      if (a.t > k.t || a.t <= k.t - ruch || k.powtorka) continue;
+      const [x, z] = [C.x[a.kto]!, C.z[a.kto]!];
+      if (Number.isNaN(x)) continue;
+      const kat = this.postacie!.usta(a.kto)[2];
+      const sila = a.typ === 'wslizg' || a.typ === 'upadek' ? 12 : a.typ === 'strzal' || a.typ === 'wybicie' ? 6 : a.typ === 'interwencja' && !a.lapie ? 8 : 0;
+      if (sila) G.rzuc(x, z, Math.sin(kat) * 3, Math.cos(kat) * 3, m === 'sucha' ? Math.ceil(sila / 3) : sila, mokro(x, z) ? WODA : ZIEMIA);
+      if (a.typ === 'wslizg' || a.typ === 'upadek' || (a.typ === 'interwencja' && !a.lapie)) this.upadkow[a.kto]!++;
+    }
+    const postep = k.postep ?? 0;
+    for (let i = 0; i < LUDZI; i++) {
+      const [x, z] = [C.x[i]!, C.z[i]!];
+      if (Number.isNaN(x)) continue;
+      if (this.wszedl[i]! < 0) this.wszedl[i] = postep;
+      this.postacie!.ubrudz(i, ((postep - this.wszedl[i]!) + this.upadkow[i]! * BRUD.upadek) * BRUD.mecz[m] * 1.15);
+      const bieg = Math.hypot(C.vx[i]!, C.vz[i]!);
+      if (bieg < 1.5 || bieg > 14) continue;
+      this.droga[i]! += bieg * ruch;
+      if (this.droga[i]! < 1.7) continue;
+      this.droga[i] = 0;
+      const [sx, sz] = [C.vx[i]! / bieg, C.vz[i]! / bieg];
+      const noga = Math.random() < 0.5 ? 0.22 : -0.22;
+      if (mokro(x, z)) G.rzuc(x, z, sx * 2, sz * 2, 6, WODA, 0.8);
+      else {
+        this.stopy?.dodaj(x + sz * noga, z - sx * noga, Math.atan2(sx, sz), 0.5, 0.24);
+        if (bieg > 5 && (m === 'bloto' || zima)) G.rzuc(x, z, -sx * 2, -sz * 2, 2, ZIEMIA, 0.6);
+      }
     }
   }
 
@@ -389,6 +538,7 @@ export class Scena {
     const K = WIDOK.kamera;
     const [bx, by, bz] = this.ostatniePilka;
     let kat: number = K.tv.kat;
+    let blisko3 = 0;
     const zza = k?.os?.zza && k.t < k.os.zza.do && !k.powtorka && this.kamera === 'tv' ? k.os.zza : null;
     const kadr = k?.os?.kadr && k.t < k.os.kadr.do && !k.powtorka && this.kamera !== 'obrot' ? k.os.kadr : null;
     if ((zza !== null || kadr !== null) !== this.byloZza) { this.byloZza = !this.byloZza; this.skok = true; }
@@ -450,10 +600,17 @@ export class Scena {
       this.patrz.set(x, 1.8, z);
       kat = K.zblizenie.kat;
     } else {
-      const x = Math.max(-34, Math.min(34, bx * K.tv.sledzenie));
+      const x = Math.max(-37, Math.min(37, bx * K.tv.sledzenie));
       this.polozenie.set(x * 0.8, K.tv.y, K.tv.z);
+      const [od, doo] = K.tv.pole;
+      const u = Math.min(1, Math.max(0, (Math.abs(bx) - od!) / (doo! - od!)));
+      blisko3 = u * u * (3 - 2 * u);
+      kat = K.tv.kat + (K.tv.poleKat - K.tv.kat) * blisko3;
       // Przy bliższej linii kamera pochyla się w dół, bo inaczej wyrzut z autu wypada pod kadrem.
       this.patrz.set(x * 1.12, 0, bz * 0.22 - 3 + Math.max(0, bz - K.tv.blisko) * 0.9);
+      // Węższy kadr musi trzymać się piłki.
+      this.patrz.x += (Math.sign(bx) * Math.min(46, Math.abs(bx)) - this.patrz.x) * blisko3 * 0.8;
+      this.patrz.z += (bz * 0.75 - this.patrz.z) * blisko3 * 0.8;
     }
     const t = this.skok ? 1 : 1 - Math.exp(-dt * (k?.powtorka ? 5 : 2.4));
     this.kam.position.lerp(this.polozenie, k ? t : 1);
@@ -465,6 +622,13 @@ export class Scena {
     const f = Math.min(75, kat * Math.max(1, 1.5 / this.kam.aspect));
     if (Math.abs(this.kam.fov - f) > 0.01) { this.kam.fov = t === 1 || !k ? f : this.kam.fov + (f - this.kam.fov) * t; this.kam.updateProjectionMatrix(); }
     this.kam.lookAt(this.cel);
+    if (this.wstrzas > 0.01) {
+      const [s, c] = [this.wstrzas * 0.012, this.czas];
+      this.kam.rotateX(Math.sin(c * 47) * s);
+      this.kam.rotateY(Math.sin(c * 39 + 1) * s);
+      this.kam.updateMatrixWorld();
+      this.wstrzas *= Math.exp(-dt * K.wstrzas.mija);
+    }
   }
 
   /** Punkt świata na płótnie, w pikselach CSS. Null, gdy jest za kamerą. */

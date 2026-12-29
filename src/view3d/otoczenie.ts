@@ -134,6 +134,51 @@ export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, w
   if (poziom < 5) b.dodaj(20, 0.9, -75, 3.4, 1.2, 1.5, '#b3372a').dodaj(19, 2.1, -75, 1.4, 1.5, 1.5, '#b3372a').dodaj(18.9, 0, -74, 1.8, 1.8, 0.5, '#1b1b1b').dodaj(18.9, 0, -76, 1.8, 1.8, 0.5, '#1b1b1b').dodaj(21.4, 0, -75, 0.9, 0.9, 1.8, '#1b1b1b');
 }
 
+function rower(b: Bryly, x: number, z: number, kolor: string): void {
+  // Koła z dwóch skrzyżowanych klocków, rama oparta o płot.
+  for (const dx of [-0.62, 0.62]) b.dodaj(x + dx, 0.05, z, 0.62, 0.62, 0.06, '#1b1b1b').dodaj(x + dx, 0.05, z + 0.01, 0.62, 0.62, 0.05, '#1b1b1b', 0, 0, Math.PI / 4).dodaj(x + dx, 0.2, z + 0.03, 0.34, 0.34, 0.05, '#9aa2a6');
+  b.dodaj(x, 0.62, z, 1.05, 0.08, 0.08, kolor).dodaj(x - 0.22, 0.38, z, 0.08, 0.62, 0.08, kolor, 0, 0, 0.25).dodaj(x + 0.42, 0.42, z, 0.08, 0.72, 0.08, kolor, 0, 0, -0.2).dodaj(x - 0.32, 0.98, z, 0.34, 0.08, 0.18, '#2a1d16').dodaj(x + 0.5, 1.06, z, 0.08, 0.08, 0.6, '#3a3a3a');
+}
+
+/** Zarośla tuż za linią wiejskiego boiska: wysoka trawa, krzaki, kwiaty, ścieżki i rowery. Z rozbudową jest ich coraz mniej. */
+export function zarosla(b: Bryly, r: () => number, pora: Pora, poziom: number): void {
+  const p = PORY[pora];
+  const lato = pora !== 'zima';
+  const zdzbla = pora === 'jesien' ? ['#8f8a45', '#a3924a', '#767a3a'] : lato ? ['#4f8232', '#6b9a3e', '#7fa845'] : ['#8c8a68', '#9a9270'];
+  // Wydeptane ścieżki: od parkingu do boiska i wzdłuż płotu.
+  const sciezka = (x0: number, z0: number, x1: number, z1: number): void => {
+    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.1);
+    for (let i = 0; i <= n; i++) b.dodaj(x0 + ((x1 - x0) * i) / n + (r() - 0.5) * 0.7, -0.02, z0 + ((z1 - z0) * i) / n + (r() - 0.5) * 0.5, 1.5 + r() * 0.7, 0.05, 1.4 + r() * 0.5, r() < 0.5 ? '#a48a5c' : '#97804f');
+  };
+  sciezka(30, -67, 14, -B - 8);
+  sciezka(-58, -65, -40, -B - 8);
+  sciezka(-40, -B - 8, 40, -B - 8);
+  const gestosc = [1, 0.8, 0.5, 0.35, 0.25][poziom] ?? 0;
+  const wolne = (x: number, z: number): boolean => (Math.abs(x) > L + 5 || Math.abs(z) > B + 9) && !(x > 24 && x < 74 && z < -64) && !(Math.abs(x + 58) < 14 && z < -62) && !(z < -80 && z > -92);
+  for (let i = 0; i < 620 * gestosc; i++) {
+    const [x, z] = [(r() - 0.5) * 190, -78 + r() * 128];
+    if (!wolne(x, z)) continue;
+    // Kępa z trzech źdźbeł różnej wysokości.
+    for (let j = 0; j < 3; j++) b.dodaj(x + (r() - 0.5) * 0.9, 0, z + (r() - 0.5) * 0.9, 0.22, 0.5 + r() * 0.8, 0.22, zdzbla[Math.floor(r() * zdzbla.length)]!, r() * 3, (r() - 0.5) * 0.3, (r() - 0.5) * 0.3);
+    if (lato && pora !== 'jesien' && r() < 0.35) b.dodaj(x, 0.75 + r() * 0.4, z, 0.24, 0.24, 0.24, ['#f2d23a', '#d8413a', '#ffffff', '#8a6ad8'][Math.floor(r() * 4)]!);
+  }
+  for (let i = 0; i < 46 * gestosc; i++) {
+    const [x, z] = [(r() - 0.5) * 180, -76 + r() * 118];
+    if (!wolne(x, z)) continue;
+    const s = 1.1 + r() * 1.3;
+    const k = p.drzewa[Math.floor(r() * p.drzewa.length)]!;
+    b.dodaj(x, 0, z, s * 1.3, s * 0.8, s, k).dodaj(x + s * 0.5, 0, z + s * 0.25, s * 0.8, s * 0.55, s * 0.8, k).dodaj(x - 0.1, s * 0.7, z, s * 0.7, s * 0.4, s * 0.6, k);
+  }
+}
+
+/** Rowery kibiców przy płocie i skrzynka z napojami. */
+export function podPlotem(b: Bryly, r: () => number): void {
+  const KOLORY = ['#c62828', '#1e5aa8', '#1f6b3a', '#e0912f', '#6a1b3a'];
+  for (let i = 0; i < 7; i++) rower(b, -47 + i * 2.1 + r() * 0.5, -B - 7.2, KOLORY[i % 5]!);
+  for (let i = 0; i < 4; i++) rower(b, 34 + i * 2.2 + r() * 0.5, -B - 7.2, KOLORY[(i + 2) % 5]!);
+  for (const dx of [0, 0.9]) { b.dodaj(-30 + dx, 0, -B - 7, 0.8, 0.45, 0.55, '#c62828'); for (let j = 0; j < 3; j++) b.dodaj(-30.24 + dx + j * 0.24, 0.45, -B - 7, 0.13, 0.2, 0.13, '#5d3a1c'); }
+}
+
 /** Obiekt po `poziom` ukończonych rozbudowach. Zwraca miejsca dla kibiców. */
 export function stadion(b: Bryly, r: () => number, poziom: number, barwy: readonly [string, string]): Miejsce[] {
   const m: Miejsce[] = [];

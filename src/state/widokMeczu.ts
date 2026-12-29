@@ -85,6 +85,10 @@ const BRAMKARZ: readonly Barwy[] = [
 
 export const wygladPilkarza = (z: Pick<Zawodnik, 'id' | 'wiek' | 'wyglad'>, barwy: Barwy, d: 0 | 1, bramkarz: boolean) => ({ barwy: bramkarz ? BRAMKARZ[d]! : barwy, twarz: twarz(z), bramkarz });
 
+/** Nazwiska w kolejności osi czasu. */
+export const nazwiskaLudzi = (s: StanGry, st: StanMeczu): (string | null)[] =>
+  st.druzyny.flatMap((d) => Array.from({ length: NA_DRUZYNE }, (_, i) => { const z = d.zawodnicy[i]; return z ? s.zawodnicy[z.id]!.nazwisko : null; }));
+
 export function wygladLudzi(s: StanGry, st: StanMeczu, barwy: readonly [Barwy, Barwy]) {
   return ([0, 1] as const).flatMap((d) => Array.from({ length: NA_DRUZYNE }, (_, i) => {
     const zm = st.druzyny[d].zawodnicy[i];

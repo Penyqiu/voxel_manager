@@ -1,5 +1,5 @@
 import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
-import { RAGDOLL, WIDOK } from '../config/widok3d.ts';
+import { BRUD, RAGDOLL, WIDOK } from '../config/widok3d.ts';
 import { SKORA, WLOSY } from '../config/ludzie.ts';
 import type { AkcjaOsi, OsFazy, TypAkcji } from '../sim/match/os.ts';
 import type { Barwy } from '../sim/model/typy.ts';
@@ -58,6 +58,9 @@ export class Postacie {
   private readonly upadki = new Map<number, Upadek>();
   /** Włosy, zarost, okulary i oczy: klocki głowy różne u każdego. */
   private readonly glowy: Kloc[][] = [];
+  /** Czyste barwy klocków i stopień ubrudzenia. */
+  private readonly czyste: string[][] = [];
+  private readonly brud: Uint8Array;
 
   constructor(wyglady: readonly Wyglad[], cien: boolean) {
     this.ilu = wyglady.length;
@@ -73,6 +76,7 @@ export class Postacie {
     this.v = new Float32Array(this.ilu);
     this.szyja = new Float32Array(this.ilu);
     this.czas = new Float32Array(this.ilu);
+    this.brud = new Uint8Array(this.ilu);
     wyglady.forEach((w, i) => { this.koloruj(i, w); this.faza[i] = i * 1.7; });
     for (let i = 0; i < this.ilu * CZESCI; i++) this.siatka.setMatrixAt(i, I.makeScale(0, 0, 0));
   }
@@ -89,7 +93,21 @@ export class Postacie {
     const rekaw = b.wzor === 'gladkie' ? d : k;
     const dlon = w.bramkarz ? '#f4f4ee' : skora;
     const kolory = [...tors, skora, wlosy, wlosy, rekaw, rekaw, skora, skora, dlon, dlon, b.spodenki, b.spodenki, k, k, '#1b1b1b', '#1b1b1b', wlosy, t.zarost === 'szczecina' ? '#8a6a55' : wlosy, '#20242c', '#2a1d16', '#2a1d16'];
+    this.czyste[i] = kolory;
+    this.brud[i] = 0;
     kolory.forEach((c, j) => this.siatka.setColorAt(i * CZESCI + j, K.set(c)));
+  }
+
+  /** Brudzi strój: najpierw getry i spodenki, najmniej górę koszulki. `ile` od 0 do 1. */
+  ubrudz(i: number, ile: number): void {
+    const stopien = Math.min(BRUD.stopni, Math.floor(ile * BRUD.stopni));
+    if (stopien <= this.brud[i]!) return;
+    this.brud[i] = stopien;
+    for (const [j, czesc] of BRUDZI) {
+      const plama = czesc * (stopien / BRUD.stopni) * (0.75 + 0.25 * Math.sin(i * 7.3 + j * 3.1));
+      this.siatka.setColorAt(i * CZESCI + j, K.set(this.czyste[i]![j]!).lerp(ZIEMIA, plama));
+    }
+    this.siatka.instanceColor!.needsUpdate = true;
   }
 
   /** Ten sam numer, inny człowiek. */
@@ -105,6 +123,21 @@ export class Postacie {
     const suma = [0, 1].map((r) => { this.siatka.getMatrixAt(i * CZESCI + 15 + r, I); return new Vector3().setFromMatrixPosition(I); });
     const m = suma[0]!.add(suma[1]!).multiplyScalar(0.5);
     return [m.x, m.y, m.z];
+  }
+  /** Środek pleców i połówki boków numeru: `x` w lewo dla patrzącego z tyłu, `y` w górę, `z` od pleców. Fałsz, gdy zawodnika nie ma. */
+  plecy(i: number, p: Vector3, x: Vector3, y: Vector3, z: Vector3): boolean {
+    if (Number.isNaN(this.px[i]!)) return false;
+    this.siatka.getMatrixAt(i * CZESCI + 1, I);
+    this.siatka.getMatrixAt(i * CZESCI + 6, CZ);
+    I.extractBasis(x, y, z);
+    if (x.lengthSq() < 1e-6) return false;
+    p.setFromMatrixPosition(I).add(WEK.setFromMatrixPosition(CZ)).multiplyScalar(0.5);
+    const s = WIDOK.skalaLudzi;
+    p.addScaledVector(z.normalize(), -0.152 * s);
+    x.normalize().multiplyScalar(0.2 * s);
+    y.normalize().multiplyScalar(0.23 * s);
+    z.negate();
+    return true;
   }
   upada(i: number): boolean { return this.upadki.has(i); }
   /** Czy ciało leży i nie powinno jeszcze gonić osi czasu. */
@@ -290,6 +323,9 @@ export class Postacie {
   zwolnij(): void { this.siatka.geometry.dispose(); (this.siatka.material as MeshLambertMaterial).dispose(); this.siatka.dispose(); }
 }
 const LOKALNA = new Matrix4();
+const ZIEMIA = new Color(BRUD.barwa);
+/** Numer klocka i jak mocno się brudzi. */
+const BRUDZI: readonly (readonly [number, number])[] = [[0, 0.15], [2, 0.2], [4, 0.5], [5, 0.35], [6, 0.45], [7, 0.55], [13, 0.4], [14, 0.5], [17, 0.7], [18, 0.8], [19, 0.9], [20, 0.95]];
 const [POZ, SKALA, WEK] = [new Vector3(), new Vector3(), new Vector3()];
 const [OBR, WYNIK] = [new Quaternion(), new Quaternion()];
 

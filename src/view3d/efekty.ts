@@ -122,14 +122,16 @@ export class Siatki {
 export class Slady {
   readonly siatka: InstancedMesh;
   private nr = 0;
-  constructor(kolor: string) {
-    this.siatka = new InstancedMesh(new BoxGeometry(1, 0.012, 1), new MeshLambertMaterial({ color: kolor, transparent: true, opacity: 0.55, depthWrite: false }), EFEKTY.sladow);
+  private readonly ile: number;
+  constructor(kolor: string, ile: number = EFEKTY.sladow, krycie = 0.55) {
+    this.ile = ile;
+    this.siatka = new InstancedMesh(new BoxGeometry(1, 0.012, 1), new MeshLambertMaterial({ color: kolor, transparent: true, opacity: krycie, depthWrite: false }), ile);
     this.siatka.receiveShadow = true;
     this.siatka.frustumCulled = false;
-    for (let i = 0; i < EFEKTY.sladow; i++) this.siatka.setMatrixAt(i, M.makeScale(0, 0, 0));
+    for (let i = 0; i < ile; i++) this.siatka.setMatrixAt(i, M.makeScale(0, 0, 0));
   }
   dodaj(x: number, z: number, kat: number, dlugosc: number, szer = 0.34): void {
-    this.siatka.setMatrixAt(this.nr++ % EFEKTY.sladow, M.compose(P.set(x, 0.03, z), Q.setFromEuler(E.set(0, kat, 0)), S.set(szer, 1, dlugosc)));
+    this.siatka.setMatrixAt(this.nr++ % this.ile, M.compose(P.set(x, 0.03, z), Q.setFromEuler(E.set(0, kat, 0)), S.set(szer, 1, dlugosc)));
     this.siatka.instanceMatrix.needsUpdate = true;
   }
 }
@@ -172,13 +174,14 @@ export class Flagi {
  * Kałuże z odbiciem ludzi. Kałuża czyści głębię i zaznacza swój kształt w szablonie,
  * a potem ci sami ludzie rysują się drugi raz do góry nogami, tylko w tym kształcie.
  */
-export function kaluze(prostokaty: readonly (readonly [x: number, z: number, sx: number, sz: number])[], kolor: string, ludzie: InstancedMesh | null): Object3D[] {
+export function kaluze(prostokaty: readonly (readonly [x: number, z: number, sx: number, sz: number])[], gora: string, dol: string, ludzie: InstancedMesh | null): Object3D[] {
   const p: number[] = [];
   for (const [x, z, sx, sz] of prostokaty) { const [a, b, c, d] = [x - sx / 2, x + sx / 2, z - sz / 2, z + sz / 2]; p.push(a, 0, c, a, 0, d, b, 0, d, a, 0, c, b, 0, d, b, 0, c); }
   const mat = new ShaderMaterial({
-    uniforms: { kolor: { value: new Color(kolor).lerp(new Color('#4a4238'), 0.38) }, t: { value: 0 } },
+    uniforms: { gora: { value: new Color(gora) }, dol: { value: new Color(dol) }, t: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'uniform vec3 kolor; uniform float t; varying vec3 vP; void main(){ float f = sin(vP.x * 5. + t * 2.) * sin(vP.z * 7. - t * 1.6); gl_FragColor = vec4(kolor * (.74 + .07 * f), 1.); gl_FragDepth = 1.; \n#include <colorspace_fragment>\n }',
+    fragmentShader: // Im bardziej z boku patrzymy, tym jaśniejsze niebo widać w wodzie, a między chmurami prześwituje dno.
+      'uniform vec3 gora, dol; uniform float t; varying vec3 vP; void main(){ vec3 w = normalize(cameraPosition - vP); float bok = pow(1. - clamp(w.y, 0., 1.), 1.5); float f = sin(vP.x * 2.3 + vP.z * 1.1 + t * 1.6) * sin(vP.z * 3.1 - vP.x * .7 - t * 1.3); float ch = smoothstep(.1, .9, sin(vP.x * .5 + t * .12 + sin(vP.z * .7)) * .5 + .5); vec3 niebo = mix(gora, dol, clamp(bok * .8 + ch * .45, 0., 1.)); gl_FragColor = vec4(mix(vec3(.05, .045, .035), niebo, .42 + bok * .45) + f * .012, 1.); gl_FragDepth = 1.; \n#include <colorspace_fragment>\n }',
     stencilWrite: true, stencilRef: 1, stencilFunc: AlwaysStencilFunc, stencilZPass: ReplaceStencilOp,
   });
   // Kałuża rysuje się zaraz po ziemi i przed resztą sceny, więc niczego nie zasłoni, a potem każdy obiekt przejdzie test głębi.

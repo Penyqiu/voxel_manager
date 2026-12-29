@@ -55,6 +55,14 @@ export function tabela(ids: readonly number[], mecze: readonly Mecz[], seed: str
 export const tabelaLigi = (s: StanGry, poziom: Poziom): WierszTabeli[] =>
   tabela(klubyLigi(s, poziom).map((k) => k.id), s.sezon.mecze.filter((m) => m.poziom === poziom), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara });
 
+/** Miejsca sprzed ostatniej rozegranej kolejki. Pusta mapa, gdy nie ma z czym porównać. */
+export function poprzednieMiejsca(s: StanGry, poziom: Poziom): Map<number, number> {
+  const mecze = s.sezon.mecze.filter((m) => m.poziom === poziom && m.wynik);
+  const ostatnia = Math.max(0, ...mecze.map((m) => m.kolejka));
+  if (ostatnia < 2) return new Map();
+  return new Map(tabela(klubyLigi(s, poziom).map((k) => k.id), mecze.filter((m) => m.kolejka < ostatnia), `${s.seed}|${s.sezon.rok}`, { klub: s.sezon.karaKlub ?? s.klubGracza, punkty: s.sezon.kara }).map((w, i) => [w.klub, i + 1]));
+}
+
 export const miejsceKlubu = (s: StanGry, id: number): number =>
   tabelaLigi(s, s.kluby[id - 1]!.poziom).findIndex((w) => w.klub === id) + 1;
 

@@ -48,6 +48,7 @@ test('bez WebGL mecz idzie jako relacja tekstowa', async ({ page }) => {
   await doMeczu(page);
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByText('RELACJA TEKSTOWA')).toBeVisible();
+  await page.getByRole('button', { name: /^Okrzyki/ }).click();
   await page.getByRole('button', { name: 'Do przodu!' }).click();
   await expect(page.getByText('Okrzyki: zostało 2')).toBeVisible();
   // Przerwa czeka na decyzję trenera i nie mija sama.

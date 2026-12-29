@@ -669,6 +669,12 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Bramkarz ustawia się między piłką a bramką, a przy obronie jego ręce spotykają piłkę. To tylko obraz: wynik strzału dalej liczy silnik | przyjęte po wersji 1.0 |
 | Tor piłki liczy oś czasu: opór, ciężar, odbicia, toczenie i siatka. Ciężar jest większy niż naprawdę, bo czas meczu jest skrócony | przyjęte po wersji 1.0 |
 | Słupek i poprzeczka to opis pudła, losowany osobno. Nie zmieniają wyniku ani statystyk | przyjęte po wersji 1.0 |
+| Obraz meczu pokazuje numery na plecach, nazwisko nad zawodnikiem z piłką i cienką obwódkę. Pod numerem jest gładkie pole w kolorze koszulki, bo na paskach cyfra ginęła | przyjęte po wersji 1.0 |
+| Kamera telewizyjna zwęża kadr przy polu karnym i drga po golu oraz słupku. Drgania wyłącza ustawienie animacji i prośba systemu o mniej ruchu | przyjęte po wersji 1.0 |
+| Brud, ślady, grudki, ruch kibiców i zwierzęta to tylko obraz. Nie wpływają na wynik ani na zapis | przyjęte po wersji 1.0 |
+| Niska jakość grafiki wyłącza obwódkę, cienie chmur i zdjęcia 3D przed meczem, bo to one najmocniej obciążają kartę albo procesor | przyjęte po wersji 1.0 |
+| Pod boiskiem jest jeden pasek. Okrzyki i rozmowy z ławki otwierają się nad nim, z licznikiem na przycisku | przyjęte po wersji 1.0 |
+| Tabela przesuwa kluby ze starych miejsc na nowe tylko raz po każdej kolejce, a strzałka przy miejscu zostaje | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -691,7 +697,9 @@ Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyni
 
 Potem: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
 
-Najnowsze: linia obrony w taktyce, gra bramkarzy oraz lot i odbicia piłki.
+Najnowsze: dziesięć zmian wyglądu, od numerów na koszulkach i śladów gry po ekran przed meczem i jeden pasek przycisków.
+
+Potem: linia obrony w taktyce, gra bramkarzy oraz lot i odbicia piłki.
 
 Potem: krótszy ekran „Klub”, kadra na telefonie jako karty, znaczki skutków i liczby w menu.
 

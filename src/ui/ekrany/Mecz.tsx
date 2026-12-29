@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LIGI } from '../../config/ligi.ts';
 import { TRANSMISJA } from '../../config/transmisja.ts';
 import { MIEJSCA } from '../../config/mecz.ts';
 import { dzwiek } from '../../audio/dzwiek.ts';
@@ -17,7 +18,7 @@ import { DERBY } from '../../config/klub.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import { FORMACJE, OKRZYKI, TONY, type Barwy, type Klub, type SposobRzutu, type StanGry, type Taktyka, type ZdarzenieMeczu } from '../../sim/model/typy.ts';
-import { nazwaZawodnika } from '../../sim/model/zawodnik.ts';
+import { nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { kodObrony, kodStrzalu, ulubiona } from '../../sim/match/rzuty.ts';
 import { MIEJSCE_RZUTU, SPOSOB_RZUTU, W_STRONE } from '../../content/rzuty.ts';
 import { jakZabladzil, zagubiony } from '../../sim/club/podroz.ts';
@@ -27,15 +28,18 @@ import { useGra } from '../../state/gra.ts';
 import type { Transmisja } from '../../state/transmisja.ts';
 import { OPIS_TRENERA } from '../../content/otoczenie.ts';
 import { trenerRywala, znamyTrenera } from '../../sim/season/trenerzy.ts';
-import { useUstawienia } from '../../state/ustawienia.ts';
-import { oprawaMeczu, wygladLudzi } from '../../state/widokMeczu.ts';
+import { bezRuchu, useUstawienia } from '../../state/ustawienia.ts';
+import { nazwiskaLudzi, oprawaMeczu, wygladLudzi, wygladPilkarza } from '../../state/widokMeczu.ts';
+import { polozenie } from '../../state/ustawienie.ts';
+import { zdjecie } from '../../view3d/figurka.ts';
 import { maWebGL, type Kamera, type Scena } from '../../view3d/scena.ts';
+import { liczba } from '../format.ts';
 import { Plotno, type Pomiar } from '../Plotno.tsx';
 import { Herb } from '../herb.tsx';
 import { AkcjaNaBoisku } from '../Akcja.tsx';
-import { Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { Koszulka, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
-import { Buzia } from '../obrazki.tsx';
+import { Buzia, Znak } from '../obrazki.tsx';
 import { LawkaTrenera } from '../zarzad.tsx';
 import { SzeptAsystenta } from '../zycie.tsx';
 import { Porownanie } from './Raport.tsx';
@@ -66,6 +70,8 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const [bez3d, setBez3d] = useState(() => u.grafika === 'tekst' || !maWebGL());
   const [pomiar, setPomiar] = useState<Pomiar | null>(null);
   const scena = useRef<Scena | null>(null);
+  const podpisPilki = useRef<HTMLParagraphElement>(null);
+  const [dymek, setDymek] = useState<'okrzyki' | 'lawka' | null>(null);
   const pamiec = useRef({ wersja: -1, ciecia: 0, zdarzen: 0, os: null as unknown, akcja: 0 });
   const oprawa = useMemo(() => oprawaMeczu(s, m), [s, m]);
   const widzow = useMemo(() => {
@@ -77,12 +83,14 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const opcje = useMemo(() => ({
     stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, swiatlo: oprawa.swiatlo, derby: oprawa.derby, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow,
     barwyGospodarza: klub(s, m.dom).barwy, ludzie: wygladLudzi(s, t.stan, oprawa.barwy), jakosc: u.grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
-  }), [oprawa, widzow, s, m, t, u.grafika]);
+    nazwiska: nazwiskaLudzi(s, t.stan), spokojnie: !u.animacje || bezRuchu(),
+  }), [oprawa, widzow, s, m, t, u.grafika, u.animacje]);
 
   /** Jeden krok odtwarzania: czas, dźwięki i odświeżenie napisów tylko wtedy, gdy coś się zmieniło. */
   const krok = useCallback((dt: number) => {
     const p = pamiec.current;
     t.tik(dt);
+    if (scena.current) scena.current.etykieta = podpisPilki.current;
     const w = t.widok();
     if (w.os !== p.os) { p.os = w.os; p.akcja = 0; }
     while (w.os && !w.powtorka && p.akcja < w.os.akcje.length && w.os.akcje[p.akcja]!.t <= w.t) {
@@ -92,7 +100,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     for (; p.zdarzen < t.zdarzenia.length; p.zdarzen++) {
       const z = t.zdarzenia[p.zdarzen]!;
       if (!t.waznyTryb || (z.typ !== 'faul' && z.typ !== 'spalony')) zagraj(z, ja);
-      if (scena.current && z.typ === 'gol') scena.current.emocje = 1.3;
+      if (z.typ === 'gol') scena.current?.gol(z.druzyna); else if (z.slupek) scena.current?.uderz();
     }
     if (t.ciecia !== p.ciecia) { p.ciecia = t.ciecia; scena.current?.ciecie(); }
     if (t.wersja !== p.wersja) { p.wersja = t.wersja; odswiez((x) => x + 1); }
@@ -116,7 +124,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
       const przycisk = e.target instanceof Element && e.target.closest('button');
       if (e.key === ' ' && !przycisk) { e.preventDefault(); pauza(!t.pauza); } else if (e.key === 'p') pauza(!t.pauza);
       else if (e.key === '1') tempo(1); else if (e.key === '2') tempo(2); else if (e.key === '4') tempo(4);
-      else if (e.key === 's') { t.pomin(); odswiez((n) => n + 1); } else if (e.key === 'k') setKamera((k) => (k === 'tv' ? 'taktyka' : 'tv'));
+      else if (e.key === 's') { t.pomin(); odswiez((n) => n + 1); } else if (e.key === 'Escape') setDymek(null); else if (e.key === 'k') setKamera((k) => (k === 'tv' ? 'taktyka' : 'tv'));
     };
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
@@ -137,7 +145,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const golWMeczu = t.zdarzenia.filter((z) => z.typ === 'gol' && z.zawodnik === strzelec?.id).length;
   const tablica = (
     <div className="tablica-wynikow" aria-label={`Wynik ${t.wynik[0]} do ${t.wynik[1]}`}>
-      <span><Herb k={dom} barwy={oprawa.barwy[0]} rozmiar={30} />{dom.nazwa}</span><strong data-testid="wynik">{t.wynik[0]}:{t.wynik[1]}</strong>{karne}<span><Herb k={gosc} barwy={oprawa.barwy[1]} rozmiar={30} />{gosc.nazwa}</span>
+      <span><Herb k={dom} barwy={oprawa.barwy[0]} rozmiar={30} />{dom.nazwa}</span><strong data-testid="wynik" key={t.wynik.join(':')}>{t.wynik[0]}:{t.wynik[1]}</strong>{karne}<span><Herb k={gosc} barwy={oprawa.barwy[1]} rozmiar={30} />{gosc.nazwa}</span>
       <time>{t.koniec ? 'koniec' : `${minuta(t.sekunda)}'`}</time>
     </div>
   );
@@ -154,10 +162,11 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
         ) : (
           <>
             <Plotno opcje={opcje} scenaRef={scena} klatka={krok} naBlad={() => setBez3d(true)} pomiar={u.licznikFps ? setPomiar : undefined} opis={`Mecz ${pelnaNazwa(dom)} i ${pelnaNazwa(gosc)} w widoku 3D. Przebieg opisuje relacja obok.`} />
+            <p className="przy-pilce" ref={podpisPilki} aria-hidden="true" hidden />
             {tablica}
             {t.trwaPowtorka && <p className="plakietka powtorka">POWTÓRKA <button type="button" onClick={() => t.pomin()}>Pomiń</button></p>}
             {t.przewija && !t.pauza && !t.szatnia && !t.moment && !t.rzut && !t.akcja && <p className="plakietka">Przewijamy do następnej ważnej akcji</p>}
-            {t.wejscie && <Sklady s={s} t={t} kluby={[dom, gosc]} barwy={oprawa.barwy} odswiez={() => odswiez((n) => n + 1)} />}
+            {t.wejscie && <PrzedMeczem s={s} t={t} kluby={[dom, gosc]} barwy={oprawa.barwy} rozgrywki={tytul || `${LIGI[dom.poziom].nazwa}, kolejka ${m.kolejka}`} widzow={widzow} prosto={u.grafika === 'niska'} odswiez={() => odswiez((n) => n + 1)} />}
             {t.pauza && !t.koniec && <p className="plakietka">PAUZA</p>}
             {ostatni && !t.wejscie && (strzelec ? <div className="podpis gol belka-strzelca" key={ostatni.i}><Buzia z={strzelec} rozmiar={54} barwy={oprawa.barwy[ostatni.z.druzyna]} /><p><b>{nazwaZawodnika(strzelec)}</b><small>{minuta(ostatni.z.sekunda)}'. {ostatni.z.druzyna ? gosc.nazwa : dom.nazwa}, gol w sezonie: {strzelec.stat.gole + golWMeczu}</small><span>{ostatni.tekst}</span></p></div>
               : <p className={`podpis ${ostatni.z.typ}`} key={ostatni.i}>{ostatni.tekst}</p>)}
@@ -171,18 +180,23 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
         {t.akcja && !t.akcja.trwa && <AkcjaNaBoisku key={`akcja-${t.stan.faza}-${t.akcja.ruchy.length}`} t={t} s={s} scena={bez3d ? null : scena} odswiez={() => odswiez((n) => n + 1)} />}
         {t.rzut && <Rzut key={`rzut-${t.stan.faza}`} t={t} s={s} odswiez={() => odswiez((n) => n + 1)} />}
         {t.moment && <Chwila key={t.stan.faza} t={t} s={s} odswiez={() => odswiez((n) => n + 1)} />}
-        <div className="sterowanie okrzyki" role="group" aria-label="Okrzyki z ławki">
+        <div className="dymki">
+        {dymek === 'okrzyki' && <div className="sterowanie okrzyki" id="dymek-okrzyki" role="group" aria-label="Okrzyki z ławki">
           <span>Okrzyki: zostało {zostaloOkrzykow}</span>
           {OKRZYKI.map((o) => <button type="button" key={o} title={OPIS_OKRZYKU[o].opis} aria-pressed={okrzyk?.typ === o || czekaOkrzyk === o} disabled={t.koniec || t.stan.seria !== null || zostaloOkrzykow <= 0} onClick={() => { const blad = t.zdecyduj({ okrzyk: o }); if (blad) useGra.getState().powiedz(blad, 'zly'); odswiez((n) => n + 1); }}>{OPIS_OKRZYKU[o].nazwa}</button>)}
           <small>{okrzyk ? `Działa „${OPIS_OKRZYKU[okrzyk.typ].nazwa}” do ${minuta(okrzyk.do)}. minuty.` : czekaOkrzyk ? 'Drużyna usłyszy to w następnej akcji.' : 'Każdy działa 10 minut i ma swój koszt.'}</small>
+        </div>}
+        {dymek === 'lawka' && <LawkaTrenera t={t} odswiez={() => odswiez((n) => n + 1)} />}
         </div>
-        <LawkaTrenera t={t} odswiez={() => odswiez((n) => n + 1)} />
         <div className="sterowanie" role="toolbar" aria-label="Sterowanie meczem">
-          <button type="button" onClick={() => pauza(!t.pauza)} disabled={t.koniec}>{t.pauza ? 'Wznów' : 'Pauza'}</button>
+          <button type="button" className="znak" title={`${t.pauza ? 'Wznów' : 'Pauza'} (spacja)`} aria-label={t.pauza ? 'Wznów' : 'Pauza'} onClick={() => pauza(!t.pauza)} disabled={t.koniec}><Znak co={t.pauza ? 'graj' : 'pauza'} /></button>
           <Zakladki nazwa="Tempo" opcje={TRANSMISJA.predkosci.map((x) => [x, `x${x}`] as const)} wybrana={t.predkosc as 1 | 2 | 4} ustaw={tempo} />
-          <Zakladki nazwa="Co pokazać" opcje={[['wazne', 'Ważne akcje'], ['calosc', 'Cały mecz']] as const} wybrana={t.waznyTryb ? 'wazne' : 'calosc'} ustaw={(x) => { t.waznyTryb = x === 'wazne'; u.ustaw({ wazne: t.waznyTryb }); odswiez((n) => n + 1); }} />
-          {!bez3d && <Zakladki nazwa="Kamera" opcje={[['tv', 'Telewizyjna'], ['taktyka', 'Z góry']] as const} wybrana={kamera === 'taktyka' ? 'taktyka' : 'tv'} ustaw={setKamera} />}
-          {!t.koniec && <button type="button" className="lekki" onClick={() => { t.doKonca(); odswiez((n) => n + 1); }}>Przewiń do końca</button>}
+          <button type="button" className="znak" aria-pressed={t.waznyTryb} aria-label="Tylko ważne akcje" title={t.waznyTryb ? 'Oglądasz tylko ważne akcje. Kliknij, żeby zobaczyć cały mecz.' : 'Oglądasz cały mecz. Kliknij, żeby zobaczyć tylko ważne akcje.'} onClick={() => { t.waznyTryb = !t.waznyTryb; u.ustaw({ wazne: t.waznyTryb }); odswiez((n) => n + 1); }}><Znak co="gwiazda" /></button>
+          {!bez3d && <button type="button" className="znak" aria-pressed={kamera === 'taktyka'} aria-label="Widok z góry" title="Widok z góry (K)" onClick={() => setKamera(kamera === 'taktyka' ? 'tv' : 'taktyka')}><Znak co={kamera === 'taktyka' ? 'zGory' : 'kamera'} /></button>}
+          <span className="przerwa" />
+          <button type="button" className="znak" aria-expanded={dymek === 'okrzyki'} aria-pressed={dymek === 'okrzyki'} title="Okrzyki z ławki" onClick={() => setDymek(dymek === 'okrzyki' ? null : 'okrzyki')}><Znak co="tuba" /><span>Okrzyki</span><em>{zostaloOkrzykow}</em></button>
+          {t.stan.lawka && <button type="button" className="znak" aria-expanded={dymek === 'lawka'} aria-pressed={dymek === 'lawka'} title="Rozmowa z sędzią i ławką rywala" onClick={() => setDymek(dymek === 'lawka' ? null : 'lawka')}><Znak co="gwizdek" /><span>Sędzia i ławka</span><em>{t.stan.lawka.zostalo - (t.decyzje.some((x) => t.czeka(x) && x.lawka) ? 1 : 0)}</em></button>}
+          {!t.koniec && <button type="button" className="lekki znak" onClick={() => { t.doKonca(); odswiez((n) => n + 1); }}><Znak co="koniec" /><span>Przewiń do końca</span></button>}
           {t.koniec && <button type="button" className="glowny" aria-disabled={liczy || undefined} onClick={() => void zakonczMecz()}>{liczy ? 'Trwa kolejka…' : 'Zobacz raport ›'}</button>}
         </div>
       </div>
@@ -196,21 +210,54 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   );
 }
 
-/** Plansza ze składami, gdy drużyny wychodzą na boisko. */
-function Sklady({ s, t, kluby, barwy, odswiez }: { s: StanGry; t: Transmisja; kluby: readonly [Klub, Klub]; barwy: readonly [Barwy, Barwy]; odswiez: () => void }) {
+interface Przedmecz { s: StanGry; t: Transmisja; kluby: readonly [Klub, Klub]; barwy: readonly [Barwy, Barwy]; rozgrywki: string; widzow: number; prosto: boolean; odswiez: () => void }
+
+/** Ekran przed pierwszym gwizdkiem: herby, ustawienie obu drużyn i najlepsi zawodnicy. Znika sam, gdy drużyny stoją już na środku. */
+function PrzedMeczem({ s, t, kluby, barwy, rozgrywki, widzow, prosto, odswiez }: Przedmecz) {
+  const w = t.stan.warunki;
   return (
-    <section className="sklady" aria-label="Składy">
-      {([0, 1] as const).map((d) => {
-        const dr = t.stan.druzyny[d];
-        return (
-          <div key={d}>
-            <header><Herb k={kluby[d]} barwy={barwy[d]} rozmiar={40} /><div><strong>{pelnaNazwa(kluby[d])}</strong><small>{dr.taktyka.formacja}, trener: {d === t.strona ? 'Ty' : trenerRywala(s, kluby[d].id).nazwa}</small></div></header>
-            <ol>{dr.boisko.map((i, nr) => { const z = dr.zawodnicy[i]; return z && <li key={z.id}><ZnakPozycji p={MIEJSCA[dr.taktyka.formacja][nr]!} />{nazwaZawodnika(s.zawodnicy[z.id]!)}</li>; })}</ol>
-          </div>
-        );
-      })}
-      <button type="button" onClick={() => { t.pomin(); odswiez(); }}>Do gry ›</button>
+    <section className="przedmecz" aria-label="Składy">
+      <header>
+        {([0, 1] as const).map((d) => <div key={d}><Herb k={kluby[d]} barwy={barwy[d]} rozmiar={76} /><p><strong>{pelnaNazwa(kluby[d])}</strong><small>{t.stan.druzyny[d].taktyka.formacja}, trener: {d === t.strona ? 'Ty' : trenerRywala(s, kluby[d].id).nazwa}</small></p></div>)}
+      </header>
+      <p className="warunki">{rozgrywki}. Widzów: {liczba(widzow)}.{w && ` Gwiżdże ${OPIS_SEDZIEGO[w.sedzia].nazwa}. Murawa: ${OPIS_MURAWY[w.murawa].nazwa}.`}</p>
+      <div className="plansza">
+        <Gwiazda s={s} t={t} d={0} barwy={barwy[0]} prosto={prosto} />
+        <div className="oba-sklady">{([0, 1] as const).map((d) => {
+          const dr = t.stan.druzyny[d];
+          return <ol key={d} aria-label={`Skład: ${kluby[d].nazwa}`}>{dr.boisko.map((i, nr) => {
+            const z = dr.zawodnicy[i];
+            if (!z) return null;
+            const { x, y } = polozenie(dr.taktyka.formacja, nr);
+            // Gospodarze grają od lewej do środka, goście w lustrzanym odbiciu.
+            const lewo = 3 + (100 - y) * 0.48;
+            return <li key={z.id} style={{ left: `${d ? 100 - lewo : lewo}%`, top: `${d ? 100 - x : x}%` }}><Koszulka barwy={barwy[d]} rozmiar={34} nr={i + 1} /><span>{s.zawodnicy[z.id]!.nazwisko}</span></li>;
+          })}</ol>;
+        })}</div>
+        <Gwiazda s={s} t={t} d={1} barwy={barwy[1]} prosto={prosto} />
+      </div>
+      <button type="button" className="glowny" onClick={() => { t.pomin(); odswiez(); }}>Do gry ›</button>
     </section>
+  );
+}
+
+/** Najlepszy zawodnik jedenastki: zdjęcie w 3D, a na słabszym sprzęcie portret. */
+function Gwiazda({ s, t, d, barwy, prosto }: { s: StanGry; t: Transmisja; d: 0 | 1; barwy: Barwy; prosto: boolean }) {
+  const dr = t.stan.druzyny[d];
+  const z = dr.boisko.flatMap((i) => (dr.zawodnicy[i] ? [s.zawodnicy[dr.zawodnicy[i]!.id]!] : [])).sort((a, b) => silaZawodnika(b) - silaZawodnika(a))[0];
+  const [obraz, setObraz] = useState<string | null>(null);
+  useEffect(() => {
+    if (prosto || !z) return;
+    // Po pierwszej klatce meczu, żeby zdjęcie nie opóźniało wejścia drużyn.
+    const nr = setTimeout(() => { try { setObraz(zdjecie(wygladPilkarza(z, barwy, d, z.pozycja === 'BR'), 300, 400, d === 1)); } catch { /* bez drugiej sceny zostaje portret */ } }, 60);
+    return () => clearTimeout(nr);
+  }, [z, barwy, d, prosto]);
+  if (!z) return null;
+  return (
+    <figure className="gwiazda">
+      {obraz ? <img src={obraz} alt="" width={300} height={400} /> : <Buzia z={z} rozmiar={130} barwy={barwy} />}
+      <figcaption><small>Najlepszy w składzie</small><strong>{nazwaZawodnika(z)}</strong><span><ZnakPozycji p={z.pozycja} /> siła {Math.round(silaZawodnika(z))}, gole: {z.stat.gole}</span></figcaption>
+    </figure>
   );
 }
 
