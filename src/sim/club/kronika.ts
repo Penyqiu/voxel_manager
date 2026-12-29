@@ -1,9 +1,10 @@
 import { OSIAGNIECIA, type Osiagniecie } from '../../content/osiagniecia.ts';
-import { NAWIAZANIA } from '../../content/nawiazania.ts';
+import { KALENDARZ, NAWIAZANIA, WIESCI } from '../../content/nawiazania.ts';
+import { TYGODNI } from '../../config/ligi.ts';
 import { NEMEZIS } from '../../config/sezon.ts';
 import { nazwaZawodnika } from '../model/zawodnik.ts';
 import type { Kronika, Mecz, RekordMeczu, StanGry } from '../model/typy.ts';
-import { klub, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from '../stan.ts';
+import { klub, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, wiadomosc } from '../stan.ts';
 
 export const pustaKronika = (): Kronika => ({ zwyciestwo: null, porazka: null, widownia: null, seria: 0, najSeria: 0, slowa: 0, ludzie: {} });
 
@@ -86,4 +87,20 @@ export function osiagnieciaSezonu(s: StanGry, awans: boolean): void {
   if (nasi >= 5) przyznaj(s, 'piecioro');
   if (nasi >= 11) przyznaj(s, 'wychowankowie');
   if (!s.historiaTransferow.some((t) => t.rok === s.sezon.rok && t.do.startsWith(pelnaNazwa(k)))) przyznaj(s, 'oszczedny');
+}
+
+export interface Kartka { tydzien: number; tekst: string; nasze: boolean }
+
+/** Wieści ze świata i nasze przygody z epoki, od najnowszego sezonu. */
+export function kartki(s: StanGry): { rok: number; wpisy: Kartka[] }[] {
+  const teraz = tydzienBezwzgledny(s);
+  const sezony = new Map<number, Kartka[]>();
+  const dodaj = (kiedy: number, tekst: string, nasze: boolean) => {
+    if (kiedy > teraz) return;
+    const rok = Math.floor(kiedy / TYGODNI);
+    sezony.set(rok, [...(sezony.get(rok) ?? []), { tydzien: kiedy % TYGODNI, tekst, nasze }]);
+  };
+  for (const w of WIESCI) dodaj(w.rok * TYGODNI + w.tydzien, w.tekst, false);
+  for (const z of KALENDARZ) { const kiedy = s.ostatnieZdarzenia[z.id]; if (kiedy !== undefined) dodaj(kiedy, z.tytul, true); }
+  return [...sezony].sort((a, b) => b[0] - a[0]).map(([rok, wpisy]) => ({ rok, wpisy: wpisy.sort((a, b) => a.tydzien - b.tydzien) }));
 }

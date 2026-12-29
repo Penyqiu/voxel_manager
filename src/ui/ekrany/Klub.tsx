@@ -19,7 +19,8 @@ import { dostepny, nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { POZYCJE, type StanGry } from '../../sim/model/typy.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu, tabelaLigi } from '../../sim/season/tabela.ts';
-import { klub, mojaKadra, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
+import { klub, mojaKadra, mojKlub, miesiac, pelnaNazwa, rokKalendarzowy } from '../../sim/stan.ts';
+import { KALENDARZ } from '../../content/nawiazania.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
 import { useGra } from '../../state/gra.ts';
 import { ile, opisTygodnia, POZYCJA, przeszkoda, tygodni, x1, zl } from '../format.ts';
@@ -119,7 +120,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
   const doZalatwienia: Pilne[] = [];
   if (zd) doZalatwienia.push({ klucz: `zdarzenie-${zd.id}`, tytul: zd.tytul, od: 'Kierownik drużyny', tresc: (
         <section className="panel zdarzenie" aria-label="Zdarzenie">
-          <header><h2>{zd.tytul}</h2></header>
+          <header><h2>{zd.tytul}</h2>{KALENDARZ.includes(zd) && <span className="znacznik uwaga">{miesiac(s.sezon.tydzien)} {rokKalendarzowy(s.sezon.rok, s.sezon.tydzien)}</span>}</header>
           <p className="opowiesc">{wypelnij(s, zd.opis)}</p>
           <div className="wybory">
             {zd.wybory.map((w, i) => (

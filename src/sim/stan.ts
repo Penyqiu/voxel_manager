@@ -29,6 +29,9 @@ export function miesiac(t: number): (typeof MIESIACE)[number] {
   return MIESIACE[7 + Math.floor((t - WIOSNA.od) / 3)]!;
 }
 
+/** Sezon zaczyna się latem, więc od zimy trwa już następny rok. */
+export const rokKalendarzowy = (rok: number, tydzien: number): number => rok + (tydzien >= ZIMA.od ? 1 : 0);
+
 /** Jedyna droga do zmiany salda klubu gracza: każda kwota zostawia transakcję. */
 export function ksieguj(s: StanGry, k: Klub, kwota: number, kategoria: KategoriaTransakcji, opis: string): void {
   const x = Math.round(kwota);

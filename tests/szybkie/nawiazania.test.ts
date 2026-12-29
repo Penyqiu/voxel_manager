@@ -4,7 +4,8 @@ import { ZADANIA } from '../../src/content/zadania.ts';
 import { ZDARZENIA } from '../../src/content/zdarzenia.ts';
 import { odczytaj, zapiszTekst } from '../../src/save/zapis.ts';
 import { definicja, losujZdarzenie, opisSkutku, pasuje, rozstrzygnij, wypelnij } from '../../src/sim/events/zdarzenia.ts';
-import { sprawdzOsiagniecia } from '../../src/sim/club/kronika.ts';
+import { TYGODNI } from '../../src/config/ligi.ts';
+import { kartki, sprawdzOsiagniecia } from '../../src/sim/club/kronika.ts';
 import type { StanGry } from '../../src/sim/model/typy.ts';
 import { tabelaLigi } from '../../src/sim/season/tabela.ts';
 import { mojKlub } from '../../src/sim/stan.ts';
@@ -69,6 +70,27 @@ describe('nawiązania', () => {
     s.sezon.tydzien = w.tydzien;
     losujZdarzenie(s);
     expect(s.wiadomosci.some((x) => x.tekst.includes(w.tekst))).toBe(true);
+  });
+});
+
+describe('lata 1998-2026', () => {
+  it('każdy sezon ma własne wydarzenie do rozstrzygnięcia i wieść ze świata', () => {
+    for (let rok = 1998; rok <= 2026; rok++) {
+      expect(KALENDARZ.some((z) => z.warunek!.lata![0] <= rok && z.warunek!.lata![1] >= rok), `wydarzenie ${rok}`).toBe(true);
+      expect(WIESCI.some((w) => w.rok === rok), `wieść ${rok}`).toBe(true);
+    }
+    for (const w of WIESCI) expect(w.tydzien).toBeLessThan(TYGODNI);
+    expect(new Set(WIESCI.map((w) => w.tekst)).size).toBe(WIESCI.length);
+  });
+
+  it('kartki pokazują tylko to, co już było, z naszym wydarzeniem w jego sezonie', () => {
+    const s = gra('kartki');
+    s.sezon.rok = 2003;
+    s.sezon.tydzien = 5;
+    s.ostatnieZdarzenia['blond'] = 1998 * TYGODNI + 2;
+    const k = kartki(s);
+    expect(k.map((x) => x.rok)).toEqual([2002, 2001, 2000, 1999, 1998]);
+    expect(k.at(-1)!.wpisy.filter((w) => w.nasze)).toEqual([{ tydzien: 2, tekst: 'Cała drużyna na blond', nasze: true }]);
   });
 });
 

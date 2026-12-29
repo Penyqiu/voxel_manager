@@ -4,7 +4,8 @@ import type { StanGry, WpisKariery } from '../../sim/model/typy.ts';
 import { OSIAGNIECIA, type Osiagniecie } from '../../content/osiagniecia.ts';
 import type { RekordMeczu } from '../../sim/model/typy.ts';
 import { liczba } from '../format.ts';
-import { klub, mojKlub, nazwaSezonu, pelnaNazwa } from '../../sim/stan.ts';
+import { kartki } from '../../sim/club/kronika.ts';
+import { klub, miesiac, mojKlub, nazwaSezonu, pelnaNazwa, rokKalendarzowy } from '../../sim/stan.ts';
 import { Panel } from '../wspolne.tsx';
 
 const WYDARZENIE: Record<WpisKariery['wydarzenie'], string> = {
@@ -57,6 +58,20 @@ function Osiagniecia({ s }: { s: StanGry }) {
   );
 }
 
+/** Co działo się na świecie i u nas, sezon po sezonie. */
+function Kartki({ s }: { s: StanGry }) {
+  const sezony = kartki(s);
+  if (!sezony.length) return null;
+  return (
+    <Panel tytul="Kartki z kalendarza" klasa="kartki">
+      {sezony.map(({ rok, wpisy }, i) => (
+        <details key={rok} open={i === 0}><summary><b>{nazwaSezonu(rok)}</b></summary>
+          <ul>{wpisy.map((w) => <li key={w.tekst} className={w.nasze ? 'nasze' : ''}><small>{miesiac(w.tydzien)} {rokKalendarzowy(rok, w.tydzien)}{w.nasze && ', u nas'}</small>{w.tekst}</li>)}</ul></details>
+      ))}
+    </Panel>
+  );
+}
+
 export function Historia({ s }: { s: StanGry }) {
   const k = mojKlub(s);
   const mistrzowie = [...s.archiwum].reverse().map((a) => ({ rok: a.rok, liga: a.ligi.find((l) => l.poziom === 1)! })).filter((x) => x.liga);
@@ -68,7 +83,7 @@ export function Historia({ s }: { s: StanGry }) {
             <tbody>{[...s.kariera].reverse().map((w, i) => <tr key={i}><td>{nazwaSezonu(w.rok)}</td><td>{w.klub}</td><td>{LIGI[w.poziom].nazwa}</td><td className="wazna">{w.miejsce}</td><td>{w.punkty}</td><td>{WYDARZENIE[w.wydarzenie]}</td></tr>)}</tbody></table></>
           : <p>Pierwszy sezon jeszcze trwa. Tutaj pojawi się droga klubu przez ligi.</p>}
       </Panel><Osiagniecia s={s} /></div>
-      <div className="kolumna"><Kronika s={s} />
+      <div className="kolumna"><Kronika s={s} /><Kartki s={s} />
         <Panel tytul={`${pelnaNazwa(k)}`}><p>Mistrzostwa Polski: {k.tytuly}. Reputacja: {Math.round(k.reputacja)} na 100.</p>
           <p>Puchary gminne: {s.puchary.length ? s.puchary.map((p) => `${nazwaSezonu(p.rok)} (${p.klub})`).join(', ') : 'jeszcze żadnego'}.</p>
           {s.pucharyHali.length > 0 && <p>Turnieje w hali: {s.pucharyHali.map((p) => `zima ${p.rok + 1} (${p.klub})`).join(', ')}.</p>}</Panel>

@@ -226,6 +226,13 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Przy karnym i wolnym kamera stoi bliżej, a miejsce wybiera się wprost na bramce albo w panelu.
 - Mechanika i szanse są bez zmian.
 
+### Piłka i popkultura rok po roku
+
+- Kalendarz ma 36 wydarzeń z wyborem i 51 wieści ze świata. Każdy sezon od 1998/99 do 2026/27 ma swoje, w miesiącu, w którym zdarzyły się naprawdę. To nadal aluzje bez nazwisk, klubów i marek.
+- Wydarzenie z epoki ma w skrzynce znacznik z miesiącem i rokiem.
+- „Kartki z kalendarza” w Historii zbierają wieści i nasze wydarzenia sezon po sezonie.
+- Zapis gry bez zmian: kartki powstają z tego, co gra już pamiętała.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.

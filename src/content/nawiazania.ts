@@ -54,6 +54,15 @@ export const SLEDZTWO: Zdarzenie = {
 /** Raz w karierze, w swoim roku i w swojej porze. */
 export const KALENDARZ: readonly Zdarzenie[] = [
   {
+    id: 'blond', poziomy: [8, 1], waga: 1, warunek: { lata: [1998, 1998], tygodnie: [0, 5] },
+    tytul: 'Cała drużyna na blond',
+    opis: 'Na mundialu pewna reprezentacja wyszła na boisko z jednakowo żółtymi głowami. Szatnia kupiła wodę utlenioną. Brakuje tylko Pana zgody i ręczników.',
+    wybory: [
+      { tekst: 'Farbujemy się wszyscy, ja pierwszy', skutki: [{ typ: 'morale', ile: 7 }, { typ: 'kibice', ile: 4 }, { typ: 'zaufanie', ile: -3 }], epilog: 'Z daleka wyglądacie jak pole rzepaku. Sędzia nie odróżnia nikogo od nikogo.' },
+      { tekst: 'Włosy zostają, biegać trzeba', skutki: [{ typ: 'kondycja', ile: 4 }, { typ: 'morale', ile: -3 }], epilog: 'Wodę utlenioną dostał kierownik. Zrobił sobie wąsy.' },
+    ],
+  },
+  {
     id: 'zacmienie', poziomy: [8, 1], waga: 1, warunek: { lata: [1999, 1999], tygodnie: [0, 2] },
     tytul: 'Zaćmienie Słońca',
     opis: 'W środku treningu robi się ciemno. Kury poszły spać, bramkarz też. Sołtys rozdaje szkiełka do spawania.',
@@ -101,6 +110,34 @@ export const KALENDARZ: readonly Zdarzenie[] = [
     ],
   },
   {
+    id: 'trojkat', poziomy: [8, 1], waga: 1, warunek: { lata: [2002, 2002], tygodnie: [4, 9], bohater: 'NA' },
+    tytul: 'Trójkąt nad czołem',
+    opis: 'Król strzelców mundialu ogolił głowę i zostawił z przodu mały trójkąt. {z} wrócił od fryzjera z tym samym. Mówi, że to przez to padały gole.',
+    wybory: [
+      { tekst: 'Wygląda okropnie, ale niech strzela', skutki: [{ typ: 'moraleZ', ile: 10 }, { typ: 'kibice', ile: 3 }], epilog: 'Pół podstawówki ma trójkąty. Dyrektorka chce z Panem porozmawiać.' },
+      { tekst: 'Resztę też do golenia', skutki: [{ typ: 'moraleZ', ile: -7 }, { typ: 'reputacja', ile: 2 }], epilog: 'Ogolony na zero. W główkach piłka ma teraz mniejsze tarcie.' },
+    ],
+  },
+  {
+    id: 'piekny', poziomy: [8, 1], waga: 1, warunek: { lata: [2003, 2003], tygodnie: [0, 5], bohater: 'najlepszy' },
+    tytul: 'Najpiękniejszy transfer lata',
+    opis: 'Najprzystojniejszy piłkarz świata zmienił klub i sprzedał milion koszulek. {z} przyszedł w opasce na włosach i z propozycją: jego twarz na kubkach.',
+    wybory: [
+      { tekst: 'Zamów sto kubków', skutki: [{ typ: 'saldo', ile: -150 }, { typ: 'saldo', ile: 450, szansa: 0.6 }, { typ: 'moraleZ', ile: 8 }], epilog: 'Kubki poszły głównie do rodziny. Rodzina jest na szczęście duża.' },
+      { tekst: 'Zamów sto kubków z herbem', skutki: [{ typ: 'saldo', ile: 200 }, { typ: 'kibice', ile: 3 }, { typ: 'moraleZ', ile: -4 }], epilog: 'Herb się nie obraża i nie zmienia fryzury.' },
+      { tekst: 'Opaska zostaje w szatni', skutki: [{ typ: 'moraleZ', ile: -7 }, { typ: 'sila', ile: 1 }], epilog: 'Bez opaski włosy wpadają mu w oczy. Podaje na słuch.' },
+    ],
+  },
+  {
+    id: 'grecja', poziomy: [8, 1], waga: 1, warunek: { lata: [2004, 2004], tygodnie: [0, 5] },
+    tytul: 'Mistrzowie jednej bramki',
+    opis: 'Mistrzem Europy została drużyna, na którą nikt nie stawiał. Obrona, rzut rożny, główka i do domu. Szatnia prosi, żeby grać tak samo. Do domu też.',
+    wybory: [
+      { tekst: 'Mur, rożny, główka', skutki: [{ typ: 'sila', ile: 1.5 }, { typ: 'kibice', ile: -4 }], epilog: 'Widzowie zasypiają około trzydziestej minuty. Rywale też.' },
+      { tekst: 'Tańczymy zorbę na rozgrzewce', skutki: [{ typ: 'morale', ile: 6 }, { typ: 'kondycja', ile: -2 }], epilog: 'Trzech pomyliło kroki, jeden pomylił drużynę.' },
+    ],
+  },
+  {
     id: 'taniec', poziomy: [8, 1], waga: 1, warunek: { lata: [2005, 2005], tygodnie: [0, 4], bohater: 'BR' },
     tytul: 'Taniec na linii',
     opis: 'Po majowym finale, w którym od 0:3 zrobiło się 3:3, {z} macha w bramce rękami i nogami przy każdym karnym. Twierdzi, że to działa w każdym języku.',
@@ -129,6 +166,33 @@ export const KALENDARZ: readonly Zdarzenie[] = [
     ],
   },
   {
+    id: 'poslizg', poziomy: [8, 1], waga: 1, warunek: { lata: [2007, 2007], tygodnie: [20, 25], bohater: 'OB' },
+    tytul: 'Poślizg w finale',
+    opis: 'W finale wielkiego pucharu kapitan podbiegł do decydującego karnego i pojechał jak na lodzie. {z} oglądał to z całą szatnią i od wczoraj nie chce chodzić po mokrym.',
+    wybory: [
+      { tekst: 'Kup mu nowe, długie korki', skutki: [{ typ: 'saldo', ile: -180 }, { typ: 'moraleZ', ile: 8 }], epilog: 'Trzyma się murawy tak mocno, że zabiera ją do domu.' },
+      { tekst: 'Każdy strzela po dziesięć karnych w deszczu', skutki: [{ typ: 'sila', ile: 1.5 }, { typ: 'kondycja', ile: -4 }], epilog: 'Czterdzieści goli, sześć siniaków i jedna piłka w rzece.' },
+    ],
+  },
+  {
+    id: 'doliczony', poziomy: [8, 1], waga: 1, warunek: { lata: [2008, 2008], tygodnie: [0, 5] },
+    tytul: 'Karny w ostatniej minucie',
+    opis: 'Na mistrzostwach angielski sędzia podyktował przeciw nam karnego w doliczonym czasie. Cały kraj się wściekł. Nasz sędzia okręgowy też jest łysy i boi się przyjechać.',
+    wybory: [
+      { tekst: 'Przywitaj go chlebem i solą', skutki: [{ typ: 'reputacja', ile: 5 }, { typ: 'kibice', ile: -3 }], epilog: 'Sędzia zjadł, podziękował i nie gwizdnął ani razu. Miał pełne usta.' },
+      { tekst: 'Daj kibicom wygwizdać się za wszystkie czasy', skutki: [{ typ: 'kibice', ile: 7 }, { typ: 'reputacja', ile: -3 }], epilog: 'Gwizdali dziewięćdziesiąt minut. I doliczony czas, oczywiście.' },
+    ],
+  },
+  {
+    id: 'prezentacja', poziomy: [8, 1], waga: 1, warunek: { lata: [2009, 2009], tygodnie: [0, 4], bohater: 'dowolny' },
+    tytul: 'Osiemdziesiąt tysięcy na trybunach',
+    opis: 'W Hiszpanii pełny stadion przyszedł popatrzeć, jak najdroższy piłkarz świata podbija piłkę. Prezes chce tak samo pokazać kibicom zawodnika {z}. Gra u nas, ale nikt go nie prezentował.',
+    wybory: [
+      { tekst: 'Czerwony dywan i mikrofon', skutki: [{ typ: 'saldo', ile: -200 }, { typ: 'kibice', ile: 7 }, { typ: 'moraleZ', ile: 10 }], epilog: 'Przyszło dwadzieścia osób i listonosz. Listonosz miał polecony.' },
+      { tekst: 'Wystarczy kartka na tablicy', skutki: [{ typ: 'zaufanie', ile: -2 }, { typ: 'moraleZ', ile: 2 }], epilog: 'Na kartce był błąd w nazwisku. Teraz pyta o niego inny klub.' },
+    ],
+  },
+  {
     id: 'trabki', poziomy: [8, 1], waga: 1, warunek: { lata: [2010, 2010], tygodnie: [0, 5] },
     tytul: 'Trąbki i ośmiornica',
     opis: 'Kibice przywieźli z hurtowni pięćdziesiąt trąbek, które brzmią jak rój szerszeni. Kierownik trzyma w akwarium ośmiornicę. Podobno typuje wyniki.',
@@ -139,12 +203,41 @@ export const KALENDARZ: readonly Zdarzenie[] = [
     ],
   },
   {
+    id: 'zawszeja', poziomy: [8, 1], waga: 1, warunek: { lata: [2011, 2011], tygodnie: [8, 11], bohater: 'NA' },
+    tytul: 'Dlaczego zawsze ja?',
+    opis: '{z} odpalał w łazience fajerwerki i trzeba było wzywać strażaków. Na trening przyszedł w koszulce z pytaniem, dlaczego to zawsze on.',
+    wybory: [
+      { tekst: 'Zapłać za łazienkę i niech strzela gole', skutki: [{ typ: 'saldo', ile: -250 }, { typ: 'moraleZ', ile: 12 }, { typ: 'kibice', ile: 4 }], epilog: 'Strażacy prosili o koszulkę. Rozmiar uniwersalny, zapach dymu.' },
+      { tekst: 'Remontuje łazienkę sam', skutki: [{ typ: 'moraleZ', ile: -8 }, { typ: 'zaufanie', ile: 4 }], epilog: 'Położył płytki krzywo, ale z charakterem.' },
+      { tekst: 'Odpowiedz mu na pytanie, punkt po punkcie', skutki: [{ typ: 'morale', ile: 4 }, { typ: 'moraleZ', ile: -4 }], epilog: 'Lista miała dwie strony. Drużyna dopisała trzecią.' },
+    ],
+  },
+  {
     id: 'dach', poziomy: [8, 1], waga: 1, warunek: { lata: [2012, 2012], tygodnie: [8, 11] },
     tytul: 'Basen Powiatowy',
     opis: 'W stolicy mecz odwołali, bo leje, a dachu nikt nie zamknął. U nas pada tak samo, tylko dachu nie ma. Kibic wbiegł na murawę i płynie kraulem.',
     wybory: [
       { tekst: 'Wpuść chętnych i sprzedawaj bilety na basen', skutki: [{ typ: 'saldo', ile: 350 }, { typ: 'kibice', ile: 7 }, { typ: 'kondycja', ile: -3 }], epilog: 'Rekord na sto metrów stylem dowolnym należy do kreta.' },
       { tekst: 'Osusz boisko wiadrami', skutki: [{ typ: 'kondycja', ile: -6 }, { typ: 'morale', ile: 5 }], epilog: 'Wynieśli czterysta wiader. Potem znów zaczęło padać.' },
+    ],
+  },
+  {
+    id: 'konik', poziomy: [8, 1], waga: 1, warunek: { lata: [2012, 2012], tygodnie: [12, 16] },
+    tytul: 'Taniec na niewidzialnym koniu',
+    opis: 'Miliard ludzi obejrzało, jak elegancki pan z Azji jeździ na koniu, którego nie ma. Drużyna chce tak świętować gole. Sołtys, właściciel jedynego konia, poczuł się pominięty.',
+    wybory: [
+      { tekst: 'Cała drużyna kłusem', skutki: [{ typ: 'morale', ile: 6 }, { typ: 'kibice', ile: 4 }, { typ: 'kondycja', ile: -2 }], epilog: 'Nagranie obejrzało czterysta osób. Tyle nie przychodzi na mecz.' },
+      { tekst: 'Zaproś prawdziwego konia', skutki: [{ typ: 'kibice', ile: 6 }, { typ: 'saldo', ile: -120 }], epilog: 'Koń zjadł narożnik boiska i chorągiewkę. Rożny bijemy na oko.' },
+    ],
+  },
+  {
+    id: 'nowyautokar', poziomy: [8, 1], waga: 1, warunek: { lata: [2013, 2013], tygodnie: [8, 13] },
+    tytul: 'Autokar nie cofa',
+    opis: 'Nowy selektor podobno nie pozwala, żeby autokar z drużyną cofał, bo to przynosi pecha. Nasz kierowca wjechał w ślepą uliczkę i czeka na decyzję.',
+    wybory: [
+      { tekst: 'Zawracamy przez pole', skutki: [{ typ: 'sila', ile: 1.5 }, { typ: 'saldo', ile: -150 }], epilog: 'Rolnik wystawił rachunek za buraki. Ale nie cofaliśmy.' },
+      { tekst: 'Pchamy na piechotę, przodem', skutki: [{ typ: 'kondycja', ile: -4 }, { typ: 'morale', ile: 7 }], epilog: 'Nic tak nie łączy ludzi jak cztery tony i lekki spadek terenu.' },
+      { tekst: 'Wrzuć wsteczny, człowieku', skutki: [{ typ: 'kondycja', ile: 3 }, { typ: 'morale', ile: -3 }], epilog: 'Cofnął. Od razu zgasło radio i wszyscy spojrzeli na Pana.' },
     ],
   },
   {
@@ -166,12 +259,134 @@ export const KALENDARZ: readonly Zdarzenie[] = [
     ],
   },
   {
+    id: 'potworki', poziomy: [8, 1], waga: 1, warunek: { lata: [2016, 2016], tygodnie: [0, 5], bohater: 'mlody' },
+    tytul: 'Potworki na murawie',
+    opis: 'Cały świat chodzi z telefonem i łapie stworki, których nie ma. Najrzadszy siedzi w naszym polu karnym. {z} wbiegł po niego w trakcie sparingu, za nim trzydzieści obcych osób.',
+    wybory: [
+      { tekst: 'Sprzedawaj wejściówki łowcom', skutki: [{ typ: 'saldo', ile: 350 }, { typ: 'kondycja', ile: -4 }], epilog: 'Pierwszy komplet na trybunach w historii. Nikt nie patrzył na boisko.' },
+      { tekst: 'Niech biega za stworkami, byle biegał', skutki: [{ typ: 'kondycja', ile: 5 }, { typ: 'moraleZ', ile: 7 }], epilog: 'Zrobił osiemnaście kilometrów i złapał trzy myszy. Jedną prawdziwą.' },
+    ],
+  },
+  {
     id: 'powtorka', poziomy: [8, 1], waga: 1, warunek: { lata: [2017, 2017], tygodnie: [3, 11] },
     tytul: 'Sędzia chce obejrzeć powtórkę',
     opis: 'Wielkie ligi mają wozy z monitorami. Nasz sędzia też chce sprawdzać sporne sytuacje. Syn kierownika nagrywa telefonem, ale głównie siebie.',
     wybory: [
       { tekst: 'Ustaw telewizor przy linii', skutki: [{ typ: 'saldo', ile: -350 }, { typ: 'reputacja', ile: 5 }, { typ: 'kibice', ile: -2 }], epilog: 'Sędzia oglądał powtórkę kwadrans. Potem prognozę pogody.' },
       { tekst: 'Sędzia ma dwoje oczu, wystarczy', skutki: [{ typ: 'kibice', ile: 5 }], epilog: 'Dwoje oczu, w tym jedno na zegarku.' },
+    ],
+  },
+  {
+    id: 'turlanie', poziomy: [8, 1], waga: 1, warunek: { lata: [2018, 2018], tygodnie: [0, 5], bohater: 'dowolny' },
+    tytul: 'Wielkie turlanie',
+    opis: 'Najdroższy piłkarz świata po faulu turlał się przez pół boiska. Dzieci w gminie robią zawody. {z} trafił dziś z koła środkowego aż do rowu.',
+    wybory: [
+      { tekst: 'Doszlifuj technikę, będą karne', skutki: [{ typ: 'sila', ile: 1.5 }, { typ: 'reputacja', ile: -4 }], epilog: 'Sędzia dał żółtą kartkę i ocenę: dziewięć i pół.' },
+      { tekst: 'Kto się turla, ten wałkuje boisko', skutki: [{ typ: 'reputacja', ile: 4 }, { typ: 'moraleZ', ile: -4 }], epilog: 'Murawa jeszcze nigdy nie była taka równa.' },
+      { tekst: 'Zrób festyn: turlanie o puchar sołtysa', skutki: [{ typ: 'kibice', ile: 7 }, { typ: 'kondycja', ile: -3 }], epilog: 'Wygrała babcia bramkarza, pod górę.' },
+    ],
+  },
+  {
+    id: 'karton', poziomy: [8, 1], waga: 1, warunek: { lata: [2019, 2019], tygodnie: [16, 19] },
+    tytul: 'Kibice z kartonu',
+    opis: 'Cały kraj siedzi w domach, a na trybuny nie wolno wpuszczać ludzi. Kierownik proponuje, żeby kibice przysłali swoje zdjęcia. Wytniemy ich z kartonu i posadzimy na ławkach.',
+    wybory: [
+      { tekst: 'Karton za dwadzieścia złotych', skutki: [{ typ: 'saldo', ile: 300 }, { typ: 'kibice', ile: 7 }, { typ: 'frekwencja', mnoznik: 0.5 }], epilog: 'Komplet. Po deszczu publiczność trochę zmiękła.' },
+      { tekst: 'Rozwieź kibicom zakupy klubowym busem', skutki: [{ typ: 'saldo', ile: -200 }, { typ: 'kibice', ile: 10 }, { typ: 'reputacja', ile: 4 }, { typ: 'frekwencja', mnoznik: 0.5 }], epilog: 'Obrońca zna teraz listę zakupów każdej babci w gminie.' },
+      { tekst: 'Trenujcie w domu, przez kamerkę', skutki: [{ typ: 'kondycja', ile: 4 }, { typ: 'morale', ile: -3 }, { typ: 'frekwencja', mnoznik: 0.5 }], epilog: 'Bramkarz obronił kanapę. Napastnik miał wyłączony mikrofon i nikt nie narzekał.' },
+    ],
+  },
+  {
+    id: 'superliga', poziomy: [8, 1], waga: 1, warunek: { lata: [2020, 2020], tygodnie: [17, 20] },
+    tytul: 'Superliga Gminna',
+    opis: 'Dwanaście najbogatszych klubów założyło własną ligę bez spadków. Wytrzymała dwa dni. Prezes chce tak samo: my, sąsiedzi i nikt więcej. Statut napisał już na serwetce.',
+    wybory: [
+      { tekst: 'Podpisz serwetkę', skutki: [{ typ: 'saldo', ile: 700 }, { typ: 'kibice', ile: -12 }, { typ: 'zaufanie', ile: 5 }], epilog: 'Liga upadła przed deserem. Zaliczkę na szczęście wypłacono przed zupą.' },
+      { tekst: 'Stań z kibicami pod bramą', skutki: [{ typ: 'kibice', ile: 10 }, { typ: 'zaufanie', ile: -6 }], epilog: 'Transparent „Futbol dla gminy” wisi do dziś. Zasłania dziurę w płocie.' },
+    ],
+  },
+  {
+    id: 'kalmar', poziomy: [8, 1], waga: 1, warunek: { lata: [2021, 2021], tygodnie: [5, 10] },
+    tytul: 'Czerwone światło, zielone światło',
+    opis: 'Wszyscy oglądają koreański serial, w którym dorośli grają w podwórkowe gry o wielką kasę. Kapitan proponuje taki trening. Bez tej części z odpadaniem.',
+    wybory: [
+      { tekst: 'Raz, dwa, trzy, trener patrzy', skutki: [{ typ: 'morale', ile: 6 }, { typ: 'sila', ile: 1 }], epilog: 'Ustawienie przy spalonych nagle idealne. Nikt nie śmie drgnąć.' },
+      { tekst: 'Przegrany myje bus', skutki: [{ typ: 'kondycja', ile: 4 }, { typ: 'morale', ile: -2 }], epilog: 'Bus lśni. Bramkarz też, bo spadł z drabiny do wiadra.' },
+    ],
+  },
+  {
+    id: 'bajerant', poziomy: [8, 1], waga: 1, warunek: { lata: [2021, 2021], tygodnie: [12, 15] },
+    tytul: 'Selektor ma lepszą ofertę',
+    opis: 'Zagraniczny selektor zapewniał o wielkiej miłości do naszej kadry, a w święta odszedł do klubu za oceanem. Prezes patrzy na Pana podejrzliwie i pyta, czy ma Pan paszport.',
+    wybory: [
+      { tekst: 'Oddaj prezesowi paszport na przechowanie', skutki: [{ typ: 'zaufanie', ile: 8 }, { typ: 'morale', ile: 2 }], epilog: 'Paszport leży w sejfie, obok telefonu z wężem.' },
+      { tekst: 'Powiedz, że dzwonili z Brazylii', skutki: [{ typ: 'zaufanie', ile: -6 }, { typ: 'portfel', ile: 5 }], epilog: 'Prezes dołożył do pensji. Z Brazylii nikt nie dzwonił.' },
+      { tekst: 'Zorganizuj zrzutkę na bilet dla selektora', skutki: [{ typ: 'kibice', ile: 7 }], epilog: 'Zebrano na bilet w jedną stronę i na kanapki.' },
+    ],
+  },
+  {
+    id: 'zimowy', poziomy: [8, 1], waga: 1, warunek: { lata: [2022, 2022], tygodnie: [11, 12] },
+    tytul: 'Mundial w środku zimy',
+    opis: 'Mistrzostwa grają na pustyni, na klimatyzowanych stadionach i przed samymi świętami. U nas klimatyzacja też działa, bo ktoś wybił okno w szatni. Drużyna chce oglądać mecze zamiast trenować.',
+    wybory: [
+      { tekst: 'Wspólne oglądanie i pierogi', skutki: [{ typ: 'morale', ile: 7 }, { typ: 'kondycja', ile: -4 }, { typ: 'kibice', ile: 3 }], epilog: 'Finał trwał sto dwadzieścia minut i karne. Pierogi skończyły się w pierwszej połowie.' },
+      { tekst: 'Trening na śniegu, w krótkich rękawach', skutki: [{ typ: 'kondycja', ile: 6 }, { typ: 'morale', ile: -4 }], epilog: 'Hartowanie udane. Magazynier szuka czyjejś rękawiczki i czyjegoś nosa.' },
+    ],
+  },
+  {
+    id: 'premia', poziomy: [8, 1], waga: 1, warunek: { lata: [2022, 2022], tygodnie: [13, 16] },
+    tytul: 'Premia, której nie było',
+    opis: 'Ktoś ważny obiecał reprezentacji miliony za wyjście z grupy. Wyszli z grupy, a potem przez miesiąc kłócili się, kto to usłyszał. Teraz nasz wójt mówi, że da premię za utrzymanie.',
+    wybory: [
+      { tekst: 'Poproś o to na piśmie', skutki: [{ typ: 'zaufanie', ile: -3 }, { typ: 'reputacja', ile: 4 }], epilog: 'Pismo przyszło. Premię wójt wypłaci w uznaniu.' },
+      { tekst: 'Podziel pieniądze już teraz', skutki: [{ typ: 'saldo', ile: 600, szansa: 0.4 }, { typ: 'morale', ile: -5 }], epilog: 'Podział trwał do rana. Najgłośniej liczył ten, który nie grał.' },
+      { tekst: 'Udawaj, że nikt nic nie mówił', skutki: [{ typ: 'morale', ile: 3 }], epilog: 'Najlepsza decyzja finansowa w historii klubu.' },
+    ],
+  },
+  {
+    id: 'rozowe', poziomy: [8, 1], waga: 1, warunek: { lata: [2023, 2023], tygodnie: [0, 5] },
+    tytul: 'Wszystko na różowo',
+    opis: 'Tego lata różowe są kina, sklepy i koszulka najlepszego piłkarza świata, który wyjechał na emeryturę do ciepłych krajów. Hurtownia ma dla nas komplet za pół ceny.',
+    wybory: [
+      { tekst: 'Gramy na różowo', skutki: [{ typ: 'saldo', ile: -150 }, { typ: 'kibice', ile: 7 }, { typ: 'morale', ile: 3 }], epilog: 'Rywale się śmiali. Potem pytali, gdzie to można kupić.' },
+      { tekst: 'Tylko dla bramkarza', skutki: [{ typ: 'kibice', ile: 3 }, { typ: 'morale', ile: 2 }], epilog: 'Napastnicy patrzą na niego zamiast na piłkę. Działa.' },
+      { tekst: 'Zostajemy przy naszych barwach', skutki: [{ typ: 'zaufanie', ile: 4 }, { typ: 'kibice', ile: -2 }], epilog: 'Po praniu z czerwoną skarpetą i tak wyszedł różowy.' },
+    ],
+  },
+  {
+    id: 'robot', poziomy: [8, 1], waga: 1, warunek: { lata: [2023, 2023], tygodnie: [16, 20] },
+    tytul: 'Trener z komputera',
+    opis: 'Syn kierownika zapytał mądry program o skład na niedzielę. Program odpowiedział w trzy sekundy, bardzo uprzejmie. Wystawił dwunastu ludzi, w tym sołtysa.',
+    wybory: [
+      { tekst: 'Sprawdź, co jeszcze radzi', skutki: [{ typ: 'sila', ile: 2, szansa: 0.5 }, { typ: 'sila', ile: -1, szansa: 0.5 }, { typ: 'morale', ile: 2 }], epilog: 'Poradził strzelać gole i nie tracić. Trudno się nie zgodzić.' },
+      { tekst: 'Skład ustala człowiek z notesem', skutki: [{ typ: 'zaufanie', ile: 3 }, { typ: 'morale', ile: 2 }], epilog: 'Program przeprosił i zaproponował przepis na bigos.' },
+    ],
+  },
+  {
+    id: 'luzak', poziomy: [8, 1], waga: 1, warunek: { lata: [2024, 2024], tygodnie: [1, 6], bohater: 'dowolny' },
+    tytul: 'Ręka w kieszeni',
+    opis: 'Na igrzyskach pan w zwykłym podkoszulku, z ręką w kieszeni i bez żadnych gadżetów, wystrzelał medal. {z} od tego dnia bije rzuty wolne z ręką w kieszeni.',
+    wybory: [
+      { tekst: 'Luz to podstawa', skutki: [{ typ: 'moraleZ', ile: 8 }, { typ: 'sila', ile: 1 }], epilog: 'Wolny obok bramki, ale z jaką klasą.' },
+      { tekst: 'Zaszyj mu kieszenie', skutki: [{ typ: 'moraleZ', ile: -6 }, { typ: 'morale', ile: 3 }], epilog: 'Spodenki nigdy nie miały kieszeni. Do dziś nikt nie wie, gdzie trzymał rękę.' },
+    ],
+  },
+  {
+    id: 'opaskatelefon', poziomy: [8, 1], waga: 1, warunek: { lata: [2025, 2025], tygodnie: [0, 5], bohater: 'najlepszy' },
+    tytul: 'Opaska przez telefon',
+    opis: 'Selektor zabrał kapitanowi opaskę jednym telefonem, kapitan powiedział, że u niego już nie zagra, i po paru dniach nie było już selektora. {z} prosi, żeby z nim rozmawiać tylko osobiście.',
+    wybory: [
+      { tekst: 'Od dziś ważne sprawy tylko w cztery oczy', skutki: [{ typ: 'moraleZ', ile: 7 }, { typ: 'morale', ile: 3 }], epilog: 'Kolejka pod Pana drzwiami sięga parkingu. Wszystko ważne.' },
+      { tekst: 'Wyłącz telefon na całe lato', skutki: [{ typ: 'morale', ile: 3 }, { typ: 'zaufanie', ile: -3 }], epilog: 'Trzy dni spokoju. Potem prezes przyszedł pieszo.' },
+    ],
+  },
+  {
+    id: 'czterdziesciosiem', poziomy: [8, 1], waga: 1, warunek: { lata: [2026, 2026], tygodnie: [0, 5] },
+    tytul: 'Każdy może być na mundialu',
+    opis: 'Na mistrzostwach zagrało czterdzieści osiem drużyn, w trzech krajach naraz i z przerwami na picie. Wójt chce tak samo: turniej gminny dla każdego przystanku autobusowego.',
+    wybory: [
+      { tekst: 'Organizujemy', skutki: [{ typ: 'saldo', ile: 400 }, { typ: 'kibice', ile: 6 }, { typ: 'kondycja', ile: -5 }], epilog: 'Wygrał przystanek Kółko Rolnicze. Finał przerwano, bo przyjechał autobus.' },
+      { tekst: 'Weźmy od nich tylko przerwy na picie', skutki: [{ typ: 'kondycja', ile: 4 }, { typ: 'kibice', ile: -2 }], epilog: 'Przerwa trwa trzy minuty. Powrót z baru trochę dłużej.' },
     ],
   },
 ];
@@ -323,25 +538,55 @@ export const NAWIAZANIA: readonly Zdarzenie[] = [...AFERY, SLEDZTWO, ...KALENDAR
 
 /** Jednozdaniowe wiadomości ze świata. `rok` to początek sezonu. */
 export const WIESCI: readonly { rok: number; tydzien: number; tekst: string }[] = [
+  { rok: 1998, tydzien: 1, tekst: 'Gospodarze wygrali mundial, a najlepszy napastnik świata przespał finał z otwartymi oczami. U nas tak gra pół obrony.' },
   { rok: 1998, tydzien: 6, tekst: 'W wypożyczalni kaset kolejka po film o statku. Podobno na końcu tonie. Kierownik się obraził, bo jeszcze nie widział.' },
   { rok: 1998, tydzien: 25, tekst: 'W finale europejskiego pucharu drużyna w czerwieni strzeliła dwa gole w doliczonym czasie. Od dziś nikt u nas nie wychodzi przed końcem.' },
   { rok: 1999, tydzien: 10, tekst: 'Klub ma internet. Strona z wynikami otwiera się czterdzieści minut i wtedy nie działa telefon.' },
+  { rok: 1999, tydzien: 4, tekst: 'W kinach film, w którym kule lecą tak wolno, że można się schylić. Bramkarz mówi, że zna te strzały z B-klasy.' },
   { rok: 2000, tydzien: 1, tekst: 'Pewien król dryblingu przeszedł do odwiecznego rywala za rekordową kwotę. U nas za tyle można kupić gminę, z sołtysem.' },
+  { rok: 2000, tydzien: 14, tekst: 'Cała Polska wysyła esemesy. Kierownik wysłał jeden, do siebie, i czeka na odpowiedź.' },
   { rok: 2001, tydzien: 5, tekst: 'Po szesnastu latach reprezentacja jedzie na mistrzostwa świata! Sołtys ogłosił dzień wolny. Swój.' },
+  { rok: 2001, tydzien: 23, tekst: 'Na mundialu w Azji sędzia nie uznał gościom dwóch dobrych goli. Gospodarze byli zachwyceni poziomem sędziowania. Znamy to z wyjazdów.' },
   { rok: 2002, tydzien: 1, tekst: 'Reprezentacja wróciła z mistrzostw po trzech meczach: otwarcia, o wszystko i o honor. Honor wygrał.' },
   { rok: 2002, tydzien: 9, tekst: 'Król dryblingu wrócił na stary stadion. Z trybun poleciała świńska głowa. Nasza masarnia liczy na zamówienia.' },
   { rok: 2003, tydzien: 14, tekst: 'W stolicy ktoś przyszedł do kogoś z ofertą. U nas też przyszedł, ale po zwrot kosiarki.' },
+  { rok: 2003, tydzien: 21, tekst: 'Pewna londyńska drużyna przeszła całą ligę bez porażki. My też byliśmy blisko, zabrakło osiemnastu meczów.' },
   { rok: 2004, tydzien: 1, tekst: 'Jesteśmy w Europie. Wniosek o dopłatę do pola karnego złożony.' },
+  { rok: 2004, tydzien: 22, tekst: 'W finale najważniejszego pucharu było 0:3 do przerwy, a wygrali ci, co przegrywali. Bronił Polak. Tańczył też Polak.' },
   { rok: 2005, tydzien: 8, tekst: 'Policja zatrzymuje kolejnych sędziów i działaczy. W lidze nagle nikt nie zna żadnego Golibrody.' },
+  { rok: 2005, tydzien: 24, tekst: 'Kadra na mundialu znów zagrała o honor. Honor ma już więcej zwycięstw niż my.' },
   { rok: 2006, tydzien: 7, tekst: 'Reprezentacja ograła u siebie wicemistrzów Europy po dwóch golach jednego chłopaka. Jego nazwisko zna już każdy pies.' },
+  { rok: 2007, tydzien: 2, tekst: 'Za oceanem ludzie stoją w kolejce po telefon bez klawiszy. Kierownik pyta, gdzie się w nim kręci korbką.' },
   { rok: 2007, tydzien: 12, tekst: 'Pierwszy raz w historii jedziemy na mistrzostwa Europy. Zagraniczny trener dostał kapelusz i dożywotni żurek.' },
   { rok: 2008, tydzien: 15, tekst: 'Wszyscy zakładają konta w portalu z kolegami ze szkoły. Napastnik ma czterystu znajomych i ani jednego podania.' },
+  { rok: 2008, tydzien: 22, tekst: 'Mały geniusz z Katalonii strzelił w finale głową, wyższy od obrońców o pół głowy. Nasi obrońcy zaczęli się mierzyć.' },
   { rok: 2009, tydzien: 8, tekst: 'W Anglii padł gol po odbiciu od piłki plażowej. Sędzia uznał. Kierownik kupił sześć piłek plażowych.' },
+  { rok: 2009, tydzien: 11, tekst: 'Francuzi pojadą na mundial po golu z ręki. Irlandczycy poprosili, żeby zagrać jako trzydziesta trzecia drużyna. Nas też nie zaprosili.' },
+  { rok: 2010, tydzien: 1, tekst: 'Na mundialu piłka wpadła za linię na pół metra, a sędzia nie widział. Nasz sędzia pocieszał kolegę listownie.' },
+  { rok: 2010, tydzien: 18, tekst: 'Dwa wielkie kluby z Hiszpanii zagrały ze sobą cztery razy w trzy tygodnie. My z sąsiadami też, ale o miedzę.' },
+  { rok: 2011, tydzien: 22, tekst: 'Mistrz Anglii wygrał ligę w ostatniej akcji ostatniego meczu. Komentator krzyczał nazwisko strzelca tak długo, że skończył już po napisach.' },
   { rok: 2011, tydzien: 24, tekst: 'Turniej tuż-tuż. Cały kraj śpiewa piosenkę o kokosach i nikt nie wie, dlaczego.' },
   { rok: 2012, tydzien: 21, tekst: 'Nasz rodak strzelił w półfinale cztery gole wielkiemu klubowi w bieli. Wszystkie dzieci w gminie mają teraz na imię Napastnik.' },
+  { rok: 2013, tydzien: 2, tekst: 'Szkocki trener po dwudziestu siedmiu latach odszedł na emeryturę. Guma do żucia trafiła do muzeum.' },
+  { rok: 2013, tydzien: 15, tekst: 'Wszyscy robią sobie zdjęcia sami sobie. Zdjęcie drużynowe trwa teraz dwie godziny, bo każdy ma własne.' },
   { rok: 2014, tydzien: 1, tekst: 'Gospodarze mistrzostw przegrali półfinał 1:7. Nasz bramkarz mówi, że zna to uczucie i że minie.' },
   { rok: 2014, tydzien: 7, tekst: 'Reprezentacja pierwszy raz w historii pokonała mistrzów świata zza zachodniej granicy. Remiza wyła do rana.' },
   { rok: 2015, tydzien: 6, tekst: 'Rezerwowy strzelił pięć goli w dziewięć minut. Nasi rezerwowi poprosili o kwadrans.' },
   { rok: 2016, tydzien: 1, tekst: 'Wikingowie z małej wyspy klaszczą nad głową i cała Europa klaszcze z nimi. U nas próba skończyła się bójką o rytm.' },
+  { rok: 2016, tydzien: 16, tekst: 'Katalończycy przegrali 0:4, a w rewanżu wygrali 6:1 w ostatniej sekundzie. Nasz bufet znów żąda, żeby nikt nie wychodził wcześniej.' },
+  { rok: 2017, tydzien: 3, tekst: 'Za jednego piłkarza zapłacono dwieście dwadzieścia dwa miliony. Skarbnik wpisał to w kalkulator. Kalkulator pokazał serduszko.' },
+  { rok: 2017, tydzien: 21, tekst: 'W finale pucharu bramkarz rzucił piłkę prosto w nogę rywala. Nasz bramkarz wysłał mu kartkę: „Trzymaj się. Piłki też”.' },
   { rok: 2018, tydzien: 14, tekst: 'Znany klub sprzedano inwestorowi, którego nikt nie widział. Przelew podobno utknął w samolocie.' },
+  { rok: 2018, tydzien: 21, tekst: 'Anglicy odrobili trzy gole straty, a decydujący padł, kiedy rywale jeszcze ustawiali się do rożnego. Od dziś chłopiec od piłek ma u nas premię.' },
+  { rok: 2019, tydzien: 8, tekst: 'Najlepszy polski napastnik strzela w Niemczech tydzień w tydzień. Tamtejsi bramkarze proszą o urlop.' },
+  { rok: 2020, tydzien: 3, tekst: 'W ćwierćfinale wielkiego pucharu było 2:8. Tablica wyników prosiła o potwierdzenie, czy to na pewno nie data.' },
+  { rok: 2020, tydzien: 11, tekst: 'Nagrody dla piłkarza roku tym razem nie będzie, choć wszyscy wiedzą, komu się należała. Nasza gmina wręczyła mu Złotego Kartofla, korespondencyjnie.' },
+  { rok: 2021, tydzien: 3, tekst: 'Mały geniusz płakał na pożegnaniu z klubem i otarł nos chusteczką. Chusteczkę ktoś wystawił na sprzedaż. Nasza pralnia zbiera skarpety.' },
+  { rok: 2021, tydzien: 17, tekst: 'Kadra wygrała baraż i jedzie na mundial. Bez selektora, który miał ją tam zabrać. Pozdrowień nie przysłał.' },
+  { rok: 2022, tydzien: 13, tekst: 'Mały geniusz wreszcie ma puchar świata. Do łóżka wziął go zamiast misia i cały świat to widział.' },
+  { rok: 2023, tydzien: 1, tekst: 'Kadra prowadziła do przerwy 2:0 z zespołem ze sto siedemdziesiątego miejsca i przegrała 2:3. Do B-klasy mamy już bliżej niż myśleliśmy.' },
+  { rok: 2023, tydzien: 21, tekst: 'Niemiecki klub, z którego zawsze się śmiano, że jest wiecznie drugi, został mistrzem bez jednej porażki. Wicemistrzowie z całej gminy świętowali razem.' },
+  { rok: 2024, tydzien: 2, tekst: 'Mistrzem Europy została Hiszpania, a piękną bramkę strzelił chłopak, który odrabiał na turnieju lekcje. Nasi juniorzy proszą, żeby im tego nie mówić.' },
+  { rok: 2025, tydzien: 9, tekst: 'Dorośli ludzie stoją w kolejkach po włochatego potworka z zębami do przypięcia przy torbie. Stoper mówi, że ktoś ukradł jego wizerunek.' },
+  { rok: 2026, tydzien: 8, tekst: 'Połowa listów do klubu jest teraz pisana przez komputer. Druga połowa jest od proboszcza i ma lepsze żarty.' },
 ];
