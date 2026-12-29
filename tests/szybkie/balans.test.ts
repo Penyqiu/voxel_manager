@@ -47,8 +47,11 @@ describe('ustawienia taktyki', () => {
     ['szybkie tempo', { tempo: 1 }, (z, b) => [z.a.rozegrania + z.b.rozegrania - b.a.rozegrania - b.b.rozegrania, skut(b.a) - skut(z.a)]],
     ['wolne tempo', { tempo: -1 }, (z, b) => [skut(z.a) - skut(b.a), b.a.strzaly - z.a.strzaly]],
     ['ofensywa', { nastawienie: 1 }, (z, b) => [z.a.strzaly - b.a.strzaly, z.b.strzaly - b.b.strzaly]],
+    ['wysoka linia', { linia: 1 }, (z, b) => [b.b.strzaly - z.b.strzaly, naStrzal(z.b) - naStrzal(b.b)]],
+    ['głęboka linia', { linia: -1 }, (z, b) => [naStrzal(b.b) - naStrzal(z.b), z.b.strzaly - b.b.strzaly]],
     ['defensywa', { nastawienie: -1 }, (z, b) => [b.b.strzaly - z.b.strzaly, b.a.strzaly - z.a.strzaly]],
   ];
+  const naStrzal = (s: Staty) => s.xg / s.strzaly;
   const skut = (s: Staty) => s.udaneRozegrania / s.rozegrania;
 
   beforeAll(async () => {

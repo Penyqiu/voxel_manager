@@ -663,8 +663,12 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Panele i przygotowanie do meczu dają się zwijać. Na dużym ekranie są na początku rozwinięte, na małym zwinięte, a wybór gracza zapisuje przeglądarka, nie zapis gry | przyjęte po wersji 1.0 |
 | Skutki decyzji to znaczki z rysunkiem i kolorem. Znak liczby zostaje, żeby kolor nigdy nie był jedyną wskazówką | przyjęte po wersji 1.0 |
 | Atakujący bez piłki trzymają się linii spalonego, a podanie rusza dopiero, gdy odbiorca jest przed nią. Z autu i z rożnego spalonego nie ma. To samo dotyczy kolegów w decyzjach na boisku | przyjęte po wersji 1.0 |
-| Spalony to jeden z opisów straty w ataku, losowany osobno. Nie zmienia posiadania, strzałów ani wyniku, więc balans zostaje, a taktyka na razie nie wpływa na liczbę spalonych | przyjęte po wersji 1.0 |
+| Spalony to jeden z opisów straty w ataku, losowany osobno. Nie zmienia posiadania, strzałów ani wyniku, więc balans zostaje. Od liczby spalonych zależy taktyka: linia obrony rywala oraz tempo i nastawienie atakujących | przyjęte po wersji 1.0 |
 | Liczba spalonych w raporcie jest polem nieobowiązkowym. Starsze zapisy działają bez migracji, a stare raporty nie pokazują tego wiersza | przyjęte po wersji 1.0 |
+| Linia obrony to piąty suwak taktyki: głęboka, zwykła, wysoka. Wysoka łapie na spalonych i zmniejsza liczbę strzałów rywala, ale daje mu lepsze sytuacje. O opłacalności decyduje szybkość obrońców i napastników, przy równych składach wybór jest neutralny | przyjęte po wersji 1.0 |
+| Bramkarz ustawia się między piłką a bramką, a przy obronie jego ręce spotykają piłkę. To tylko obraz: wynik strzału dalej liczy silnik | przyjęte po wersji 1.0 |
+| Tor piłki liczy oś czasu: opór, ciężar, odbicia, toczenie i siatka. Ciężar jest większy niż naprawdę, bo czas meczu jest skrócony | przyjęte po wersji 1.0 |
+| Słupek i poprzeczka to opis pudła, losowany osobno. Nie zmieniają wyniku ani statystyk | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -685,7 +689,9 @@ Potem: decyzje na boisku w kluczowych sytuacjach, w ataku i w obronie.
 
 Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyniku.
 
-Najnowsze: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
+Potem: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
+
+Najnowsze: linia obrony w taktyce, gra bramkarzy oraz lot i odbicia piłki.
 
 Potem: krótszy ekran „Klub”, kadra na telefonie jako karty, znaczki skutków i liczby w menu.
 

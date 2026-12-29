@@ -40,7 +40,7 @@ const zawodnik = z.object({
 });
 
 const taktyka = z.object({
-  formacja: z.enum(['4-4-2', '4-3-3', '5-3-2']), pressing: suwak, tempo: suwak, nastawienie: suwak, ostrosc: suwak.optional(),
+  formacja: z.enum(['4-4-2', '4-3-3', '5-3-2']), pressing: suwak, tempo: suwak, nastawienie: suwak, ostrosc: suwak.optional(), linia: suwak.optional(),
   sklad: z.array(id).length(11), lawka: z.array(id), karny: id, rozny: id, wolny: id,
   wariantRoznego: z.enum(WARIANTY_ROZNEGO), wariantWolnego: z.enum(WARIANTY_WOLNEGO), autoZmiany: z.boolean(),
   zadania: zadania.optional(),

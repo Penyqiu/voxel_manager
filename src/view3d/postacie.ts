@@ -100,6 +100,12 @@ export class Postacie {
 
   /** Miejsce i kierunek twarzy, z której w mrozie leci para. */
   usta(i: number): [x: number, z: number, kat: number] { return [this.px[i]!, this.pz[i]!, this.kat[i]!]; }
+  /** Środek między dłońmi w układzie boiska, do sprawdzania, czy ręce spotykają piłkę. */
+  dlonie(i: number): [x: number, y: number, z: number] {
+    const suma = [0, 1].map((r) => { this.siatka.getMatrixAt(i * CZESCI + 15 + r, I); return new Vector3().setFromMatrixPosition(I); });
+    const m = suma[0]!.add(suma[1]!).multiplyScalar(0.5);
+    return [m.x, m.y, m.z];
+  }
   upada(i: number): boolean { return this.upadki.has(i); }
   /** Czy ciało leży i nie powinno jeszcze gonić osi czasu. */
   lezy(i: number): boolean { const u = this.upadki.get(i); return !!u && u.wstaje < 0.5; }
@@ -287,9 +293,9 @@ const LOKALNA = new Matrix4();
 const [POZ, SKALA, WEK] = [new Vector3(), new Vector3(), new Vector3()];
 const [OBR, WYNIK] = [new Quaternion(), new Quaternion()];
 
-const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.1, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4, przyjecie: 0.2, klatka: 0.4, zwod: 0.55, wolej: 0.55, wybicie: 0.6, aut: 0.4, spalony: 2.2 };
+const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.15, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4, przyjecie: 0.2, klatka: 0.4, zwod: 0.55, wolej: 0.55, wybicie: 0.6, aut: 0.4, spalony: 2.2 };
 /** Zamach zaczyna się tuż przed kopnięciem, żeby stopa trafiła w piłkę w chwili akcji. */
-const PRZED: Partial<Record<TypAkcji, number>> = { przyjecie: 0.25, klatka: 0.3, wolej: 0.3, wybicie: 0.25, aut: 0.6, podanie: 0.18, strzal: 0.25, glowka: 0.25, wslizg: 0.25, interwencja: 0.15 };
+const PRZED: Partial<Record<TypAkcji, number>> = { przyjecie: 0.25, klatka: 0.3, wolej: 0.3, wybicie: 0.25, aut: 0.6, podanie: 0.18, strzal: 0.25, glowka: 0.25, wslizg: 0.25, interwencja: 0.4 };
 
 /** Obrót: szybkości na sekundę, największy skręt głowy i tułowia w biegu oraz wyprzedzenie przed zagraniem. */
 const ZWROT = { bieg: 10, zagranie: 15, glowa: 1.15, przyjecie: 1.2, przed: 0.4 };
@@ -376,10 +382,22 @@ function pozaAkcji(v: number, faza: number, a: AkcjaOsi | undefined, t: number):
     case 'glowka': p.y = 0.75 * luk(u); p.nachylenie = 0.35 * Math.sin(u * Math.PI * 2); p.receBok = 0.7; break;
     case 'wslizg': { const x = luk(u); p.nachylenie = -1.15 * x; p.nogi = [-0.35 * x, 0.25 * x]; p.kolana = [0.1, 0.9 * x]; p.receBok = 0.9 * x; p.y = 0.12 * x; break; }
     case 'interwencja': {
-      const x = Math.min(1, u * 2.2) * (u > 0.8 ? (1 - u) / 0.2 : 1);
-      p.przechyl = -(a.strona ?? 1) * 1.35 * x;
-      p.y = 0.5 * luk(u * 1.4);
-      p.rece = [-2.9 * x, -2.9 * x];
+      // Pełny wyciąg wypada w chwili kontaktu z piłką, potem ciało opada na murawę i wstaje.
+      const x = t < a.t ? Math.max(0, 1 - (a.t - t) / przed) ** 0.7 : Math.min(1, (a.t + CZAS.interwencja - t) / 0.3);
+      const po = Math.min(1, Math.max(0, t - a.t) / 0.3);
+      const wys = a.wys ?? 0.5;
+      if (a.lapie) {
+        const s = WIDOK.skalaLudzi;
+        // Nisko klęka, na wysokości piersi przytula, a wyżej wyskakuje z rękami w górze.
+        if (wys < 1.1) { p.y = -0.4 * x; p.nogi = [-0.9 * x, 0.35 * x]; p.kolana = [1.5 * x, 1.4 * x]; p.nachylenie = 0.45 * x * (1 - po); p.rece = [-0.9 * x, -0.9 * x]; p.receBok = -0.12; }
+        else if (wys < 2.9) { const r = -Math.acos(ogranicz((1.38 - wys / WIDOK.skalaLudzi) / 0.52, -0.95, 0.95)); p.rece = [r * x, r * x]; p.lokcie = [0.8 * po * x, 0.8 * po * x]; p.receBok = -0.14; p.kolana = [0.2 * x, 0.2 * x]; }
+        else { p.y = Math.max(0, wys / s - 1.95) * x * (1 - po) + 0.12 * x * (1 - po); p.rece = [(-2.95 + 1.5 * po) * x, (-2.95 + 1.5 * po) * x]; p.lokcie = [0.8 * po * x, 0.8 * po * x]; p.receBok = -0.1; p.kolana = [0.5 * x * (1 - po), 0.15 * x]; }
+        break;
+      }
+      const kat = a.kat ?? 1.35;
+      p.przechyl = -(a.strona ?? 1) * (kat + (1.5 - kat) * po) * x;
+      p.y = 0.28 * x * (1 - po);
+      p.rece = [-3.05 * x, -3.05 * x];
       p.kolana = [0.7 * x, 0.25 * x];
       break;
     }

@@ -85,6 +85,7 @@ describe('sędziowie i murawa', () => {
   });
   it('zła wartość ostrości jest odrzucana, a opisy są kompletne', () => {
     expect(blad(gra('ostro'), { typ: 'ustawTaktyke', taktyka: { ostrosc: 2 as 1 } })).toMatch(/suwak/);
+    expect(blad(gra('ostro'), { typ: 'ustawTaktyke', taktyka: { linia: 2 as 1 } })).toMatch(/suwak/);
     for (const x of SEDZIOWIE_ID) expect(OPIS_SEDZIEGO[x].rada && SEDZIOWIE[x]).toBeTruthy();
     for (const x of STANY_MURAWY) expect(OPIS_MURAWY[x]).toBeTruthy();
   });

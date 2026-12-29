@@ -28,6 +28,11 @@ export const KOMENTARZ: Record<Exclude<TypZdarzeniaMeczu, 'moment' | 'akcja'>, r
   walkower: ['Za mało zawodników na boisku. Sędzia kończy mecz: walkower, {w}.'],
 };
 
+export const KOMENTARZ_SLUPKA: Record<'slupek' | 'poprzeczka', readonly string[]> = {
+  slupek: ['Słupek! {z} był o grubość farby od gola.', '{z} trafia w słupek. Dzwoni jak na sumę.', 'Słupek ratuje bramkarza! {z} klęka i liczy centymetry.', '{z} w słupek. Gospodarz obiektu sprawdza, czy jeszcze stoi prosto.'],
+  poprzeczka: ['Poprzeczka! {z} obija bramkę, aż spada rdza.', '{z} trafia w poprzeczkę. Bramkarz dziękuje spawaczowi.', 'W poprzeczkę! {z} patrzy w niebo, piłka też tam była.'],
+};
+
 /** Krótkie wiadomości w menu głównym. */
 export const ZAJAWKI: readonly string[] = [
   'Sołtys obiecuje nowe siatki. Trzeci rok z rzędu.',

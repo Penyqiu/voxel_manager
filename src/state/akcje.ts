@@ -104,7 +104,7 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'ustawTaktyke': {
       const t = { ...k.taktyka, ...a.taktyka };
       if (!FORMACJE.includes(t.formacja) || t.sklad.length !== 11) return jako('Nieprawidłowe ustawienie.');
-      if (![t.pressing, t.tempo, t.nastawienie, t.ostrosc ?? 0].every((x) => [-1, 0, 1].includes(x))) return jako('Nieprawidłowy suwak.');
+      if (![t.pressing, t.tempo, t.nastawienie, t.ostrosc ?? 0, t.linia ?? 0].every((x) => [-1, 0, 1].includes(x))) return jako('Nieprawidłowy suwak.');
       if (!WARIANTY_ROZNEGO.includes(t.wariantRoznego) || !WARIANTY_WOLNEGO.includes(t.wariantWolnego)) return jako('Nieprawidłowy wariant stałego fragmentu.');
       if (t.zadania) {
         const ludzie = Object.values(t.zadania);

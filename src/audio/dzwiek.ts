@@ -64,6 +64,7 @@ class Dzwiek {
 
   klik(): void { this.ton(620, 0, 0.05, 0.05, 'triangle', 430); }
   kopniecie(mocne = false): void { this.ton(mocne ? 170 : 130, 0, 0.11, mocne ? 0.5 : 0.22, 'sine', 50); this.szmer(0, 0.04, mocne ? 0.2 : 0.08, 1800); }
+  slupek(): void { this.ton(740, 0, 0.5, 0.16, 'triangle', 700); this.ton(1130, 0, 0.3, 0.08, 'sine', 1090); }
   siatka(): void { this.szmer(0, 0.4, 0.3, 3200, 0.7); }
   gwizdek(razy = 1): void {
     for (let i = 0; i < razy; i++) for (const f of [2280, 2350]) this.ton(f, i * 0.32, i === razy - 1 && razy > 1 ? 0.7 : 0.26, 0.07, 'square');

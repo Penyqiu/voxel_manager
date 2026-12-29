@@ -24,10 +24,11 @@ export const CECHA: Record<Cecha, string> = {
 export const TRENING_NAZWA: Record<RodzajTreningu, string> = {
   kondycja: 'Kondycja', technika: 'Technika', atak: 'Atak', obrona: 'Obrona', taktyka: 'Taktyka', stale: 'Stałe fragmenty', luz: 'Lekki tydzień',
 };
-export const SUWAK: Record<'pressing' | 'tempo' | 'nastawienie' | 'ostrosc', { nazwa: string; poziomy: Record<Suwak, string> }> = {
+export const SUWAK: Record<'pressing' | 'tempo' | 'nastawienie' | 'linia' | 'ostrosc', { nazwa: string; poziomy: Record<Suwak, string> }> = {
   pressing: { nazwa: 'Pressing', poziomy: { '-1': 'niski', 0: 'średni', 1: 'wysoki' } },
   tempo: { nazwa: 'Tempo', poziomy: { '-1': 'wolne', 0: 'średnie', 1: 'szybkie' } },
   nastawienie: { nazwa: 'Nastawienie', poziomy: { '-1': 'ostrożne', 0: 'zwykłe', 1: 'odważne' } },
+  linia: { nazwa: 'Linia obrony', poziomy: { '-1': 'głęboka', 0: 'zwykła', 1: 'wysoka' } },
   ostrosc: { nazwa: 'Ostrość', poziomy: { '-1': 'miękka', 0: 'zwykła', 1: 'twarda' } },
 };
 

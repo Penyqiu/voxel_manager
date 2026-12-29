@@ -1,6 +1,7 @@
 import { BOISKO, OS } from '../../config/transmisja.ts';
 import { MECZ } from '../../config/mecz.ts';
 import type { Akcja, RuchAkcji, StanMeczu, Uklad } from '../model/typy.ts';
+import { droga, poZiemi, probki, wysokoscLotu } from './pilka.ts';
 import { kierunek, LUDZI, numer, obsada, type AkcjaOsi, type Klatka, type OsFazy, type StanOsi } from './os.ts';
 
 const DT = 1 / OS.klatekNaSekunde;
@@ -93,8 +94,15 @@ export function klatkiRuchu(os: StanOsi, st: StanMeczu, at: 0 | 1, przed: Uklad,
     for (const c of cele) if (c.nr >= 0) { os.x[c.nr] = c.sx + (c.x - c.sx) * u; os.z[c.nr] = c.sz + (c.z - c.sz) * u; }
     // Pierwsza klatka to zamach: piłka rusza dopiero po niej.
     const w = bieg ? u : Math.max(0, (k - 1) / (n - 1));
-    os.pilka = [bx + (ex - bx) * w, by + (ey - by) * w + (bieg ? 0 : Math.sin(Math.PI * w) * (wrzutka ? d * 0.16 : 0.15)), bz + (ez - bz) * w];
-    klatki.push(klatka(os));
+    if (bieg) { os.pilka = [bx + (ex - bx) * w, by + (ey - by) * w, bz + (ez - bz) * w]; klatki.push(klatka(os)); continue; }
+    const T = (n - 1) * DT;
+    const { tor, koniec } = probki((q) => {
+      const t = Math.max(0, (k - 2 + q) * DT);
+      const s = droga(t / T);
+      return [bx + (ex - bx) * s, wrzutka ? wysokoscLotu(by, ey, T, t) : poZiemi(t / T), bz + (ez - bz) * s];
+    });
+    os.pilka = koniec;
+    klatki.push({ ...klatka(os), tor });
   }
   os.posiadacz = doKogo;
   const akcje: AkcjaOsi[] = bieg ? [{ t: (n * DT) / 3, typ: 'zwod', kto: od, strona: r.kat > 0 ? 1 : -1 }]

@@ -44,7 +44,7 @@ import { Suwaki } from './Taktyka.tsx';
 const IKONA: Partial<Record<ZdarzenieMeczu['typ'], string>> = { gol: 'GOL', zolta: 'ŻÓŁTA', czerwona: 'CZERWONA', kontuzja: 'URAZ', zmiana: 'ZMIANA', karny: 'KARNY', okrzyk: 'ŁAWKA', lawka: 'ŁAWKA', rozmowa: 'SZATNIA', moment: 'DECYZJA', karnyGol: 'TRAFIONY', karnyPudlo: 'NIETRAFIONY' };
 
 function zagraj(z: ZdarzenieMeczu, ja: 0 | 1): void {
-  if (z.typ === 'gol' || z.typ === 'karnyGol') { dzwiek.siatka(); dzwiek.tlumEmocje(z.druzyna === ja ? 1 : 0.6, 4); } else if (z.typ === 'obrona' || z.typ === 'pudlo' || z.typ === 'karnyPudlo') dzwiek.tlumEmocje(0.45, 1.2);
+  if (z.typ === 'gol' || z.typ === 'karnyGol') { dzwiek.siatka(); dzwiek.tlumEmocje(z.druzyna === ja ? 1 : 0.6, 4); } else if (z.typ === 'obrona' || z.typ === 'pudlo' || z.typ === 'karnyPudlo') { if (z.slupek) dzwiek.slupek(); dzwiek.tlumEmocje(z.slupek ? 0.8 : 0.45, 1.2); }
   else if (z.typ === 'poczatek') dzwiek.gwizdek(); else if (z.typ === 'przerwa') dzwiek.gwizdek(2); else if (z.typ === 'koniec') dzwiek.gwizdek(3);
   else if (z.typ === 'faul' || z.typ === 'spalony' || z.typ === 'karny' || z.typ === 'seria') dzwiek.gwizdek();
 }
@@ -297,7 +297,7 @@ function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () =
   const nazwisko = (id: number) => s.zawodnicy[id]!.nazwisko;
   const zostalo = d.zmiany - zmiany.length;
   const nowa = { ...obecna, ...plan };
-  const rozne = (['formacja', 'pressing', 'tempo', 'nastawienie'] as const).some((k) => nowa[k] !== obecna[k]) || (nowa.ostrosc ?? 0) !== (obecna.ostrosc ?? 0);
+  const rozne = (['formacja', 'pressing', 'tempo', 'nastawienie'] as const).some((k) => nowa[k] !== obecna[k]) || (nowa.ostrosc ?? 0) !== (obecna.ostrosc ?? 0) || (nowa.linia ?? 0) !== (obecna.linia ?? 0);
   if (t.koniec) return <p>Mecz się skończył. Wnioski znajdziesz w raporcie.</p>;
   return (
     <div className="trener">
@@ -329,7 +329,7 @@ function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () =
       <Suwaki t={nowa} ustaw={(x) => setPlan({ ...plan, ...x })} />
       <div className="przyciski">
         <button type="button" className="glowny" onClick={() => {
-          if (rozne) t.zdecyduj({ taktyka: { formacja: nowa.formacja, pressing: nowa.pressing, tempo: nowa.tempo, nastawienie: nowa.nastawienie, ostrosc: nowa.ostrosc ?? 0 } });
+          if (rozne) t.zdecyduj({ taktyka: { formacja: nowa.formacja, pressing: nowa.pressing, tempo: nowa.tempo, nastawienie: nowa.nastawienie, ostrosc: nowa.ostrosc ?? 0, linia: nowa.linia ?? 0 } });
           setPlan({});
           wroc();
         }}>{rozne ? 'Zmień taktykę i graj dalej' : 'Graj dalej'}</button>

@@ -5,7 +5,7 @@ export const OPIS_FORMACJI: Record<Formacja, string> = {
   '4-3-3': 'Mocniejszy atak, słabsza obrona i mniej piłki.',
   '5-3-2': 'Szczelna obrona, za to trudniej stworzyć okazję.',
 };
-export const WPLYW_SUWAKOW: Record<'pressing' | 'tempo' | 'nastawienie', Record<Suwak, string>> = {
+export const WPLYW_SUWAKOW: Record<'pressing' | 'tempo' | 'nastawienie' | 'linia', Record<Suwak, string>> = {
   pressing: {
     '-1': 'Rywal łatwiej rozgrywa, ale trudniej mu wejść w pole karne. Mniej biegania.',
     0: 'Bez premii i bez kosztu.',
@@ -21,6 +21,16 @@ export const WPLYW_SUWAKOW: Record<'pressing' | 'tempo' | 'nastawienie', Record<
     0: 'Bez premii i bez kosztu.',
     1: 'Więcej okazji dla nas, ale strata piłki otwiera drogę kontrom.',
   },
+  linia: {
+    '-1': 'Rywal łatwiej podchodzi pod pole karne, ale strzela z tłoku. Dobre na napastników szybszych od naszych obrońców.',
+    0: 'Bez premii i bez kosztu.',
+    1: 'Pułapka: więcej spalonych i mniej ataków rywala. Kto się przedrze, jest sam przed bramkarzem, więc obrońcy muszą być szybcy.',
+  },
+};
+export const RADA_LINII = {
+  szybsi: 'nasi obrońcy są szybsi od napastników rywala, więc możemy wyjść wyżej i łapać ich na spalonych.',
+  rowni: 'nasi obrońcy i napastnicy rywala biegają podobnie. Wybierz to, co pasuje do reszty planu.',
+  wolniejsi: 'napastnicy rywala są szybsi od naszych obrońców. Wyżej nas miną, głębiej mamy szansę.',
 };
 export const OPIS_TRENINGU: Record<RodzajTreningu, string> = {
   kondycja: 'Wytrzymałość i szybkość. Mocno męczy przed meczem.',

@@ -1,6 +1,6 @@
 import {
   AI_MECZ, AWANTURNIK, FIZJO, FORMACJA, KONTRA, KONTUZJE, MECZ, MIEJSCA, NASTAWIENIE, OCENY, OKRZYK, PRESSING, TEMPO, USTAWIENIE_OKRZYKU, WIEZ, type Kroki,
-  SPALONY,
+  LINIA, SLUPEK, SPALONY,
 } from '../../config/mecz.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { RECEPTA, ROZCZYTANI, STALE, SZTAB, TRENER_RYWALA } from '../../config/otoczenie.ts';
@@ -223,7 +223,7 @@ const POLA: Record<Krok, { a: 'pos' | 'roz' | 'atk'; b: 'pos' | 'obrRoz' | 'obrA
 /** Szansa powodzenia kroku. Przy okazji zapisuje, które czynniki ją zmieniły. */
 function szansaKroku(
   st: StanMeczu, d: Strona, krok: Krok, baza: number,
-  opcje: { wykonawca?: [number, number]; dodatek?: number } = {},
+  opcje: { wykonawca?: [number, number]; dodatek?: number; obrona?: number } = {},
 ): number {
   const A = st.druzyny[d] as Druzyna;
   const B = st.druzyny[rywal(d)] as Druzyna;
@@ -234,7 +234,7 @@ function szansaKroku(
   const [bs, bz] = b[p.b];
   const sila = as - bs - (opcje.wykonawca ? 0 : KOREKTA[krok]);
   const ta = a.t[p.ta] + (opcje.dodatek ?? 0);
-  const tb = b.t[p.tb];
+  const tb = b.t[p.tb] + (opcje.obrona ?? 0);
   const roznica = sila + az - bz + ta - tb + A.bonus - B.bonus - (a.brak - b.brak) * MECZ.brakZawodnika;
   const szansaP = sigmoid(logit(baza) + MECZ.k * roznica);
   const w = MECZ.wartosc[krok] * MECZ.k * szansaP * (1 - szansaP);
@@ -806,7 +806,7 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
   const baza = typ === 'karny' ? MECZ.karny : LIGI[st.poziom].strzal * (typ === 'gra' ? 1 : wariant(d, typ).gol);
   // Bramkarz strzela głową jak przeciętny obrońca, a do pustej bramki trafia prawie każdy.
   const pusta = opis.pustaBramka === true;
-  const pZwykle = szansaKroku(st, strona, 'strzal', baza, { wykonawca: idx === d.boisko[0] && opis.bramkarzWPolu ? [LIGI[st.poziom].sila - 8, 0] : silaStrzalu(d, idx), dodatek });
+  const pZwykle = szansaKroku(st, strona, 'strzal', baza, { wykonawca: idx === d.boisko[0] && opis.bramkarzWPolu ? [LIGI[st.poziom].sila - 8, 0] : silaStrzalu(d, idx), dodatek, obrona: typ === 'gra' ? liniaObrony(st, strona, 'strzal') : 0 });
   const bramkarz = o.boisko[0]! >= 0 ? o.zawodnicy[o.boisko[0]!]! : null;
   let p = pusta ? MOMENTY.bramkarz.pustaBramka : typ === 'karny' || (typ === 'wolny' && opis.wariant === 'strzal') ? zWyborem(st, strona, opis, pZwykle, strzelec, bramkarz, typ === 'wolny') : pZwykle;
   let zablokowany = MECZ.zablokowany;
@@ -866,6 +866,8 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
     strzelec.ocena += OCENY.pudlo;
     opis.wynik = typ !== 'karny' && x < pCelny + (1 - pCelny) * zablokowany ? 'blok' : 'pudlo';
     zdarzenie(st, opis.wynik, strona, strzelec.id, undefined, undefined, undefined, opis.rzut);
+    const osobne = nowyRng(skrot(r.stan, st.faza, 'slupek'));
+    if (opis.wynik === 'pudlo' && szansa(osobne, SLUPEK.czesc)) st.zdarzenia.at(-1)!.slupek = opis.slupek = opis.rzut ? (opis.rzut.miejsce === 1 ? 'poprzeczka' : 'slupek') : szansa(osobne, SLUPEK.poprzeczka) ? 'poprzeczka' : 'slupek';
   }
   if (opis.wynik !== 'pudlo' && szansa(r, MECZ.roznyPoStrzale)) {
     d.staty.rozne++;
@@ -889,11 +891,27 @@ function losujZPola(st: StanMeczu, strona: Strona, waga: (z: ZawodnikMeczu, p: P
   return kto >= 0 ? kto : st.druzyny[strona].boisko.find((i) => i >= 0)!;
 }
 
+/** Średnia szybkość linii na boisku, już po zmęczeniu. */
+function szybkoscLinii(d: DruzynaMeczu, p: Pozycja): number {
+  const kto = MIEJSCA[d.taktyka.formacja].flatMap((q, m) => (q === p && d.boisko[m]! >= 0 ? [d.zawodnicy[d.boisko[m]!]!] : []));
+  return kto.length ? kto.reduce((a, z) => a + z.cechy.szybkosc * mnoznikKondycji(z.kondycja), 0) / kto.length : 0;
+}
+
+/** Ile punktów daje broniącym ich linia obrony, gdy atakuje `strona`. */
+function liniaObrony(st: StanMeczu, strona: Strona, krok: 'atak' | 'strzal'): number {
+  const o = st.druzyny[rywal(strona)];
+  const linia = o.taktyka.linia ?? 0;
+  if (!linia || krok === 'atak') return linia * LINIA.atak;
+  const roznica = szybkoscLinii(o, 'OB') - szybkoscLinii(st.druzyny[strona], 'NA');
+  return linia * (LINIA.strzal + ogranicz(roznica * LINIA.szybkosc, -LINIA.najwyzej, LINIA.najwyzej));
+}
+
 /** Część straconych ataków to spalone. Losy są osobne: spalony zmienia tylko opis straty, a nie przebieg meczu. */
 function spalony(st: StanMeczu, strona: Strona): void {
   const r = nowyRng(skrot(st.rng.stan, st.faza, 'spalony'));
-  if (!szansa(r, SPALONY)) return;
   const d = st.druzyny[strona];
+  const t = d.taktyka;
+  if (!szansa(r, SPALONY.linia[st.druzyny[rywal(strona)].taktyka.linia ?? 0] * (1 + SPALONY.tempo * t.tempo) * (1 + SPALONY.nastawienie * t.nastawienie))) return;
   const m = MIEJSCA[d.taktyka.formacja];
   const kto = wybierzWazony(r, d.boisko.map((idx, i) => ({ idx, p: m[i]! })).filter((x) => x.idx >= 0 && x.p !== 'BR'), (x) => (x.p === 'NA' ? 8 : x.p === 'PO' ? 1 : 0.1));
   if (!kto) return;
@@ -1055,7 +1073,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     else if (szansa(r, pr)) {
       d.staty.udaneRozegrania++;
       d.staty.ataki++;
-      const pa = szansaKroku(st, strona, 'atak', MECZ.atak, { dodatek: kontra });
+      const pa = szansaKroku(st, strona, 'atak', MECZ.atak, { dodatek: kontra, obrona: liniaObrony(st, strona, 'atak') });
       if (szansa(r, MECZ.faulWAtaku * ostro)) faul(st, strona, true, opis);
       else if (szansa(r, pa)) oddajStrzal(st, strona, 'gra', opis, 0);
       else {

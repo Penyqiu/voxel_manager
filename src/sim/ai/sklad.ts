@@ -68,11 +68,11 @@ export function wybierzSklad(kadra: readonly Zawodnik[], formacja: Formacja): Wy
   return { sklad, lawka, karny, rozny: naj('podania'), wolny: naj('strzal') };
 }
 
-const STYL: Record<StylAI, { formacja: Formacja; pressing: Suwak; tempo: Suwak; nastawienie: Suwak }> = {
-  wyrownany: { formacja: '4-4-2', pressing: 0, tempo: 0, nastawienie: 0 },
-  ofensywny: { formacja: '4-3-3', pressing: 0, tempo: 1, nastawienie: 1 },
-  defensywny: { formacja: '5-3-2', pressing: -1, tempo: -1, nastawienie: -1 },
-  pressing: { formacja: '4-4-2', pressing: 1, tempo: 1, nastawienie: 0 },
+const STYL: Record<StylAI, { formacja: Formacja; pressing: Suwak; tempo: Suwak; nastawienie: Suwak; linia: Suwak }> = {
+  wyrownany: { formacja: '4-4-2', pressing: 0, tempo: 0, nastawienie: 0, linia: 0 },
+  ofensywny: { formacja: '4-3-3', pressing: 0, tempo: 1, nastawienie: 1, linia: 0 },
+  defensywny: { formacja: '5-3-2', pressing: -1, tempo: -1, nastawienie: -1, linia: -1 },
+  pressing: { formacja: '4-4-2', pressing: 1, tempo: 1, nastawienie: 0, linia: 1 },
 };
 
 /** Taktyka klubu AI: styl klubu poprawiony o różnicę siły. Nie zna ustawień gracza. */

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MECZ, MIEJSCA } from '../../config/mecz.ts';
-import { WPLYW_SUWAKOW, OPIS_FORMACJI } from '../../content/taktyka.ts';
+import { RADA_LINII, WPLYW_SUWAKOW, OPIS_FORMACJI } from '../../content/taktyka.ts';
 import { przydatnosc, wybierzSklad } from '../../sim/ai/sklad.ts';
 import { dostepny, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { OPIS_ROZNEGO, OPIS_WOLNEGO } from '../../content/otoczenie.ts';
@@ -9,7 +9,7 @@ import { OPIS_DOPASOWANIA, OPIS_ZADANIA } from '../../content/zadaniaZawodnikow.
 import { jakPasuje, kandydaci, proponowaneZadania } from '../../sim/match/zadania.ts';
 import { TYPY_ZADAN, type TypZadania } from '../../sim/model/typy.ts';
 import { ZADANIA } from '../../config/zadania.ts';
-import { bledySkladu } from '../../sim/season/tydzien.ts';
+import { bledySkladu, meczGracza } from '../../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../../sim/stan.ts';
 import { barwyKlubu } from '../../sim/club/sponsorzy.ts';
 import { SAMOUCZEK } from '../../content/samouczek.ts';
@@ -20,14 +20,28 @@ import { OSTROSC_OPIS } from '../../content/sezon.ts';
 import { Asystent } from '../zycie.tsx';
 import { Koszulka, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 
-export function Suwaki({ t, ustaw }: { t: Pick<Taktyka, 'pressing' | 'tempo' | 'nastawienie' | 'ostrosc'>; ustaw: (x: Partial<Taktyka>) => void }) {
-  return (['pressing', 'tempo', 'nastawienie', 'ostrosc'] as const).map((k) => (
+export function Suwaki({ t, ustaw }: { t: Pick<Taktyka, 'pressing' | 'tempo' | 'nastawienie' | 'linia' | 'ostrosc'>; ustaw: (x: Partial<Taktyka>) => void }) {
+  return (['pressing', 'tempo', 'nastawienie', 'linia', 'ostrosc'] as const).map((k) => (
     <div className="suwak" key={k}>
       <span>{SUWAK[k].nazwa}</span>
       <Zakladki nazwa={SUWAK[k].nazwa} opcje={([-1, 0, 1] as const).map((x) => [x, SUWAK[k].poziomy[x]] as const)} wybrana={t[k] ?? 0} ustaw={(x: Suwak) => ustaw({ [k]: x })} />
-      <small>{k === 'ostrosc' ? OSTROSC_OPIS[t.ostrosc ?? 0].opis : WPLYW_SUWAKOW[k][t[k]]}</small>
+      <small>{k === 'ostrosc' ? OSTROSC_OPIS[t.ostrosc ?? 0].opis : WPLYW_SUWAKOW[k][t[k] ?? 0]}</small>
     </div>
   ));
+}
+
+/** Porównuje szybkość naszych obrońców i napastników najbliższego rywala. */
+function radaLinii(s: StanGry): string {
+  const m = meczGracza(s);
+  const rywal = m && s.kluby[m.dom === s.klubGracza ? m.gosc : m.dom];
+  if (!rywal) return '';
+  const szybkosc = (k: typeof rywal, p: 'OB' | 'NA') => {
+    const z = k.taktyka.sklad.filter((id, i) => id > 0 && MIEJSCA[k.taktyka.formacja][i] === p).map((id) => s.zawodnicy[id]?.cechy.szybkosc ?? 0);
+    return z.length ? z.reduce((a, b) => a + b, 0) / z.length : null;
+  };
+  const [nasi, ich] = [szybkosc(mojKlub(s), 'OB'), szybkosc(rywal, 'NA')];
+  if (nasi === null || ich === null) return '';
+  return RADA_LINII[nasi - ich > 4 ? 'szybsi' : nasi - ich < -4 ? 'wolniejsi' : 'rowni'];
 }
 
 export function TaktykaEkran({ s }: { s: StanGry }) {
@@ -142,6 +156,7 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
         <Asystent s={s} />
         <Panel tytul="Styl gry" obok={<button type="button" className={bledy.length && s.samouczek < SAMOUCZEK.length ? 'wskazany' : ''} onClick={() => { zrob({ typ: 'automatycznySklad' }); setWybrane(null); }}>Wybierz skład za mnie</button>}>
           <Suwaki t={t} ustaw={ustaw} />
+          {radaLinii(s) && <p className="rada"><b>Asystent o linii obrony: </b>{radaLinii(s)}</p>}
           <label className="wiersz-ust"><span>Rzuty karne</span>
             <select value={t.karny} onChange={(e) => ustaw({ karny: +e.target.value })}><option value={0}>wybiera asystent</option>{t.sklad.filter((id) => id > 0).map((id) => <option key={id} value={id}>{s.zawodnicy[id]!.nazwisko} (strzał {Math.round(s.zawodnicy[id]!.cechy.strzal)})</option>)}</select></label>
           <label className="wiersz-ust"><span>Asystent sam robi zmiany w meczu</span><input type="checkbox" checked={t.autoZmiany} onChange={(e) => ustaw({ autoZmiany: e.target.checked })} /></label>

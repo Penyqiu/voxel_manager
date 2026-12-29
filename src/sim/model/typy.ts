@@ -196,6 +196,8 @@ export interface Taktyka {
   nastawienie: Suwak;
   /** Jak ostro wchodzimy w nogi. Brak oznacza zwykłą grę. */
   ostrosc?: Suwak;
+  /** Jak wysoko stoi obrona. Brak oznacza zwykłą linię. */
+  linia?: Suwak;
   /** 11 zawodników w kolejności miejsc formacji; 0 to puste miejsce. */
   sklad: number[];
   lawka: number[];
@@ -767,6 +769,8 @@ export interface ZdarzenieMeczu {
   karne?: [number, number];
   /** Rozstrzygnięta kluczowa chwila: wybór trenera i czy się opłacił. */
   moment?: { typ: TypMomentu; wybor: number; udany?: boolean };
+  /** Pudło, które obiło bramkę. */
+  slupek?: 'slupek' | 'poprzeczka';
   /** Strony wybrane przy karnym albo wolnym. */
   rzut?: { miejsce: MiejsceRzutu; bramkarz: MiejsceRzutu; sposob: SposobRzutu };
   /** Akcja z wyborem gracza skończyła się bez strzału: które zagranie ją zamknęło. */
@@ -906,6 +910,8 @@ export interface OpisFazy {
   drugaPolowa: boolean;
   /** Karny albo wolny z wyborem gracza: gdzie poszła piłka i gdzie rzucił się bramkarz, patrząc od strzelca. */
   rzut?: { miejsce: MiejsceRzutu; bramkarz: MiejsceRzutu; sposob: SposobRzutu };
+  /** Niecelny strzał, który odbił się od bramki. */
+  slupek?: 'slupek' | 'poprzeczka';
   /** Strzał w serii rzutów karnych po meczu pucharowym. */
   seria?: boolean;
   /** Akcja rozegrana według wyborów gracza. */
@@ -965,7 +971,7 @@ export interface DecyzjaMeczu {
   akcja?: RuchAkcji[];
   /** Działa tylko w fazie, która zaczyna drugą połowę. */
   rozmowa?: Ton;
-  taktyka?: Partial<Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie' | 'ostrosc' | 'autoZmiany'>>;
+  taktyka?: Partial<Pick<Taktyka, 'formacja' | 'pressing' | 'tempo' | 'nastawienie' | 'ostrosc' | 'linia' | 'autoZmiany'>>;
 }
 
 export interface PrzyczynaWyniku {

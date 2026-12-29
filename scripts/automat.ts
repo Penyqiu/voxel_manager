@@ -333,7 +333,7 @@ export const losowy: Gracz = (s, r) => {
   musi(s, { typ: 'ustawTaktyke', taktyka: { formacja: wybierz(r, FORMACJE), pressing: suwak(), tempo: suwak(), nastawienie: suwak(), sklad, lawka: zdrowi.slice(11, 18), karny: 0, rozny: wybierz(r, sklad), wolny: 0, wariantRoznego: wybierz(r, WARIANTY_ROZNEGO), wariantWolnego: wybierz(r, WARIANTY_WOLNEGO), autoZmiany: szansa(r, 0.5) } });
   const los11 = potasuj(r, sklad.filter((id) => id > 0));
   musi(s, { typ: 'ustawTaktyke', taktyka: { zadania: Object.fromEntries(TYPY_ZADAN.slice(0, los11.length).filter(() => szansa(r, 0.4)).map((t, i) => [t, los11[i]!])) } });
-  musi(s, { typ: 'ustawTaktyke', taktyka: { ostrosc: suwak() } });
+  musi(s, { typ: 'ustawTaktyke', taktyka: { ostrosc: suwak(), linia: suwak() } });
   if (szansa(r, 0.3)) wykonaj(s, { typ: 'jedzNaOboz', plan: { miejsce: wybierz(r, MIEJSCA_OBOZU), nacisk: wybierz(r, NACISKI_OBOZU), sparing: wybierz(r, SPARINGI) } });
 };
 

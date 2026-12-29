@@ -196,6 +196,14 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Koledzy w decyzjach na boisku też nie stoją na spalonym.
 - Pomiar: `node scripts/spalone.ts [mecze]`.
 
+### Linia obrony, bramkarze i fizyka piłki
+
+- Nowy suwak „Linia obrony”. Na 5000 meczów równych drużyn rywal jest na spalonym 0,64 raza przy głębokiej linii, 1,60 przy zwykłej i 3,24 przy wysokiej, a oddaje 13,1, 12,7 i 12,4 strzału. Punkty wychodzą prawie równo (1,39, 1,37, 1,37), więc decyduje szybkość. Asystent podpowiada linię po porównaniu szybkości obrońców z napastnikami rywala.
+- Bramkarz stoi na linii między piłką a bramką, wychodzi sam na sam i czasem łapie dośrodkowanie. Do bliskiej piłki klęka albo ją łapie na stojąco, do dalszej się rzuca. Przy obronie dłonie są typowo pół metra od środka piłki (przed zmianą nikt tego nie mierzył).
+- Piłka leci łukiem z oporem powietrza, odbija się coraz niżej, toczy się i zostaje w siatce. Krótkie podania idą po ziemi.
+- Około 12% pudeł obija słupek albo poprzeczkę, z dźwiękiem i własnym komentarzem.
+- Pomiar: `node scripts/bramkarze.ts [mecze]`, zrzuty: `node scripts/zrzuty-obrony.ts [adres] [ile] [gol|obrona|pudlo]`.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -206,6 +214,7 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 
 ## Do sprawdzenia ręcznie
 
+- Czy interwencje bramkarzy i lot piłki wyglądają naturalnie w pełnym tempie i czy wybór linii obrony czuć w meczu.
 - Czy ruch napastników wzdłuż linii obrony wygląda naturalnie, a trzy spalone na mecz nie nudzą.
 - Czy zwinięte części na telefonie nie ukrywają czegoś, czego szukasz co tydzień.
 - Czy karty w kadrze czyta się wygodniej niż dawną tabelę.

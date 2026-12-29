@@ -1,6 +1,6 @@
 import { KOMENTARZ_RZUTU } from '../content/rzuty.ts';
 import { KOMENTARZ_AKCJI } from '../content/akcje.ts';
-import { KOMENTARZ } from '../content/komentarz.ts';
+import { KOMENTARZ, KOMENTARZ_SLUPKA } from '../content/komentarz.ts';
 import { KOMENTARZ_LAWKI } from '../content/lawka.ts';
 import { KARTKA_TRENERA, KOMENTARZ_ROZMOWY } from '../content/zarzad.ts';
 import { TEKSTY_MOMENTOW } from '../content/momenty.ts';
@@ -21,7 +21,7 @@ function rzut(z: ZdarzenieMeczu, r: NonNullable<ZdarzenieMeczu['rzut']>): readon
 
 /** Zdanie komentatora. Wybór wariantu zależy od meczu i zdarzenia, więc powtórka brzmi tak samo. */
 export function komentarz(s: StanGry, kluby: readonly [number, number], z: ZdarzenieMeczu, nr: number): string {
-  const warianty = z.akcja ? KOMENTARZ_AKCJI[z.akcja as keyof typeof KOMENTARZ_AKCJI] : z.lawka ? [KOMENTARZ_ROZMOWY[z.lawka.co][z.lawka.udana ? 0 : 1] + (z.lawka.kartka ? KARTKA_TRENERA[z.lawka.kartka] : '')] : z.rzut ? rzut(z, z.rzut) : z.moment ? [relacja(z.moment)] : z.co ? KOMENTARZ_LAWKI[z.co] : KOMENTARZ[z.typ as Exclude<typeof z.typ, 'moment' | 'akcja'>];
+  const warianty = z.slupek ? KOMENTARZ_SLUPKA[z.slupek] : z.akcja ? KOMENTARZ_AKCJI[z.akcja as keyof typeof KOMENTARZ_AKCJI] : z.lawka ? [KOMENTARZ_ROZMOWY[z.lawka.co][z.lawka.udana ? 0 : 1] + (z.lawka.kartka ? KARTKA_TRENERA[z.lawka.kartka] : '')] : z.rzut ? rzut(z, z.rzut) : z.moment ? [relacja(z.moment)] : z.co ? KOMENTARZ_LAWKI[z.co] : KOMENTARZ[z.typ as Exclude<typeof z.typ, 'moment' | 'akcja'>];
   const nazwa = (id?: number) => (id !== undefined ? s.zawodnicy[id]?.nazwisko : undefined) ?? 'zawodnik';
   return warianty[skrot(s.seed, s.sezon.rok, s.sezon.tydzien, nr) % warianty.length]!
     .replaceAll('{z}', nazwa(z.zawodnik)).replaceAll('{z2}', nazwa(z.zawodnik2))

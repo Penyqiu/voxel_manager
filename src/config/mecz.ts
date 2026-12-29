@@ -129,8 +129,17 @@ export const ROZMOWA = {
   motywator: 1.5,
 };
 
-/** Jaka część ataków straconych bez kontry kończy się spalonym. */
-export const SPALONY = 0.12;
+/** Jaka część pudeł obija słupek albo poprzeczkę. To tylko opis pudła: wynik i statystyki się nie zmieniają. */
+export const SLUPEK = { czesc: 0.12, poprzeczka: 0.4 };
+
+/** Jaka część ataków straconych bez kontry kończy się spalonym: zależnie od linii broniących i pośpiechu atakujących. */
+export const SPALONY = { linia: { '-1': 0.05, 0: 0.12, 1: 0.24 } as Record<Suwak, number>, tempo: 0.25, nastawienie: 0.25 };
+
+/**
+ * Linia obrony w punktach siły broniących. Wysoka zatrzymuje więcej ataków, ale kto się przedrze, jest sam przed bramkarzem.
+ * `szybkosc`: ile punktów przy strzale daje punkt przewagi szybkości obrońców nad napastnikami, najwyżej `najwyzej`.
+ */
+export const LINIA = { atak: 3, strzal: -2, szybkosc: 0.2, najwyzej: 3 };
 
 /** Wpływ więzi na obu zawodników, gdy są razem na boisku. */
 export const WIEZ = { klotnia: -0.03, przyjazn: 0.015 };
