@@ -6,11 +6,12 @@ import {
 import { BOISKO } from '../config/transmisja.ts';
 import { CIALA, NIEBO, PORY, WIDOK } from '../config/widok3d.ts';
 import { LUDZI, NA_DRUZYNE, type OsFazy } from '../sim/match/os.ts';
-import type { Barwy, StanMurawy } from '../sim/model/typy.ts';
+import type { Barwy, StanMurawy, Wies } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
 import { Ciala } from './ciala.ts';
 import { murawa } from './murawa.ts';
 import { transparenty } from './transparenty.ts';
+import { miejsca3d } from './wies.ts';
 import { budowa, haldy, okolica, stadion, type Miejsce, type Pora } from './otoczenie.ts';
 import { Postacie, trwajacaAkcja, type Wyglad } from './postacie.ts';
 
@@ -24,6 +25,8 @@ export interface OpcjeSceny {
   murawa: StanMurawy;
   /** Hasła kibiców na płocie naprzeciw kamery, najwyżej trzy. */
   transparenty: readonly string[];
+  /** Okolica klubu gracza; null, gdy gramy u kogoś innego. */
+  wies: Wies | null;
   widzow: number;
   barwyGospodarza: Barwy;
   /** Wygląd każdego numeru osi czasu; null, gdy oglądamy sam stadion. */
@@ -115,7 +118,8 @@ export class Scena {
     const r = kostka(1998 + o.stadion);
     const wies = new Bryly();
     wies.snieg = snieg;
-    okolica(wies, r, o.pora, o.stadion);
+    okolica(wies, r, o.pora, o.stadion, o.wies);
+    if (o.wies) miejsca3d(wies, o.wies, o.barwyGospodarza);
     const obiekt = new Bryly();
     obiekt.snieg = snieg;
     const miejsca = stadion(obiekt, r, o.stadion, [o.barwyGospodarza.koszulka, o.barwyGospodarza.dodatek]);

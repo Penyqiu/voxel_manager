@@ -1,4 +1,4 @@
-import type { Charakter, Poziom, Pozycja } from '../sim/model/typy.ts';
+import type { Charakter, Gadzet, Poziom, Pozycja } from '../sim/model/typy.ts';
 
 /** Skutek wyboru. `szansa` poniżej 1 oznacza, że skutek może nie wystąpić. Kwoty podane są dla B-klasy i skalują się z ligą. */
 export type Skutek = { szansa?: number } & (
@@ -21,6 +21,8 @@ export type Skutek = { szansa?: number } & (
   | { typ: 'silaZ' | 'potencjalZ' | 'mlodzi'; ile: number }
   | { typ: 'leczenie'; tygodnie: number }
   | { typ: 'opaska' }
+  /** Psuje sprzęt, którego dotyczy zdarzenie. `klotnia` skłóca jego bohaterów. */
+  | { typ: 'psuje' | 'klotnia' }
   | { typ: 'bezDomu' | 'dolacza' | 'odchodzi' | 'pogodz' }
 );
 
@@ -38,7 +40,7 @@ export interface Zdarzenie {
   waga: number;
   /** Najmniej tygodni do powtórki, jeśli nie wystarcza zwykła przerwa. */
   przerwa?: number;
-  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | 'kapitan' | 'weteran' | 'kontuzjowany' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean;
+  warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | 'kapitan' | 'weteran' | 'kontuzjowany' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; gadzet?: Gadzet; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean;
     /** Pierwszy i ostatni rok początku sezonu oraz pierwszy i ostatni tydzień sezonu. */
     lata?: [number, number]; tygodnie?: [number, number] };
   tytul: string;

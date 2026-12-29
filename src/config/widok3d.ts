@@ -67,3 +67,13 @@ export const RAGDOLL = {
   lezy: 1.45,
   wstaje: 0.6,
 } as const;
+
+/** Scena hali: parkiet w metrach, czas zagrania w sekundach przy zwykłym tempie. */
+export const HALA_3D = {
+  dl: 34, szer: 18, bramka: 3.4, wysBramki: 2.4, banda: 1.1,
+  /** Najszybszy bieg w m/s czasu pokazu. */
+  bieg: 9,
+  czas: { poczatek: 1.2, podanie: 0.36, strata: 0.42, gol: 2.2, obrona: 0.95, banda: 0.75, zmiana: 0.12, przerwa: 1.6, karny: 1.9, koniec: 1.8 },
+  kamera: { x: 0.45, waski: 0.85, y: 15, z: 22, kat: 38 },
+  kibicow: 260,
+} as const;

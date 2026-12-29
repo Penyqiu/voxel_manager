@@ -40,6 +40,9 @@ import { zakonczSezon } from './koniec.ts';
 import { nemezisPoMeczu, pilnujNemezisa, podkupywanie } from './nemezis.ts';
 import { warunkiMeczu } from './warunki.ts';
 import { silaObozu, tydzienObozu } from '../club/oboz.ts';
+import { silaGadzetow, tydzienGadzetow } from '../club/gadzety.ts';
+import { tydzienWsi } from '../club/wies.ts';
+import { tydzienHali } from './hala.ts';
 import { NEMEZIS } from '../../config/sezon.ts';
 
 /** Błędy, które blokują wyjście na boisko. Pusta lista oznacza poprawny skład. */
@@ -89,7 +92,7 @@ function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
   const przeciwNam = s.klubGracza > 0 && rywal === s.klubGracza;
   // Finał za granicą jest na neutralnym boisku, a skutki zdarzeń dotyczą meczu na koniec tygodnia.
   const uSiebie = dom && !(m.europa && m.kolejka === FINAL);
-  const bonus = (uSiebie ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) + silaObozu(s) : 0) + (s.nemezis?.klub === k.id ? NEMEZIS.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
+  const bonus = (uSiebie ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) + silaObozu(s) + silaGadzetow(s) : 0) + (s.nemezis?.klub === k.id ? NEMEZIS.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
   return {
     klub: k, zawodnicy, gracz, bonus,
     ...(przeciwNam && { trener: trenerRywala(s, k.id).typ, ...(cel && { cel }) }),
@@ -382,6 +385,9 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   tydzienNauki(s);
   tydzienWyprawy(s);
   tydzienObozu(s);
+  tydzienHali(s);
+  tydzienGadzetow(s, m ?? null);
+  tydzienWsi(s);
   tydzienSponsora(s);
   tydzienBudowy(s, moj);
   if (m && s.raport) {

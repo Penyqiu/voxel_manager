@@ -1,6 +1,7 @@
 import { LATO, LIGI } from '../../config/ligi.ts';
 import { ROZOWY, SPONSOR, WARUNKI } from '../../config/warsztat.ts';
 import { FIRMY } from '../../content/warsztat.ts';
+import { premiaWsi } from './wies.ts';
 import { ogranicz } from '../liczby.ts';
 import { nowyRng, potasuj, skrot, wybierz } from '../rng/rng.ts';
 import { TYPY_UMOW, WARUNKI_FIRM, type Barwy, type FirmaWarunek, type Klub, type StanGry, type UmowaSponsora } from '../model/typy.ts';
@@ -21,7 +22,7 @@ const warunekUmowy = (s: StanGry): FirmaWarunek | undefined => s.umowaSponsora?.
 /** Roczna kwota od sponsora przy danej umowie, bez premii za wygrane. */
 export const rocznaRata = (s: StanGry, u: Pick<UmowaSponsora, 'typ'> | null = s.umowaSponsora): number => {
   const k = mojKlub(s);
-  return LIGI[k.poziom].sponsor * k.sponsor * mnoznikSponsora(s) * SPONSOR[u?.typ ?? 'stala'].rata;
+  return LIGI[k.poziom].sponsor * k.sponsor * mnoznikSponsora(s) * premiaWsi(s, 'sponsor') * SPONSOR[u?.typ ?? 'stala'].rata;
 };
 export const premiaZaWygrana = (s: StanGry, u: Pick<UmowaSponsora, 'typ'> | null = s.umowaSponsora): number => {
   const k = mojKlub(s);

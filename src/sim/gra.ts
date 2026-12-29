@@ -30,7 +30,7 @@ import { nowyPuchar } from './season/puchar.ts';
 import { odswiezListe } from './club/transfery.ts';
 import { dodajDoKadry, kadra, klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
 
-export const WERSJA_ZAPISU = 7;
+export const WERSJA_ZAPISU = 8;
 
 const otwarcie = (s: Pick<StanGry, 'sezon'>, k: Klub): Transakcja[] =>
   k.saldo ? [{ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: k.saldo, kategoria: 'saldo', opis: 'Saldo początkowe' }] : [];
@@ -49,7 +49,7 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc =
     akademia: [], podOpieka: [], trener: { punkty: 0, umiejetnosci: [] },
     trudnosc, portfel: { gotowka: 0, mnoznik: 1, zakupy: [], grill: 0, prosbaRok: 0 }, zaufanie: 50, umowa: null, sztab: [], stale: 0,
     kibice: { nastroj: 50, ulubieniec: 0 }, gazeta: null, znaniTrenerzy: [], ostatniaTaktyka: '', osiagniecia: [], kronika: pustaKronika(), afera: { slady: 0, zgloszenia: 0 },
-    pamiecRywali: [], odprawa: null, kapitan: 0, watek: null, wyprawa: null, nemezis: null, oboz: null, umowaSponsora: null, ofertySponsorow: [],
+    pamiecRywali: [], odprawa: null, kapitan: 0, watek: null, wyprawa: null, nemezis: null, oboz: null, gadzety: {}, ostatniGadzet: 0, wies: { stopien: 0, gasnie: false }, hala: null, pucharyHali: [], umowaSponsora: null, ofertySponsorow: [],
     europa: null, pucharyEuropy: [], renoma: RYNEK_TRENEROW.start, ofertaPracy: null, dawneKluby: [], odwet: {}, scenariusz: scenariusz ? { typ: scenariusz, stan: 'trwa' } : null,
   };
   const moj = scenariusz ? klubScenariusza(s, scenariusz) : przecietny(s, 8);

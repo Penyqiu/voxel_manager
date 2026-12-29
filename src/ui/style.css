@@ -57,7 +57,7 @@ button:disabled, button[aria-disabled='true'] { cursor: not-allowed; background:
 .powloka > main { padding: .9rem .9rem 3rem; min-width: 0; }
 .siatka { display: grid; gap: .7rem; align-items: start; }
 .kolumna { display: grid; gap: .7rem; min-width: 0; align-content: start; }
-.klub { grid-template-columns: minmax(0, 1.6fr) minmax(23rem, 1fr); }
+.klub, .hala { grid-template-columns: minmax(0, 1.6fr) minmax(23rem, 1fr); }
 .liga { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); margin-top: .7rem; }
 .taktyka { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 .trening, .finanse, .raport { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
@@ -260,3 +260,16 @@ p > .nazwa-klubu { vertical-align: middle; }
   :root[data-tekst='najwiekszy'] .menu-boczne .ikona { display: none; }
   :root[data-tekst='najwiekszy'] :is(.liga, .trening, .finanse, .historia, .raport, .klub) { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Szatnia, wieś i hala */
+.gadzety .mam { color: var(--zielen); flex: none; } .gadzety .znacznik { margin-left: .4rem; }
+.wies ul { display: grid; gap: .3rem; margin-bottom: .6rem; } .wies li { display: flex; justify-content: space-between; gap: .8rem; align-items: baseline; padding: .3rem .6rem; border-left: 3px solid var(--zielen); background: #ffffff08; } .wies li small { color: var(--cichy); text-align: right; }
+.wies li.brak { border-color: var(--linia-c); } .wies li.brak b { color: var(--cichy); font-weight: 400; } .wies li.gasnie { border-color: var(--zolty); }
+.hala .afisz b { white-space: nowrap; } .przygotowanie-hali h3 { margin-top: .9rem; } .przygotowanie-hali .w-rzedzie { margin-top: .8rem; flex-wrap: wrap; }
+.ludzie-hali { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .4rem; margin-top: .3rem; }
+.ludzie-hali button { display: flex; align-items: center; gap: .55rem; text-align: left; padding: .4rem .6rem; font-weight: 400; min-width: 0; } .ludzie-hali button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ludzie-hali small { color: var(--cichy); } .ludzie-hali button[aria-pressed='true'] { border-color: var(--akcent); background: var(--zaznaczone); box-shadow: inset 3px 0 0 var(--akcent); }
+.grupa-hali { width: 100%; } .grupa-hali th:first-child { text-align: left; } .przygotowanie-hali h3 small { display: inline; font-weight: 400; } .grupa-hali :is(th, td):not(:first-child) { text-align: center; } .grupa-hali tr.awans td:first-child { box-shadow: inset 3px 0 0 var(--zielen); }
+.drabinka li { display: grid; grid-template-columns: 1fr auto; gap: 0 .6rem; } .drabinka small { grid-column: 1 / -1; color: var(--cichy); }
+.pokaz-hali { display: grid; gap: .8rem; } .pokaz-hali .tablica-wynikow { position: absolute; top: .7rem; left: .7rem; } .relacja-hali { min-height: 14rem; }
+.pokaz-hali .relacja-tekstowa { height: 100%; display: flex; flex-direction: column; padding-top: 3.4rem; } .plansza-hali { flex: 1; min-height: 0; width: 100%; }

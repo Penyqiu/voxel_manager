@@ -20,7 +20,9 @@ import { przyjmijPrace, wybierzKlub } from '../sim/gra.ts';
 import { odrzucOfertePracy } from '../sim/club/praca.ts';
 import { oddajNaOgranie, wypozycz } from '../sim/club/wypozyczenia.ts';
 import { jedzNaOboz } from '../sim/club/oboz.ts';
-import { FORMACJE, type PlanObozu, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
+import { kupGadzet, naprawGadzet } from '../sim/club/gadzety.ts';
+import { meczHali, zapiszNaHale } from '../sim/season/hala.ts';
+import { FORMACJE, type Gadzet, type StylHali, type PlanObozu, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
 import { rozegrajTydzien, wezPozyczke } from '../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../sim/stan.ts';
 
@@ -55,6 +57,9 @@ export type Akcja =
   | { typ: 'wyslijSkauta'; region: Region }
   | { typ: 'podpiszSponsora'; oferta: number }
   | { typ: 'jedzNaOboz'; plan: PlanObozu }
+  | { typ: 'kupGadzet' | 'naprawGadzet'; gadzet: Gadzet }
+  | { typ: 'zapiszNaHale' }
+  | { typ: 'meczHali'; piatka: number[]; styl: StylHali }
   | { typ: 'rozbudujStadion' }
   | { typ: 'wezPozyczke' }
   | { typ: 'rozstrzygnijZdarzenie'; wybor: number }
@@ -154,6 +159,10 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'wyslijSkauta': return jako(wyslijSkauta(s, a.region));
     case 'podpiszSponsora': return jako(podpiszSponsora(s, a.oferta));
     case 'jedzNaOboz': return jako(jedzNaOboz(s, a.plan));
+    case 'kupGadzet': return jako(kupGadzet(s, a.gadzet));
+    case 'naprawGadzet': return jako(naprawGadzet(s, a.gadzet));
+    case 'zapiszNaHale': return jako(zapiszNaHale(s));
+    case 'meczHali': return jako(meczHali(s, a.piatka, a.styl));
     case 'odpowiedzPrasie': return jako(odpowiedzPrasie(s, a.wybor));
     case 'rozbudujStadion': return jako(zacznijBudowe(s, k));
     case 'wezPozyczke': return jako(wezPozyczke(s));

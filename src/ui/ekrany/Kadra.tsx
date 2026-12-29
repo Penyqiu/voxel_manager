@@ -138,7 +138,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
             {z.wychowanek && <div><dt>Pochodzenie</dt><dd>nasz wychowanek</dd></div>}
             <div><dt>Stan</dt><dd><Stan z={z} /></dd></div>
             <div><dt>Kariera</dt><dd>{ile(z.meczeKariera + z.stat.mecze, 'mecz', 'mecze', 'meczów')}, {ile(z.goleKariera + z.stat.gole, 'gol', 'gole', 'goli')}</dd></div>
-            <div><dt>Ten sezon</dt><dd>{z.stat.gole} goli, {z.stat.asysty} asyst, {z.stat.zolte} żółtych, {z.stat.czerwone} czerwonych{z.stat.mecze > 0 && `, średnia ${x1(srednia([sredniaOcena(z)]))}`}</dd></div>
+            <div><dt>Ten sezon</dt><dd>{ile(z.stat.gole, 'gol', 'gole', 'goli')}, {ile(z.stat.asysty, 'asysta', 'asysty', 'asyst')}, kartki: {z.stat.zolte} żółtych i {z.stat.czerwone} czerwonych{z.stat.mecze > 0 && `, średnia ${x1(srednia([sredniaOcena(z)]))}`}</dd></div>
             {z.obietnica && <div><dt>Obietnica</dt><dd>miejsce w składzie: {z.obietnica.wystepy} występów w {z.obietnica.mecze} meczach</dd></div>}
             {z.id === s.kibice.ulubieniec && <div><dt>Trybuny</dt><dd>ulubieniec kibiców, jego odejście wywoła protest</dd></div>}
           </dl>

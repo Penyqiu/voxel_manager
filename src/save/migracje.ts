@@ -1,4 +1,6 @@
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
+import { WIES } from '../config/okolica.ts';
+import type { Poziom } from '../sim/model/typy.ts';
 import { charakterZId } from '../sim/model/zawodnik.ts';
 
 type Surowy = Record<string, unknown>;
@@ -31,6 +33,11 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   5: (s) => ({ ...s, pamiecRywali: [], odprawa: null, kapitan: 0, watek: null, wyprawa: null, umowaSponsora: null, ofertySponsorow: [] }),
   // Powracający rywal i obozy. Rywal zjawi się w najbliższym tygodniu.
   6: (s) => ({ ...s, nemezis: null, oboz: null }),
+  // Szatniane zakupy, wieś i turniej w hali. Okolica zaczyna od stanu, który pasuje do ligi.
+  7: (s) => ({
+    ...s, gadzety: {}, ostatniGadzet: 0, hala: null, pucharyHali: [],
+    wies: { stopien: WIES.start[(((s.kluby ?? []) as Surowy[])[(s.klubGracza as number) - 1]?.poziom ?? 8) as Poziom], gasnie: false },
+  }),
 };
 
 export class BladZapisu extends Error {}

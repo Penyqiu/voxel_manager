@@ -467,7 +467,67 @@ export interface Kronika {
   ludzie: Record<number, { nazwa: string; klub: string; mecze: number; gole: number }>;
 }
 
+/* ---------- Szatnia, wieś i hala ---------- */
+
+export const GADZETY_ID = ['grill', 'glosnik', 'ekspres', 'stol', 'autokar'] as const;
+export type Gadzet = (typeof GADZETY_ID)[number];
+export interface PosiadanyGadzet { co: Gadzet; zepsuty: boolean }
+
+/** Miejsca pojawiają się w tej kolejności, a znikają w odwrotnej. */
+export const MIEJSCA_WSI = ['przystanek', 'sklep', 'plac', 'droga', 'mural'] as const;
+export type MiejsceWsi = (typeof MIEJSCA_WSI)[number];
+/** `gasnie`: ostatnie z miejsc niszczeje i za pół roku może zniknąć. */
+export interface Wies { stopien: number; gasnie: boolean }
+
+export const STYLE_HALI = ['klepka', 'kontra', 'pressing'] as const;
+export type StylHali = (typeof STYLE_HALI)[number];
+export const TYPY_ZAGRAN = ['poczatek', 'podanie', 'strata', 'gol', 'obrona', 'banda', 'zmiana', 'przerwa', 'karny', 'koniec'] as const;
+/** Jedno zagranie w hali. `kto` i `do` to miejsca na parkiecie: 0 to bramkarz, 1-4 reszta. */
+export interface Zagranie {
+  typ: (typeof TYPY_ZAGRAN)[number];
+  s: number;
+  d: 0 | 1;
+  kto: number;
+  do?: number;
+  /** Id zawodnika: strzelca, wykonawcy karnego albo wchodzącego. */
+  z?: number;
+  udany?: boolean;
+}
+export interface MeczHali {
+  /** Kolejki 1-3 to grupy, 4 to półfinały, 5 to finał. */
+  runda: number;
+  grupa: 0 | 1 | null;
+  a: number;
+  b: number;
+  wynik: [number, number] | null;
+  karne?: [number, number];
+}
+export interface TurniejHali {
+  rok: number;
+  runda: number;
+  stan: 'trwa' | 'koniec';
+  grupy: [number[], number[]];
+  style: Record<number, StylHali>;
+  mecze: MeczHali[];
+  /** Ostatnia piątka i styl gracza. */
+  piatka: number[];
+  styl: StylHali;
+  /** Gole naszych w turnieju. */
+  strzelcy: Record<number, number>;
+  /** 0 to odpadnięcie w grupie, 3 to zwycięstwo. */
+  osiagniete: number;
+  /** Przebieg naszego ostatniego meczu, do odtworzenia. `ludzie` to składy na pierwszy gwizdek. */
+  ostatni: { mecz: number; ludzie: [number[], number[]]; zagrania: Zagranie[] } | null;
+}
+
 export interface StanGry {
+  /** Szatniane zakupy według numeru klubu. */
+  gadzety: Record<number, PosiadanyGadzet[]>;
+  /** Bezwzględny tydzień ostatniego zakupu do szatni. */
+  ostatniGadzet: number;
+  wies: Wies;
+  hala: TurniejHali | null;
+  pucharyHali: { rok: number; klub: string }[];
   europa: Europa | null;
   pucharyEuropy: { rok: number; klub: string; typ: TypEuropy }[];
   /** Renoma trenera, 0-100. Od niej zależą telefony z innych klubów. */

@@ -7,6 +7,7 @@ import { mojKlub } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { zl } from '../format.ts';
 import { Wyprawy } from '../warsztat.tsx';
+import { Szatnia } from '../okolica.tsx';
 import { Panel, Pasek, Przycisk } from '../wspolne.tsx';
 
 const nastroj = (n: number): string => (n >= KIBICE.doping.od ? 'Śpiewają od pierwszej minuty.' : n >= 45 ? 'Przychodzą, klaszczą i narzekają. Jak zawsze.' : n > KIBICE.gwizdy.od ? 'Coraz częściej wychodzą przed końcem.' : 'Gwiżdżą, zanim piłka się potoczy.');
@@ -20,6 +21,7 @@ export function Sztab({ s }: { s: StanGry }) {
   const pelny = s.sztab.length >= SZTAB.miejsc ? `Klub stać najwyżej na ${SZTAB.miejsc} osoby w sztabie.` : k.saldo < 0 ? 'Klub jest pod kreską i nikogo nie zatrudni.' : null;
   return (
     <div className="siatka dwa-rowne">
+      <div className="kolumna">
       <Panel tytul="Sztab" obok={<b>{s.sztab.length} z {SZTAB.miejsc}, {zl(kosztSztabu(s))} za sezon</b>}>
         <p className="cichy">Klub stać na dwie osoby. Pensje idą z kasy klubu w ratach co tydzień.</p>
         <ul className="sztab">{ROLE.map((r) => {
@@ -34,6 +36,8 @@ export function Sztab({ s }: { s: StanGry }) {
           );
         })}</ul>
       </Panel>
+      <Szatnia s={s} />
+      </div>
       <div className="kolumna">
         <Wyprawy s={s} />
         <Panel tytul="Kibice">

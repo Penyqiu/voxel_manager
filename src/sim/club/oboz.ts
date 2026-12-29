@@ -1,5 +1,6 @@
 import { LATO, ZIMA } from '../../config/ligi.ts';
 import { OBOZ, OBOZ_MIEJSCA, OBOZ_NACISK, OBOZ_SPARING } from '../../config/sezon.ts';
+import { HALA } from '../../config/okolica.ts';
 import { OPIS_OBOZU, RELACJE_Z_OBOZU } from '../../content/sezon.ts';
 import { taktykaAI } from '../ai/sklad.ts';
 import { ogranicz } from '../liczby.ts';
@@ -24,6 +25,7 @@ export const obozTejPory = (s: StanGry): StanGry['oboz'] =>
 export function powodBezObozu(s: StanGry, m: MiejsceObozu): string | null {
   if (!poraObozu(s.sezon.tydzien)) return 'Na obóz jeździ się latem i zimą.';
   if (obozTejPory(s)) return 'Drużyna była już na obozie w tej przerwie.';
+  if (s.hala?.rok === s.sezon.rok && s.sezon.tydzien === HALA.tydzien) return 'W tym tygodniu gramy w turnieju w hali.';
   if (kosztObozu(s, m) > Math.max(0, mojKlub(s).saldo)) return 'Klubu nie stać na ten wyjazd.';
   return null;
 }

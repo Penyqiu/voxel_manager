@@ -27,7 +27,7 @@ Do pracy nad kodem zamiast dwóch ostatnich poleceń użyj `npm run dev`.
 | S | pominięcie powtórki lub spokojnego fragmentu |
 | K | kamera |
 
-Okrzyki z ławki są nad paskiem sterowania. W przerwie i w kluczowych chwilach gra staje i czeka na decyzję.
+Okrzyki z ławki są nad paskiem sterowania. W przerwie, w kluczowych chwilach i przy karnych gra staje i czeka na decyzję.
 Resztę gry obsługuje się myszą albo klawiszami Tab i Enter.
 
 Na telefonie i tablecie menu jest na dole ekranu, a paski z okrzykami i sterowaniem meczem przewija się palcem w bok. Skład zmieniasz, dotykając dwóch miejsc po kolei.
@@ -41,8 +41,8 @@ Wyczyszczenie danych przeglądarki je usuwa, dlatego ważną karierę wyeksportu
 
 | Polecenie | Co robi | Czas |
 |---|---|---|
-| `npm run sprawdz` | typy, lint i szybkie testy | około 25 s |
-| `npm run test:dlugie` | 100 sezonów świata, 50 karier, finanse | około 1,5 min |
+| `npm run sprawdz` | typy, lint i szybkie testy | około 1 min |
+| `npm run test:dlugie` | 100 sezonów świata, 50 karier, finanse | około 3 min |
 | `npm run test:e2e` | testy w Edge na zbudowanej grze | około 1,5 min |
 
 Testy w przeglądarce używają zainstalowanego Edge. Dla Chrome ustaw `PRZEGLADARKA=chrome`. Przed nimi zamknij `npm run preview`, bo Vite nie uruchamia dwóch podglądów naraz.
@@ -56,9 +56,11 @@ Uruchamiane przez `node scripts/<nazwa>.ts`:
 - `balans-kariery` z dopiskiem `momenty`, `wyzwania` albo `europa`: pomiary chwil meczowych, wyzwań i pucharów zagranicznych,
 - `balans-warsztatu`: zysk i strata z odprawy oraz kara za ciągle to samo ustawienie,
 - `balans-sezonu`: ostrość gry przy każdym sędzim i styl gry na każdej murawie,
+- `balans-rzutow`: karne i wolne na ślepo i z czytaniem rywala,
+- `balans-hali`: ile daje dobór piątki i stylu w turnieju w hali,
 - `ligi`: podgląd wygenerowanego świata,
 - `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,
-- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`, `zrzuty-kariera`, `zrzuty-warsztat`, `zrzuty-sezonu`, `zrzuty-telefon`: zrzuty ekranu do folderu `zrzuty/`.
+- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`, `zrzuty-kariera`, `zrzuty-warsztat`, `zrzuty-sezonu`, `zrzuty-telefon`, `zrzuty-biurko`, `zrzuty-karne`, `zrzuty-okolicy`: zrzuty ekranu do folderu `zrzuty/`.
 
 ## Publikacja
 

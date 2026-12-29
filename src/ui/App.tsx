@@ -30,6 +30,7 @@ import { Transfery } from './ekrany/Transfery.tsx';
 
 // Three.js jest duży, więc ekrany z 3D ładują się dopiero przy pierwszym wejściu.
 const MeczEkran = lazy(() => import('./ekrany/Mecz.tsx').then((m) => ({ default: m.MeczEkran })));
+const Hala = lazy(() => import('./ekrany/Hala.tsx').then((m) => ({ default: m.Hala })));
 const Stadion = lazy(() => import('./ekrany/Stadion.tsx').then((m) => ({ default: m.Stadion })));
 
 const MENU: readonly (readonly [Ekran, string])[] = [
@@ -40,7 +41,7 @@ const MENU: readonly (readonly [Ekran, string])[] = [
 /** Na telefonie te cztery ekrany są zawsze pod kciukiem, a resztę pokazuje „Więcej”. */
 const POD_KCIUKIEM = new Set<Ekran>(['klub', 'kadra', 'taktyka', 'liga']);
 
-const TYTULY: Partial<Record<Ekran, string>> = { ...Object.fromEntries(MENU), raport: 'Ostatni mecz', zapisy: 'Zapisy', ustawienia: 'Ustawienia' };
+const TYTULY: Partial<Record<Ekran, string>> = { ...Object.fromEntries(MENU), raport: 'Ostatni mecz', hala: 'Turniej w hali', zapisy: 'Zapisy', ustawienia: 'Ustawienia' };
 
 export function App() {
   const { stan, ekran, komunikat, zamknijKomunikat } = useGra();
@@ -145,6 +146,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
         {ekran === 'historia' && <Historia s={s} />}
         {ekran === 'raport' && <Raport s={s} />}
         {ekran === 'stadion' && <Suspense fallback={<p className="ladowanie">Otwieramy bramę…</p>}><Stadion s={s} /></Suspense>}
+        {ekran === 'hala' && <Suspense fallback={<p className="ladowanie">Woźny szuka kluczy do sali…</p>}><Hala s={s} /></Suspense>}
         {ekran === 'zapisy' && <Zapisy />}
         {ekran === 'ustawienia' && <UstawieniaEkran />}
       </main>

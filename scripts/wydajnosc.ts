@@ -1,4 +1,4 @@
-/** Pomiar płynności i pamięci meczu 3D: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. Ze zmienną `SNIEG=1` mierzy zaśnieżone boisko, na którym jest najwięcej brył. */
+/** Pomiar płynności i pamięci meczu 3D: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. Ze zmienną `SNIEG=1` mierzy zaśnieżone boisko, na którym jest najwięcej brył. Wieś wokół boiska jest zawsze pełna. */
 import { chromium } from '@playwright/test';
 import type { useGra } from '../src/state/gra.ts';
 import { pogodaMeczu } from '../src/sim/club/finanse.ts';
@@ -26,6 +26,7 @@ for (const poziom of poziomy) {
     const g = (window as unknown as { __gra: typeof useGra }).__gra;
     await g.getState().zacznij(seed, { nazwa: 'Piorun', miejscowosc: 'Dolne Górki', barwy: { koszulka: '#1f6b3a', dodatek: '#ffffff', spodenki: '#ffffff', wzor: 'pasy' } });
     const s = structuredClone(g.getState().stan!);
+    s.wies = { stopien: 5, gasnie: false };
     s.sezon.tydzien = tydzien; s.samouczek = 99; s.zdarzenie = null;
     // Pełna widownia i mecz u siebie: najcięższy przypadek dla danego poziomu.
     const m = s.sezon.mecze.find((x) => x.kolejka === tydzien - 2 && (x.dom === s.klubGracza || x.gosc === s.klubGracza))!;
@@ -37,6 +38,23 @@ for (const poziom of poziomy) {
   }, [poziom, SNIEG ? sniezny(poziom) : `fps${poziom}`, SNIEG ? 11 : 3] as const);
   await p.waitForSelector('canvas');
   await p.waitForTimeout(1500);
+  await mierz(`stadion ${poziom}`, `fps-${poziom}`);
+}
+// Na końcu turniej w hali.
+await p.evaluate(() => {
+  const g = (window as unknown as { __gra: typeof useGra }).__gra;
+  const s = structuredClone(g.getState().stan!);
+  s.sezon.tydzien = 14; s.zdarzenie = null; s.ekrany = [];
+  g.setState({ stan: s, mecz: null, ekran: 'klub' });
+});
+await p.getByRole('button', { name: 'Zgłoś drużynę' }).click();
+await p.getByRole('button', { name: 'Gramy' }).click();
+await p.waitForSelector('.pokaz-hali canvas');
+await p.waitForTimeout(1500);
+await mierz('hala', 'fps-hala');
+await b.close();
+
+async function mierz(nazwa: string, plik: string): Promise<void> {
   const w = await p.evaluate(() => new Promise<{ fps: number; p99: number; opis: string }>((ok) => {
     const t: number[] = [];
     let o = performance.now();
@@ -49,7 +67,6 @@ for (const poziom of poziomy) {
     };
     requestAnimationFrame(f);
   }));
-  console.log(`stadion ${poziom}: średnio ${w.fps.toFixed(1)} FPS, 99. percentyl klatki ${w.p99.toFixed(1)} ms; ${w.opis}`);
-  await p.screenshot({ path: `zrzuty/fps-${poziom}.png` });
+  console.log(`${nazwa}: średnio ${w.fps.toFixed(1)} FPS, 99. percentyl klatki ${w.p99.toFixed(1)} ms; ${w.opis}`);
+  await p.screenshot({ path: `zrzuty/${plik}.png` });
 }
-await b.close();

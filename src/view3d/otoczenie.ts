@@ -1,6 +1,7 @@
 import { ROZBUDOWY } from '../config/klub.ts';
 import { BOISKO } from '../config/transmisja.ts';
 import { PORY } from '../config/widok3d.ts';
+import { MIEJSCA_WSI, type Wies } from '../sim/model/typy.ts';
 import type { Bryly } from './bryly.ts';
 
 export type Pora = keyof typeof PORY;
@@ -91,12 +92,17 @@ function dom(b: Bryly, x: number, z: number, sx: number, h: number, sz: number, 
 }
 
 /** Wieś wokół boiska: pola, droga, remiza, kościół, drzewa i parking. Od II ligi dochodzą bloki. */
-export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number): void {
+export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, wies: Wies | null): void {
   const p = PORY[pora];
   // Pola za północną linią. Leżą płasko i nie rzucają cienia, bo mają 6 cm wysokości.
   for (let i = -6; i <= 6; i++) for (let j = 0; j < 4; j++) b.dodaj(i * 44 + (j % 2) * 20, 0, -118 - j * 46, 42, 0.06 + r() * 0.05, 44, p.pole[Math.floor(r() * p.pole.length)]!);
-  b.dodaj(0, 0, -86, 620, 0.1, 7, '#8b8a84');
-  for (let i = -30; i < 30; i++) b.dodaj(i * 10, 0.1, -86, 4, 0.03, 0.25, '#e8e6d8');
+  const nrDrogi = MIEJSCA_WSI.indexOf('droga') + 1;
+  const asfalt = !wies || wies.stopien >= nrDrogi;
+  b.dodaj(0, 0, -86, 620, 0.1, 7, asfalt ? '#8b8a84' : '#a08a66');
+  if (asfalt) for (let i = -30; i < 30; i++) b.dodaj(i * 10, 0.1, -86, 4, 0.03, 0.25, '#e8e6d8');
+  // Koleiny i kałuże na gruntówce albo dziury w asfalcie, o który nikt nie dba.
+  if (!asfalt) for (const z of [-87.6, -84.6]) b.dodaj(0, 0.1, z, 620, 0.02, 0.7, '#8a7350');
+  if (!asfalt || (wies?.gasnie && wies.stopien === nrDrogi)) for (let i = 0; i < 26; i++) b.dodaj(-150 + i * 12 + (i % 3) * 3, 0.13, -84 - (i % 4) * 1.3, 2.4, 0.02, 1, asfalt ? '#4c4a46' : '#6f8291');
 
   // Remiza strażacka z wieżą i dwiema bramami.
   b.dodaj(-62, 0, -72, 20, 6.5, 11, '#d9d2c0').dodaj(-62, 6.5, -72, 21, 0.8, 12, '#a8321f').dodaj(-49.5, 0, -73, 5, 13, 5, '#d9d2c0').dodaj(-49.5, 13, -73, 5.8, 1.2, 5.8, '#a8321f');

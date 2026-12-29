@@ -3,7 +3,7 @@ import { WERSJA_ZAPISU } from '../sim/gra.ts';
 import { PYTANIA } from '../content/gazeta.ts';
 import { WATKI } from '../content/watki.ts';
 import { OSIAGNIECIA } from '../content/osiagniecia.ts';
-import { CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
 const int = z.number().int();
@@ -150,6 +150,18 @@ export const schematStanu = z.object({
     miejsce: z.enum(MIEJSCA_OBOZU), nacisk: z.enum(NACISKI_OBOZU), sparing: z.enum(SPARINGI), rok: int, pora: z.enum(['lato', 'zima']), byl: z.boolean(),
     sila: z.number(), regeneracja: z.number(), zostalo: id, relacja: z.array(z.string()),
   }).nullable(),
+  gadzety: z.record(z.string(), z.array(z.object({ co: z.enum(GADZETY_ID), zepsuty: z.boolean() }))), ostatniGadzet: int,
+  wies: z.object({ stopien: int.min(0).max(MIEJSCA_WSI.length), gasnie: z.boolean() }),
+  hala: z.object({
+    rok: int, runda: int.min(1).max(5), stan: z.enum(['trwa', 'koniec']), grupy: z.tuple([z.array(id), z.array(id)]), style: z.record(z.string(), z.enum(STYLE_HALI)),
+    mecze: z.array(z.object({ runda: int, grupa: druzyna.nullable(), a: id, b: id, wynik: para.nullable(), karne: para.optional() })),
+    piatka: z.array(id), styl: z.enum(STYLE_HALI), strzelcy: z.record(z.string(), id), osiagniete: int.min(0).max(3),
+    ostatni: z.object({
+      mecz: id, ludzie: z.tuple([z.array(id), z.array(id)]),
+      zagrania: z.array(z.object({ typ: z.enum(TYPY_ZAGRAN), s: id, d: druzyna, kto: id, do: id.optional(), z: id.optional(), udany: z.boolean().optional() })),
+    }).nullable(),
+  }).nullable(),
+  pucharyHali: z.array(z.object({ rok: int, klub: z.string() })),
   umowaSponsora: sponsor.nullable(), ofertySponsorow: z.array(sponsor),
   osiagniecia: z.array(z.object({ id: z.enum(Object.keys(OSIAGNIECIA) as [string, ...string[]]), rok: int })),
   afera: z.object({ slady: id, zgloszenia: id }),

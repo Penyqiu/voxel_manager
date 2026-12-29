@@ -9,6 +9,7 @@ import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, silaZawodnika } from '../m
 import type { Mecz, Poziom, Rola, StanGry, Umowa, Zakup, Zawodnik } from '../model/typy.ts';
 import { dodajDoKadry, ksieguj, mojaKadra, mojKlub, tydzienBezwzgledny, wiadomosc, zmienMorale } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
+import { nowaWies, premiaWsi } from './wies.ts';
 import { odejscieLidera } from './kapitan.ts';
 import { skalujKwote } from './finanse.ts';
 
@@ -31,6 +32,8 @@ export function noweOtoczenie(s: StanGry): void {
   s.kapitan = 0;
   s.watek = null;
   s.wyprawa = null;
+  s.wies = nowaWies(s);
+  s.hala = null;
 }
 
 /* ---------- Zaufanie zarządu ---------- */
@@ -133,7 +136,7 @@ export function zmienNastroj(s: StanGry, ile: number): void {
   s.kibice.nastroj = ogranicz(s.kibice.nastroj + ile, 0, 100);
 }
 export const mnoznikKibicow = (s: StanGry): number =>
-  KIBICE.frekwencja.od + ((KIBICE.frekwencja.do - KIBICE.frekwencja.od) * s.kibice.nastroj) / 100;
+  (KIBICE.frekwencja.od + ((KIBICE.frekwencja.do - KIBICE.frekwencja.od) * s.kibice.nastroj) / 100) * premiaWsi(s, 'kibice');
 /** Punkty siły u siebie: śpiew niesie, gwizdy ciążą. */
 export const doping = (s: StanGry): number =>
   s.kibice.nastroj >= KIBICE.doping.od ? KIBICE.doping.sila : s.kibice.nastroj <= KIBICE.gwizdy.od ? KIBICE.gwizdy.sila : 0;

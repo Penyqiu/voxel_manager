@@ -3,7 +3,7 @@ import { pogodaMeczu, stadionMeczowy, type Pogoda } from '../sim/club/finanse.ts
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
 import { strojeMeczowe } from '../sim/club/stroje.ts';
 import { NA_DRUZYNE } from '../sim/match/os.ts';
-import type { Barwy, Klub, Mecz, StanGry, StanMeczu, StanMurawy } from '../sim/model/typy.ts';
+import type { Barwy, Klub, Mecz, StanGry, StanMeczu, StanMurawy, Wies, Zawodnik } from '../sim/model/typy.ts';
 import { TRANSPARENTY } from '../content/sezon.ts';
 import { nazwaZawodnika } from '../sim/model/zawodnik.ts';
 import { skrot } from '../sim/rng/rng.ts';
@@ -31,6 +31,7 @@ export interface OprawaMeczu {
   zapasowe: boolean;
   murawa: StanMurawy;
   transparenty: string[];
+  wies: Wies | null;
 }
 export const budowaKlubu = (k: Klub): OprawaMeczu['budowa'] =>
   (k.budowa ? { cel: k.budowa.cel, postep: (k.budowa.razem - k.budowa.zostalo + 0.5) / k.budowa.razem } : null);
@@ -45,6 +46,8 @@ export function oprawaMeczu(s: StanGry, m: Mecz): OprawaMeczu {
     stadion: poziom, budowa, pora: poraRoku(s.sezon.tydzien), pogoda: pogodaMeczu(s, s.sezon.tydzien, m.dom),
     wieczor: poziom >= OSWIETLENIE && m.kolejka % 3 === 0, ...strojeMeczowe(barwyKlubu(s, dom), barwyKlubu(s, klub(s, m.gosc))),
     murawa: stanMurawy(s, s.sezon.tydzien, m.dom), transparenty: hasla(s, m),
+    // Wynajęty stadion stoi w innej miejscowości.
+    wies: m.dom === s.klubGracza && poziom === dom.stadion ? s.wies : null,
   };
 }
 
@@ -76,11 +79,12 @@ const BRAMKARZ: readonly Barwy[] = [
   { koszulka: '#ff9800', dodatek: '#5d3a00', spodenki: '#3e2723', wzor: 'gladkie' },
 ];
 
+export const wygladPilkarza = (z: Pick<Zawodnik, 'wyglad'>, barwy: Barwy, d: 0 | 1, bramkarz: boolean) => ({ barwy: bramkarz ? BRAMKARZ[d]! : barwy, ...z.wyglad, bramkarz });
+
 export function wygladLudzi(s: StanGry, st: StanMeczu, barwy: readonly [Barwy, Barwy]) {
   return ([0, 1] as const).flatMap((d) => Array.from({ length: NA_DRUZYNE }, (_, i) => {
     const zm = st.druzyny[d].zawodnicy[i];
     if (!zm) return null;
-    const bramkarz = zm.pozycja === 'BR';
-    return { barwy: bramkarz ? BRAMKARZ[d]! : barwy[d], ...s.zawodnicy[zm.id]!.wyglad, bramkarz };
+    return wygladPilkarza(s.zawodnicy[zm.id]!, barwy[d], d, zm.pozycja === 'BR');
   }));
 }

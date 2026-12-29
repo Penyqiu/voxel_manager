@@ -25,6 +25,7 @@ import { ile, opisTygodnia, POZYCJA, przeszkoda, tygodni, x1, zl } from '../form
 import { NazwaKlubu, Panel, Potwierdz } from '../wspolne.tsx';
 import { Odprawa, Sponsorzy } from '../warsztat.tsx';
 import { ObozPrzygotowawczy, PowracajacyRywal, Warunki } from '../sezon.tsx';
+import { WiesKlubu, ZaproszenieDoHali } from '../okolica.tsx';
 import { TabelaLigowa } from './Liga.tsx';
 
 const POGODA = { slonce: 'słonecznie', chmury: 'pochmurno', deszcz: 'deszcz', mgla: 'mgła', snieg: 'śnieg' };
@@ -171,6 +172,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
             </>
           )}
         </Panel>
+        <ZaproszenieDoHali s={s} />
         <ObozPrzygotowawczy s={s} />
         <Panel tytul="Sprawy do załatwienia">
           {lista.length ? <ul className="braki">{lista.map((b) => <li key={b.tekst} className={b.zle ? 'zle' : ''}>{b.zle && <b>Pilne: </b>}{b.tekst}</li>)}</ul> : <p className="cichy">Wszystko gra. Nawet kret się uspokoił.</p>}
@@ -179,6 +181,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
       <div className="kolumna waska">
         {s.scenariusz?.stan === 'trwa' && <Panel tytul={`Wyzwanie: ${SCENARIUSZE_TEKSTY[s.scenariusz.typ].nazwa}`}><p>{SCENARIUSZE_TEKSTY[s.scenariusz.typ].cel}</p><p className="cichy">{SCENARIUSZE_TEKSTY[s.scenariusz.typ].zasady}</p></Panel>}
         <Panel tytul="Zarząd" klasa="karteczka"><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
+        <WiesKlubu s={s} />
         <PowracajacyRywal s={s} m={m ?? null} />
         {derby && <Panel tytul="Rywal zza miedzy"><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>
           <p className="cichy">{seria < 0 ? 'Ostatnio górą byli oni, więc nasi wyjdą na boisko z zadrą.' : seria > 0 ? 'Ostatnio wygraliśmy my. Oni to pamiętają i będą groźniejsi.' : 'Derby mocniej zmieniają nastroje i reputację niż zwykły mecz.'}</p></Panel>}

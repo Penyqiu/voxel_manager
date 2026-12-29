@@ -1,4 +1,4 @@
-/** Próby kariery automatów: node scripts/kariery.ts [rozsadny|losowy|oba|trudnosci] [prób] */
+/** Próby kariery automatów: node scripts/kariery.ts [rozsadny|losowy|oba|trudnosci|spokojny|zwykly|twardy] [prób] */
 import { rownolegle } from './rownolegle.ts';
 import { TRUDNOSCI, type Trudnosc } from '../src/sim/model/typy.ts';
 import type { WynikProby, ZadanieProby } from './proby.ts';
@@ -6,8 +6,8 @@ import type { WynikProby, ZadanieProby } from './proby.ts';
 const kto = process.argv[2] ?? 'oba';
 const n = Number(process.argv[3] ?? 50);
 const t = performance.now();
-const trudnosci = kto === 'trudnosci';
-const gracze: string[] = trudnosci ? [...TRUDNOSCI] : kto === 'oba' ? ['rozsadny', 'losowy'] : [kto];
+const trudnosci = kto === 'trudnosci' || (TRUDNOSCI as readonly string[]).includes(kto);
+const gracze: string[] = kto === 'trudnosci' ? [...TRUDNOSCI] : kto === 'oba' ? ['rozsadny', 'losowy'] : [kto];
 const zadania = gracze.flatMap((gracz) => Array.from({ length: n }, (_, i) => (trudnosci
   ? { seed: `rozsadny${i}`, gracz: 'rozsadny' as const, sezony: 20, trudnosc: gracz as Trudnosc }
   : { seed: `${gracz}${i}`, gracz: gracz as ZadanieProby['gracz'], sezony: 20 })));

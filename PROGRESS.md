@@ -8,13 +8,14 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 
 | Co | Cel | Wynik |
 |---|---|---|
-| Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 117, 113, 100 |
+| Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 123 (stadion 0) i 104 (stadion 7), z pełną wsią. Stadion 5 dawniej 113 |
+| Turniej w hali 3D 1080p, Intel UHD | 60 FPS | średnio 156, 9 wywołań rysowania |
 | Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 240, 240 |
 | Wywołania rysowania | poniżej 100 | 19 |
 | Kolejka 40 meczów w workerze (Edge) | poniżej 1 s | mediana 16 ms, najdłuższa 37 ms |
 | Start do menu | poniżej 3 s | do 0,24 s, serwer lokalny |
-| Zapis po 10 sezonach | poniżej 10 MB | 1,60 MB |
-| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 10,3 i 11,4 MB |
+| Zapis po 10 sezonach | poniżej 10 MB | 1,61 MB |
+| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 10,5 i 11,6 MB |
 | Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, w tym dwa razy już w 9 |
 | Losowy automat w Ekstraklasie | poniżej 5% | 0 z 50 |
 | Utrzymanie beniaminka | 35-65% | 63,9% |
@@ -87,6 +88,20 @@ Zawodnik, który pasuje świetnie, daje 0,6-2,2 punktu, a niepasujący zwykle od
 - Zaśnieżone boisko na Intel UHD: 119 FPS na stadionie 0 i 99 na stadionie 7.
 - Naprawiona sprzedaż za granicę: gra latem potrafiła oddać własnych zawodników gracza bez pytania i bez wpisu w kasie.
 
+- Nowy wygląd w stylu nowoczesnego menedżera: ciemny pulpit, skrzynka z wiadomościami, gwiazdki, wykres cech. Zastąpił papier i boazerię. Kolory są na początku `src/ui/style.css`.
+- Karne i groźne wolne z wyborem gracza: liczby w `src/config/rzuty.ts`, teksty w `src/content/rzuty.ts`. Karne strzelane na ślepo wpadają w 73,4%, tak jak bez wyboru. Dobre czytanie rywala daje 78,3% przy naszym strzale i 68,0% przy strzale rywala. Pomiar: `node scripts/balans-rzutow.ts`.
+- Budżet na głupoty, wieś i turniej w hali: liczby w `src/config/okolica.ts`, teksty w `src/content/okolica.ts` i `src/content/hala.ts`. Zapis ma wersję 8, starsze przechodzą migrację.
+- Komplet sprzętu do szatni daje mniej niż jeden punkt siły. Pełna wieś daje 4% kibiców, 2% od sponsora i 5% do rozwoju juniorów. Finanse klubów w długim teście się nie zmieniły.
+- Oglądanie pięciu meczów w hali przy zwykłym tempie trwa poniżej pięciu minut.
+
+| Turniej w hali, klub B-klasy, 500 turniejów | odpadnięcie w grupie | zwycięstwo |
+|---|---|---|
+| losowa piątka i styl | 86% | 1% |
+| najlepsza piątka, losowy styl | 52% | 8% |
+| najlepsza piątka i styl pod rywala | 36% | 22% |
+
+- Z tą partią automat doszedł do Ekstraklasy w 14 z 14 karier na spokojnym i 14 z 14 na zwykłym. Na twardym zmierzono 40 karier: 39 z nich doszło, średnio po 15,1 sezonu, z 16 zwolnieniami i 20 spadkami. Bez sprzętu i hali (`PARTIA=0`) wychodzi też 39 z 40, po 15,9 sezonu. Twardy jest więc łatwiejszy niż w pierwszych pomiarach (10 z 14), ale nie przez tę partię. Automat gra bezbłędnie co tydzień, więc poziomu nie zmieniono przed testami z ludźmi.
+
 Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
 
 Tabela okrzyków jest sprzed drugiej partii nowości:
@@ -107,7 +122,11 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 
 ## Do sprawdzenia ręcznie
 
-- Czy nowy wygląd jest przytulny i czytelny na Twoim monitorze, także przy największym tekście.
+- Czy nowy ciemny wygląd jest czytelny na Twoim monitorze, także przy największym tekście.
+- Czy wybór przy karnych jest ciekawy, a nie zgadywany, i czy nie przerywa meczu za często.
+- Czy oglądanie meczu w hali bawi i czy style rywali są zrozumiałe.
+- Czy zmiany we wsi widać i czy tempo (najwyżej jedno miejsce na pół roku) nie jest za wolne.
+- Czy poziom twardy nie jest dla ludzi za łatwy.
 - Czy odprawa jest ciekawą decyzją, a nie obowiązkiem, i czy historie zawodników nie powtarzają się za często.
 - Gra na prawdziwym telefonie: wygoda dotyku, płynność meczu 3D i zużycie baterii. Testy szły tylko w Edge udającym telefon.
 - Czy powracający rywal i obozy bawią, a nie nużą po kilku sezonach.
@@ -120,4 +139,4 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 - Firefox i Safari. Testy szły tylko w Edge.
 
 **Znane błędy:** brak znanych.
-**Następny krok:** testy ręczne. Następna partia nowości jest opisana w rozdziale 18.1 PLAN.md. Nie zaczynaj jej bez wyraźnej prośby.
+**Następny krok:** testy ręczne. Partia z rozdziału 18.1 PLAN.md jest zrobiona. Bez terminu zostają edytory z 18.2. Nie zaczynaj ich bez wyraźnej prośby.

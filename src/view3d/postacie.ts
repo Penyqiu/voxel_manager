@@ -68,6 +68,9 @@ export class Postacie {
     kolory.forEach((c, j) => this.siatka.setColorAt(i * CZESCI + j, K.set(c)));
   }
 
+  /** Ten sam numer, inny człowiek. */
+  przebierz(i: number, w: Wyglad): void { this.koloruj(i, w); this.siatka.instanceColor!.needsUpdate = true; }
+
   /** Po cięciu montażowym nie liczymy prędkości ze skoku pozycji. */
   zapomnij(): void { this.px.fill(NaN); this.upadki.clear(); }
 

@@ -13,6 +13,7 @@ const IKONY: Partial<Record<Ekran | 'wyjscie' | 'wiecej', ReactNode>> = {
   liga: <><rect className="p" x="3" y="8" width="18" height="11" rx="2" /><rect x="3" y="8" width="18" height="11" rx="2" /><path d="m8 3 4 5 4-5M6 12h8M6 15h5M18 12v.1M18 15v.1M6 21v-2M18 21v-2" /></>,
   transfery: <><rect className="p" x="3" y="8" width="18" height="11" rx="2" /><rect x="3" y="8" width="18" height="11" rx="2" /><path d="M9 8V5h6v3M3 13h18M12 12v3" /></>,
   finanse: <><path className="p" d="M4 12q0-6 8-6 7 0 8 5l1 1v3l-2 1-2 3h-3v-2h-4v2H7l-1-3q-2-1-2-4" /><path d="M4 12q0-6 8-6 7 0 8 5l1 1v3l-2 1-2 3h-3v-2h-4v2H7l-1-3q-2-1-2-4ZM10 9h4M17 11v.1" /></>,
+  hala: <><path className="p" d="M3 10 12 4l9 6v10H3z" /><path d="M3 10 12 4l9 6v10H3zM8 20v-6h8v6M8 17h8" /></>,
   stadion: <><path className="p" d="M3 18V9l18-3v12z" /><path d="M3 18V9l18-3v12zM3 13l18-2M9 8v10M15 7v11M2 20h20" /></>,
   sztab: <><circle className="p" cx="9" cy="14" r="5.5" /><circle cx="9" cy="14" r="5.5" /><path d="m12 9 9-3v4l-6.5 2M9 14v.1M6 5V3M10 5l1-2" /></>,
   trener: <><path className="p" d="M4 14q0-8 8-8t8 8z" /><path d="M4 14q0-8 8-8t8 8zM2 14h20M12 6V4M8 18q4 3 8 0" /></>,

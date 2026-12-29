@@ -9,6 +9,9 @@ import { ZDARZENIA_NEMEZISA } from '../../content/sezon.ts';
 import { podniesNapiecie, stawka, zNemezisem } from '../season/nemezis.ts';
 import { hierarchia, kapitan, mianujKapitana } from '../club/kapitan.ts';
 import { ZDARZENIA, type Skutek, type Zdarzenie } from '../../content/zdarzenia.ts';
+import { ZDARZENIA_GADZETOW } from '../../content/okolica.ts';
+import { GADZETY } from '../../config/okolica.ts';
+import { dziala, mojeGadzety, zepsujGadzet } from '../club/gadzety.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, losNormalny, nowyRng, skrot, szansa, wybierzWazony, type Rng } from '../rng/rng.ts';
 import { dostepny, nazwaZawodnika, nowyZawodnik, silaZawodnika } from '../model/zawodnik.ts';
@@ -20,7 +23,7 @@ import { rozzlosc } from '../club/odwet.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
-const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA].map((z) => [z.id, z]));
+const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA, ...ZDARZENIA_GADZETOW].map((z) => [z.id, z]));
 const PULA: readonly Zdarzenie[] = [...ZDARZENIA, ...AFERY, ...POPKULTURA];
 
 export const definicja = (id: string): Zdarzenie => WSZYSTKIE.get(id)!;
@@ -64,6 +67,7 @@ export function pasuje(s: StanGry, z: Zdarzenie): boolean {
   if (w?.mecz && !m) return false;
   if (w?.mecz === 'dom' && m!.dom !== s.klubGracza) return false;
   if (w?.mecz === 'wyjazd' && m!.gosc !== s.klubGracza) return false;
+  if (w?.gadzet && !dziala(s, w.gadzet)) return false;
   if (w?.bezUmowy && s.umowa) return false;
   if (w?.derbyPrzedNami && !derbyPrzedNami(s)) return false;
   if (w?.miejsceWKadrze && mojKlub(s).kadra.length >= KADRA.maksimum) return false;
@@ -90,7 +94,11 @@ export function losujZdarzenie(s: StanGry): void {
   const rz = nowyRng(skrot(s.seed, 'zadanie', s.sezon.rok, t));
   if (t >= ZADANIA_ZARZADU.odTygodnia && szansa(rz, ZADANIA_ZARZADU.szansa) && ustaw(s, ZADANIA, rz)) return;
   const r = s.strumienie.zdarzenia;
-  if (szansa(r, Z.szansa)) ustaw(s, PULA, r);
+  if (!szansa(r, Z.szansa)) return;
+  // Sprzęt z szatni zastępuje czasem zwykłe zdarzenie, więc zakupy nie zwiększają ich liczby.
+  const rg = nowyRng(skrot(s.seed, 'szatniane', s.sezon.rok, t));
+  if (mojeGadzety(s).length && szansa(rg, GADZETY.zdarzenie) && ustaw(s, ZDARZENIA_GADZETOW, rg)) return;
+  ustaw(s, PULA, r);
 }
 
 /** Dalszy ciąg historii. Gdy bohater odszedł, historia się urywa. */
@@ -184,6 +192,12 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
     case 'mlodzi': for (const y of mojaKadra(s)) if (y.wiek <= 21) wzmocnij(y, x.ile); return;
     case 'leczenie': if (z?.kontuzja) z.kontuzja = Math.max(1, z.kontuzja - x.tygodnie); return;
     case 'opaska': if (z2) mianujKapitana(s, z2.id); return;
+    case 'psuje': { const g = a && definicja(a.id).warunek?.gadzet; if (g) zepsujGadzet(s, g); return; }
+    case 'klotnia':
+      if (!z || !z2 || s.relacje.some((r) => [r.a, r.b].includes(z.id) && [r.a, r.b].includes(z2.id))) return;
+      s.relacje.push({ a: z.id, b: z2.id, typ: 'klotnia' });
+      wiadomosc(s, `${nazwaZawodnika(z)} i ${nazwaZawodnika(z2)} przestali ze sobą rozmawiać.`, 'zla');
+      return;
     case 'slady': s.afera.slady++; return;
     case 'umorzenie': s.afera.slady = 0; return;
     case 'zgloszenie': s.afera.zgloszenia++; return;
@@ -265,6 +279,8 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
       case 'mlodzi': return `Siła młodych do 21 lat ${znak(x.ile)}`;
       case 'leczenie': return `Powrót szybciej o ${x.tygodnie} tyg.`;
       case 'opaska': return `Nowy kapitan: ${kto2}`;
+      case 'psuje': return 'Sprzęt się psuje';
+      case 'klotnia': return `Kłótnia: ${kto} i ${kto2}`;
       case 'slady': return 'Zostaje ślad: ryzyko śledztwa';
       case 'umorzenie': return 'Sprawa zamknięta';
       case 'zgloszenie': return '';

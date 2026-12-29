@@ -398,6 +398,7 @@ Zdarzenia są danymi: warunki, waga, wybory, skutki. Dodanie nowego nie wymaga z
 | Transfery | Lista, oferta, historia |
 | Finanse | Saldo, transakcje, prognoza do końca sezonu |
 | Stadion | Widok 3D, rozbudowa, postęp prac |
+| Turniej w hali | Wybór piątki i stylu, mecz 3D albo z góry, grupy i drabinka. Dostępny tylko w jednym zimowym tygodniu |
 | Ustawienia | Głośność, grafika, tempo meczu, rozmiar tekstu |
 
 **Zasady:** „Dalej” prowadzi do następnej wymaganej decyzji. Zablokowany przycisk mówi dlaczego. Nieodwracalne decyzje wymagają potwierdzenia. Całość da się obsłużyć klawiaturą, a kolor nigdy nie jest jedynym nośnikiem informacji. Przy podobnych barwach drużyn gość dostaje strój zapasowy. Minimalna szerokość okna: 1280 px.
@@ -608,7 +609,7 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Trening indywidualny: najwyżej dwie osoby naraz. Uczy nowej pozycji albo zadania, a kosztuje kondycję i część zwykłego rozwoju | przyjęte po wersji 1.0 |
 | Wyprawa skauta: jedna naraz, trzy kierunki, szanse widać przed wysłaniem | przyjęte po wersji 1.0 |
 | Sponsor: trzy umowy latem. Nierozstrzygnięty wybór kończy się zwykłą stałą umową. Różowe koszulki widać na ekranach i na boisku | przyjęte po wersji 1.0 |
-| Wygląd to kantorek trenera: papier, boazeria, cerata, firanka i proporczyki, wszystko w CSS i SVG. Telegazeta zostaje, ale w drewnianym telewizorze. Dochodzą dwa kroje pisma na licencji OFL (nagłówki i odręczne notatki), bo dotychczasowe wyglądały zbyt urzędowo | przyjęte po wersji 1.0 |
+| Wygląd to kantorek trenera: papier, boazeria, cerata, firanka i proporczyki, wszystko w CSS i SVG. Telegazeta zostaje, ale w drewnianym telewizorze. Dochodzą dwa kroje pisma na licencji OFL (nagłówki i odręczne notatki), bo dotychczasowe wyglądały zbyt urzędowo | zastąpione ciemnym pulpitem |
 | Twarz na ekranie ma te same kolory co postać na boisku, a mina zależy od morale | przyjęte po wersji 1.0 |
 | Sędzia i stan murawy liczą się tylko w meczach gracza, żeby nie zmieniać równowagi całego świata. Oba wynikają z seeda, więc widać je przed meczem | przyjęte po wersji 1.0 |
 | Ostrość gry to czwarty suwak. Twarda gra opłaca się przy pobłażliwym sędzim, a przy drobiazgowym szkodzi. Drużyny komputera grają zwyczajnie | przyjęte po wersji 1.0 |
@@ -617,7 +618,12 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Obóz: jeden na przerwę, latem i zimą. Darmowy wyjazd za remizę jest zawsze dostępny. Premia działa przez sześć kolejek | przyjęte po wersji 1.0 |
 | Układ na telefon włącza się poniżej 1200 px. Cztery główne ekrany są w dolnym pasku, a reszta pod „Więcej”. Szerokie tabele przewijają się w bok. Telefon zaczyna od niskiej grafiki | przyjęte po wersji 1.0 |
 | Gra jest publikowana na GitHub Pages z gałęzi `main`, automatycznie i dopiero po przejściu testów | przyjęte po wersji 1.0 |
-| Następna partia to karne i wolne z wyborem gracza, wieś, turniej w hali i budżet na głupoty. Karne są wyborem, a nie zręcznością, więc sterowanie zawodnikami nadal jest poza zakresem | zaplanowane, opis w 18.1 |
+| Karne i groźne wolne są wyborem, a nie zręcznością, więc sterowanie zawodnikami nadal jest poza zakresem. Bez odpowiedzi strzał liczy się jak dawniej | przyjęte po wersji 1.0 |
+| Wygląd to ciemny pulpit w stylu nowoczesnych menedżerów piłkarskich: granat i fiolet, menu z boku, skrzynka z wiadomościami, gwiazdki i wykres cech. Zastępuje kantorek i telegazetę. Układ i grafika są własne, bez cudzych znaków i nazw | przyjęte po wersji 1.0 |
+| Zakupy do szatni: jeden na cztery tygodnie, należą do klubu. Zdarzenia ze sprzętem zastępują zwykłe, zamiast się do nich dokładać, żeby nie było ich więcej niż dotąd | przyjęte po wersji 1.0 |
+| Wieś ma pięć miejsc w stałej kolejności. Przegląd jest dwa razy w roku i zmienia najwyżej jedno miejsce. W dół idzie w dwóch krokach: najpierw miejsce niszczeje, a znika pół roku później. Na wynajętym stadionie wsi nie widać, bo stoi gdzie indziej | przyjęte po wersji 1.0 |
+| Turniej w hali jest w jedynym zimowym tygodniu bez pucharu gminnego. Mecz liczy się od razu, a scena 3D tylko go odtwarza. Style ogrywają się w kółko, a styl rywala widać dopiero po jego pierwszym meczu. Juniorzy mogą grać i nie łapią urazów | przyjęte po wersji 1.0 |
+| Niedograny turniej kończy kapitan. Bez zgłoszenia nic się nie dzieje | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -628,9 +634,11 @@ Zrobione później: uczący się rywale, odprawa, kapitan i hierarchia, historie
 
 Zrobione jeszcze później: sędziowie z charakterem, stan murawy i pory roku na boisku, transparenty kibiców, powracający rywal, obozy przygotowawcze i wersja na telefon.
 
-### 18.1 Następna partia: zaplanowana, nierozpoczęta
+Ostatnio: ciemny wygląd menedżera, karne i wolne z wyborem, budżet na głupoty, wieś i turniej w hali.
 
-Wybrane przez właściciela projektu. Praca rusza dopiero na jego znak. Szczegóły poniżej są propozycją do sprawdzenia w pomiarach.
+### 18.1 Partia z karnymi, wsią, halą i budżetem na głupoty: zrobiona
+
+Wybrane przez właściciela projektu. Poniżej założenia, a wyniki pomiarów są w PROGRESS.md.
 
 Kolejność: 1. karne i wolne, 2. budżet na głupoty, 3. wieś, 4. hala. Wieś korzysta z wydatków, a hala jest największa i najmniej zależy od reszty.
 

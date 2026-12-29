@@ -68,7 +68,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     return frekwencja(d, { mnoznik: jestDerby(s, m) ? DERBY.frekwencja : 1, miejsce: miejsceKlubu(s, d.id), miejsceRywala: miejsceKlubu(s, m.gosc), pogoda: oprawa.pogoda });
   }, [s, m, oprawa]);
   const opcje = useMemo(() => ({
-    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, wieczor: oprawa.wieczor, murawa: oprawa.murawa, transparenty: oprawa.transparenty, widzow,
+    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, wieczor: oprawa.wieczor, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow,
     barwyGospodarza: klub(s, m.dom).barwy, ludzie: wygladLudzi(s, t.stan, oprawa.barwy), jakosc: u.grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
   }), [oprawa, widzow, s, m, t, u.grafika]);
 

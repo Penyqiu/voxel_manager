@@ -7,6 +7,7 @@ import { losInt, losNormalny, nowyRng, skrot, wybierz, type Rng } from '../rng/r
 import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, silaZawodnika } from '../model/zawodnik.ts';
 import type { Klub, Pozycja, RodzajTreningu, StanGry, Zawodnik } from '../model/typy.ts';
 import { dodajDoKadry, ksieguj, mojKlub, pelnaNazwa, wiadomosc, zmienMorale } from '../stan.ts';
+import { premiaWsi } from './wies.ts';
 import { rozwinZawodnika } from './trening.ts';
 import { wartosc } from './transfery.ts';
 
@@ -32,7 +33,7 @@ export function pierwszaAkademia(s: StanGry): void {
 const PLAN: Record<Pozycja, RodzajTreningu> = { BR: 'obrona', OB: 'obrona', PO: 'technika', NA: 'atak' };
 
 export function tydzienAkademii(s: StanGry): void {
-  const tempo = (s.trener.umiejetnosci.includes('wychowawca') ? TRENER.wychowawca : 1) * (s.portfel.zakupy.includes('dom') ? PORTFEL.juniorzy : 1);
+  const tempo = (s.trener.umiejetnosci.includes('wychowawca') ? TRENER.wychowawca : 1) * (s.portfel.zakupy.includes('dom') ? PORTFEL.juniorzy : 1) * premiaWsi(s, 'juniorzy');
   for (const z of s.akademia) {
     rozwinZawodnika(z, PLAN[z.pozycja], s.podOpieka.includes(z.id) ? 90 : 0, true, tempo);
     z.trend = [...(z.trend ?? []), silaZawodnika(z)].slice(-7);

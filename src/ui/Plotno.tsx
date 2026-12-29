@@ -3,23 +3,26 @@ import { Scena, type KlatkaWidoku, type OpcjeSceny } from '../view3d/scena.ts';
 
 export interface Pomiar { fps: number; najgorsza: number; wywolania: number; trojkaty: number }
 
+interface Rysowana<K> { rozmiar(szer: number, wys: number): void; rysuj(dt: number, k: K | null): void; staty(): { wywolania: number; trojkaty: number }; zwolnij(): void }
+interface Wlasciwosci<O, K, S extends Rysowana<K>> {
+  opcje: O; klatka: (dt: number, s: S) => K | null; scenaRef?: RefObject<S | null>;
+  naBlad: () => void; pomiar?: (p: Pomiar) => void; opis: string;
+}
+
 /**
- * Płótno sceny 3D. Scena powstaje raz na zamontowanie i zwalnia pamięć przy wyjściu.
+ * Płótno dowolnej sceny 3D. Scena powstaje raz na zamontowanie i zwalnia pamięć przy wyjściu.
  * `klatka` dostaje czas od poprzedniej klatki i zwraca to, co ma być na boisku.
  */
-export function Plotno({ opcje, klatka, scenaRef, naBlad, pomiar, opis }: {
-  opcje: OpcjeSceny; klatka: (dt: number, s: Scena) => KlatkaWidoku | null; scenaRef?: RefObject<Scena | null>;
-  naBlad: () => void; pomiar?: (p: Pomiar) => void; opis: string;
-}) {
+export function PlotnoSceny<O, K, S extends Rysowana<K>>({ tworz, opcje, klatka, scenaRef, naBlad, pomiar, opis }: Wlasciwosci<O, K, S> & { tworz: (c: HTMLCanvasElement, o: O) => S }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const co = useRef({ klatka, naBlad, pomiar });
-  useEffect(() => { co.current = { klatka, naBlad, pomiar }; });
+  const co = useRef({ klatka, naBlad, pomiar, tworz });
+  useEffect(() => { co.current = { klatka, naBlad, pomiar, tworz }; });
   const klucz = JSON.stringify(opcje);
   useEffect(() => {
     const c = canvas.current!;
-    let s: Scena;
+    let s: S;
     try {
-      s = new Scena(c, JSON.parse(klucz) as OpcjeSceny);
+      s = co.current.tworz(c, JSON.parse(klucz) as O);
     } catch (e) {
       console.warn('Widok 3D niedostępny:', e instanceof Error ? e.message : e);
       co.current.naBlad();
@@ -62,3 +65,7 @@ export function Plotno({ opcje, klatka, scenaRef, naBlad, pomiar, opis }: {
   }, [klucz, scenaRef]);
   return <canvas key={klucz} ref={canvas} role="img" aria-label={opis} />;
 }
+
+const boisko = (c: HTMLCanvasElement, o: OpcjeSceny): Scena => new Scena(c, o);
+/** Mecz i stadion. */
+export const Plotno = (p: Wlasciwosci<OpcjeSceny, KlatkaWidoku, Scena>) => <PlotnoSceny tworz={boisko} {...p} />;

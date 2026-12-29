@@ -7,6 +7,7 @@ export const OSIAGNIECIA = {
   derby: { nazwa: 'Król miedzy', opis: 'Wygraj trzy razy z rzędu derby z tym samym rywalem.' },
   nemezis: { nazwa: 'Kto się śmieje ostatni', opis: 'Pokonaj pięć razy trenera, który wciąż wraca.' },
   puchar: { nazwa: 'Puchar na lodówce', opis: 'Zdobądź puchar gminny.' },
+  hala: { nazwa: 'Król parkietu', opis: 'Wygraj zimowy turniej w hali.' },
   awans: { nazwa: 'W górę', opis: 'Awansuj do wyższej ligi.' },
   oszczedny: { nazwa: 'Bez grosza na transfery', opis: 'Awansuj w sezonie, w którym nie sprowadzisz żadnego zawodnika.' },
   piecioro: { nazwa: 'Swoi ludzie', opis: 'Awansuj z co najmniej pięcioma wychowankami w jedenastce.' },
