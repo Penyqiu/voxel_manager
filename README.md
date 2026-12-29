@@ -27,7 +27,7 @@ Do pracy nad kodem zamiast dwóch ostatnich poleceń użyj `npm run dev`.
 | S | pominięcie powtórki lub spokojnego fragmentu |
 | K | kamera |
 
-Okrzyki z ławki są nad paskiem sterowania. W przerwie, w kluczowych chwilach i przy karnych gra staje i czeka na decyzję.
+Okrzyki z ławki oraz rozmowy z sędzią i ławką rywala są nad paskiem sterowania. W przerwie, w kluczowych chwilach i przy karnych gra staje i czeka na decyzję.
 Resztę gry obsługuje się myszą albo klawiszami Tab i Enter.
 
 Na telefonie i tablecie menu jest na dole ekranu, a paski z okrzykami i sterowaniem meczem przewija się palcem w bok. Skład zmieniasz, dotykając dwóch miejsc po kolei.
@@ -58,9 +58,10 @@ Uruchamiane przez `node scripts/<nazwa>.ts`:
 - `balans-sezonu`: ostrość gry przy każdym sędzim i styl gry na każdej murawie,
 - `balans-rzutow`: karne i wolne na ślepo i z czytaniem rywala,
 - `balans-hali`: ile daje dobór piątki i stylu w turnieju w hali,
+- `balans-zarzadu`: rozmowy przy ławce, stół negocjacji i diagnozy po porażce,
 - `ligi`: podgląd wygenerowanego świata,
 - `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,
-- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`, `zrzuty-kariera`, `zrzuty-warsztat`, `zrzuty-sezonu`, `zrzuty-telefon`, `zrzuty-biurko`, `zrzuty-karne`, `zrzuty-okolicy`: zrzuty ekranu do folderu `zrzuty/`.
+- `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`, `zrzuty-kariera`, `zrzuty-warsztat`, `zrzuty-sezonu`, `zrzuty-telefon`, `zrzuty-biurko`, `zrzuty-karne`, `zrzuty-okolicy`, `zrzuty-oprawy`, `zrzuty-zarzadu`: zrzuty ekranu do folderu `zrzuty/`.
 
 ## Publikacja
 

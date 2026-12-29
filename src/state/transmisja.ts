@@ -1,14 +1,14 @@
 import { TRANSMISJA } from '../config/transmisja.ts';
 import { interpoluj, klatkiFazy, LUDZI, nowaOs, ustawkaRzutu, wejscieDruzyn, type OsFazy, type StanOsi } from '../sim/match/os.ts';
 import { MECZ } from '../config/mecz.ts';
-import { krokMeczu, rzutPrzedNami, sprawdzOkrzyk, sprawdzZmiane } from '../sim/match/silnik.ts';
+import { krokMeczu, rzutPrzedNami, sprawdzOkrzyk, sprawdzRozmowe, sprawdzZmiane } from '../sim/match/silnik.ts';
 import type { CzekaRzut } from '../sim/match/rzuty.ts';
 import { RZUTY } from '../config/rzuty.ts';
 import type { DecyzjaMeczu, Moment, OpisFazy, PrzebiegMeczu, StanMeczu, StatyDruzyny, Ton, ZdarzenieMeczu } from '../sim/model/typy.ts';
 
 const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo']);
 
-const SPOKOJNE = new Set(['faul', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa', 'moment']);
+const SPOKOJNE = new Set(['faul', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa', 'lawka', 'moment']);
 
 export interface WidokTransmisji {
   ludzie: Float32Array;
@@ -118,7 +118,7 @@ export class Transmisja {
   }
 
   private nastepnaFaza(): void {
-    if (this.zSzatnia && !this.poPrzerwie && !this.stan.koniec && this.stan.sekunda >= MECZ.sekund / 2) {
+    if (this.zSzatnia && !this.stan.lawka?.wyrzucony && !this.poPrzerwie && !this.stan.koniec && this.stan.sekunda >= MECZ.sekund / 2) {
       this.szatnia = true;
       this.wersja++;
       return;
@@ -330,6 +330,11 @@ export class Transmisja {
       if (this.decyzje.some((x) => x.faza === this.fazaDecyzji && x.okrzyk)) return 'Drużyna już to słyszała.';
       const blad = sprawdzOkrzyk(this.stan.druzyny[this.strona], this.stan.sekunda);
       if (blad) return { brak: 'Głos już zdarty: nie masz więcej okrzyków w tym meczu.', trwa: 'Poprzedni okrzyk jeszcze działa.', zaWczesnie: 'Drużyna musi odetchnąć. Spróbuj za kilka minut.' }[blad];
+    }
+    if (d.lawka) {
+      if (this.decyzje.some((x) => x.faza === this.fazaDecyzji && x.lawka)) return 'Jedna rozmowa naraz.';
+      const blad = sprawdzRozmowe(this.stan);
+      if (blad) return { brak: 'Sędzia nie chce już z Tobą rozmawiać.', trybuny: 'Z trybun nikt Cię nie usłyszy.', zaWczesnie: 'Dopiero co rozmawialiście. Odczekaj kilka minut.' }[blad];
     }
     this.decyzje.push({ faza: this.fazaDecyzji, ...d });
     this.wersja++;

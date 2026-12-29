@@ -34,10 +34,11 @@ import { Herb } from '../herb.tsx';
 import { Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
 import { Buzia } from '../obrazki.tsx';
+import { LawkaTrenera } from '../zarzad.tsx';
 import { Porownanie } from './Raport.tsx';
 import { Suwaki } from './Taktyka.tsx';
 
-const IKONA: Partial<Record<ZdarzenieMeczu['typ'], string>> = { gol: 'GOL', zolta: 'ŻÓŁTA', czerwona: 'CZERWONA', kontuzja: 'URAZ', zmiana: 'ZMIANA', karny: 'KARNY', okrzyk: 'ŁAWKA', rozmowa: 'SZATNIA', moment: 'DECYZJA', karnyGol: 'TRAFIONY', karnyPudlo: 'NIETRAFIONY' };
+const IKONA: Partial<Record<ZdarzenieMeczu['typ'], string>> = { gol: 'GOL', zolta: 'ŻÓŁTA', czerwona: 'CZERWONA', kontuzja: 'URAZ', zmiana: 'ZMIANA', karny: 'KARNY', okrzyk: 'ŁAWKA', lawka: 'ŁAWKA', rozmowa: 'SZATNIA', moment: 'DECYZJA', karnyGol: 'TRAFIONY', karnyPudlo: 'NIETRAFIONY' };
 
 function zagraj(z: ZdarzenieMeczu, ja: 0 | 1): void {
   if (z.typ === 'gol' || z.typ === 'karnyGol') { dzwiek.siatka(); dzwiek.tlumEmocje(z.druzyna === ja ? 1 : 0.6, 4); } else if (z.typ === 'obrona' || z.typ === 'pudlo' || z.typ === 'karnyPudlo') dzwiek.tlumEmocje(0.45, 1.2);
@@ -169,6 +170,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
           {OKRZYKI.map((o) => <button type="button" key={o} title={OPIS_OKRZYKU[o].opis} aria-pressed={okrzyk?.typ === o || czekaOkrzyk === o} disabled={t.koniec || t.stan.seria !== null || zostaloOkrzykow <= 0} onClick={() => { const blad = t.zdecyduj({ okrzyk: o }); if (blad) useGra.getState().powiedz(blad, 'zly'); odswiez((n) => n + 1); }}>{OPIS_OKRZYKU[o].nazwa}</button>)}
           <small>{okrzyk ? `Działa „${OPIS_OKRZYKU[okrzyk.typ].nazwa}” do ${minuta(okrzyk.do)}. minuty.` : czekaOkrzyk ? 'Drużyna usłyszy to w następnej akcji.' : 'Każdy działa 10 minut i ma swój koszt.'}</small>
         </div>
+        <LawkaTrenera t={t} odswiez={() => odswiez((n) => n + 1)} />
         <div className="sterowanie" role="toolbar" aria-label="Sterowanie meczem">
           <button type="button" onClick={() => pauza(!t.pauza)} disabled={t.koniec}>{t.pauza ? 'Wznów' : 'Pauza'}</button>
           <Zakladki nazwa="Tempo" opcje={TRANSMISJA.predkosci.map((x) => [x, `x${x}`] as const)} wybrana={t.predkosc as 1 | 2 | 4} ustaw={tempo} />

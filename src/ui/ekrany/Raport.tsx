@@ -11,6 +11,7 @@ import { liczba, x1, zlZnak } from '../format.ts';
 import { Herb } from '../herb.tsx';
 import { Konfetti } from '../konfetti.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
+import { AnalizaPorazki } from '../zarzad.tsx';
 import { Panel, ZnakPozycji } from '../wspolne.tsx';
 
 /** Porównanie dwóch drużyn: liczby po bokach, w środku proporcja. */
@@ -69,6 +70,7 @@ export function Raport({ s }: { s: StanGry }) {
         <Panel tytul={roznica > 0 ? 'Dlaczego wygraliśmy' : roznica < 0 ? 'Dlaczego przegraliśmy' : 'Skąd ten remis'} klasa="przyczyny">
           <ol>{r.przyczyny.map((p, i) => <li key={i} className={p.wplyw > 0 ? 'na-plus' : p.wplyw < 0 ? 'na-minus' : ''}><b>{p.wplyw > 0 ? 'Na plus' : p.wplyw < 0 ? 'Na minus' : 'Dane'}</b>{p.tekst}</li>)}{r.odprawa && <li className={r.odprawa.trafiona ? 'na-plus' : 'na-minus'}><b>{r.odprawa.trafiona ? 'Na plus' : 'Na minus'}</b>Odprawa „{OPIS_ODPRAWY[r.odprawa.typ].nazwa}”: {r.odprawa.trafiona ? 'plan trafił w ich słaby punkt.' : 'plan był chybiony, rywal miał słabość gdzie indziej.'}</li>}</ol>
         </Panel>
+        <AnalizaPorazki s={s} />
         {r.przebieg && <Panel tytul="Kto kiedy przeważał"><PrzebiegPrzewagi p={r.przebieg} kto={[dom.nazwa, gosc.nazwa]} gole={r.gole} /></Panel>}
         <Panel tytul="Statystyki"><Porownanie staty={r.staty} /></Panel>
         <Panel tytul={`Finanse ${r.europa ? 'meczu' : 'tygodnia'}: ${zlZnak(kasa)}`}><table className="dane"><tbody>{r.finanse.map((f, i) => <tr key={i}><td>{f.opis}</td><td className="kwota">{zlZnak(f.kwota)}</td></tr>)}</tbody></table></Panel>

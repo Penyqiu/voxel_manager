@@ -6,6 +6,8 @@ import { poOfercie } from '../season/nemezis.ts';
 import { rozliczKlauzule } from './wypozyczenia.ts';
 import { ma, maWSztabie, pozegnanie } from './otoczenie.ts';
 import { LIGI } from '../../config/ligi.ts';
+import { STOL } from '../../config/zarzad.ts';
+import { mnoznikStolu } from './stol.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { ogranicz, okraglaKwota } from '../liczby.ts';
 import { los, losInt, losNormalny, losZakres, nowyRng, potasuj, skrot, szansa, wybierz, type Rng } from '../rng/rng.ts';
@@ -40,7 +42,7 @@ export function cenaKlubu(s: StanGry, z: Zawodnik): number {
   const k = klub(s, z.klubId);
   const x = skrot(s.seed, 'cena', z.id, s.sezon.rok) / 4294967296;
   const kluczowy = silaZawodnika(z) > LIGI[k.poziom].sila + 5 ? T.chciwoscKluczowy : 1;
-  return okraglaKwota(wartosc(z, k.poziom, s.sezon.rok) * (T.chciwosc[0] + (T.chciwosc[1] - T.chciwosc[0]) * x) * kluczowy);
+  return okraglaKwota(wartosc(z, k.poziom, s.sezon.rok) * (T.chciwosc[0] + (T.chciwosc[1] - T.chciwosc[0]) * x) * kluczowy * mnoznikStolu(s, z.id));
 }
 
 /** Wyzwanie z samymi wychowankami zamyka drogę do klubu wszystkim obcym. */
@@ -65,7 +67,9 @@ export function oczekiwania(s: StanGry, z: Zawodnik, obietnica: boolean): number
   const gwiazda = 1 + Math.max(0, sila - LIGI[k.poziom].sila) * T.dodatekZaGwiazde;
   const ulga = (obietnica ? T.obietnica : 1) * (k.stadion >= SZATNIA ? T.szatnia : 1) * negocjator(s);
   const baza = jestZawodowa(k.poziom) ? pensjaRynkowa(sila, k.poziom) : wartosc(z, k.poziom, s.sezon.rok) * T.podpis;
-  return okraglaKwota(baza * gwiazda * ulga);
+  // W ligach z kontraktami przy stole siedzi też agent, więc część ustaleń dotyczy pensji.
+  const agent = jestZawodowa(k.poziom) ? 1 - Math.max(0, 1 - mnoznikStolu(s, z.id)) * STOL.agent : 1;
+  return okraglaKwota(baza * gwiazda * ulga * agent);
 }
 
 export interface Odpowiedz {
@@ -134,6 +138,7 @@ export function zlozOferte(s: StanGry, o: WarunkiOferty): { blad: string } | Odp
   zmienMorale(z, 60 - z.morale);
   s.lista = s.lista.filter((id) => id !== z.id);
   delete s.wiedza[z.id];
+  delete s.stoly[z.id];
   wpis(s, z, stary ? pelnaNazwa(stary) : 'wolny', pelnaNazwa(k), o.kwota);
   return odp;
 }

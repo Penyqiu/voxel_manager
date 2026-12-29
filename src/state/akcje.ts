@@ -13,7 +13,7 @@ import { TRENING } from '../config/zawodnicy.ts';
 import { ZADANIA } from '../config/zadania.ts';
 import { zacznijBudowe } from '../sim/club/stadion.ts';
 import { zakresCeny } from '../sim/club/finanse.ts';
-import { odpowiedzNaOferteZa, przedluzKontrakt, WYPOZYCZONY, zlozOferte, zwolnij, type Klauzula, type Odpowiedz, type WarunkiOferty } from '../sim/club/transfery.ts';
+import { odpowiedzNaOferteZa, przedluzKontrakt, WYPOZYCZONY, zakazTransferow, zlozOferte, zwolnij, type Klauzula, type Odpowiedz, type WarunkiOferty } from '../sim/club/transfery.ts';
 import { wybierzSklad } from '../sim/ai/sklad.ts';
 import { rozstrzygnij } from '../sim/events/zdarzenia.ts';
 import { przyjmijPrace, wybierzKlub } from '../sim/gra.ts';
@@ -21,8 +21,13 @@ import { odrzucOfertePracy } from '../sim/club/praca.ts';
 import { oddajNaOgranie, wypozycz } from '../sim/club/wypozyczenia.ts';
 import { jedzNaOboz } from '../sim/club/oboz.ts';
 import { kupGadzet, naprawGadzet } from '../sim/club/gadzety.ts';
+import { postawDiagnoze } from '../sim/club/analiza.ts';
+import { ustawOrganizacje } from '../sim/club/organizacja.ts';
+import { poprzyjKandydata } from '../sim/club/prezes.ts';
+import { objawienieDoKadry, ustawRezerwy } from '../sim/club/rezerwy.ts';
+import { ruchPrzyStole } from '../sim/club/stol.ts';
 import { meczHali, zapiszNaHale } from '../sim/season/hala.ts';
-import { FORMACJE, type Gadzet, type StylHali, type PlanObozu, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
+import { FORMACJE, type Gadzet, type StylHali, type PlanObozu, type Diagnoza, type KtoWRezerwach, type Organizacja, type RuchPrzyStole, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
 import { rozegrajTydzien, wezPozyczke } from '../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../sim/stan.ts';
 
@@ -59,6 +64,12 @@ export type Akcja =
   | { typ: 'jedzNaOboz'; plan: PlanObozu }
   | { typ: 'kupGadzet' | 'naprawGadzet'; gadzet: Gadzet }
   | { typ: 'zapiszNaHale' }
+  | { typ: 'poprzyjKandydata'; kandydat: number | null }
+  | { typ: 'ruchPrzyStole'; zawodnik: number; ruch: RuchPrzyStole | 'wstan' }
+  | { typ: 'ustawRezerwy'; aktywne: boolean; kto: KtoWRezerwach }
+  | { typ: 'objawienieDoKadry'; biore: boolean }
+  | { typ: 'ustawOrganizacje'; zmiana: Partial<Pick<Organizacja, 'catering' | 'ochrona' | 'atrakcja'>> }
+  | { typ: 'postawDiagnoze'; diagnoza: Diagnoza }
   | { typ: 'meczHali'; piatka: number[]; styl: StylHali }
   | { typ: 'rozbudujStadion' }
   | { typ: 'wezPozyczke' }
@@ -161,6 +172,12 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'jedzNaOboz': return jako(jedzNaOboz(s, a.plan));
     case 'kupGadzet': return jako(kupGadzet(s, a.gadzet));
     case 'naprawGadzet': return jako(naprawGadzet(s, a.gadzet));
+    case 'poprzyjKandydata': return jako(poprzyjKandydata(s, a.kandydat));
+    case 'ruchPrzyStole': return zakazTransferow(s) ? jako('W tym wyzwaniu grasz samymi wychowankami.') : jako(ruchPrzyStole(s, a.zawodnik, a.ruch));
+    case 'ustawRezerwy': return jako(ustawRezerwy(s, a.aktywne, a.kto));
+    case 'objawienieDoKadry': return jako(objawienieDoKadry(s, a.biore));
+    case 'ustawOrganizacje': return jako(ustawOrganizacje(s, a.zmiana));
+    case 'postawDiagnoze': return jako(postawDiagnoze(s, a.diagnoza));
     case 'zapiszNaHale': return jako(zapiszNaHale(s));
     case 'meczHali': return jako(meczHali(s, a.piatka, a.styl));
     case 'odpowiedzPrasie': return jako(odpowiedzPrasie(s, a.wybor));

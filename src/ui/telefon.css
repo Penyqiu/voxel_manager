@@ -96,7 +96,7 @@
   .plakietka { top: auto; bottom: auto; right: .5rem; margin-top: 3.2rem; font-size: .95rem; padding: .35rem .6rem; } .wynajem, .fps { top: 3.2rem; left: .5rem; font-size: .8rem; max-width: 55%; } .fps { top: 5.4rem; }
   .szatnia { padding: .9rem; } .szatnia h2 { font-size: 1.35rem; } .szatnia .opowiesc { font-size: 1rem; }
   .przelom { padding: 2.6rem .7rem 1rem; } .przelom article { width: 100%; padding: 1.3rem 1rem; } .przelom h1, .przelom.mistrzostwo h1 { font-size: 2.6rem; }
-  .okno, .okno.szerokie { width: 96vw; max-width: 96vw; max-height: 92dvh; } .okno-srodek { padding: .9rem .9rem 1.1rem; } .okno h2 { font-size: 1.4rem; }
+  .okno, .okno.szerokie { width: 96vw; max-width: 96vw; max-height: 92dvh; } .okno-srodek { padding: .9rem .9rem 1.1rem; } .okno-srodek > header { margin-inline: -.9rem; padding-inline: .9rem; } .okno h2 { font-size: 1.4rem; }
   .cechy th { width: auto; } .cechy .skala { min-width: 2.5rem; } .rozbudowy li > div { gap: .6rem; }
 }
 

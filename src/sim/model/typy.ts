@@ -522,7 +522,51 @@ export interface TurniejHali {
   ostatni: { mecz: number; ludzie: [number[], number[]]; zagrania: Zagranie[] } | null;
 }
 
+/* ---------- Prezes, stół, rezerwy, organizacja, ławka, analiza ---------- */
+
+export const TYPY_PREZESOW = ['wujek', 'skapy', 'wizjoner', 'kibic', 'handlowiec'] as const;
+export type TypPrezesa = (typeof TYPY_PREZESOW)[number];
+export interface Prezes { nazwa: string; typ: TypPrezesa; /** Rok pierwszego sezonu kadencji. */ od: number }
+export interface Wybory { kandydaci: { nazwa: string; typ: TypPrezesa }[]; poparcie: number | null }
+
+export type TypRozmowcy = 'twardy' | 'sentymentalny' | 'niecierpliwy' | 'chytry';
+export const RUCHY = ['konkret', 'blef', 'dodatek'] as const;
+export type RuchPrzyStole = (typeof RUCHY)[number];
+/** Rozmowa o zawodniku. Ustalony mnożnik ceny obowiązuje do końca sezonu. */
+export interface Stol { mnoznik: number; cierpliwosc: number; stan: 'trwa' | 'koniec' | 'zerwany'; log: { ruch: RuchPrzyStole | 'wstan'; udany: boolean }[] }
+
+export const KTO_W_REZERWACH = ['mlodzi', 'rezerwowi', 'wracajacy'] as const;
+export type KtoWRezerwach = (typeof KTO_W_REZERWACH)[number];
+export interface Rezerwy {
+  aktywne: boolean;
+  kto: KtoWRezerwach;
+  /** Mecze, punkty, gole strzelone i stracone. Pierwsza pozycja to my. */
+  tabela: [number, number, number, number][];
+  ostatni: { rywal: number; wynik: [number, number]; strzelcy: string[] } | null;
+  /** Miejscowy, który dobija się do pierwszej kadry. */
+  objawienie: Zawodnik | null;
+}
+
+export const ATRAKCJE = ['brak', 'loteria', 'gosc', 'orkiestra'] as const;
+export type Atrakcja = (typeof ATRAKCJE)[number];
+export type Obsluga = 0 | 1 | 2;
+export interface Organizacja { catering: Obsluga; ochrona: Obsluga; atrakcja: Atrakcja; ostatnia: Atrakcja }
+
+export type RozmowaLawki = 'protest' | 'spokoj' | 'prowokacja';
+
+export const DIAGNOZY = ['koncowka', 'srodek', 'skutecznosc', 'obrona', 'dyscyplina', 'pech'] as const;
+export type Diagnoza = (typeof DIAGNOZY)[number];
+
 export interface StanGry {
+  prezes: Prezes;
+  /** Letnie wybory w klubie. Trener może kogoś poprzeć albo milczeć. */
+  wybory: Wybory | null;
+  /** Rozmowy o zawodnikach w tym sezonie. */
+  stoly: Record<number, Stol>;
+  rezerwy: Rezerwy;
+  organizacja: Organizacja;
+  /** Diagnoza ostatniej porażki. Działa w następnym meczu. */
+  analiza: { wybor: Diagnoza; trafnosc: 0 | 1 | 2 } | null;
   /** Szatniane zakupy według numeru klubu. */
   gadzety: Record<number, PosiadanyGadzet[]>;
   /** Bezwzględny tydzień ostatniego zakupu do szatni. */
@@ -633,7 +677,7 @@ export type StrefaCzynnika = 'sila' | 'taktyka' | 'zmeczenie' | 'oslabienie' | '
 export type TypZdarzeniaMeczu =
   | 'poczatek' | 'przerwa' | 'koniec' | 'gol' | 'obrona' | 'pudlo' | 'blok' | 'faul'
   | 'zolta' | 'czerwona' | 'kontuzja' | 'zmiana' | 'karny' | 'rozny' | 'wolny' | 'taktyka' | 'walkower'
-  | 'okrzyk' | 'rozmowa' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo';
+  | 'okrzyk' | 'rozmowa' | 'lawka' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo';
 
 export interface ZdarzenieMeczu {
   faza: number;
@@ -647,6 +691,8 @@ export interface ZdarzenieMeczu {
   wynik: [number, number];
   /** Który okrzyk albo ton rozmowy. */
   co?: Okrzyk | Ton;
+  /** Rozmowa trenera z sędzią albo z ławką rywala i kartka, jeśli przesadził. */
+  lawka?: { co: RozmowaLawki; udana: boolean; kartka?: 'zolta' | 'czerwona' };
   /** Stan serii rzutów karnych. */
   karne?: [number, number];
   /** Rozstrzygnięta kluczowa chwila: wybór trenera i czy się opłacił. */
@@ -718,6 +764,8 @@ export interface DruzynaMeczu {
   /** Od której sekundy wolno krzyknąć znowu. */
   okrzykOd: number;
   uzyteOkrzyki: Okrzyk[];
+  /** Skutek rozmowy przy ławce: mnożnik fauli i kartek oraz siła wliczona na ten czas w `bonus`. */
+  gwizdki?: { x: number; sila: number; do: number };
   /** Tony wcześniejszych meczów: ten sam ton trzeci raz z rzędu słabnie. */
   tony: Ton[];
   rozmowa: { ton: Ton; wGore: number; wDol: number } | null;
@@ -815,6 +863,8 @@ export interface StanMeczu {
   momenty?: { strona: 0 | 1; rng: Rng; plan: number[]; byly: TypMomentu[]; morale: [zawodnik: number, ile: number][]; mlody?: { id: number; stary: number }; szturm?: boolean };
   /** Czeka na decyzję przed następną fazą. Bez niej rozstrzyga ostrożny asystent. */
   moment: Moment | null;
+  /** Rozmowy trenera gracza z sędzią i ławką rywala. Mają własne losy. */
+  lawka?: { strona: 0 | 1; rng: Rng; zostalo: number; od: number; uwagi: number; wyrzucony: boolean };
   /** Karne i wolne drużyny gracza. Mają własne losy, a `kod` to wybór na bieżącą fazę. */
   rzuty?: { strona: 0 | 1; rng: Rng; kod: number };
   /** Dane do wykresów po meczu. Niczego nie rozstrzygają. */
@@ -828,6 +878,7 @@ export interface DecyzjaMeczu {
   faza: number;
   zmiana?: { schodzi: number; wchodzi: number };
   okrzyk?: Okrzyk;
+  lawka?: RozmowaLawki;
   /** Numer wyboru w kluczowej chwili, która czeka na tę fazę. */
   moment?: number;
   /** Karny albo wolny w tej fazie: miejsce i sposób strzału albo strona bramkarza. */

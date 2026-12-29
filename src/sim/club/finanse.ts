@@ -8,6 +8,7 @@ import { kadra, ksieguj, kolejkaTygodnia, miesiac } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
 import { miejsceKlubu } from '../season/tabela.ts';
 import { kosztSztabu, mnoznikKibicow, pensjaTrenera } from './otoczenie.ts';
+import { frekwencjaAtrakcji } from './organizacja.ts';
 import { premiaZaWygrana, rocznaRata, udzialWKielbaskach } from './sponsorzy.ts';
 
 export type Pogoda = keyof typeof FINANSE.pogoda;
@@ -74,7 +75,7 @@ export function widzowieMeczu(s: StanGry, k: Klub, m: Mecz, miejsca: Map<number,
     miejsce,
     miejsceRywala: m.kolejka > 3 ? miejsca.get(m.gosc) ?? 5 : 5,
     pogoda: pogodaMeczu(s, s.sezon.tydzien, k.id),
-    mnoznik: (k.id === s.klubGracza ? s.efekty.frekwencja * mnoznikKibicow(s) : 1) * (jestDerby(s, m) ? DERBY.frekwencja : 1),
+    mnoznik: (k.id === s.klubGracza ? s.efekty.frekwencja * mnoznikKibicow(s) * frekwencjaAtrakcji(s) : 1) * (jestDerby(s, m) ? DERBY.frekwencja : 1),
   }) * losZakres(r, 1 - FINANSE.szum, 1 + FINANSE.szum)));
 }
 

@@ -390,12 +390,13 @@ Zdarzenia są danymi: warunki, waga, wybory, skutki. Dodanie nowego nie wymaga z
 | Kadra | Sortowana tabela, filtry, karta zawodnika |
 | Taktyka | Boisko z przeciąganiem, suwaki, ławka, automatyczny wybór |
 | Mecz | Widok 3D lub tekst, wynik, statystyki, pauza, zmiany |
-| Raport | Statystyki, oceny, przyczyny wyniku |
+| Raport | Statystyki, oceny, przyczyny wyniku, mapa strzałów, przebieg przewagi i analiza po porażce |
 | Liga | Tabela, terminarz, wyniki, strzelcy każdej z 8 lig |
 | Historia | Sezony klubu, kariera trenera, mistrzowie |
 | Ekrany przełomowe | Awans, spadek, mistrzostwo, zwolnienie, bankructwo, rozwiązanie klubu |
 | Trening | Wybór tygodnia, trendy |
-| Transfery | Lista, oferta, historia |
+| Transfery | Lista, oferta, stół negocjacji, historia |
+| Juniorzy | Juniorzy i drużyna rezerw z tabelą |
 | Finanse | Saldo, transakcje, prognoza do końca sezonu |
 | Stadion | Widok 3D, rozbudowa, postęp prac |
 | Turniej w hali | Wybór piątki i stylu, mecz 3D albo z góry, grupy i drabinka. Dostępny tylko w jednym zimowym tygodniu |
@@ -624,6 +625,13 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Wieś ma pięć miejsc w stałej kolejności. Przegląd jest dwa razy w roku i zmienia najwyżej jedno miejsce. W dół idzie w dwóch krokach: najpierw miejsce niszczeje, a znika pół roku później. Na wynajętym stadionie wsi nie widać, bo stoi gdzie indziej | przyjęte po wersji 1.0 |
 | Turniej w hali jest w jedynym zimowym tygodniu bez pucharu gminnego. Mecz liczy się od razu, a scena 3D tylko go odtwarza. Style ogrywają się w kółko, a styl rywala widać dopiero po jego pierwszym meczu. Juniorzy mogą grać i nie łapią urazów | przyjęte po wersji 1.0 |
 | Niedograny turniej kończy kapitan. Bez zgłoszenia nic się nie dzieje | przyjęte po wersji 1.0 |
+| Każdy klub ma wygenerowany herb, a twarze zawodników wszędzie są takie same jak na boisku. Oprawa meczu (zachód słońca, mgła, race, belka strzelca) niczego nie zmienia w wynikach | przyjęte po wersji 1.0 |
+| Prezes jest zapisany tylko w klubie gracza. Wybory są co trzy sezony i nie blokują tygodnia: bez poparcia odbywają się same. Pomysły prezesa zastępują zwykłe zdarzenia, zamiast się do nich dokładać | przyjęte po wersji 1.0 |
+| Rozmówcę przy stole poznaje się po zachowaniu. Stół jest dobrowolny, a jego wynik zmienia cenę klubu do końca sezonu. Kolejne próby nie losują od nowa po wczytaniu zapisu | przyjęte po wersji 1.0 |
+| Rezerwy są wyłączone na start. Ich liga jest uproszczona do wyników i tabeli, bez osobnych kadr rywali | przyjęte po wersji 1.0 |
+| Zwykła organizacja meczu nic nie kosztuje i nic nie zmienia, poza małym ryzykiem burdy w derbach. Panel jest zwinięty | przyjęte po wersji 1.0 |
+| Rozmowy z sędzią i ławką mają własne losowanie, więc nieużyte nie zmieniają meczu. Druga uwaga odsyła trenera na trybuny: bez okrzyków i rozmowy w przerwie, z grzywną | przyjęte po wersji 1.0 |
+| Analiza porażki działa tylko w następnym meczu. Trafność liczy się ze statystyk widocznych w raporcie, więc da się ją wyczytać, a nie zgadnąć | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -634,7 +642,9 @@ Zrobione później: uczący się rywale, odprawa, kapitan i hierarchia, historie
 
 Zrobione jeszcze później: sędziowie z charakterem, stan murawy i pory roku na boisku, transparenty kibiców, powracający rywal, obozy przygotowawcze i wersja na telefon.
 
-Ostatnio: ciemny wygląd menedżera, karne i wolne z wyborem, budżet na głupoty, wieś i turniej w hali.
+Potem: ciemny wygląd menedżera, karne i wolne z wyborem, budżet na głupoty, wieś i turniej w hali.
+
+Ostatnio: herby, twarze, wykresy i oprawa meczu, prezes z charakterem i wybory, negocjacje przy stole, drużyna rezerw, organizacja meczu, rozmowy z sędzią i ławką rywala oraz analiza porażki.
 
 ### 18.1 Partia z karnymi, wsią, halą i budżetem na głupoty: zrobiona
 

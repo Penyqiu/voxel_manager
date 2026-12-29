@@ -11,6 +11,8 @@ import { sponsorZaMiejsce, wymaganyStadion } from '../club/finanse.ts';
 import { latoAkademii, nowyJunior } from '../club/juniorzy.ts';
 import { silaKlubu } from '../club/transfery.ts';
 import { nowiSponsorzy } from '../club/sponsorzy.ts';
+import { oglosWybory } from '../club/prezes.ts';
+import { latoRezerw } from '../club/rezerwy.ts';
 import { latoOdwetu } from '../club/odwet.ts';
 import { zmienRenome } from '../club/praca.ts';
 import { odsprzedaze, zwrocWypozyczonych } from '../club/wypozyczenia.ts';
@@ -313,6 +315,7 @@ export function zakonczSezon(s: StanGry): void {
     const rozwiazany = rozwiazane.has(moj.id);
     const cel = ruchy.get(moj.id);
     s.niespelnione = ocena === 'wyraznieNiespelniony' ? s.niespelnione + 1 : 0;
+    latoRezerw(s);
     sezonOtoczenia(s, ocena);
     zmienRenome(s, ocena);
     zwolniony = !rozwiazany && s.niespelnione > 0 && s.niespelnione >= cierpliwosc(s);
@@ -340,6 +343,8 @@ export function zakonczSezon(s: StanGry): void {
   s.sezon = { rok: rok + 1, tydzien: 0, mecze: nowyTerminarz(s.kluby, s.strumienie.generator), kara: 0 };
   s.oferty = [];
   s.raport = null;
+  s.stoly = {};
+  s.analiza = null;
   if (!gracz) return;
 
   const { moj, wiersz, miejsce } = gracz;
@@ -356,6 +361,7 @@ export function zakonczSezon(s: StanGry): void {
   for (const z of mojaKadra(s)) z.cechyStart = { ...z.cechy };
   s.cel = wyznaczCel(s);
   nowiSponsorzy(s);
+  oglosWybory(s);
   s.trener.punkty += TRENER.naSezon;
   if (moj.poziom < mojPoziom!) poAwansie(s);
   zapomnijZwolnionych(s);

@@ -8,15 +8,15 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 
 | Co | Cel | Wynik |
 |---|---|---|
-| Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 123 (stadion 0) i 104 (stadion 7), z pełną wsią. Stadion 5 dawniej 113 |
-| Turniej w hali 3D 1080p, Intel UHD | 60 FPS | średnio 156, 9 wywołań rysowania |
+| Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 131 (stadion 0) i 97 (stadion 7), z pełną wsią, wejściem drużyn i racami. Stadion 5 dawniej 113 |
+| Turniej w hali 3D 1080p, Intel UHD | 60 FPS | średnio 151, 9 wywołań rysowania |
 | Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 240, 240 |
-| Wywołania rysowania | poniżej 100 | 19 |
+| Wywołania rysowania | poniżej 100 | 25 |
 | Kolejka 40 meczów w workerze (Edge) | poniżej 1 s | mediana 16 ms, najdłuższa 37 ms |
 | Start do menu | poniżej 3 s | do 0,24 s, serwer lokalny |
-| Zapis po 10 sezonach | poniżej 10 MB | 1,61 MB |
-| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 10,5 i 11,6 MB |
-| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, w tym dwa razy już w 9 |
+| Zapis po 10 sezonach | poniżej 10 MB | 1,62 MB |
+| Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 11,0 i 12,3 MB |
+| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, w tym raz w 8 i trzy razy w 9 |
 | Losowy automat w Ekstraklasie | poniżej 5% | 0 z 50 |
 | Utrzymanie beniaminka | 35-65% | 63,9% |
 | Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 3,38 |
@@ -102,6 +102,27 @@ Zawodnik, który pasuje świetnie, daje 0,6-2,2 punktu, a niepasujący zwykle od
 
 - Z tą partią automat doszedł do Ekstraklasy w 14 z 14 karier na spokojnym i 14 z 14 na zwykłym. Na twardym zmierzono 40 karier: 39 z nich doszło, średnio po 15,1 sezonu, z 16 zwolnieniami i 20 spadkami. Bez sprzętu i hali (`PARTIA=0`) wychodzi też 39 z 40, po 15,9 sezonu. Twardy jest więc łatwiejszy niż w pierwszych pomiarach (10 z 14), ale nie przez tę partię. Automat gra bezbłędnie co tydzień, więc poziomu nie zmieniono przed testami z ludźmi.
 
+- Partia wyglądowa: herby 80 klubów, twarze jak na boisku, mapa strzałów i przebieg przewagi, karta zawodnika w 3D, karny z widoczną bramką, zachód słońca i lampy, mgła, kałuże, wejście drużyn, belka strzelca, race, flagi i falująca siatka. Nic z tego nie wpływa na wyniki.
+- Prezes z charakterem i wybory, stół negocjacji, rezerwy, organizacja meczu, rozmowy z sędzią i ławką oraz analiza porażki. Liczby są w `src/config/zarzad.ts`, teksty w `src/content/zarzad.ts`. Zapis ma wersję 9, starsze przechodzą migrację. Pomiar: `node scripts/balans-zarzadu.ts`.
+
+| Rozmowy przy ławce, równe drużyny, 4000 meczów | punkty w % | trener na trybunach |
+|---|---|---|
+| bez rozmów | 51,7 | 0% |
+| trzy protesty | 52,2 | 57% |
+| trzy razy „Uspokój swoich” | 51,3 | 0% |
+| trzy zaczepki rywala | 52,2 | 29% |
+
+Różnice mieszczą się w błędzie pomiaru, więc rozmowy są smaczkiem, a nie przewagą.
+
+| Stół negocjacji, 310 rozmów | średnia cena | zerwane |
+|---|---|---|
+| ruchy bez patrzenia na rozmówcę | 95,0% | 39% |
+| zawsze blef | 102,5% | 78% |
+| ruchy dobrane do rozmówcy | 89,9% | 3% |
+
+- Główne przyczyny porażek (158 meczów): pech 25%, skuteczność 17%, środek pola 17%, końcówka 16%, dyscyplina 15%, obrona 9%.
+- Poziom twardy, 40 karier: 40 dochodzi do Ekstraklasy, średnio po 14,5 sezonu, z 7 zwolnieniami i 12 spadkami. Bez tych sześciu nowości (`ZARZAD=0`, sam prezes zostaje) 39 z 40, po 14,7 sezonu. Trudność się więc nie zmieniła. Na spokojnym i zwykłym 14 z 14.
+
 Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
 
 Tabela okrzyków jest sprzed drugiej partii nowości:
@@ -122,6 +143,11 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 
 ## Do sprawdzenia ręcznie
 
+- Czy pomysły prezesa bawią i czy wybory co trzy sezony to nie za rzadko.
+- Czy z zachowania rozmówcy da się odgadnąć, co na niego działa.
+- Czy drugi pasek przycisków w meczu nie przytłacza, zwłaszcza na telefonie.
+- Czy diagnozę po porażce da się wyczytać z raportu bez zgadywania.
+- Czy herby, zachód słońca, mgła i kałuże podobają się na żywo.
 - Czy nowy ciemny wygląd jest czytelny na Twoim monitorze, także przy największym tekście.
 - Czy wybór przy karnych jest ciekawy, a nie zgadywany, i czy nie przerywa meczu za często.
 - Czy oglądanie meczu w hali bawi i czy style rywali są zrozumiałe.
@@ -139,4 +165,4 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 - Firefox i Safari. Testy szły tylko w Edge.
 
 **Znane błędy:** brak znanych.
-**Następny krok:** testy ręczne. Partia z rozdziału 18.1 PLAN.md jest zrobiona. Bez terminu zostają edytory z 18.2. Nie zaczynaj ich bez wyraźnej prośby.
+**Następny krok:** testy ręczne. Partia z rozdziału 18.1 PLAN.md, partia wyglądowa i sześć nowości klubowych są zrobione. Bez terminu zostają edytory z 18.2. Nie zaczynaj ich bez wyraźnej prośby.

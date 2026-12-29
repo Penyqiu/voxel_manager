@@ -10,6 +10,9 @@ import type { Mecz, Poziom, Rola, StanGry, Umowa, Zakup, Zawodnik } from '../mod
 import { dodajDoKadry, ksieguj, mojaKadra, mojKlub, tydzienBezwzgledny, wiadomosc, zmienMorale } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
 import { nowaWies, premiaWsi } from './wies.ts';
+import { zwyklaOrganizacja } from './organizacja.ts';
+import { zastanyPrezes } from './prezes.ts';
+import { noweRezerwy } from './rezerwy.ts';
 import { odejscieLidera } from './kapitan.ts';
 import { skalujKwote } from './finanse.ts';
 
@@ -34,6 +37,12 @@ export function noweOtoczenie(s: StanGry): void {
   s.wyprawa = null;
   s.wies = nowaWies(s);
   s.hala = null;
+  s.prezes = zastanyPrezes(s.seed, s.klubGracza, s.sezon.rok);
+  s.wybory = null;
+  s.stoly = {};
+  s.rezerwy = noweRezerwy();
+  s.organizacja = zwyklaOrganizacja();
+  s.analiza = null;
 }
 
 /* ---------- Zaufanie zarządu ---------- */

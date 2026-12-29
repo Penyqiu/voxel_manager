@@ -19,6 +19,7 @@ export const KOMENTARZ: Record<Exclude<TypZdarzeniaMeczu, 'moment'>, readonly st
   wolny: ['Rzut wolny w groźnym miejscu: {d}.', 'Wolny, {d}. Mur ustawia się dłużej niż ten na budowie u wójta.'],
   taktyka: ['{d}: nowe ustawienie.', 'Trener krzyczy z ławki. {d} po nowemu.'],
   okrzyk: ['{d}: trener krzyczy z ławki.'],
+  lawka: ['{d}: trener rozmawia przy linii.'],
   rozmowa: ['{d}: rozmowa w szatni zakończona.', '{d} wychodzi z szatni. Suszarka jeszcze ciepła.'],
   seria: ['Remis, a w pucharze ktoś musi odpaść. RZUTY KARNE!', '{w} po 90 minutach. O awansie zdecydują karne, a o zdrowiu kibiców nic już nie zdecyduje.'],
   karnyGol: ['{z} trafia! W karnych {k}.', '{z} pewnie i bez namysłu. Karne: {k}.', 'Siedzi! {z}, karne {k}.'],

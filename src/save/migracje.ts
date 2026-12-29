@@ -1,5 +1,8 @@
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
 import { WIES } from '../config/okolica.ts';
+import { zwyklaOrganizacja } from '../sim/club/organizacja.ts';
+import { zastanyPrezes } from '../sim/club/prezes.ts';
+import { noweRezerwy } from '../sim/club/rezerwy.ts';
 import type { Poziom } from '../sim/model/typy.ts';
 import { charakterZId } from '../sim/model/zawodnik.ts';
 
@@ -37,6 +40,11 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   7: (s) => ({
     ...s, gadzety: {}, ostatniGadzet: 0, hala: null, pucharyHali: [],
     wies: { stopien: WIES.start[(((s.kluby ?? []) as Surowy[])[(s.klubGracza as number) - 1]?.poziom ?? 8) as Poziom], gasnie: false },
+  }),
+  // Prezes, stół negocjacji, rezerwy, organizacja meczu i analiza porażek.
+  8: (s) => ({
+    ...s, prezes: zastanyPrezes(s.seed as string, s.klubGracza as number, (s.sezon as { rok: number }).rok), wybory: null, stoly: {},
+    rezerwy: noweRezerwy(), organizacja: zwyklaOrganizacja(), analiza: null,
   }),
 };
 

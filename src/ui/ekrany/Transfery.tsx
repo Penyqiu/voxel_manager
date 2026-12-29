@@ -12,6 +12,7 @@ import { klub, mojKlub, nazwaSezonu, oknoTransferowe, pelnaNazwa } from '../../s
 import { useGra } from '../../state/gra.ts';
 import { ile, POZYCJA, zl } from '../format.ts';
 import { Okno, Panel, Potwierdz, Przycisk, Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { StolNegocjacji } from '../zarzad.tsx';
 import { Cechy } from './Kadra.tsx';
 
 const zakres = ([a, b]: [number, number]): string => (a === b ? `${a}` : `${a}–${b}`);
@@ -90,6 +91,7 @@ function Oferta({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: () => voi
           <Cechy s={s} z={z} />
         </div>
         <div className="pola">
+          {!wolny && !zakazTransferow(s) && <details className="przy-stole"><summary><b>Usiądź do stołu</b><span>Potarguj się, zanim wyślesz ofertę</span></summary><StolNegocjacji s={s} z={z} cena={cenaKlubu(s, z)} poRuchu={() => { setKwota(cenaKlubu(useGra.getState().stan!, z)); setOdp(null); }} /></details>}
           {!wolny && <label>Kwota dla klubu (zł)<input type="number" min={0} step={10 ** Math.max(1, Math.floor(Math.log10(Math.max(10, kwota))) - 1)} value={kwota} onChange={(e) => { setKwota(liczba(e.target.value)); setOdp(null); }} /></label>}
           <label>{zawodowa ? 'Pensja za sezon (zł)' : 'Premia za podpis (zł)'}<input type="number" min={0} step={10} value={zaplata} onChange={(e) => { setZaplata(liczba(e.target.value)); setOdp(null); }} /><small>Oczekuje {zl(oczekiwania(s, z, obietnica))}.</small></label>
           {zawodowa && <Zakladki nazwa="Długość umowy" opcje={[[1, '1 sezon'], [2, '2 sezony'], [3, '3 sezony']] as const} wybrana={sezony} ustaw={setSezony} />}

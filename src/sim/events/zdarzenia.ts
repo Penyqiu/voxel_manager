@@ -11,6 +11,8 @@ import { hierarchia, kapitan, mianujKapitana } from '../club/kapitan.ts';
 import { ZDARZENIA, type Skutek, type Zdarzenie } from '../../content/zdarzenia.ts';
 import { ZDARZENIA_GADZETOW } from '../../content/okolica.ts';
 import { GADZETY } from '../../config/okolica.ts';
+import { ZDARZENIA_PREZESA } from '../../content/zarzad.ts';
+import { pomyslPrezesa } from '../club/prezes.ts';
 import { dziala, mojeGadzety, zepsujGadzet } from '../club/gadzety.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, losNormalny, nowyRng, skrot, szansa, wybierzWazony, type Rng } from '../rng/rng.ts';
@@ -23,7 +25,7 @@ import { rozzlosc } from '../club/odwet.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
-const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA, ...ZDARZENIA_GADZETOW].map((z) => [z.id, z]));
+const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA, ...ZDARZENIA_GADZETOW, ...ZDARZENIA_PREZESA].map((z) => [z.id, z]));
 const PULA: readonly Zdarzenie[] = [...ZDARZENIA, ...AFERY, ...POPKULTURA];
 
 export const definicja = (id: string): Zdarzenie => WSZYSTKIE.get(id)!;
@@ -68,6 +70,7 @@ export function pasuje(s: StanGry, z: Zdarzenie): boolean {
   if (w?.mecz === 'dom' && m!.dom !== s.klubGracza) return false;
   if (w?.mecz === 'wyjazd' && m!.gosc !== s.klubGracza) return false;
   if (w?.gadzet && !dziala(s, w.gadzet)) return false;
+  if (w?.prezes && s.prezes.typ !== w.prezes) return false;
   if (w?.bezUmowy && s.umowa) return false;
   if (w?.derbyPrzedNami && !derbyPrzedNami(s)) return false;
   if (w?.miejsceWKadrze && mojKlub(s).kadra.length >= KADRA.maksimum) return false;
@@ -98,6 +101,8 @@ export function losujZdarzenie(s: StanGry): void {
   // Sprzęt z szatni zastępuje czasem zwykłe zdarzenie, więc zakupy nie zwiększają ich liczby.
   const rg = nowyRng(skrot(s.seed, 'szatniane', s.sezon.rok, t));
   if (mojeGadzety(s).length && szansa(rg, GADZETY.zdarzenie) && ustaw(s, ZDARZENIA_GADZETOW, rg)) return;
+  // Tak samo pomysły prezesa.
+  if (pomyslPrezesa(s) && ustaw(s, ZDARZENIA_PREZESA, nowyRng(skrot(s.seed, 'prezesa', s.sezon.rok, t)))) return;
   ustaw(s, PULA, r);
 }
 

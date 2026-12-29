@@ -26,6 +26,7 @@ import { NazwaKlubu, Panel, Potwierdz } from '../wspolne.tsx';
 import { Odprawa, Sponsorzy } from '../warsztat.tsx';
 import { ObozPrzygotowawczy, PowracajacyRywal, Warunki } from '../sezon.tsx';
 import { WiesKlubu, ZaproszenieDoHali } from '../okolica.tsx';
+import { OrganizacjaMeczu, Prezes, WyboryPrezesa } from '../zarzad.tsx';
 import { TabelaLigowa } from './Liga.tsx';
 
 const POGODA = { slonce: 'słonecznie', chmury: 'pochmurno', deszcz: 'deszcz', mgla: 'mgła', snieg: 'śnieg' };
@@ -135,6 +136,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
           </div>
         </section>
   ) });
+  if (s.wybory) doZalatwienia.push({ klucz: 'wybory', tytul: 'Wybory prezesa', od: 'Komisja przy stoliku', tresc: <WyboryPrezesa s={s} /> });
   if (s.ofertySponsorow.length) doZalatwienia.push({ klucz: 'sponsorzy', tytul: 'Kto będzie na koszulkach?', od: 'Skarbnik', tresc: <Sponsorzy s={s} /> });
   return (
     <>
@@ -162,6 +164,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
               </div>}
               <Warunki s={s} m={m} />
               <Odprawa s={s} rywal={rywal.id} />
+              {m.dom === k.id && !m.europa && <OrganizacjaMeczu s={s} m={m} />}
               {!s.zdarzenie && !s.oferty.length && <button type="button" className="lekki" disabled={liczy} onClick={() => void bezOgladania()}>Rozegraj bez oglądania</button>}
             </>
           ) : (
@@ -180,7 +183,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
       </div>
       <div className="kolumna waska">
         {s.scenariusz?.stan === 'trwa' && <Panel tytul={`Wyzwanie: ${SCENARIUSZE_TEKSTY[s.scenariusz.typ].nazwa}`}><p>{SCENARIUSZE_TEKSTY[s.scenariusz.typ].cel}</p><p className="cichy">{SCENARIUSZE_TEKSTY[s.scenariusz.typ].zasady}</p></Panel>}
-        <Panel tytul="Zarząd" klasa="karteczka"><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
+        <Panel tytul="Zarząd" klasa="karteczka"><Prezes s={s} /><p><b>Cel:</b> {s.cel.opis}.</p><p className="cichy">Zaufanie do trenera: {Math.round(s.zaufanie)} na 100. Reputacja klubu: {Math.round(k.reputacja)} na 100.</p></Panel>
         <WiesKlubu s={s} />
         <PowracajacyRywal s={s} m={m ?? null} />
         {derby && <Panel tytul="Rywal zza miedzy"><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>

@@ -10,7 +10,7 @@ import { telefonPrezesa } from '../club/praca.ts';
 import { powolania } from '../club/reprezentacja.ts';
 import { zwrocWypozyczonych } from '../club/wypozyczenia.ts';
 import { FINAL, meczEuropy, poMeczuEuropy, wGrupie, widzowieEuropy } from './europa.ts';
-import { doping, maWSztabie, tydzienOtoczenia, umowaPoMeczu } from '../club/otoczenie.ts';
+import { doping, maWSztabie, tydzienOtoczenia, umowaPoMeczu, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { sprawdzOsiagniecia, wpiszMecz } from '../club/kronika.ts';
 import { zadajPytanie } from '../events/gazeta.ts';
 import { kluczTaktyki, pilnosc, rozpoznaj, STYL_TRENERA, trenerRywala } from './trenerzy.ts';
@@ -26,7 +26,7 @@ import { minuta, minutyZawodnika, nowyMecz, rozegrajMecz, wynikMeczu, type Stron
 import { przyczynyWyniku } from '../match/raport.ts';
 import { dostepny, nazwaZawodnika } from '../model/zawodnik.ts';
 import type { DecyzjaMeczu, Klub, Mecz, StanGry, StanMeczu } from '../model/typy.ts';
-import { progBankructwa, przewagaGospodarza, rozliczTydzien, widzowieMeczu } from '../club/finanse.ts';
+import { progBankructwa, przewagaGospodarza, rozliczTydzien, skalujKwote, widzowieMeczu } from '../club/finanse.ts';
 import { tydzienBudowy } from '../club/stadion.ts';
 import { tydzienTreningu, treningAI } from '../club/trening.ts';
 import { noweOferty, odswiezListe, silaKlubu, transferyAI } from '../club/transfery.ts';
@@ -42,6 +42,11 @@ import { warunkiMeczu } from './warunki.ts';
 import { silaObozu, tydzienObozu } from '../club/oboz.ts';
 import { silaGadzetow, tydzienGadzetow } from '../club/gadzety.ts';
 import { tydzienWsi } from '../club/wies.ts';
+import { silaAnalizy } from '../club/analiza.ts';
+import { silaOrkiestry, tydzienOrganizacji } from '../club/organizacja.ts';
+import { tydzienPrezesa } from '../club/prezes.ts';
+import { meczRezerw } from '../club/rezerwy.ts';
+import { LAWKA } from '../../config/zarzad.ts';
 import { tydzienHali } from './hala.ts';
 import { NEMEZIS } from '../../config/sezon.ts';
 
@@ -92,7 +97,7 @@ function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
   const przeciwNam = s.klubGracza > 0 && rywal === s.klubGracza;
   // Finał za granicą jest na neutralnym boisku, a skutki zdarzeń dotyczą meczu na koniec tygodnia.
   const uSiebie = dom && !(m.europa && m.kolejka === FINAL);
-  const bonus = (uSiebie ? bonusDomu(s, k) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) + silaObozu(s) + silaGadzetow(s) : 0) + (s.nemezis?.klub === k.id ? NEMEZIS.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
+  const bonus = (uSiebie ? bonusDomu(s, k) + (gracz && !m.europa ? silaOrkiestry(s) : 0) : 0) + k.zgranie + zadra(s, k.id, m) + (gracz && !m.europa ? s.efekty.sila : 0) + (gracz ? silaKapitana(s, k.taktyka.sklad) + silaObozu(s) + silaGadzetow(s) + silaAnalizy(s) : 0) + (s.nemezis?.klub === k.id ? NEMEZIS.sila : 0) + (przeciwNam ? TRUDNOSC[s.trudnosc].rywal + silaOdwetu(s, k.id) : 0);
   return {
     klub: k, zawodnicy, gracz, bonus,
     ...(przeciwNam && { trener: trenerRywala(s, k.id).typ, ...(cel && { cel }) }),
@@ -224,6 +229,13 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
       s.ostatniaTaktyka = kluczTaktyki(k.taktyka);
       zapamietajMecz(s, k.taktyka);
       s.odprawa = null;
+      s.analiza = null;
+      if (st.lawka?.wyrzucony) {
+        ksieguj(s, k, -skalujKwote(LAWKA.grzywna, k.poziom), 'zdarzenie', 'Grzywna za zachowanie trenera');
+        zmienZaufanie(s, LAWKA.zaufanie);
+        zmienNastroj(s, LAWKA.kibice);
+        wiadomosc(s, 'Sędzia odesłał trenera na trybuny. Związek przysłał grzywnę, a kibice zrobili miejsce na ławce.', 'zla');
+      }
       rozpoznaj(s, klub(s, nr === 0 ? m.gosc : m.dom));
     }
   }
@@ -375,6 +387,7 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   if (m?.europa) return srodekTygodnia(s, m, decyzje);
   if (kolejka) rozegrajKolejke(s, kolejka, decyzje, minuty);
   if (puchar.length) rozegrajRunde(s, puchar, decyzje, minuty);
+  if (kolejka) meczRezerw(s, minuty);
   tydzienKlubow(s, kolejka ? meczeKolejki(s.sezon.mecze, kolejka) : puchar, minuty, obserwuj);
   if (puchar.length) zamknijRunde(s);
   s.gazeta = null;
@@ -388,6 +401,8 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   tydzienHali(s);
   tydzienGadzetow(s, m ?? null);
   tydzienWsi(s);
+  tydzienOrganizacji(s, m ?? null);
+  tydzienPrezesa(s, m ?? null);
   tydzienSponsora(s);
   tydzienBudowy(s, moj);
   if (m && s.raport) {

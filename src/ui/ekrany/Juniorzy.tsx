@@ -8,6 +8,7 @@ import type { StanGry } from '../../sim/model/typy.ts';
 import { pelnaNazwa } from '../../sim/stan.ts';
 import { useGra } from '../../state/gra.ts';
 import { zl } from '../format.ts';
+import { Rezerwy } from '../zarzad.tsx';
 import { Panel, Potwierdz, ZnakPozycji } from '../wspolne.tsx';
 import { Trend } from './Kadra.tsx';
 
@@ -19,6 +20,7 @@ export function Juniorzy({ s }: { s: StanGry }) {
   const lista = [...s.akademia].sort((a, b) => silaZawodnika(b) - silaZawodnika(a));
   const doSprzedania = lista.find((z) => z.id === sprzedaz);
   return (
+    <>
     <Panel tytul={`Juniorzy: ${lista.length} z ${JUNIORZY.miejsc} miejsc`} obok={<span className="cichy">Pod opieką trenera: {s.podOpieka.length} z {JUNIORZY.podOpieka}</span>}>
       <p className="cichy">Junior pod Twoją opieką rośnie szybciej. Oddany na ogranie gra co tydzień w innym klubie i wraca po sezonie. Nowi przychodzą latem. Kto po sezonie skończy {JUNIORZY.odchodziOd} lat i nie trafi do kadry, odejdzie za darmo.</p>
       {lista.length ? (
@@ -43,5 +45,7 @@ export function Juniorzy({ s }: { s: StanGry }) {
       {doSprzedania && <Potwierdz tytul="Sprzedać juniora?" tak="Sprzedaj" tekst={<p>{nazwaZawodnika(doSprzedania)} przejdzie do klubu {pelnaNazwa(kupiecJuniora(s, doSprzedania))}. Na konto wpłynie {zl(cenaJuniora(s, doSprzedania))}. Tego nie da się cofnąć.</p>} naNie={() => setSprzedaz(null)}
         naTak={() => { setSprzedaz(null); zrob({ typ: 'sprzedajJuniora', junior: doSprzedania.id }); }} />}
     </Panel>
+    <Rezerwy s={s} />
+    </>
   );
 }

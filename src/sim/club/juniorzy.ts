@@ -1,6 +1,7 @@
 import { TRENER } from '../../config/klub.ts';
 import { PORTFEL } from '../../config/otoczenie.ts';
 import { LIGI } from '../../config/ligi.ts';
+import { REZERWY } from '../../config/zarzad.ts';
 import { JUNIORZY, KADRA } from '../../config/zawodnicy.ts';
 import { okraglaKwota } from '../liczby.ts';
 import { losInt, losNormalny, nowyRng, skrot, wybierz, type Rng } from '../rng/rng.ts';
@@ -35,7 +36,7 @@ const PLAN: Record<Pozycja, RodzajTreningu> = { BR: 'obrona', OB: 'obrona', PO: 
 export function tydzienAkademii(s: StanGry): void {
   const tempo = (s.trener.umiejetnosci.includes('wychowawca') ? TRENER.wychowawca : 1) * (s.portfel.zakupy.includes('dom') ? PORTFEL.juniorzy : 1) * premiaWsi(s, 'juniorzy');
   for (const z of s.akademia) {
-    rozwinZawodnika(z, PLAN[z.pozycja], s.podOpieka.includes(z.id) ? 90 : 0, true, tempo);
+    rozwinZawodnika(z, PLAN[z.pozycja], s.podOpieka.includes(z.id) ? 90 : s.rezerwy.aktywne && z.wiek >= REZERWY.juniorOd ? REZERWY.junior : 0, true, tempo);
     z.trend = [...(z.trend ?? []), silaZawodnika(z)].slice(-7);
   }
 }

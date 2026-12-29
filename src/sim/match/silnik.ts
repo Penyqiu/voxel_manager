@@ -7,6 +7,7 @@ import { NAUKA, ODPRAWA } from '../../config/warsztat.ts';
 import { MURAWA, OSTROSC, SEDZIOWIE } from '../../config/sezon.ts';
 import { kluczUstawienia, trafienie, znane } from '../season/trenerzy.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
+import { LAWKA } from '../../config/zarzad.ts';
 import { logit, ogranicz, sigmoid } from '../liczby.ts';
 import { los, losInt, losNormalny, losZakres, nowyRng, skrot, szansa, wybierzWazony } from '../rng/rng.ts';
 import { mnoznikStanu, silaZCech } from '../model/zawodnik.ts';
@@ -17,7 +18,7 @@ import { KRYCIE, ZADANIA } from '../../config/zadania.ts';
 import { dopasowanie, mnoznikZysku, poziomDruzyny, zadanieZawodnika } from './zadania.ts';
 import { przeprowadzRozmowe } from './rozmowa.ts';
 import type {
-  DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Okrzyk, Poziom, Pozycja, Relacja, StanMeczu, StatyDruzyny, StrefaCzynnika,
+  DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Okrzyk, Poziom, Pozycja, Relacja, RozmowaLawki, StanMeczu, StatyDruzyny, StrefaCzynnika,
   Suwak, Ton, TypTrenera, TypZadania, TypZdarzeniaMeczu, Umiejetnosc, WarunkiMeczu, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
 } from '../model/typy.ts';
 
@@ -314,6 +315,7 @@ export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: S
   if (warunki) (st.druzyny as Druzyna[]).forEach((d, i) => { d.murawa = warunki.murawa; d.pozwala = SEDZIOWIE[warunki.sedzia].pozwala[i]!; przelicz(d); });
   if (dom.momenty || gosc.momenty) {
     st.momenty = planMomentow(seed, dom.momenty ? 0 : 1);
+    st.lawka = { strona: st.momenty.strona, rng: nowyRng(skrot(seed, 'lawka')), zostalo: LAWKA.naMecz, od: 0, uwagi: 0, wyrzucony: false };
     st.rzuty = { strona: st.momenty.strona, rng: nowyRng(skrot(seed, 'rzuty')), kod: 0 };
   }
   zdarzenie(st, 'poczatek', 0);
@@ -449,6 +451,40 @@ function krzyknij(st: StanMeczu, strona: Strona, typ: Okrzyk): void {
   zdarzenie(st, 'okrzyk', strona, undefined, undefined, typ);
 }
 
+export type BladRozmowy = 'brak' | 'trybuny' | 'zaWczesnie';
+/** Czy trener może teraz zagadać sędziego albo ławkę rywala. */
+export function sprawdzRozmowe(st: StanMeczu): BladRozmowy | null {
+  const l = st.lawka;
+  return !l || l.zostalo <= 0 || st.seria ? 'brak' : l.wyrzucony ? 'trybuny' : st.sekunda < l.od ? 'zaWczesnie' : null;
+}
+export const szansaPogawedki = (st: StanMeczu, co: RozmowaLawki): number =>
+  co === 'spokoj' ? 1 : co === 'protest' ? szansaProtestu(st) : LAWKA.prowokacja.szansa;
+
+function ustawGwizdki(st: StanMeczu, s: Strona, w: { x: number; sila: number }): void {
+  const d = st.druzyny[s] as Druzyna;
+  d.bonus += w.sila - (d.gwizdki?.sila ?? 0);
+  d.gwizdki = { ...w, do: st.sekunda + LAWKA.trwa };
+}
+
+/** Protest, uspokojenie swoich albo zaczepka. Ma własne losy, więc nie przesuwa przebiegu meczu bez rozmów. */
+function zagadaj(st: StanMeczu, strona: Strona, co: RozmowaLawki): void {
+  if (sprawdzRozmowe(st)) return;
+  const l = st.lawka!;
+  l.zostalo--;
+  l.od = st.sekunda + LAWKA.przerwa;
+  const udana = los(l.rng) < szansaPogawedki(st, co);
+  const widzi = los(l.rng) < LAWKA.prowokacja.widzi;
+  if (co === 'spokoj') ustawGwizdki(st, strona, LAWKA.spokoj);
+  else if (co === 'protest') ustawGwizdki(st, strona, LAWKA.protest[udana ? 'udany' : 'nieudany']);
+  else ustawGwizdki(st, udana ? rywal(strona) : strona, LAWKA.prowokacja[udana ? 'udany' : 'nieudany']);
+  const uwaga = co === 'protest' ? !udana : co === 'prowokacja' && widzi;
+  if (uwaga) l.uwagi++;
+  l.wyrzucony = l.uwagi >= LAWKA.uwag;
+  if (l.wyrzucony) st.druzyny[strona].okrzykow = 0;
+  zdarzenie(st, 'lawka', strona);
+  st.zdarzenia.at(-1)!.lawka = { co, udana, ...(uwaga && { kartka: l.wyrzucony ? 'czerwona' : 'zolta' }) };
+}
+
 function zastosuj(st: StanMeczu, strona: Strona, dec: DecyzjaMeczu): void {
   const d = st.druzyny[strona] as Druzyna;
   if (dec.zmiana && !sprawdzZmiane(d, dec.zmiana.schodzi, dec.zmiana.wchodzi)) {
@@ -459,6 +495,7 @@ function zastosuj(st: StanMeczu, strona: Strona, dec: DecyzjaMeczu): void {
     if (d.boisko[0] !== nowy) rozstaw(d);
   }
   if (dec.okrzyk) krzyknij(st, strona, dec.okrzyk);
+  if (dec.lawka) zagadaj(st, strona, dec.lawka);
   if (dec.taktyka) {
     const formacja = d.taktyka.formacja;
     Object.assign(d.taktyka, dec.taktyka);
@@ -785,7 +822,7 @@ function faul(st: StanMeczu, strona: Strona, wAtaku: boolean, opis: OpisFazy): v
   const z = o.zawodnicy[winny]!;
   const ostrosc = OSTROSC[o.taktyka.ostrosc ?? 0];
   const sedzia = st.warunki && SEDZIOWIE[st.warunki.sedzia];
-  const karny = MECZ.faulKarny * ostrosc.karne * (sedzia?.karne ?? 1);
+  const karny = MECZ.faulKarny * ostrosc.karne * (sedzia?.karne ?? 1) * (o.gwizdki?.x ?? 1);
   o.staty.faule++;
   opis.wynik = 'faul';
   opis.faulujacy = z.id;
@@ -801,7 +838,7 @@ function faul(st: StanMeczu, strona: Strona, wAtaku: boolean, opis: OpisFazy): v
   if (typ === 'wolny') zdarzenie(st, 'wolny', strona);
   const k = los(r);
   if (k < MECZ.czerwona) z.czerwona = true;
-  else if (k < MECZ.czerwona + MECZ.zolta * (z.charakter === 'awanturnik' ? AWANTURNIK.kartki : 1) * (o.okrzyk?.typ === 'faulowac' ? OKRZYK.kartki : 1) * ostrosc.kartki * (sedzia?.kartki ?? 1)) {
+  else if (k < MECZ.czerwona + MECZ.zolta * (z.charakter === 'awanturnik' ? AWANTURNIK.kartki : 1) * (o.okrzyk?.typ === 'faulowac' ? OKRZYK.kartki : 1) * ostrosc.kartki * (sedzia?.kartki ?? 1) * (o.gwizdki?.x ?? 1)) {
     z.zolte++;
     z.ocena += OCENY.zolta;
     o.staty.zolte++;
@@ -867,7 +904,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     zdarzenie(st, 'przerwa', 0);
     for (const d of st.druzyny) for (const i of d.boisko) if (i >= 0) d.zawodnicy[i]!.kondycja = Math.min(100, d.zawodnicy[i]!.kondycja + MECZ.odpoczynekWPrzerwie);
     const ton = decyzje.find((x) => x.faza === st.faza && x.rozmowa)?.rozmowa;
-    if (ton) {
+    if (ton && !st.lawka?.wyrzucony) {
       const w = wynikMeczu(st);
       const d = st.druzyny[stronaGracza];
       przeprowadzRozmowe(d, ton, w[stronaGracza] - w[rywal(stronaGracza)]);
@@ -878,6 +915,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
   for (const s of [0, 1] as const) {
     const d = st.druzyny[s] as Druzyna;
     if (d.okrzyk && st.sekunda >= d.okrzyk.do) { d.okrzyk = null; przelicz(d); }
+    if (d.gwizdki && st.sekunda >= d.gwizdki.do) { d.bonus -= d.gwizdki.sila; delete d.gwizdki; }
     taktykaAI(st, s);
     if (!d.gracz || d.taktyka.autoZmiany) zmianyAutomatyczne(st, s);
     if (!d.sily || st.faza % MECZ.przeliczCo === 0) przelicz(d);
@@ -921,7 +959,7 @@ export function krokMeczu(st: StanMeczu, decyzje: readonly DecyzjaMeczu[] = [], 
     const pr = kontra ? 1 : szansaKroku(st, strona, 'rozegranie', MECZ.rozegranie);
     const f = los(r);
     const sedzia = st.warunki && SEDZIOWIE[st.warunki.sedzia];
-    const ostro = OSTROSC[o.taktyka.ostrosc ?? 0].faule * (sedzia ? sedzia.faule * (strona === 0 ? sedzia.goscie : 1) : 1) * (o.okrzyk?.typ === 'faulowac' ? OKRZYK.faule : 1) * (o.trener ? TRENER_RYWALA[o.trener].faule : 1);
+    const ostro = OSTROSC[o.taktyka.ostrosc ?? 0].faule * (sedzia ? sedzia.faule * (strona === 0 ? sedzia.goscie : 1) : 1) * (o.okrzyk?.typ === 'faulowac' ? OKRZYK.faule : 1) * (o.trener ? TRENER_RYWALA[o.trener].faule : 1) * (o.gwizdki?.x ?? 1);
     if (f < MECZ.faul * (1 + 0.15 * o.taktyka.pressing) * ostro) faul(st, strona, false, opis);
     else if (szansa(r, pr)) {
       d.staty.udaneRozegrania++;
