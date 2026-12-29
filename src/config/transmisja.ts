@@ -8,8 +8,15 @@ export const OS = {
   podanie: 27,
   strzal: 34,
   toczenie: 24,
+  /** Najdłuższy obrót z piłką przed kopnięciem, krok w tym czasie i liczba klatek, przez które kopiący zostaje na miejscu. */
+  obrot: 0.5,
+  krokObrotu: 0.35,
+  poKopnieciu: 2,
   /** Najdłuższe czekanie na dojście zawodnika do piłki. */
   dojscie: 1.5,
+  /** Piłkę można zagrać dopiero z tak bliska; dalej trzeba do niej dobiec, najwyżej przez tyle sekund. */
+  zasiegNogi: 1.3,
+  dobieg: 2.5,
   /** Faul pada, gdy winny jest tak blisko; na dobiegnięcie ma ograniczony czas. */
   zasiegFaul: 2,
   dojscieFaul: 4,

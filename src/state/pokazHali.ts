@@ -113,6 +113,19 @@ export class PokazHali {
     return p;
   }
 
+  /** Kopnięcie z zagrania `i`: kiedy pada i dokąd leci piłka. */
+  private kopniecie(i: number): AkcjaOsi | undefined {
+    const z = this.zagrania[i];
+    if (!z || !['podanie', 'strata', 'gol', 'obrona', 'banda', 'karny'].includes(z.typ)) return undefined;
+    const kto = z.d * 5 + z.kto;
+    const t0 = this.start[i]!;
+    if (z.typ !== 'podanie' && z.typ !== 'strata') return { t: t0 + (z.typ === 'karny' ? H.czas.karny * 0.12 : 0) + 0.02, typ: 'strzal', kto, ku: [z.d === 0 ? L : -L, 0] };
+    const nast = this.zagrania[i + 1] ?? z;
+    const p = this.miejsca(i + 1);
+    const nr = (nast.d * 5 + nast.kto) * 2;
+    return { t: t0 + 0.05, typ: 'podanie', kto, ku: [p[nr]!, p[nr + 1]!] };
+  }
+
   klatka(): KlatkaHali {
     const i = this.nr;
     const z = this.zagrania[i]!;
@@ -145,16 +158,19 @@ export class PokazHali {
       else if (z.typ === 'gol') pilka = u < 0.85 ? [mx, Math.max(0.2, 0.2 + my * (1 - (u - lot) * 5)), mz] : [cel[0], 0.2, cel[1]];
       else if (z.typ === 'karny') pilka = [mx - (wpada ? 0 : ku * plynnie((u - lot) * 2) * 3), 0.2, mz];
       else { const v = plynnie((u - lot) / (1 - lot)); pilka = [mx + (cel[0] - mx) * v, 0.2 + my * (1 - v), mz + (cel[1] - mz) * v]; }
-      akcje[strzelec] = z.typ === 'gol' && u > 0.25 ? { t: t0 + czas * 0.25, typ: 'radosc', kto: strzelec } : { t: t0 + czas * start + 0.02, typ: 'strzal', kto: strzelec };
-      akcje[bramkarz] = { t: t0 + czas * lot * 0.6, typ: 'interwencja', kto: bramkarz, strona: (Math.sign(mz * ku) || 1) as 1 | -1 };
+      akcje[strzelec] = z.typ === 'gol' && u > 0.25 ? { t: t0 + czas * 0.25, typ: 'radosc', kto: strzelec } : this.kopniecie(i);
+      akcje[bramkarz] = { t: t0 + czas * lot * 0.6, typ: 'interwencja', kto: bramkarz, strona: (Math.sign(mz * ku) || 1) as 1 | -1, ku: od };
       // Bramkarz idzie za piłką, a przy obronie dosięga jej naprawdę.
       this.ludzie[bramkarz * 2 + 1]! += (mz * (wpada ? 0.35 : 0.85) - this.ludzie[bramkarz * 2 + 1]!) * plynnie(u / lot) * (1 - plynnie((u - 0.55) / 0.45));
     } else if (z.typ === 'podanie' || z.typ === 'strata') {
       const v = plynnie(u);
       pilka = [od[0] + (cel[0] - od[0]) * v, 0.2, od[1] + (cel[1] - od[1]) * v];
-      akcje[strzelec] = { t: t0 + 0.05, typ: 'podanie', kto: strzelec };
-      if (z.typ === 'strata') { const kto = nast.d * 5 + nast.kto; akcje[kto] = { t: t0 + 0.2, typ: 'podanie', kto }; }
+      akcje[strzelec] = this.kopniecie(i);
+      if (z.typ === 'strata') { const kto = nast.d * 5 + nast.kto; akcje[kto] = { t: t0 + 0.2, typ: 'podanie', kto, ku: od }; }
     } else pilka = [od[0] + (cel[0] - od[0]) * plynnie(u), 0.2, od[1] + (cel[1] - od[1]) * plynnie(u)];
+    // Następny kopiący obraca się, zanim dostanie piłkę.
+    const potem = this.kopniecie(i + 1);
+    if (potem && potem.kto !== strzelec && u > 0.4 && potem.t - this.t < 0.4) akcje[potem.kto] = potem;
     return { ludzie: this.ludzie, pilka, akcje, t: this.t, nr: i };
   }
 }

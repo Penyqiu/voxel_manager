@@ -102,6 +102,7 @@ Zawodnik, który pasuje świetnie, daje 0,6-2,2 punktu, a niepasujący zwykle od
 
 - Z tą partią automat doszedł do Ekstraklasy w 14 z 14 karier na spokojnym i 14 z 14 na zwykłym. Na twardym zmierzono 40 karier: 39 z nich doszło, średnio po 15,1 sezonu, z 16 zwolnieniami i 20 spadkami. Bez sprzętu i hali (`PARTIA=0`) wychodzi też 39 z 40, po 15,9 sezonu. Twardy jest więc łatwiejszy niż w pierwszych pomiarach (10 z 14), ale nie przez tę partię. Automat gra bezbłędnie co tydzień, więc poziomu nie zmieniono przed testami z ludźmi.
 
+- Animacje piłkarzy: przed kopnięciem zawodnik obraca się z piłką w stronę celu, a po nim chwilę zostaje w miejscu. Doszły zginane kolana i łokcie, głowa zwrócona do piłki, przyjęcie i bieg tyłem. Po odbiorze trzeba dobiec do piłki. Pomiar `node scripts/zwroty.ts`: podania bokiem lub tyłem spadły z 72% do 0,2%, strzały z 40% do 0%.
 - Partia wyglądowa: herby 80 klubów, twarze jak na boisku, mapa strzałów i przebieg przewagi, karta zawodnika w 3D, karny z widoczną bramką, zachód słońca i lampy, mgła, kałuże, wejście drużyn, belka strzelca, race, flagi i falująca siatka. Nic z tego nie wpływa na wyniki.
 - Prezes z charakterem i wybory, stół negocjacji, rezerwy, organizacja meczu, rozmowy z sędzią i ławką oraz analiza porażki. Liczby są w `src/config/zarzad.ts`, teksty w `src/content/zarzad.ts`. Zapis ma wersję 9, starsze przechodzą migrację. Pomiar: `node scripts/balans-zarzadu.ts`.
 

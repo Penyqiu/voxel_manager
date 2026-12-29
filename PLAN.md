@@ -409,6 +409,7 @@ Zdarzenia są danymi: warunki, waga, wybory, skutki. Dodanie nowego nie wymaga z
 - Modele z brył generowanych w kodzie: zawodnik ma głowę, tułów, ręce i nogi jako osobne części.
 - `InstancedMesh` dla części ciała, kibiców, drzew i płotu. Bez osobnego materiału na zawodnika.
 - Animacje w kodzie: postój, bieg, podanie, strzał, wślizg, interwencja, radość, upadek.
+- Kopiący najpierw obraca się z piłką w stronę celu. Podanie tyłem jest błędem i pilnuje tego test.
 - Kolizje: zawodnicy i sędzia nie przenikają się, a rywale po zderzeniu się chwieją. Faulowany przechodzi w ragdoll i sam wstaje.
 - Kamery: telewizyjna z boku i taktyczna z góry. Powtórka gola z bliska.
 - Prędkość x1, x2, x4, pauza i tryb ważnych akcji.

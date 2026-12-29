@@ -3,6 +3,7 @@ import { RAGDOLL, WIDOK } from '../config/widok3d.ts';
 import { SKORA, WLOSY } from '../config/ludzie.ts';
 import type { AkcjaOsi, OsFazy, TypAkcji } from '../sim/match/os.ts';
 import type { Barwy } from '../sim/model/typy.ts';
+import { ogranicz } from '../sim/liczby.ts';
 import type { Fryzura, Twarz, Zarost } from '../sim/model/twarz.ts';
 import { iloczyn, KOSCI, norma, podciecie, PUNKT, PUNKTOW, Ragdoll, type Przeszkoda } from './ragdoll.ts';
 
@@ -37,7 +38,7 @@ const BA = new Matrix4();
 const CZ = new Matrix4();
 const K = new Color();
 
-interface Poza { bieg: number; nachylenie: number; przechyl: number; y: number; rece: [number, number]; receBok: number; nogi: [number, number]; obrot: number }
+interface Poza { bieg: number; nachylenie: number; przechyl: number; y: number; rece: [number, number]; receBok: number; nogi: [number, number]; obrot: number; kolana: [number, number]; lokcie: [number, number] }
 
 /** Upadek: najpierw fizyka, potem przejście z ostatniej pozy ragdolla do animacji. */
 interface Upadek { r: Ragdoll; poza: { p: Vector3; q: Quaternion }[] | null; wstaje: number }
@@ -50,6 +51,9 @@ export class Postacie {
   private readonly px: Float32Array;
   private readonly pz: Float32Array;
   private readonly v: Float32Array;
+  /** Skręt głowy względem tułowia i czas meczu z ostatniej klatki. */
+  private readonly szyja: Float32Array;
+  private readonly czas: Float32Array;
   readonly ilu: number;
   private readonly upadki = new Map<number, Upadek>();
   /** Włosy, zarost, okulary i oczy: klocki głowy różne u każdego. */
@@ -67,6 +71,8 @@ export class Postacie {
     this.px = new Float32Array(this.ilu).fill(NaN);
     this.pz = new Float32Array(this.ilu).fill(NaN);
     this.v = new Float32Array(this.ilu);
+    this.szyja = new Float32Array(this.ilu);
+    this.czas = new Float32Array(this.ilu);
     wyglady.forEach((w, i) => { this.koloruj(i, w); this.faza[i] = i * 1.7; });
     for (let i = 0; i < this.ilu * CZESCI; i++) this.siatka.setMatrixAt(i, I.makeScale(0, 0, 0));
   }
@@ -147,12 +153,24 @@ export class Postacie {
     const d = Math.hypot(dx, dz);
     if (dt > 0) this.v[i] = this.v[i]! + (Math.min(12, d / dt) - this.v[i]!) * Math.min(1, dt * 9);
     const v = this.v[i]!;
-    this.faza[i] = this.faza[i]! + d * 1.35;
-    // W biegu patrzy przed siebie, stojąc obraca się do piłki.
-    const cel = v > 1.6 && d > 1e-4 ? Math.atan2(dx, dz) : Math.atan2(patrzX - x, patrzZ - z);
-    let dk = cel - this.kat[i]!;
-    dk = Math.atan2(Math.sin(dk), Math.cos(dk));
-    this.kat[i] = this.kat[i]! + dk * Math.min(1, dt * 10);
+    // Przy szybkim odtwarzaniu obrót musi nadążyć za czasem meczu.
+    const minelo = Math.max(dt, Math.min(0.3, Math.max(0, t - this.czas[i]!)));
+    this.czas[i] = t;
+    // W biegu patrzy przed siebie, stojąc obraca się do piłki, a przy zagraniu tam, dokąd kopie.
+    const biegnie = v > 1.6 && d > 1e-4;
+    const ruch = Math.atan2(dx, dz);
+    let cel = biegnie ? ruch : Math.atan2(patrzX - x, patrzZ - z);
+    if (akcja?.ku) {
+      const [kx, kz] = [akcja.ku[0] - x, akcja.ku[1] - z];
+      if (Math.hypot(kx, kz) < 0.6) cel = this.kat[i]!;
+      // Do lecącej piłki odwraca się tylko tyle, ile da się w biegu.
+      else cel = akcja.typ === 'przyjecie' && biegnie ? ruch + ogranicz(roznica(Math.atan2(kx, kz), ruch), -ZWROT.przyjecie, ZWROT.przyjecie) : Math.atan2(kx, kz);
+    }
+    this.kat[i] = this.kat[i]! + roznica(cel, this.kat[i]!) * Math.min(1, minelo * (akcja?.ku ? ZWROT.zagranie : ZWROT.bieg));
+    // Cofając się, przebiera nogami w drugą stronę.
+    this.faza[i] = this.faza[i]! + d * 1.35 * (biegnie && Math.cos(ruch - this.kat[i]!) < -0.3 ? -1 : 1);
+    const doPilki = ogranicz(roznica(Math.atan2(patrzX - x, patrzZ - z), this.kat[i]!), -ZWROT.glowa, ZWROT.glowa);
+    this.szyja[i] = this.szyja[i]! + (doPilki - this.szyja[i]!) * Math.min(1, dt * 7);
     const upadek = this.upadki.get(i);
     if (upadek && !upadek.wstaje) { this.rysujRagdoll(baza, upadek.r); return; }
     const p = poza(v, this.faza[i]!, akcja, t);
@@ -206,18 +224,21 @@ export class Postacie {
       this.siatka.setMatrixAt(baza + j, I.multiplyMatrices(m, CZ));
     };
     for (let j = 0; j < TORS; j++) kloc(j, A, -0.195 + (j % 4) * 0.13, j < 4 ? 1.27 : 0.98, 0, 0.131, 0.3, 0.28);
-    kloc(8, A, 0, 1.6, 0, 0.32, 0.34, 0.32);
-    this.glowa(baza, A, 0);
+    const glowa = LOKALNA.copy(A).multiply(BA.makeRotationY(this.szyja[baza / CZESCI]!));
+    kloc(8, glowa, 0, 1.6, 0, 0.32, 0.34, 0.32);
+    this.glowa(baza, glowa, 0);
     for (const r of [0, 1] as const) {
       const bok = r ? 1 : -1;
       const ramie = LOKALNA.copy(A).multiply(BA.makeTranslation(bok * 0.34, 1.38, 0)).multiply(BA.makeRotationZ(bok * p.receBok)).multiply(BA.makeRotationX(p.rece[r]));
       kloc(11 + r, ramie, 0, -0.12, 0, 0.16, 0.28, 0.18);
-      kloc(13 + r, ramie, 0, -0.36, 0, 0.13, 0.24, 0.14);
-      kloc(15 + r, ramie, 0, -0.52, 0, 0.14, 0.12, 0.15);
+      const przedramie = ramie.multiply(BA.makeTranslation(0, -0.25, 0)).multiply(BA.makeRotationX(-p.lokcie[r]));
+      kloc(13 + r, przedramie, 0, -0.11, 0, 0.13, 0.24, 0.14);
+      kloc(15 + r, przedramie, 0, -0.27, 0, 0.14, 0.12, 0.15);
       const noga = LOKALNA.copy(A).multiply(BA.makeTranslation(bok * 0.14, 0.84, 0)).multiply(BA.makeRotationX(p.nogi[r]));
       kloc(17 + r, noga, 0, -0.17, 0, 0.23, 0.36, 0.26);
-      kloc(19 + r, noga, 0, -0.52, 0, 0.17, 0.4, 0.18);
-      kloc(21 + r, noga, 0, -0.77, 0.06, 0.18, 0.12, 0.32);
+      const lydka = noga.multiply(BA.makeTranslation(0, -0.34, 0)).multiply(BA.makeRotationX(p.kolana[r]));
+      kloc(19 + r, lydka, 0, -0.18, 0, 0.17, 0.4, 0.18);
+      kloc(21 + r, lydka, 0, -0.43, 0.06, 0.18, 0.12, 0.32);
     }
   }
 
@@ -266,26 +287,50 @@ const LOKALNA = new Matrix4();
 const [POZ, SKALA, WEK] = [new Vector3(), new Vector3(), new Vector3()];
 const [OBR, WYNIK] = [new Quaternion(), new Quaternion()];
 
-const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.1, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4 };
+const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.1, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4, przyjecie: 0.2 };
 /** Zamach zaczyna się tuż przed kopnięciem, żeby stopa trafiła w piłkę w chwili akcji. */
-const PRZED: Partial<Record<TypAkcji, number>> = { podanie: 0.12, strzal: 0.2, glowka: 0.25, wslizg: 0.25, interwencja: 0.15 };
+const PRZED: Partial<Record<TypAkcji, number>> = { przyjecie: 0.25, podanie: 0.18, strzal: 0.25, glowka: 0.25, wslizg: 0.25, interwencja: 0.15 };
 
+/** Obrót: szybkości na sekundę, największy skręt głowy i tułowia w biegu oraz wyprzedzenie przed zagraniem. */
+const ZWROT = { bieg: 10, zagranie: 15, glowa: 1.15, przyjecie: 1.2, przed: 0.4 };
+const roznica = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+/** Akcja z celem zaczyna się wcześniej: zawodnik najpierw się obraca, a dopiero potem bierze zamach. */
 export function trwajacaAkcja(f: OsFazy, t: number, kto: number): AkcjaOsi | undefined {
   let w: AkcjaOsi | undefined;
-  for (const a of f.akcje) if (a.kto === kto && t >= a.t - (PRZED[a.typ] ?? 0) && t <= a.t + CZAS[a.typ]) w = a;
+  for (const a of f.akcje) if (a.kto === kto && t >= a.t - Math.max(PRZED[a.typ] ?? 0, a.ku ? ZWROT.przed : 0) && t <= a.t + CZAS[a.typ]) w = a;
   return w;
 }
 
 const luk = (u: number): number => Math.sin(Math.PI * Math.min(1, Math.max(0, u)));
 
+/** Zwykła poza przechodzi w akcję i z powrotem bez skoku. */
 function poza(v: number, faza: number, a: AkcjaOsi | undefined, t: number): Poza {
+  const bieg = pozaAkcji(v, faza, undefined, t);
+  if (!a) return bieg;
+  const start = a.t - (PRZED[a.typ] ?? 0);
+  const w = Math.min(1, Math.max(0, Math.min((t - start) / 0.1, (a.t + CZAS[a.typ] - t) / 0.12)));
+  if (w <= 0) return bieg;
+  const p = pozaAkcji(v, faza, a, t);
+  const m = (x: number, y: number): number => x + (y - x) * w;
+  const para = (x: [number, number], y: [number, number]): [number, number] => [m(x[0], y[0]), m(x[1], y[1])];
+  return {
+    bieg: p.bieg, nachylenie: m(bieg.nachylenie, p.nachylenie), przechyl: m(bieg.przechyl, p.przechyl), y: m(bieg.y, p.y), receBok: m(bieg.receBok, p.receBok), obrot: m(bieg.obrot, p.obrot),
+    rece: para(bieg.rece, p.rece), nogi: para(bieg.nogi, p.nogi), kolana: para(bieg.kolana, p.kolana), lokcie: para(bieg.lokcie, p.lokcie),
+  };
+}
+
+function pozaAkcji(v: number, faza: number, a: AkcjaOsi | undefined, t: number): Poza {
   const w = Math.min(1, v / 6);
   const m = Math.sin(faza) * w;
   const p: Poza = {
     bieg: w, nachylenie: w * 0.16, przechyl: 0, y: Math.abs(Math.cos(faza)) * 0.05 * w, obrot: 0,
     rece: [m * 0.95 - 0.15 * w, -m * 0.95 - 0.15 * w], receBok: 0.1, nogi: [-m * 0.95, m * 0.95],
+    // Kolano zgina się w nodze, która wraca do przodu.
+    kolana: [w * (0.2 + 1.15 * Math.max(0, Math.cos(faza))), w * (0.2 + 1.15 * Math.max(0, -Math.cos(faza)))], lokcie: [0.15 + 1.25 * w, 0.15 + 1.25 * w],
   };
   if (!a) return p;
+  if (a.typ !== 'upadek' && a.typ !== 'przyjecie') p.lokcie = [0.15, 0.15];
   const przed = PRZED[a.typ] ?? 0;
   const u = (t - a.t + przed) / (CZAS[a.typ] + przed);
   switch (a.typ) {
@@ -294,18 +339,23 @@ function poza(v: number, faza: number, a: AkcjaOsi | undefined, t: number): Poza
       const sila = a.typ === 'strzal' ? 1.5 : 0.95;
       const k = t < a.t ? 0.9 * luk((t - a.t + przed) / (przed * 2)) : -sila * luk(0.5 + (0.5 * (t - a.t)) / CZAS[a.typ]);
       p.nogi = [0.15, k];
+      p.kolana = [0.2, t < a.t ? 1.15 * luk((t - a.t + przed) / przed * 0.75) : 0];
+      p.obrot = k * 0.25;
       p.rece = [k * 0.7, -k * 0.7];
+      p.lokcie = [0.5, 0.5];
       p.receBok = 0.45;
       p.nachylenie = a.typ === 'strzal' ? -0.12 : 0;
       break;
     }
+    case 'przyjecie': { const x = luk(u); p.nogi = [p.nogi[0], p.nogi[1] * (1 - x) - 0.45 * x]; p.kolana = [p.kolana[0], p.kolana[1] * (1 - x) + 0.35 * x]; p.receBok = 0.1 + 0.4 * x; break; }
     case 'glowka': p.y = 0.75 * luk(u); p.nachylenie = 0.35 * Math.sin(u * Math.PI * 2); p.receBok = 0.7; break;
-    case 'wslizg': { const x = luk(u); p.nachylenie = -1.15 * x; p.nogi = [-0.35 * x, 0.25 * x]; p.receBok = 0.9 * x; p.y = 0.12 * x; break; }
+    case 'wslizg': { const x = luk(u); p.nachylenie = -1.15 * x; p.nogi = [-0.35 * x, 0.25 * x]; p.kolana = [0.1, 0.9 * x]; p.receBok = 0.9 * x; p.y = 0.12 * x; break; }
     case 'interwencja': {
       const x = Math.min(1, u * 2.2) * (u > 0.8 ? (1 - u) / 0.2 : 1);
       p.przechyl = -(a.strona ?? 1) * 1.35 * x;
       p.y = 0.5 * luk(u * 1.4);
       p.rece = [-2.9 * x, -2.9 * x];
+      p.kolana = [0.7 * x, 0.25 * x];
       break;
     }
     case 'radosc': {
@@ -313,8 +363,8 @@ function poza(v: number, faza: number, a: AkcjaOsi | undefined, t: number): Poza
       const wejscie = Math.min(1, u * 5) * Math.min(1, (1 - u) * 6);
       // Samolot, ślizg na kolanach, kołyska dla nowo narodzonego i zaciśnięta pięść.
       if (a.strona === 1) { p.receBok = 1.45 * wejscie; p.rece = [0, 0]; p.nachylenie = 0.28 * wejscie; p.przechyl = Math.sin(t * 3.2) * 0.28 * wejscie; break; }
-      if (a.strona === 2) { p.y = -0.6 * wejscie; p.nogi = [1.45 * wejscie, 1.45 * wejscie]; p.nachylenie = -0.18 * wejscie; p.rece = [-2.2 * wejscie, -2.2 * wejscie]; p.receBok = 0.7 * wejscie; break; }
-      if (a.strona === 3) { p.rece = [-1.25 * wejscie, -1.25 * wejscie]; p.receBok = -0.22 * wejscie; p.przechyl = Math.sin(t * 5) * 0.16 * wejscie; break; }
+      if (a.strona === 2) { p.y = -0.42 * wejscie; p.nogi = [0.05, 0.05]; p.kolana = [1.5 * wejscie, 1.5 * wejscie]; p.nachylenie = -0.18 * wejscie; p.rece = [-2.2 * wejscie, -2.2 * wejscie]; p.receBok = 0.7 * wejscie; break; }
+      if (a.strona === 3) { p.rece = [-0.7 * wejscie, -0.7 * wejscie]; p.lokcie = [0.8, 0.8]; p.receBok = -0.22 * wejscie; p.przechyl = Math.sin(t * 5) * 0.16 * wejscie; break; }
       if (a.strona === 4) { p.rece = [-2.6 * wejscie + Math.sin(t * 13) * 0.45 * wejscie, 0.3]; p.receBok = 0.2; p.y += Math.abs(Math.sin(t * 6)) * 0.18 * wejscie; break; }
       p.rece = [-2.8 * x, -2.8 * x]; p.receBok = 0.35; p.y += Math.abs(Math.sin(t * 7)) * 0.35 * x;
       break;

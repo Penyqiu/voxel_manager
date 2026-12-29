@@ -59,6 +59,7 @@ Uruchamiane przez `node scripts/<nazwa>.ts`:
 - `balans-rzutow`: karne i wolne na ślepo i z czytaniem rywala,
 - `balans-hali`: ile daje dobór piątki i stylu w turnieju w hali,
 - `balans-zarzadu`: rozmowy przy ławce, stół negocjacji i diagnozy po porażce,
+- `zwroty`: czy zawodnicy kopią w stronę, w którą patrzą,
 - `ligi`: podgląd wygenerowanego świata,
 - `wydajnosc`, `pomiar-gry`: płynność 3D, start i czas kolejki,
 - `zrzuty`, `zrzuty-mecz`, `zrzuty-przelomy`, `zrzuty-upadek`, `zrzuty-nowosci`, `zrzuty-otoczenia`, `zrzuty-nawiazania`, `zrzuty-kariera`, `zrzuty-warsztat`, `zrzuty-sezonu`, `zrzuty-telefon`, `zrzuty-biurko`, `zrzuty-karne`, `zrzuty-okolicy`, `zrzuty-oprawy`, `zrzuty-zarzadu`: zrzuty ekranu do folderu `zrzuty/`.
