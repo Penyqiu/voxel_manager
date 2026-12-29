@@ -34,7 +34,7 @@ export function wygladSzatni(s: StanGry, ruch: boolean): OpcjeSzatni {
   const jedenastka = pierwsza(s);
   return {
     standard: standardSzatni(k.poziom), barwy, nazwiska: jedenastka.map((z) => z.nazwisko),
-    ludzie: jedenastka.slice(-3).map((z) => wygladPilkarza(z, barwy, 0, false)), gadzety: mojeGadzety(s), trofea: trofea(s), ruch,
+    ludzie: jedenastka.slice(-3).map((z) => wygladPilkarza(z, barwy, 0, false, s.sezon.rok)), gadzety: mojeGadzety(s), trofea: trofea(s), ruch,
   };
 }
 
@@ -42,7 +42,7 @@ export function wygladSzatni(s: StanGry, ruch: boolean): OpcjeSzatni {
 export function wygladCeremonii(s: StanGry, e: EkranPrzelomowy, ruch: boolean): OpcjeCeremonii {
   const barwy = barwyKlubu(s, mojKlub(s));
   return {
-    barwy, ludzie: pierwsza(s).slice(-8).map((z) => wygladPilkarza(z, barwy, 0, z.pozycja === 'BR')), wies: s.wies, ziarno: skrot(s.seed, 'ceremonia', e.typ) % 100_000, ruch,
+    barwy, ludzie: pierwsza(s).slice(-8).map((z) => wygladPilkarza(z, barwy, 0, z.pozycja === 'BR', s.sezon.rok)), wies: s.wies, ziarno: skrot(s.seed, 'ceremonia', e.typ) % 100_000, ruch,
     puchar: e.typ === 'europa' ? 'europa' : e.typ === 'puchar' ? 'gmina' : e.typ === 'awans' && e.miejsce > 1 ? 'hala' : 'liga',
   };
 }

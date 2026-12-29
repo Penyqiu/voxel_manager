@@ -1,3 +1,5 @@
+import { NAZWA_TURNIEJU } from '../../content/turnieje.ts';
+import { turniejRoku } from '../../sim/season/turniej.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { PUCHARY_EUROPY } from '../../content/kariera.ts';
 import type { StanGry, WpisKariery } from '../../sim/model/typy.ts';
@@ -84,6 +86,7 @@ export function Historia({ s }: { s: StanGry }) {
           : <p>Pierwszy sezon jeszcze trwa. Tutaj pojawi się droga klubu przez ligi.</p>}
       </Panel><Osiagniecia s={s} /></div>
       <div className="kolumna"><Kronika s={s} /><Kartki s={s} />
+        {s.turnieje.length > 0 && <Panel tytul="Wielkie turnieje"><ul className="krotka">{[...s.turnieje].reverse().map((x) => { const t = turniejRoku(s.seed, x.rok)!; return <li key={x.rok}><span>{NAZWA_TURNIEJU[t.typ]} {x.rok}: {t.final[0]}{x.kadrowicz && `. W kadrze: ${x.kadrowicz}`}</span> <b>{x.trafione === null ? 'bez kuponu' : `kupon ${x.trafione} z 3`}</b></li>; })}</ul></Panel>}
         <Panel tytul={`${pelnaNazwa(k)}`}><p>Mistrzostwa Polski: {k.tytuly}. Reputacja: {Math.round(k.reputacja)} na 100.</p>
           <p>Puchary gminne: {s.puchary.length ? s.puchary.map((p) => `${nazwaSezonu(p.rok)} (${p.klub})`).join(', ') : 'jeszcze żadnego'}.</p>
           {s.pucharyHali.length > 0 && <p>Turnieje w hali: {s.pucharyHali.map((p) => `zima ${p.rok + 1} (${p.klub})`).join(', ')}.</p>}</Panel>

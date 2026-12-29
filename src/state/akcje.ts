@@ -6,6 +6,7 @@ import { mianujKapitana } from '../sim/club/kapitan.ts';
 import { przerwijNauke, zacznijNauke, type CelNauki } from '../sim/club/nauka.ts';
 import { wyslijSkauta } from '../sim/club/wyprawy.ts';
 import { podpiszSponsora } from '../sim/club/sponsorzy.ts';
+import { typujTurniej } from '../sim/season/turniej.ts';
 import { podejrzyj } from '../sim/season/trenerzy.ts';
 import { UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, type Region, type Rola, type TypOdprawy, type Umiejetnosc, type Zakup } from '../sim/model/typy.ts';
 import { opiekaNadJuniorem, sprzedajJuniora, wezDoKadry } from '../sim/club/juniorzy.ts';
@@ -65,6 +66,7 @@ export type Akcja =
   | { typ: 'zacznijNauke'; zawodnik: number; cel: CelNauki }
   | { typ: 'wyslijSkauta'; region: Region }
   | { typ: 'podpiszSponsora'; oferta: number }
+  | { typ: 'typujTurniej'; typy: [number, number, number] }
   | { typ: 'jedzNaOboz'; plan: PlanObozu }
   | { typ: 'kupGadzet' | 'naprawGadzet'; gadzet: Gadzet }
   | { typ: 'zapiszNaHale' }
@@ -175,6 +177,7 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'zacznijNauke': return jako(zacznijNauke(s, a.zawodnik, a.cel));
     case 'przerwijNauke': return jako(przerwijNauke(s, a.zawodnik));
     case 'wyslijSkauta': return jako(wyslijSkauta(s, a.region));
+    case 'typujTurniej': return jako(typujTurniej(s, a.typy));
     case 'podpiszSponsora': return jako(podpiszSponsora(s, a.oferta));
     case 'jedzNaOboz': return jako(jedzNaOboz(s, a.plan));
     case 'kupGadzet': return jako(kupGadzet(s, a.gadzet));

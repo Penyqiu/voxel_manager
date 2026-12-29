@@ -233,6 +233,17 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - „Kartki z kalendarza” w Historii zbierają wieści i nasze wydarzenia sezon po sezonie.
 - Zapis gry bez zmian: kartki powstają z tego, co gra już pamiętała.
 
+### Epoki, technika i wielkie turnieje
+
+- `src/config/epoka.ts`: progi epok, przepisy z rokiem wejścia i liczby turniejów.
+- `src/sim/season/zasady.ts` podaje przepisy każdemu meczowi, także klubom AI. `nowyMecz` bez zasad działa jak dotąd.
+- Powtórki wideo mają własne losy. Cofnięty gol liczy się w statystykach jak niecelny strzał, a obrona wyjmuje piłkę z siatki.
+- `src/sim/season/turniej.ts`: kupon w tygodniach 22-23, wyniki na początku sezonu, mundial 2022 zimą. Historia turniejów w `src/content/turnieje.ts`.
+- Wygląd: `src/view3d/reklamy.ts`, krój i buty w `postacie.ts`, piłka w `ozdoby.ts`, moda w `twarz.ts`, pasek wyniku w `style.css`.
+- Zapis ma wersję 12. Testy: `tests/szybkie/epoka.test.ts`.
+- Przy okazji: wydarzenie z odejściem zawodnika nie zabiera już jedynego bramkarza (wykrył to test 20 sezonów).
+- Pomiar na Intel UHD: 97 FPS w B-klasie, 89 na największym stadionie, 62 w ceremonii, 27 wywołań rysowania.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.

@@ -7,16 +7,19 @@ import { testowaGra } from './automat.ts';
 
 type Okno = { __gra: typeof useGra };
 const [, , ADRES = 'http://localhost:4299', ...tylko] = process.argv;
-interface Ujecie { stadion: number; tydzien: number; murawa?: string; pogoda?: string; swiatlo?: string; chwila: 'pole' | 'srodek' | 'gol' | 'plansza'; mobil?: boolean }
+interface Ujecie { stadion: number; tydzien: number; murawa?: string; pogoda?: string; swiatlo?: string; chwila: 'pole' | 'srodek' | 'gol' | 'plansza'; mobil?: boolean; rok?: number }
 const UJECIA: Record<string, Ujecie> = {
   wies: { stadion: 0, tydzien: 3, pogoda: 'slonce', chwila: 'pole' }, srodek: { stadion: 0, tydzien: 3, pogoda: 'slonce', chwila: 'srodek' }, bloto: { stadion: 1, tydzien: 10, murawa: 'bloto', chwila: 'pole' },
   snieg: { stadion: 1, tydzien: 10, murawa: 'snieg', chwila: 'srodek' }, duzy: { stadion: 7, tydzien: 5, pogoda: 'slonce', swiatlo: 'dzien', chwila: 'gol' }, wieczor: { stadion: 7, tydzien: 5, swiatlo: 'wieczor', chwila: 'pole' },
   plansza: { stadion: 0, tydzien: 3, chwila: 'plansza' }, telefon: { stadion: 0, tydzien: 3, chwila: 'plansza', mobil: true },
+  epoka1998: { stadion: 3, tydzien: 5, pogoda: 'slonce', chwila: 'pole', rok: 1998 }, epoka2006: { stadion: 5, tydzien: 5, pogoda: 'slonce', chwila: 'pole', rok: 2006 },
+  epoka2015: { stadion: 5, tydzien: 5, pogoda: 'slonce', chwila: 'pole', rok: 2015 }, epoka2024: { stadion: 7, tydzien: 5, swiatlo: 'wieczor', chwila: 'pole', rok: 2024 },
 };
 /** Szuka świata, w którym nasz domowy mecz ma żądaną pogodę, murawę i światło. */
 function swiat(u: Ujecie, od: number) {
   for (let i = od * 10; i < 200; i++) {
     const s = testowaGra(`wyglad${i}`);
+    if (u.rok) s.sezon.rok = u.rok;
     s.samouczek = 99; s.zdarzenie = null; s.oferty = [];
     const k = s.kluby[s.klubGracza - 1]!;
     k.stadion = u.stadion; k.poziom = (u.stadion > 4 ? 2 : 8) as typeof k.poziom; k.cenaBiletu = u.stadion > 4 ? 1 : k.cenaBiletu;

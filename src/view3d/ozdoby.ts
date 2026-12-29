@@ -2,6 +2,7 @@ import {
   BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, Vector3, type IUniform,
 } from 'three';
+import type { Epoka } from '../config/epoka.ts';
 import { BOISKO } from '../config/transmisja.ts';
 import { EFEKTY, WIDOK, ZWIERZETA } from '../config/widok3d.ts';
 import { Bryly, kostka } from './bryly.ts';
@@ -98,23 +99,31 @@ export function obwodka(ludzie: InstancedMesh, grubosc: number, ile: number): In
   return m;
 }
 
+/** Łaty klasyczne, potem srebrne i granatowe, a na końcu jaskrawe. */
+const PILKI = [
+  { tlo: '#ffffff', lata: '#1d1d24', obwodka: '#ffffff' }, { tlo: '#f4f4f0', lata: '#1f3f8f', obwodka: '#b9c2cc' },
+  { tlo: '#ffffff', lata: '#ffd21f', obwodka: '#e0452f' }, { tlo: '#ffffff', lata: '#7a2bd6', obwodka: '#3fe0c5' },
+] as const;
+
 /** Piłka z ciemnymi łatami, która toczy się i obraca w locie. */
 export class Pilka {
   readonly siatka: Mesh;
   private readonly poprzednia = new Vector3(NaN, 0, 0);
-  constructor(promien: number, snieg: boolean, cien: boolean) {
+  constructor(promien: number, snieg: boolean, cien: boolean, epoka: Epoka = 0) {
     const g = new IcosahedronGeometry(promien, 3);
     const srodki: Vector3[] = [];
     const naroza = new IcosahedronGeometry(1, 0).getAttribute('position');
     for (let i = 0; i < naroza.count; i++) srodki.push(new Vector3().fromBufferAttribute(naroza, i));
     const p = g.getAttribute('position');
     const barwy = new Float32Array(p.count * 3);
-    const [jasna, ciemna] = [new Color(snieg ? '#ff6a13' : '#ffffff'), new Color(snieg ? '#3a1400' : '#1d1d24')];
+    const w = snieg ? { tlo: '#ff6a13', lata: '#3a1400', obwodka: '#ff6a13' } : PILKI[epoka]!;
+    const [jasna, ciemna, obwodka] = [new Color(w.tlo), new Color(w.lata), new Color(w.obwodka)];
     for (let i = 0; i < p.count; i += 3) {
       P.set(0, 0, 0);
       for (let j = 0; j < 3; j++) P.add(S.fromBufferAttribute(p, i + j));
       P.normalize();
-      const k = srodki.some((q) => q.dot(P) > 0.955) ? ciemna : jasna;
+      const blisko = Math.max(...srodki.map((q) => q.dot(P)));
+      const k = blisko > (epoka === 0 || snieg ? 0.955 : 0.97) ? ciemna : blisko > 0.9 ? obwodka : jasna;
       for (let j = 0; j < 3; j++) k.toArray(barwy, (i + j) * 3);
     }
     g.setAttribute('color', new BufferAttribute(barwy, 3));

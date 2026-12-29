@@ -1,7 +1,8 @@
-import { ANALIZA, LAWKA, ORGANIZACJA as O, PREZES, REZERWY } from '../config/zarzad.ts';
+import { PRZEPISY } from '../config/epoka.ts';
+import { LAWKA, ORGANIZACJA as O, PREZES, REZERWY } from '../config/zarzad.ts';
 import { KADRA } from '../config/zawodnicy.ts';
 import { OPIS_ATRAKCJI, OPIS_CATERINGU, OPIS_DIAGNOZY, OPIS_KTO, OPIS_LAWKI, OPIS_OCHRONY, OPIS_PREZESA, OPIS_RUCHU, WSTAN, WYNIK_DIAGNOZY, ZERWANE } from '../content/zarzad.ts';
-import { przegrany } from '../sim/club/analiza.ts';
+import { przegrany, silaAnalizy } from '../sim/club/analiza.ts';
 import { kwotaOrganizacji, swiezosc, szansaBurdy } from '../sim/club/organizacja.ts';
 import { szansaKandydata, wyborySezon } from '../sim/club/prezes.ts';
 import { kosztRezerw, nazwaRezerw, tabelaRezerw } from '../sim/club/rezerwy.ts';
@@ -182,9 +183,9 @@ export function AnalizaPorazki({ s }: { s: StanGry }) {
   return (
     <Panel tytul="Co poprawiamy w tym tygodniu?" klasa="analiza">
       {a ? (
-        <p className={`rada ${a.trafnosc ? '' : 'uwaga'}`}><b>{OPIS_DIAGNOZY[a.wybor].nazwa}. </b>{WYNIK_DIAGNOZY[a.trafnosc]} {OPIS_DIAGNOZY[a.wybor].trening} Siła w następnym meczu {ANALIZA.sila[a.trafnosc] > 0 ? '+' : '−'}{String(Math.abs(ANALIZA.sila[a.trafnosc])).replace('.', ',')}.</p>
+        <p className={`rada ${a.trafnosc ? '' : 'uwaga'}`}><b>{OPIS_DIAGNOZY[a.wybor].nazwa}. </b>{WYNIK_DIAGNOZY[a.trafnosc]} {OPIS_DIAGNOZY[a.wybor].trening} Siła w następnym meczu {silaAnalizy(s) > 0 ? '+' : '−'}{String(Math.abs(silaAnalizy(s))).replace('.', ',')}.</p>
       ) : <>
-        <p className="cichy">Wskaż jedną przyczynę porażki. Trafna pomoże w następnym meczu, chybiona trochę zaszkodzi. Możesz też nic nie zmieniać.</p>
+        <p className="cichy">Wskaż jedną przyczynę porażki. Trafna pomoże w następnym meczu, chybiona trochę zaszkodzi. Możesz też nic nie zmieniać.{s.sezon.rok >= PRZEPISY.analiza.od && ' Program do analizy wzmacnia oba skutki.'}</p>
         <div className="wybory diagnozy">{DIAGNOZY.map((d) => (
           <button type="button" key={d} onClick={() => zrob({ typ: 'postawDiagnoze', diagnoza: d })}><strong>{OPIS_DIAGNOZY[d].nazwa}</strong><span>{OPIS_DIAGNOZY[d].trop}</span></button>
         ))}</div>

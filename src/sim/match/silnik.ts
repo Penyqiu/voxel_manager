@@ -2,6 +2,7 @@ import {
   AI_MECZ, AWANTURNIK, FIZJO, FORMACJA, KONTRA, KONTUZJE, MECZ, MIEJSCA, NASTAWIENIE, OCENY, OKRZYK, PRESSING, TEMPO, USTAWIENIE_OKRZYKU, WIEZ, type Kroki,
   LINIA, SLUPEK, SPALONY,
 } from '../../config/mecz.ts';
+import { PRZEPISY } from '../../config/epoka.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { RECEPTA, ROZCZYTANI, STALE, SZTAB, TRENER_RYWALA } from '../../config/otoczenie.ts';
 import { NAUKA, ODPRAWA } from '../../config/warsztat.ts';
@@ -22,7 +23,7 @@ import { dopasowanie, mnoznikZysku, poziomDruzyny, zadanieZawodnika } from './za
 import { przeprowadzRozmowe } from './rozmowa.ts';
 import type {
   Akcja, DecyzjaMeczu, DruzynaMeczu, Klub, OpisFazy, Okrzyk, Poziom, Pozycja, Relacja, RozmowaLawki, StanMeczu, StatyDruzyny, StrefaCzynnika,
-  Suwak, Ton, TypTrenera, TypZadania, TypZdarzeniaMeczu, Umiejetnosc, WarunkiMeczu, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
+  Suwak, Ton, TypTrenera, TypZadania, TypZdarzeniaMeczu, Umiejetnosc, WarunkiMeczu, ZasadyMeczu, Zawodnik, ZawodnikMeczu, ZdarzenieMeczu,
 } from '../model/typy.ts';
 
 type Strona = 0 | 1;
@@ -281,7 +282,7 @@ export interface StronaMeczu {
   momenty?: boolean;
 }
 
-function druzyna(s: StronaMeczu): Druzyna {
+function druzyna(s: StronaMeczu, zmiany: number): Druzyna {
   const zawodnicy: ZawodnikMeczu[] = [];
   const dodaj = (id: number) => {
     const z = s.zawodnicy[id];
@@ -297,7 +298,7 @@ function druzyna(s: StronaMeczu): Druzyna {
   const d: Druzyna = {
     klubId: s.klub.id, nazwa: s.klub.nazwa, gracz: s.gracz,
     taktyka: { ...s.klub.taktyka, sklad: [], lawka: [] },
-    zawodnicy, boisko, lawka, zmiany: MECZ.zmian, bonus: s.bonus, staty: puste(), wklad: pustyWklad(), pomoc70: 0,
+    zawodnicy, boisko, lawka, zmiany, bonus: s.bonus, staty: puste(), wklad: pustyWklad(), pomoc70: 0,
     relacje: (s.relacje ?? []).map((r): [number, number, number] => [nr(r.a), nr(r.b), WIEZ[r.typ]]).filter(([a, b]) => a >= 0 && b >= 0),
     okrzyk: null, okrzykow: OKRZYK.naMecz + (umiejetnosci.includes('krzykacz') ? 1 : 0), okrzykOd: 0, uzyteOkrzyki: [],
     tony: [...(s.tony ?? [])], rozmowa: null, umiejetnosci,
@@ -308,12 +309,13 @@ function druzyna(s: StronaMeczu): Druzyna {
   return d;
 }
 
-export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: StronaMeczu, puchar = false, warunki?: WarunkiMeczu): StanMeczu {
+export function nowyMecz(seed: number, poziom: Poziom, dom: StronaMeczu, gosc: StronaMeczu, puchar = false, warunki?: WarunkiMeczu, zasady?: ZasadyMeczu): StanMeczu {
+  const zmian = zasady?.zmian ?? MECZ.zmian;
   const st: StanMeczu = {
     poziom, rng: nowyRng(seed), faza: 0, sekunda: 0,
-    druzyny: [druzyna(dom), druzyna(gosc)], dom: dom.klub.id,
+    druzyny: [druzyna(dom, zmian), druzyna(gosc, zmian)], dom: dom.klub.id,
     nastepna: { typ: 'gra', druzyna: -1, kontra: 0 },
-    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null, moment: null, przebieg: { przewaga: Array<number>(18).fill(0), strzaly: [] }, ...(warunki && { warunki }),
+    zdarzenia: [], poPrzerwie: false, koniec: false, walkower: -1, ostatnia: null, puchar, seria: null, moment: null, przebieg: { przewaga: Array<number>(18).fill(0), strzaly: [] }, ...(warunki && { warunki }), ...(zasady && { zasady }),
   };
   if (warunki) (st.druzyny as Druzyna[]).forEach((d, i) => { d.murawa = warunki.murawa; d.pozwala = SEDZIOWIE[warunki.sedzia].pozwala[i]!; przelicz(d); });
   if (dom.momenty || gosc.momenty) {
@@ -792,6 +794,10 @@ function wedlugWyborow(st: StanMeczu, strona: Strona, opis: OpisFazy, akcja: Akc
   return null;
 }
 
+/** Czy powtórka wideo zmienia decyzję. Ma własne losy i nie rusza akcji, które rozegrał gracz. */
+const wideo = (st: StanMeczu, typ: OpisFazy['typ'], opis: OpisFazy, co: 'cofa' | 'reka'): boolean =>
+  !!st.zasady?.wideo && typ === 'gra' && !opis.akcja && !opis.pustaBramka && szansa(nowyRng(skrot(st.rng.stan, st.faza, 'wideo')), PRZEPISY.wideo[co]);
+
 function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: OpisFazy, dodatek: number): void {
   const d = st.druzyny[strona];
   const o = st.druzyny[rywal(strona)];
@@ -803,7 +809,7 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
   else idx = wykonawcaStrzalu(st, strona, typ === 'gra' ? 'gra' : 'rozny', opis.wykonawca);
   if (opis.bramkarzWPolu && opis.wariant !== 'strzal' && d.boisko[0]! >= 0 && szansa(st.momenty!.rng, MOMENTY.bramkarz.glowka)) idx = d.boisko[0]!;
   let strzelec = d.zawodnicy[idx]!;
-  const baza = typ === 'karny' ? MECZ.karny : LIGI[st.poziom].strzal * (typ === 'gra' ? 1 : wariant(d, typ).gol);
+  const baza = typ === 'karny' ? MECZ.karny : LIGI[st.poziom].strzal * (typ === 'gra' ? 1 : wariant(d, typ).gol * (typ === 'wolny' && st.zasady?.pianka ? PRZEPISY.pianka.gol : 1));
   // Bramkarz strzela głową jak przeciętny obrońca, a do pustej bramki trafia prawie każdy.
   const pusta = opis.pustaBramka === true;
   const pZwykle = szansaKroku(st, strona, 'strzal', baza, { wykonawca: idx === d.boisko[0] && opis.bramkarzWPolu ? [LIGI[st.poziom].sila - 8, 0] : silaStrzalu(d, idx), dodatek, obrona: typ === 'gra' ? liniaObrony(st, strona, 'strzal') : 0 });
@@ -835,6 +841,16 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
     const as = losujNaBoisku(st, strona, (z, p2, i) => (i === idx ? 0 : WAGA_ASYSTY[p2] * z.cechy.podania));
     if (as >= 0) opis.asysta = d.zawodnicy[as]!.id;
   } else if (opis.wykonawca !== undefined && opis.wykonawca !== strzelec.id) opis.asysta = opis.wykonawca;
+  if (x < p && wideo(st, typ, opis, 'cofa')) {
+    // Gol, którego nie ma: strzał zostaje w statystykach jak niecelny, a piłkę dostaje rywal.
+    d.wklad.skutecznosc -= p;
+    d.staty.spalone = (d.staty.spalone ?? 0) + 1;
+    opis.wynik = 'gol';
+    opis.cofniety = true;
+    zdarzenie(st, 'cofniety', strona, strzelec.id);
+    st.nastepna = { typ: 'gra', druzyna: rywal(strona), kontra: 0 };
+    return;
+  }
   if (x < pCelny) {
     d.staty.celne++;
     d.wklad.skutecznosc += golZCelnego - p;
@@ -869,6 +885,12 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
     const osobne = nowyRng(skrot(r.stan, st.faza, 'slupek'));
     if (opis.wynik === 'pudlo' && szansa(osobne, SLUPEK.czesc)) st.zdarzenia.at(-1)!.slupek = opis.slupek = opis.rzut ? (opis.rzut.miejsce === 1 ? 'poprzeczka' : 'slupek') : szansa(osobne, SLUPEK.poprzeczka) ? 'poprzeczka' : 'slupek';
   }
+  if (opis.wynik === 'blok' && wideo(st, typ, opis, 'reka')) {
+    zdarzenie(st, 'reka', strona, strzelec.id);
+    zdarzenie(st, 'karny', strona);
+    st.nastepna = { typ: 'karny', druzyna: strona, kontra: 0 };
+    return;
+  }
   if (opis.wynik !== 'pudlo' && szansa(r, MECZ.roznyPoStrzale)) {
     d.staty.rozne++;
     st.nastepna = { typ: 'rozny', druzyna: strona, kontra: 0 };
@@ -878,7 +900,7 @@ function oddajStrzal(st: StanMeczu, strona: Strona, typ: OpisFazy['typ'], opis: 
 
 /** Dopisuje fazę do danych wykresów. Nie losuje i nie zmienia meczu. */
 function zapiszPrzebieg(st: StanMeczu, opis: OpisFazy, xg: number): void {
-  const w = opis.wynik;
+  const w = opis.cofniety ? 'pudlo' : opis.wynik;
   const strzal = w === 'gol' || w === 'obrona' || w === 'pudlo' || w === 'blok';
   const i = Math.min(17, Math.floor(opis.odSekundy / 300));
   const ile = strzal ? 2 + xg * 8 : w === 'strataAtak' || w === 'faul' ? 1 : 0.3;

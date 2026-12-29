@@ -18,5 +18,5 @@ export function Figurka({ s, z }: { s: StanGry; z: Zawodnik }) {
   const [bez3d, setBez3d] = useState(() => grafika === 'tekst' || !maWebGL());
   const barwy = z.klubId ? barwyKlubu(s, klub(s, z.klubId)) : { koszulka: '#6b6480', dodatek: '#ffffff', spodenki: '#3a3350', wzor: 'gladkie' as const };
   if (bez3d) return <div className="figurka"><Buzia z={z} rozmiar={150} barwy={barwy} /></div>;
-  return <div className="figurka"><PlotnoSceny tworz={tworz} opcje={{ wyglad: wygladPilkarza(z, barwy, 0, z.pozycja === 'BR'), ruch: !bezRuchu(), morale: z.morale }} klatka={klatka} naBlad={() => setBez3d(true)} opis="Zawodnik w stroju klubu" /></div>;
+  return <div className="figurka"><PlotnoSceny tworz={tworz} opcje={{ wyglad: wygladPilkarza(z, barwy, 0, z.pozycja === 'BR', s.sezon.rok), ruch: !bezRuchu(), morale: z.morale }} klatka={klatka} naBlad={() => setBez3d(true)} opis="Zawodnik w stroju klubu" /></div>;
 }

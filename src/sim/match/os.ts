@@ -565,7 +565,15 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
         akcje.push({ t: czas() + 1, typ: 'radosc', kto: o.nr });
       });
       pusc(v, Math.ceil((seria ? OS.radoscSerii : OS.radosc) / DT));
-      os.posiadacz = -2;
+      if (opis.cofniety) {
+        // Gola nie ma, więc piłkę z siatki wyjmuje obrona i gra toczy się dalej.
+        const zbiera = broniacy >= 0 ? broniacy : najblizszy(ob, os.pilka[0], os.pilka[2]);
+        cel.clear();
+        dobiegnij(zbiera);
+        os.posiadacz = zbiera;
+        if (zbiera === broniacy) trzyma(zbiera, 2);
+        else for (let i = 0; i < 2; i++) krok(przyNodze(zbiera));
+      } else os.posiadacz = -2;
     } else {
       os.posiadacz = -1;
       const bok = Math.sign(tz) || rog;
@@ -931,10 +939,10 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       if (!seria && zdarzenie.sekunda <= Math.round(opis.odSekundy)) return 0;
       switch (zdarzenie.typ) {
         case 'poczatek': case 'przerwa': case 'taktyka': case 'okrzyk': case 'rozmowa': case 'moment': return 0;
-        case 'gol': case 'obrona': case 'pudlo': case 'blok': case 'faul': case 'spalony': case 'akcja': case 'karnyGol': case 'karnyPudlo': return skutek;
+        case 'gol': case 'obrona': case 'pudlo': case 'blok': case 'faul': case 'spalony': case 'cofniety': case 'akcja': case 'karnyGol': case 'karnyPudlo': return skutek;
         case 'zolta': return Math.min(koniec, skutek + 0.7);
         case 'czerwona': return Math.min(koniec, skutek + 0.9);
-        case 'rozny': case 'wolny': case 'karny': return Math.min(koniec, skutek + 0.5);
+        case 'reka': case 'rozny': case 'wolny': case 'karny': return Math.min(koniec, skutek + 0.5);
         default: return koniec;
       }
     })();

@@ -1,3 +1,4 @@
+import { PRZEPISY } from '../../config/epoka.ts';
 import { ANALIZA as A } from '../../config/zarzad.ts';
 import { DIAGNOZY, type Diagnoza, type RaportMeczu, type StanGry } from '../model/typy.ts';
 
@@ -39,4 +40,6 @@ export function postawDiagnoze(s: StanGry, wybor: Diagnoza): string | null {
   return null;
 }
 
-export const silaAnalizy = (s: StanGry): number => (s.analiza ? A.sila[s.analiza.trafnosc] : 0);
+/** Skutek diagnozy w najbliższym meczu. Z programem do analizy każda trafia mocniej, w obie strony. */
+export const silaDiagnozy = (rok: number, trafnosc: 0 | 1 | 2): number => Math.round(A.sila[trafnosc] * (rok >= PRZEPISY.analiza.od ? PRZEPISY.analiza.mnoznik : 1) * 100) / 100;
+export const silaAnalizy = (s: StanGry): number => (s.analiza ? silaDiagnozy(s.sezon.rok, s.analiza.trafnosc) : 0);

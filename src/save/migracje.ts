@@ -51,6 +51,8 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   9: (s) => ({ ...s, prosba: null, prosbyByly: [], transport: 'busy', asystent: nowyAsystent() }),
   // Konferencja prasowa. Pierwsza odbędzie się przed następnym ważnym meczem.
   10: (s) => ({ ...s, konferencja: null, prasa: { tydzien: 0, pytania: [] } }),
+  // Wielkie turnieje. Trwającego nie ma, więc pierwszy kupon przyjdzie przed następnym.
+  11: (s) => ({ ...s, turniej: null, turnieje: [] }),
 };
 
 export class BladZapisu extends Error {}

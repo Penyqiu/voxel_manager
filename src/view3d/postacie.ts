@@ -2,6 +2,7 @@ import { BoxGeometry, Color, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambe
 import { BRUD, RAGDOLL, WIDOK } from '../config/widok3d.ts';
 import { SKORA, WLOSY } from '../config/ludzie.ts';
 import type { AkcjaOsi, OsFazy, TypAkcji } from '../sim/match/os.ts';
+import type { Epoka } from '../config/epoka.ts';
 import type { Barwy } from '../sim/model/typy.ts';
 import { ogranicz } from '../sim/liczby.ts';
 import type { Fryzura, Twarz, Zarost } from '../sim/model/twarz.ts';
@@ -11,7 +12,13 @@ export interface Wyglad {
   barwy: Barwy;
   twarz: Twarz;
   bramkarz: boolean;
+  /** Krój stroju i buty. Bez epoki strój jest neutralny. */
+  epoka?: Epoka;
+  nr?: number;
 }
+/** Szerokość koszulki, rękawów i spodenek: worki z lat 90. i dzisiejsze obcisłe stroje. */
+const KROJ: readonly (readonly [tors: number, rekaw: number, spodenki: number])[] = [[1.12, 1.28, 1.2], [1.06, 1.14, 1.12], [1, 1, 1], [0.94, 0.9, 0.9]];
+const BUTY: readonly (readonly string[])[] = [['#1b1b1b'], ['#1b1b1b', '#1b1b1b', '#e8e8e8', '#8c1d18'], ['#ff7a1a', '#1b1b1b', '#e8f23a', '#2f7bff', '#ffffff'], ['#ff3d8b', '#7dff5a', '#ffffff', '#38d9ff', '#ff7a1a', '#1b1b1b']];
 
 type Kloc = readonly [cx: number, cy: number, cz: number, sx: number, sy: number, sz: number];
 const BRAK: Kloc = [0, 0, 0, 0, 0, 0];
@@ -58,6 +65,7 @@ export class Postacie {
   private readonly upadki = new Map<number, Upadek>();
   /** Włosy, zarost, okulary i oczy: klocki głowy różne u każdego. */
   private readonly glowy: Kloc[][] = [];
+  private readonly kroj: (typeof KROJ)[number][] = [];
   /** Czyste barwy klocków i stopień ubrudzenia. */
   private readonly czyste: string[][] = [];
   private readonly brud: Uint8Array;
@@ -84,6 +92,9 @@ export class Postacie {
   private koloruj(i: number, w: Wyglad): void {
     const b = w.barwy;
     const [k, d] = [b.koszulka, b.dodatek];
+    this.kroj[i] = KROJ[w.epoka ?? 2]!;
+    const para = BUTY[w.epoka ?? 0]!;
+    const but = para[(w.nr ?? i) % para.length]!;
     const tors = b.wzor === 'pasy' ? [k, d, k, d, k, d, k, d] : b.wzor === 'polowki' ? [k, k, d, d, k, k, d, d] : b.wzor === 'szarfa' ? [k, k, d, k, k, d, k, k] : Array<string>(TORS).fill(k);
     const t = w.twarz;
     const skora = SKORA[t.skora]!;
@@ -92,7 +103,7 @@ export class Postacie {
     this.glowy[i] = [gora, tyl, reszta, ZAROSTY[t.zarost], t.okulary ? [0, 1.63, 0.165, 0.33, 0.07, 0.03] : BRAK, [-0.075, 1.63, 0.158, 0.05, 0.065, 0.012], [0.075, 1.63, 0.158, 0.05, 0.065, 0.012]];
     const rekaw = b.wzor === 'gladkie' ? d : k;
     const dlon = w.bramkarz ? '#f4f4ee' : skora;
-    const kolory = [...tors, skora, wlosy, wlosy, rekaw, rekaw, skora, skora, dlon, dlon, b.spodenki, b.spodenki, k, k, '#1b1b1b', '#1b1b1b', wlosy, t.zarost === 'szczecina' ? '#8a6a55' : wlosy, '#20242c', '#2a1d16', '#2a1d16'];
+    const kolory = [...tors, skora, wlosy, wlosy, rekaw, rekaw, skora, skora, dlon, dlon, b.spodenki, b.spodenki, k, k, but, but, wlosy, t.zarost === 'szczecina' ? '#8a6a55' : wlosy, '#20242c', '#2a1d16', '#2a1d16'];
     this.czyste[i] = kolory;
     this.brud[i] = 0;
     kolory.forEach((c, j) => this.siatka.setColorAt(i * CZESCI + j, K.set(c)));
@@ -253,6 +264,7 @@ export class Postacie {
 
   private rysuj(baza: number, x: number, z: number, kat: number, p: Poza): void {
     const s = WIDOK.skalaLudzi;
+    const [kt, kr, ks] = this.kroj[baza / CZESCI]!;
     A.makeTranslation(x, p.y * s, z);
     A.multiply(BA.makeRotationY(kat + p.obrot)).multiply(BA.makeScale(s, s, s));
     // Upadek i wślizg obracają całą postać wokół stóp.
@@ -262,19 +274,19 @@ export class Postacie {
       CZ.setPosition(cx, cy, cz);
       this.siatka.setMatrixAt(baza + j, I.multiplyMatrices(m, CZ));
     };
-    for (let j = 0; j < TORS; j++) kloc(j, A, -0.195 + (j % 4) * 0.13, j < 4 ? 1.27 : 0.98, 0, 0.131, 0.3, 0.28);
+    for (let j = 0; j < TORS; j++) kloc(j, A, (-0.195 + (j % 4) * 0.13) * kt, j < 4 ? 1.27 : 0.98, 0, 0.131 * kt, 0.3, 0.28);
     const glowa = LOKALNA.copy(A).multiply(BA.makeRotationY(this.szyja[baza / CZESCI]!));
     kloc(8, glowa, 0, 1.6, 0, 0.32, 0.34, 0.32);
     this.glowa(baza, glowa, 0);
     for (const r of [0, 1] as const) {
       const bok = r ? 1 : -1;
       const ramie = LOKALNA.copy(A).multiply(BA.makeTranslation(bok * 0.34, 1.38, 0)).multiply(BA.makeRotationZ(bok * p.receBok)).multiply(BA.makeRotationX(p.rece[r]));
-      kloc(11 + r, ramie, 0, -0.12, 0, 0.16, 0.28, 0.18);
+      kloc(11 + r, ramie, 0, -0.12, 0, 0.16 * kr, 0.28, 0.18 * kr);
       const przedramie = ramie.multiply(BA.makeTranslation(0, -0.25, 0)).multiply(BA.makeRotationX(-p.lokcie[r]));
       kloc(13 + r, przedramie, 0, -0.11, 0, 0.13, 0.24, 0.14);
       kloc(15 + r, przedramie, 0, -0.27, 0, 0.14, 0.12, 0.15);
       const noga = LOKALNA.copy(A).multiply(BA.makeTranslation(bok * 0.14, 0.84, 0)).multiply(BA.makeRotationX(p.nogi[r]));
-      kloc(17 + r, noga, 0, -0.17, 0, 0.23, 0.36, 0.26);
+      kloc(17 + r, noga, 0, -0.17, 0, 0.23 * ks, 0.36, 0.26 * ks);
       const lydka = noga.multiply(BA.makeTranslation(0, -0.34, 0)).multiply(BA.makeRotationX(p.kolana[r]));
       kloc(19 + r, lydka, 0, -0.18, 0, 0.17, 0.4, 0.18);
       kloc(21 + r, lydka, 0, -0.43, 0.06, 0.18, 0.12, 0.32);
@@ -284,6 +296,7 @@ export class Postacie {
   /** Te same klocki co w animacji, ale osadzone na kościach ragdolla. */
   private rysujRagdoll(baza: number, r: Ragdoll): void {
     const s = WIDOK.skalaLudzi;
+    const [kt, kr, ks] = this.kroj[baza / CZESCI]!;
     const [ox, oy, oz] = r.osie();
     const wezel = (m: Matrix4, x: readonly number[], y: readonly number[], z: readonly number[], p: readonly number[]): Matrix4 =>
       m.set(x[0]! * s, y[0]! * s, z[0]! * s, p[0]!, x[1]! * s, y[1]! * s, z[1]! * s, p[1]!, x[2]! * s, y[2]! * s, z[2]! * s, p[2]!, 0, 0, 0, 1);
@@ -302,18 +315,18 @@ export class Postacie {
       return wezel(LOKALNA, x, y, iloczyn(x, y), od);
     };
     wezel(A, ox, oy, oz, r.srodek(PUNKT.biodro));
-    for (let j = 0; j < TORS; j++) kloc(j, A, -0.195 + (j % 4) * 0.13, (j < 4 ? 1.27 : 0.98) - 0.84, 0, 0.131, 0.3, 0.28);
+    for (let j = 0; j < TORS; j++) kloc(j, A, (-0.195 + (j % 4) * 0.13) * kt, (j < 4 ? 1.27 : 0.98) - 0.84, 0, 0.131 * kt, 0.3, 0.28);
     const kark = r.srodek(PUNKT.bark);
     const g = kosc(punkt(PUNKT.glowa), kark);
     kloc(8, g, 0, -0.04, 0, 0.32, 0.34, 0.32);
     this.glowa(baza, g, 1.64);
     for (const k of [0, 1]) {
       const [bark, lokiec, biodro, kolano] = [punkt(PUNKT.bark + k), punkt(PUNKT.lokiec + k), punkt(PUNKT.biodro + k), punkt(PUNKT.kolano + k)];
-      kloc(11 + k, kosc(bark, lokiec), 0, -0.12, 0, 0.16, 0.28, 0.18);
+      kloc(11 + k, kosc(bark, lokiec), 0, -0.12, 0, 0.16 * kr, 0.28, 0.18 * kr);
       const przedramie = kosc(lokiec, punkt(PUNKT.dlon + k));
       kloc(13 + k, przedramie, 0, -0.36 + KOSCI.ramie, 0, 0.13, 0.24, 0.14);
       kloc(15 + k, przedramie, 0, -0.52 + KOSCI.ramie, 0, 0.14, 0.12, 0.15);
-      kloc(17 + k, kosc(biodro, kolano), 0, -0.17, 0, 0.23, 0.36, 0.26);
+      kloc(17 + k, kosc(biodro, kolano), 0, -0.17, 0, 0.23 * ks, 0.36, 0.26 * ks);
       const lydka = kosc(kolano, punkt(PUNKT.stopa + k));
       kloc(19 + k, lydka, 0, -0.52 + KOSCI.udo, 0, 0.17, 0.4, 0.18);
       kloc(21 + k, lydka, 0, -0.77 + KOSCI.udo, 0.06, 0.18, 0.12, 0.32);

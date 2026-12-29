@@ -8,7 +8,7 @@ import { wygladPilkarza } from '../../src/state/widokMeczu.ts';
 import { Postacie } from '../../src/view3d/postacie.ts';
 
 const gra = testowaGra('oprawa3d');
-const w = wygladPilkarza(mojaKadra(gra).find((z) => z.pozycja !== 'BR')!, { koszulka: '#1f6b3a', dodatek: '#ffffff', spodenki: '#ffffff', wzor: 'pasy' }, 0, false);
+const w = wygladPilkarza(mojaKadra(gra).find((z) => z.pozycja !== 'BR')!, { koszulka: '#1f6b3a', dodatek: '#ffffff', spodenki: '#ffffff', wzor: 'pasy' }, 0, false, 1998);
 
 describe('stroje na boisku', () => {
   it('numer leży na plecach, a nie na piersi', () => {

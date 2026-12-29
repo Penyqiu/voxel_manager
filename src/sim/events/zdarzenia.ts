@@ -35,7 +35,16 @@ const meczTygodnia = (s: StanGry) => {
   return k ? meczKlubu(s.sezon.mecze, k, s.klubGracza) : undefined;
 };
 
+/** Jedyny bramkarz nie może odejść w wydarzeniu, bo klub zostałby z pustą bramką. */
+const ostatniBramkarz = (s: StanGry, z: Zawodnik): boolean => z.pozycja === 'BR' && mojaKadra(s).filter((x) => x.pozycja === 'BR').length === 1;
+
+/** Kandydaci na bohatera wydarzenia. */
 function bohaterowie(s: StanGry, z: Zdarzenie): Zawodnik[] {
+  const odchodzi = z.wybory.some((w) => w.skutki.some((x) => x.typ === 'odchodzi'));
+  return odchodzi ? pasujacy(s, z).filter((x) => !ostatniBramkarz(s, x)) : pasujacy(s, z);
+}
+
+function pasujacy(s: StanGry, z: Zdarzenie): Zawodnik[] {
   const b = z.warunek?.bohater;
   if (!b) return [];
   if (b === 'skloceni') {
@@ -236,7 +245,7 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
       return;
     }
     case 'odchodzi':
-      if (z && k.kadra.length > KADRA.minimum) { pozegnanie(s, z); usunZKadry(s, z); wiadomosc(s, `${nazwaZawodnika(z)} odszedł z klubu.`, 'zla'); }
+      if (z && k.kadra.length > KADRA.minimum && !ostatniBramkarz(s, z)) { pozegnanie(s, z); usunZKadry(s, z); wiadomosc(s, `${nazwaZawodnika(z)} odszedł z klubu.`, 'zla'); }
       return;
     case 'dolacza': {
       if (!z || k.kadra.length >= KADRA.maksimum) return;

@@ -44,12 +44,12 @@ import { SzeptAsystenta } from '../zycie.tsx';
 import { Porownanie } from './Raport.tsx';
 import { Suwaki } from './Taktyka.tsx';
 
-const IKONA: Partial<Record<ZdarzenieMeczu['typ'], string>> = { gol: 'GOL', zolta: 'ŻÓŁTA', czerwona: 'CZERWONA', kontuzja: 'URAZ', zmiana: 'ZMIANA', karny: 'KARNY', okrzyk: 'ŁAWKA', lawka: 'ŁAWKA', rozmowa: 'SZATNIA', moment: 'DECYZJA', karnyGol: 'TRAFIONY', karnyPudlo: 'NIETRAFIONY' };
+const IKONA: Partial<Record<ZdarzenieMeczu['typ'], string>> = { gol: 'GOL', zolta: 'ŻÓŁTA', czerwona: 'CZERWONA', kontuzja: 'URAZ', zmiana: 'ZMIANA', karny: 'KARNY', okrzyk: 'ŁAWKA', lawka: 'ŁAWKA', rozmowa: 'SZATNIA', moment: 'DECYZJA', cofniety: 'WIDEO', reka: 'WIDEO', karnyGol: 'TRAFIONY', karnyPudlo: 'NIETRAFIONY' };
 
 function zagraj(z: ZdarzenieMeczu, ja: 0 | 1): void {
   if (z.typ === 'gol' || z.typ === 'karnyGol') { dzwiek.siatka(); dzwiek.tlumEmocje(z.druzyna === ja ? 1 : 0.6, 4); } else if (z.typ === 'obrona' || z.typ === 'pudlo' || z.typ === 'karnyPudlo') { if (z.slupek) dzwiek.slupek(); dzwiek.tlumEmocje(z.slupek ? 0.8 : 0.45, 1.2); }
   else if (z.typ === 'poczatek') dzwiek.gwizdek(); else if (z.typ === 'przerwa') dzwiek.gwizdek(2); else if (z.typ === 'koniec') dzwiek.gwizdek(3);
-  else if (z.typ === 'faul' || z.typ === 'spalony' || z.typ === 'karny' || z.typ === 'seria') dzwiek.gwizdek();
+  else if (z.typ === 'faul' || z.typ === 'spalony' || z.typ === 'cofniety' || z.typ === 'karny' || z.typ === 'seria') dzwiek.gwizdek();
 }
 
 export function MeczEkran() {
@@ -80,7 +80,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     return frekwencja(d, { mnoznik: jestDerby(s, m) ? DERBY.frekwencja : 1, miejsce: miejsceKlubu(s, d.id), miejsceRywala: miejsceKlubu(s, m.gosc), pogoda: oprawa.pogoda });
   }, [s, m, oprawa]);
   const opcje = useMemo(() => ({
-    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, swiatlo: oprawa.swiatlo, derby: oprawa.derby, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow,
+    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, swiatlo: oprawa.swiatlo, derby: oprawa.derby, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow, epoka: oprawa.epoka, reklamy: oprawa.reklamy, pianka: t.stan.zasady?.pianka ?? false,
     barwyGospodarza: klub(s, m.dom).barwy, ludzie: wygladLudzi(s, t.stan, oprawa.barwy), jakosc: u.grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
     nazwiska: nazwiskaLudzi(s, t.stan), spokojnie: !u.animacje || bezRuchu(),
   }), [oprawa, widzow, s, m, t, u.grafika, u.animacje]);
@@ -143,7 +143,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const strzelec = ostatni?.z.typ === 'gol' && ostatni.z.zawodnik !== undefined ? s.zawodnicy[ostatni.z.zawodnik] : undefined;
   const golWMeczu = t.zdarzenia.filter((z) => z.typ === 'gol' && z.zawodnik === strzelec?.id).length;
   const tablica = (
-    <div className="tablica-wynikow" aria-label={`Wynik ${t.wynik[0]} do ${t.wynik[1]}`}>
+    <div className={`tablica-wynikow epoka-${oprawa.epoka}`} aria-label={`Wynik ${t.wynik[0]} do ${t.wynik[1]}`}>
       <span><Herb k={dom} barwy={oprawa.barwy[0]} rozmiar={30} />{dom.nazwa}</span><strong data-testid="wynik" key={t.wynik.join(':')}>{t.wynik[0]}:{t.wynik[1]}</strong>{karne}<span><Herb k={gosc} barwy={oprawa.barwy[1]} rozmiar={30} />{gosc.nazwa}</span>
       <time>{t.koniec ? 'koniec' : `${minuta(t.sekunda)}'`}</time>
     </div>
@@ -213,13 +213,13 @@ interface Przedmecz { s: StanGry; t: Transmisja; kluby: readonly [Klub, Klub]; b
 
 /** Ekran przed pierwszym gwizdkiem: herby, ustawienie obu drużyn i najlepsi zawodnicy. Znika sam, gdy drużyny stoją już na środku. */
 function PrzedMeczem({ s, t, kluby, barwy, rozgrywki, widzow, prosto, odswiez }: Przedmecz) {
-  const w = t.stan.warunki;
+  const { warunki: w, zasady: zas } = t.stan;
   return (
     <section className="przedmecz" aria-label="Składy">
       <header>
         {([0, 1] as const).map((d) => <div key={d}><Herb k={kluby[d]} barwy={barwy[d]} rozmiar={76} /><p><strong>{pelnaNazwa(kluby[d])}</strong><small>{t.stan.druzyny[d].taktyka.formacja}, trener: {d === t.strona ? 'Ty' : trenerRywala(s, kluby[d].id).nazwa}</small></p></div>)}
       </header>
-      <p className="warunki">{rozgrywki}. Widzów: {liczba(widzow)}.{w && ` Gwiżdże ${OPIS_SEDZIEGO[w.sedzia].nazwa}. Murawa: ${OPIS_MURAWY[w.murawa].nazwa}.`}</p>
+      <p className="warunki">{rozgrywki}. Widzów: {liczba(widzow)}.{w && ` Gwiżdże ${OPIS_SEDZIEGO[w.sedzia].nazwa}. Murawa: ${OPIS_MURAWY[w.murawa].nazwa}.`}{zas && ` Zmiany: ${zas.zmian}.${zas.wideo ? ' Działają powtórki wideo.' : ''}`}</p>
       <div className="plansza">
         <Gwiazda s={s} t={t} d={0} barwy={barwy[0]} prosto={prosto} />
         <div className="oba-sklady">{([0, 1] as const).map((d) => {
@@ -248,9 +248,9 @@ function Gwiazda({ s, t, d, barwy, prosto }: { s: StanGry; t: Transmisja; d: 0 |
   useEffect(() => {
     if (prosto || !z) return;
     // Po pierwszej klatce meczu, żeby zdjęcie nie opóźniało wejścia drużyn.
-    const nr = setTimeout(() => { try { setObraz(zdjecie(wygladPilkarza(z, barwy, d, z.pozycja === 'BR'), 300, 400, d === 1)); } catch { /* bez drugiej sceny zostaje portret */ } }, 60);
+    const nr = setTimeout(() => { try { setObraz(zdjecie(wygladPilkarza(z, barwy, d, z.pozycja === 'BR', s.sezon.rok), 300, 400, d === 1)); } catch { /* bez drugiej sceny zostaje portret */ } }, 60);
     return () => clearTimeout(nr);
-  }, [z, barwy, d, prosto]);
+  }, [s.sezon.rok, z, barwy, d, prosto]);
   if (!z) return null;
   return (
     <figure className="gwiazda">
@@ -317,7 +317,7 @@ function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () =
   if (t.koniec) return <p>Mecz się skończył. Wnioski znajdziesz w raporcie.</p>;
   return (
     <div className="trener">
-      <h3>Zmiany: zostało {zostalo}</h3>
+      <h3>Zmiany: zostało {zostalo}{t.stan.zasady && ` z ${t.stan.zasady.zmian}`}</h3>
       {zmiany.map((z) => <p key={z.schodzi} className="znacznik">Czeka: {nazwisko(z.wchodzi)} za {nazwisko(z.schodzi)}</p>)}
       <SzeptAsystenta s={s} t={t} zajete={zmiany.length > 0} odswiez={odswiez} />
       <p className="cichy">{schodzi === null ? 'Wybierz, kto schodzi.' : `Schodzi ${nazwisko(schodzi)}. Wybierz, kto wchodzi.`}</p>

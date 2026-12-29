@@ -678,6 +678,11 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Pulpit decyzji na boisku ma stałe barwy zagrań: strzał żółty, podanie niebieskie, drybling zielony, dośrodkowanie różowe. Ta sama barwa jest na kaflu, wstędze, celu i przycisku. Szanse i zasady się nie zmieniły | przyjęte po wersji 1.0 |
 | Karny i wolny wybiera się wprost na bramce albo w panelu. Panel zostaje, bo na telefonie bramka jest za mała dla palca | przyjęte po wersji 1.0 |
 | Każdy sezon od 1998/99 do 2026/27 ma co najmniej jedno wydarzenie z epoki do rozstrzygnięcia i jedną wieść ze świata. Dalszych lat nie zmyślamy, zostają luźne nawiązania | przyjęte po wersji 1.0 |
+| Przepisy według lat: trzy zmiany do sezonu 2019/20, potem pięć; pianka od 2014 (wolny groźniejszy o 12%); powtórki wideo od 2017 tylko w Ekstraklasie i w Europie; program do analizy od 2010 (diagnoza działa 1,5 raza mocniej w obie strony) | przyjęte po wersji 1.0 |
+| Powtórka wideo cofa około 5% goli z gry, a część zablokowanych strzałów zamienia w karne. Nie rusza akcji rozegranych przez gracza, żeby nie odbierać mu gola | przyjęte po wersji 1.0 |
+| Wielkie turnieje: wyniki do 2026 roku są prawdziwe, późniejsze losuje seed. Kupon z trzema pytaniami jest dobrowolny, a lista faworytów to czterech półfinalistów w kolejności alfabetu | przyjęte po wersji 1.0 |
+| Kadrowicz nie opuszcza meczów ligowych, bo turniej trwa w przerwie. Wraca droższy, zmęczony i czasem z urazem | przyjęte po wersji 1.0 |
+| Cztery epoki wyglądu: do 2003, 2004-2011, 2012-2018, od 2019. Zmieniają pasek wyniku, piłkę, krój strojów, buty, fryzury i reklamy zmyślonych firm. Niczego nie rozstrzygają | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -700,7 +705,9 @@ Potem: konferencja prasowa przed ważnym meczem, do której gazeta wraca po wyni
 
 Potem: spalone, liniowi z chorągiewkami i napastnicy pilnujący linii obrony.
 
-Najnowsze: piłka i popkultura rok po roku, do sezonu 2026/27.
+Najnowsze: wygląd epoki, technika i przepisy według lat, wielkie turnieje z kuponem.
+
+Potem: piłka i popkultura rok po roku, do sezonu 2026/27.
 
 Potem: nowa oprawa decyzji na boisku, karnych i wolnych.
 

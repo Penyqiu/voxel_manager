@@ -184,6 +184,7 @@ export const schematStanu = z.object({
   }),
   pucharyHali: z.array(z.object({ rok: int, klub: z.string() })),
   umowaSponsora: sponsor.nullable(), ofertySponsorow: z.array(sponsor),
+  turniej: z.object({ rok: int, typy: z.tuple([int, int, int]).nullable(), kadrowicz: id }).nullable(), turnieje: z.array(z.object({ rok: int, trafione: int.nullable(), kadrowicz: z.string().nullable() })),
   osiagniecia: z.array(z.object({ id: z.enum(Object.keys(OSIAGNIECIA) as [string, ...string[]]), rok: int })),
   afera: z.object({ slady: id, zgloszenia: id }),
   kronika: z.object({

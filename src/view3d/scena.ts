@@ -6,6 +6,8 @@ import {
 import { BOISKO } from '../config/transmisja.ts';
 import { BRUD, CIALA, EFEKTY, NIEBO, PORY, SLONCE, WIDOK, type Swiatlo } from '../config/widok3d.ts';
 import { LUDZI, NA_DRUZYNE, type AkcjaOsi, type OsFazy } from '../sim/match/os.ts';
+import type { Epoka } from '../config/epoka.ts';
+import { reklamy } from './reklamy.ts';
 import type { Barwy, StanMurawy, Wies } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
 import { Ciala } from './ciala.ts';
@@ -27,6 +29,11 @@ export interface OpcjeSceny {
   /** Derby: na trybunach płoną race. */
   derby: boolean;
   murawa: StanMurawy;
+  epoka?: Epoka;
+  /** Teksty tablic reklamowych. */
+  reklamy?: readonly string[];
+  /** Sędzia rysuje linię dla muru. */
+  pianka?: boolean;
   /** Hasła kibiców na płocie naprzeciw kamery, najwyżej trzy. */
   transparenty: readonly string[];
   /** Okolica klubu gracza; null, gdy gramy u kogoś innego. */
@@ -123,6 +130,8 @@ export class Scena {
   private readonly blisko = 1;
   private readonly pomocniczy = new Vector3();
   private bylaPowtorka = false;
+  /** Biała linia sprayu przed murem. */
+  private pianka: Mesh | null = null;
   emocje = 0;
   kamera: Kamera = 'tv';
   /** Kąt i wysokość widoku obracanego myszą. */
@@ -178,6 +187,8 @@ export class Scena {
     if (o.budowa) budowa(obiekt, r, o.budowa.cel, o.budowa.postep);
     if (snieg) haldy(obiekt, r); else if (o.stadion < 2) podPlotem(obiekt, r);
     obiekt.snieg = false;
+    if (o.reklamy?.length) this.scena.add(reklamy(o.reklamy, o.epoka ?? 0, o.stadion));
+    if (o.pianka) { this.pianka = new Mesh(new BoxGeometry(0.16, 0.03, 5.2), new MeshBasicMaterial({ color: '#ffffff' })); this.pianka.visible = false; this.scena.add(this.pianka); }
     if (o.transparenty.length) this.scena.add(transparenty(obiekt, o.transparenty, o.barwyGospodarza));
     // Wieś leży poza zasięgiem cienia, więc nie płacimy za nią w mapie cieni.
     this.scena.add(wies.siatka(false, false), obiekt.siatka(wysoka, wysoka));
@@ -197,7 +208,7 @@ export class Scena {
       this.postacie = new Postacie([...o.ludzie.map((w) => w ?? pusty), SEDZIA, SEDZIA, SEDZIA], wysoka);
       ['#e8e2cf', '#ff7a1a', '#e8e2cf', '#ff7a1a'].forEach((c, i) => this.choragiewki.setColorAt(i, new Color(c)));
       this.choragiewki.frustumCulled = false;
-      this.pilka = new Pilka(WIDOK.pilka, snieg, wysoka);
+      this.pilka = new Pilka(WIDOK.pilka, snieg, wysoka, o.epoka);
       this.numery = new Numery(o.ludzie.map((w) => w && w.barwy.koszulka), NA_DRUZYNE);
       this.plamy = new Plamy(LUDZI + 4);
       this.grudki = new Grudki();
@@ -541,6 +552,14 @@ export class Scena {
     let blisko3 = 0;
     const zza = k?.os?.zza && k.t < k.os.zza.do && !k.powtorka && this.kamera === 'tv' ? k.os.zza : null;
     const kadr = k?.os?.kadr && k.t < k.os.kadr.do && !k.powtorka && this.kamera !== 'obrot' ? k.os.kadr : null;
+    if (this.pianka) {
+      const w = k?.os?.zza;
+      const [dx, dz] = w ? [(BOISKO.dlugosc / 2) * w.ka - w.x, -w.z] : [0, 0];
+      const d = Math.hypot(dx, dz);
+      // Przy karnym nie ma muru, więc nie ma i linii.
+      this.pianka.visible = d > BOISKO.karny + 5;
+      if (w && this.pianka.visible) { this.pianka.position.set(w.x + (dx / d) * 8.4, 0.03, w.z + (dz / d) * 8.4); this.pianka.rotation.y = -Math.atan2(dz, dx); }
+    }
     if ((zza !== null || kadr !== null) !== this.byloZza) { this.byloZza = !this.byloZza; this.skok = true; }
     // Po golu operator szuka strzelca.
     const cieszy = this.kamera === 'tv' && !k?.powtorka ? k?.os?.akcje.find((a) => a.typ === 'radosc' && a.strona !== undefined && k.t > a.t + 0.5 && !Number.isNaN(this.ciala.x[a.kto]!)) : undefined;

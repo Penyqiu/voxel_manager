@@ -41,6 +41,8 @@ export type Sedzia = (typeof SEDZIOWIE_ID)[number];
 export const STANY_MURAWY = ['sucha', 'mokra', 'bloto', 'snieg'] as const;
 export type StanMurawy = (typeof STANY_MURAWY)[number];
 export interface WarunkiMeczu { sedzia: Sedzia; murawa: StanMurawy }
+/** Przepisy danego sezonu: limit zmian, pianka sędziego i powtórki wideo. */
+export interface ZasadyMeczu { zmian: number; pianka: boolean; wideo: boolean }
 
 export const MIEJSCA_OBOZU = ['remiza', 'jezioro', 'gory', 'zagranica'] as const;
 export type MiejsceObozu = (typeof MIEJSCA_OBOZU)[number];
@@ -651,6 +653,9 @@ export interface StanGry {
   oboz: Oboz | null;
   umowaSponsora: UmowaSponsora | null;
   ofertySponsorow: UmowaSponsora[];
+  /** Nadchodzący turniej reprezentacji: kupon szatni i nasz zawodnik w kadrze (0, gdy nikt). */
+  turniej: { rok: number; typy: [number, number, number] | null; kadrowicz: number } | null;
+  turnieje: { rok: number; trafione: number | null; kadrowicz: string | null }[];
   osiagniecia: { id: string; rok: number }[];
   kronika: Kronika;
   /** Ślady po łapówkach i liczba zgłoszonych prób przekupstwa. Idą za trenerem do nowego klubu. */
@@ -712,7 +717,9 @@ export type StrefaCzynnika = 'sila' | 'taktyka' | 'zmeczenie' | 'oslabienie' | '
 export type TypZdarzeniaMeczu =
   | 'poczatek' | 'przerwa' | 'koniec' | 'gol' | 'obrona' | 'pudlo' | 'blok' | 'faul'
   | 'zolta' | 'czerwona' | 'kontuzja' | 'zmiana' | 'karny' | 'rozny' | 'wolny' | 'taktyka' | 'walkower'
-  | 'okrzyk' | 'rozmowa' | 'lawka' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo' | 'akcja' | 'spalony';
+  | 'okrzyk' | 'rozmowa' | 'lawka' | 'moment' | 'seria' | 'karnyGol' | 'karnyPudlo' | 'akcja' | 'spalony'
+  /** Powtórka wideo: gol, którego nie ma, i ręka w polu karnym. */
+  | 'cofniety' | 'reka';
 
 /** Zagranie wybrane przez gracza w kluczowej sytuacji: trzy ostatnie dotyczą obrony. */
 export type TypRuchu = 'strzal' | 'podanie' | 'drybling' | 'dosrodkowanie' | 'wslizg' | 'krycie' | 'bramkarz';
@@ -912,6 +919,8 @@ export interface OpisFazy {
   rzut?: { miejsce: MiejsceRzutu; bramkarz: MiejsceRzutu; sposob: SposobRzutu };
   /** Niecelny strzał, który odbił się od bramki. */
   slupek?: 'slupek' | 'poprzeczka';
+  /** Piłka wpadła, ale powtórka wideo cofnęła gola. */
+  cofniety?: boolean;
   /** Strzał w serii rzutów karnych po meczu pucharowym. */
   seria?: boolean;
   /** Akcja rozegrana według wyborów gracza. */
@@ -938,6 +947,7 @@ export interface StanMeczu {
   walkower: -1 | 0 | 1;
   ostatnia: OpisFazy | null;
   warunki?: WarunkiMeczu;
+  zasady?: ZasadyMeczu;
   /** Mecz pucharowy: po remisie decydują rzuty karne. */
   puchar: boolean;
   seria: { pierwsza: 0 | 1; strzaly: [number, number]; gole: [number, number] } | null;

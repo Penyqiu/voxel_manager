@@ -8,7 +8,7 @@ import { klatkiRuchu, ustawkaAkcji } from '../sim/match/osAkcji.ts';
 import { RZUTY } from '../config/rzuty.ts';
 import type { Akcja, DecyzjaMeczu, Moment, OpisFazy, PrzebiegMeczu, RuchAkcji, StanMeczu, StatyDruzyny, Ton, Uklad, ZdarzenieMeczu } from '../sim/model/typy.ts';
 
-const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo']);
+const WAZNE = new Set(['gol', 'obrona', 'karny', 'czerwona', 'kontuzja', 'seria', 'karnyGol', 'karnyPudlo', 'cofniety', 'reka']);
 
 const SPOKOJNE = new Set(['faul', 'spalony', 'rozny', 'wolny', 'poczatek', 'taktyka', 'okrzyk', 'rozmowa', 'lawka', 'moment']);
 

@@ -44,6 +44,8 @@ import { silaObozu, tydzienObozu } from '../club/oboz.ts';
 import { silaGadzetow, tydzienGadzetow } from '../club/gadzety.ts';
 import { tydzienWsi } from '../club/wies.ts';
 import { silaAnalizy } from '../club/analiza.ts';
+import { tydzienTurnieju } from './turniej.ts';
+import { zasadyMeczu } from './zasady.ts';
 import { silaOrkiestry, tydzienOrganizacji } from '../club/organizacja.ts';
 import { tydzienPrezesa } from '../club/prezes.ts';
 import { losujProsbe, tydzienProsby } from '../club/prosby.ts';
@@ -140,7 +142,7 @@ export function przygotujMeczGracza(s: StanGry): { stan: StanMeczu; strona: 0 | 
   przygotujAI(s, d, g, sily);
   przygotujAI(s, g, d, sily);
   return {
-    stan: nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, d, true, m), strona(s, g, false, m), zKarnymi(m), warunkiMeczu(s, m)),
+    stan: nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, d, true, m), strona(s, g, false, m), zKarnymi(m), warunkiMeczu(s, m), zasadyMeczu(s.sezon.rok, m.poziom)),
     strona: m.dom === s.klubGracza ? 0 : 1,
     mecz: m,
   };
@@ -299,7 +301,7 @@ function rozegrajKolejke(s: StanGry, kolejka: number, decyzje: readonly DecyzjaM
 
 function rozegrajJeden(s: StanGry, m: Mecz, decyzje: readonly DecyzjaMeczu[], minuty: Map<number, number>): void {
   const moj = m.dom === s.klubGracza || m.gosc === s.klubGracza;
-  const st = nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, klub(s, m.dom), true, m), strona(s, klub(s, m.gosc), false, m), zKarnymi(m), moj ? warunkiMeczu(s, m) : undefined);
+  const st = nowyMecz(skrot(s.seed, 'mecz', s.sezon.rok, m.id), m.poziom, strona(s, klub(s, m.dom), true, m), strona(s, klub(s, m.gosc), false, m), zKarnymi(m), moj ? warunkiMeczu(s, m) : undefined, zasadyMeczu(s.sezon.rok, m.poziom));
   rozegrajMecz(st, moj ? decyzje : [], m.gosc === s.klubGracza ? 1 : 0);
   poMeczu(s, m, st, minuty);
   if (moj) { zapiszRaport(s, m, st); echoKonferencji(s, m); }
@@ -454,6 +456,7 @@ export function nowyTydzien(s: StanGry): void {
   pilnujNemezisa(s);
   zwrocWypozyczonych(s);
   powolania(s);
+  tydzienTurnieju(s);
   noweOferty(s);
   podbieranie(s);
   podkupywanie(s);

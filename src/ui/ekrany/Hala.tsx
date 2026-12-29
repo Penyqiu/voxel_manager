@@ -43,7 +43,7 @@ function Pokaz({ s, m, r, koniec }: { s: StanGry; m: MeczHali; r: Relacja; konie
   const [a, b] = [klub(s, m.a), klub(s, m.b)];
   const stroje = useMemo(() => strojeMeczowe(barwyKlubu(s, klub(s, m.a)), barwyKlubu(s, klub(s, m.b))).barwy, [s, m]);
   const opcje = useMemo<OpcjeHali>(() => ({
-    ludzie: ([0, 1] as const).flatMap((d) => r.ludzie[d].slice(0, 5).map((id, i) => wygladPilkarza(kto(s, id)!, stroje[d], d, i === 0))),
+    ludzie: ([0, 1] as const).flatMap((d) => r.ludzie[d].slice(0, 5).map((id, i) => wygladPilkarza(kto(s, id)!, stroje[d], d, i === 0, s.sezon.rok))),
     barwy: klub(s, s.klubGracza).barwy, jakosc: u.grafika === 'niska' ? 'niska' : 'wysoka',
   }), [s, r, stroje, u.grafika]);
   const pamiec = useRef(-1);
@@ -52,7 +52,7 @@ function Pokaz({ s, m, r, koniec }: { s: StanGry; m: MeczHali; r: Relacja; konie
     const w = pokaz.klatka();
     while (pamiec.current < w.nr) {
       const z = r.zagrania[++pamiec.current]!;
-      if (z.typ === 'zmiana') scena.current?.przebierz(z.d * 5 + z.kto, wygladPilkarza(kto(s, z.z!)!, stroje[z.d], z.d, false));
+      if (z.typ === 'zmiana') scena.current?.przebierz(z.d * 5 + z.kto, wygladPilkarza(kto(s, z.z!)!, stroje[z.d], z.d, false, s.sezon.rok));
       // Przy przewinięciu do końca nie odgrywamy setki dźwięków naraz.
       if (pamiec.current === w.nr) {
         if (z.typ === 'gol') { dzwiek.siatka(); dzwiek.tlumEmocje(0.7, 2); if (scena.current) scena.current.emocje = 1.2; } else if (z.typ === 'przerwa' || z.typ === 'koniec' || z.typ === 'poczatek') dzwiek.gwizdek(z.typ === 'koniec' ? 3 : 1);

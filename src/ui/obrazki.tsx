@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Ekran } from '../state/krok.ts';
 import type { Barwy } from '../sim/model/typy.ts';
+import { epoka } from '../config/epoka.ts';
+import { useGra } from '../state/gra.ts';
 import { twarz, type Fryzura, type Osoba } from '../sim/model/twarz.ts';
 import { SKORA, WLOSY } from '../config/ludzie.ts';
 
@@ -52,7 +54,8 @@ const BRODA = 'M3 9.500h1.200v1.500h7.600V9.500H13V14H3z';
 
 /** Twarz z klocków, taka sama jak na boisku. Mina zależy od morale. */
 export function Buzia({ z, rozmiar = 28, barwy }: { z: Osoba & { morale?: number }; rozmiar?: number; barwy?: Barwy }) {
-  const t = twarz(z);
+  const rok = useGra((g) => g.stan?.sezon.rok);
+  const t = twarz(z, rok === undefined ? undefined : epoka(rok));
   const skora = SKORA[t.skora]!;
   const wlosy = WLOSY[t.wlosy]!;
   const m = z.morale ?? 55;
