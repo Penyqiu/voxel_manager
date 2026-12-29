@@ -54,8 +54,8 @@ export function Raport({ s }: { s: StanGry }) {
   return (
     <div className="siatka raport">
       <div className="kolumna">
-        <section className="teletekst wynik-tv">
-          <p className="pasek-tv"><span>{r.europa && s.europa ? PUCHARY_EUROPY[s.europa.typ].nazwa.toUpperCase() : r.puchar ? 'PUCHAR GMINNY' : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
+        <section className="tabela wynik-meczu">
+          <p className="pasek-tabeli"><span>{r.europa && s.europa ? PUCHARY_EUROPY[s.europa.typ].nazwa.toUpperCase() : r.puchar ? 'PUCHAR GMINNY' : `KOLEJKA ${r.kolejka}`}</span><span>{r.walkower ? 'WALKOWER' : r.karne ? `KARNE ${r.karne.join(':')}` : 'KONIEC'}</span><span>WIDZÓW {liczba(r.widzow)}</span></p>
           <div className="wielki-wynik"><div><Koszulka barwy={dom.barwy} rozmiar={48} />{pelnaNazwa(dom)}</div><strong>{r.wynik[0]}:{r.wynik[1]}</strong><div><Koszulka barwy={gosc.barwy} rozmiar={48} />{pelnaNazwa(gosc)}</div></div>
           {r.warunki && <p className="sedziowal">Sędzia: {OPIS_SEDZIEGO[r.warunki.sedzia].nazwa}. Murawa: {OPIS_MURAWY[r.warunki.murawa].nazwa}.</p>}
           <div className="strzelcy">{([0, 1] as const).map((d) => <ul key={d}>{r.gole.filter((g) => g.druzyna === d).map((g, i) => <li key={i}>{g.minuta}' {g.nazwa}</li>)}</ul>)}</div>

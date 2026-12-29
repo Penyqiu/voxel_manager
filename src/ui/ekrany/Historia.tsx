@@ -18,9 +18,9 @@ function Droga({ wpisy }: { wpisy: WpisKariery[] }) {
   const pkt = t.map((w, i) => [x0 + dx * (i + 0.5), 14 + (w.poziom - 1) * dy + ((w.miejsce - 1) / 9) * (dy - 8)] as const);
   return (
     <svg className="droga" viewBox={`0 0 740 ${dy * 8 + 30}`} role="img" aria-label={`Droga klubu: ${t.map((w) => `${nazwaSezonu(w.rok)} ${LIGI[w.poziom].nazwa} ${w.miejsce}. miejsce`).join(', ')}`}>
-      {([1, 2, 3, 4, 5, 6, 7, 8] as const).map((p) => <g key={p}><rect x={x0} y={6 + (p - 1) * dy} width="630" height={dy - 2} fill={p % 2 ? '#e6ebdf' : '#eff2ea'} /><text x="0" y={23 + (p - 1) * dy} fontSize="13">{LIGI[p].nazwa}</text></g>)}
-      <polyline points={pkt.map((p) => p.join(',')).join(' ')} fill="none" stroke="#1f6b3a" strokeWidth="3" />
-      {pkt.map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="5" fill={t[i]!.wydarzenie === 'mistrzostwo' ? '#f2c230' : '#1f6b3a'} stroke="#17231d" /><text x={x} y={dy * 8 + 22} fontSize="11" textAnchor="middle">{String(t[i]!.rok % 100).padStart(2, '0')}</text></g>)}
+      {([1, 2, 3, 4, 5, 6, 7, 8] as const).map((p) => <g key={p}><rect x={x0} y={6 + (p - 1) * dy} width="630" height={dy - 2} /><text x="0" y={23 + (p - 1) * dy} fontSize="13">{LIGI[p].nazwa}</text></g>)}
+      <polyline points={pkt.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" />
+      {pkt.map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="6" className={t[i]!.wydarzenie === 'mistrzostwo' ? 'mistrz' : ''} /><text x={x} y={dy * 8 + 22} fontSize="11" textAnchor="middle">{String(t[i]!.rok % 100).padStart(2, '0')}</text></g>)}
     </svg>
   );
 }

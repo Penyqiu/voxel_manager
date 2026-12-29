@@ -11,7 +11,6 @@ import { AUTOZAPIS, listaZapisow, MIEJSCA_ZAPISU, POPRZEDNI_AUTOZAPIS, usunZapis
 import { useGra } from '../../state/gra.ts';
 import { DOMYSLNE, useUstawienia } from '../../state/ustawienia.ts';
 import { opisTygodnia } from '../format.ts';
-import { Pokoj } from '../obrazki.tsx';
 import { Koszulka, Panel, Potwierdz, Zakladki } from '../wspolne.tsx';
 
 function useZapisy(): [OpisZapisu[] | null, () => void] {
@@ -28,21 +27,17 @@ export function Menu() {
   const auto = zapisy?.find((z) => z.miejsce === AUTOZAPIS);
   return (
     <main className="tytulowa">
-      <div className="pokoj"><Pokoj /><div className="telewizor">
-      <div className="teletekst" aria-label="Telegazeta">
-        <p className="pasek-tv"><span>P 202</span><span>TELEGAZETA</span><span>1998</span></p>
+      <div className="start">
         <h1>B-KLASA</h1>
-        <p className="zolty">Od ostatniej ligi w kraju do mistrza Polski. Osiem szczebli, osiemdziesiąt klubów i jeden trener.</p>
+        <p>Od ostatniej ligi w kraju do mistrza Polski. Osiem szczebli, osiemdziesiąt klubów i jeden trener.</p>
         <nav aria-label="Menu główne">
-          {auto && <button type="button" onClick={() => void wczytajZ(AUTOZAPIS)}><b>201</b> Kontynuuj<small>{opis(auto)}</small></button>}
-          <button type="button" onClick={() => przejdz('nowa')}><b>202</b> Nowa gra</button>
-          <button type="button" onClick={() => przejdz('zapisy')}><b>203</b> Wczytaj lub importuj</button>
-          <button type="button" onClick={() => przejdz('ustawienia')}><b>204</b> Ustawienia</button>
+          {auto && <button type="button" className="glowny" onClick={() => void wczytajZ(AUTOZAPIS)}>Kontynuuj<small>{opis(auto)}</small></button>}
+          <button type="button" className={auto ? '' : 'glowny'} onClick={() => przejdz('nowa')}>Nowa gra</button>
+          <button type="button" onClick={() => przejdz('zapisy')}>Wczytaj lub importuj</button>
+          <button type="button" onClick={() => przejdz('ustawienia')}>Ustawienia</button>
         </nav>
-        <ul>{ZAJAWKI.slice(0, 3).map((z) => <li key={z}>{z}</li>)}</ul>
+        <ul aria-label="Z ostatniej chwili">{ZAJAWKI.slice(0, 3).map((z) => <li key={z}>{z}</li>)}</ul>
       </div>
-      <div className="galki" aria-hidden="true"><i /><i /><b /></div></div></div>
-      <div className="komoda" aria-hidden="true" />
     </main>
   );
 }

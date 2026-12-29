@@ -36,6 +36,17 @@ export function Pasek({ x, opis, zle = 40, dobrze = 70 }: { x: number; opis: str
   );
 }
 
+/** Jak dobra jest liczba na tle ligi: 4 to wyraźnie lepiej, 1 wyraźnie gorzej. */
+export const naTle = (x: number, liga: number): 1 | 2 | 3 | 4 => (x >= liga + 8 ? 4 : x >= liga + 2 ? 3 : x >= liga - 8 ? 2 : 1);
+export const Wartosc = ({ x, liga, tekst }: { x: number; liga: number; tekst?: string }) => <span className={`wartosc w${naTle(x, liga)}`}>{tekst ?? Math.round(x)}</span>;
+
+/** Pół gwiazdki za każde dwa punkty siły. Trzy gwiazdki to przeciętny zawodnik tej ligi. */
+export function Gwiazdki({ x, liga }: { x: number; liga: number }) {
+  const n = Math.min(5, Math.max(0.5, Math.round((3 + (x - liga) / 4) * 2) / 2));
+  const opis = `${String(n).replace('.', ',')} z 5 gwiazdek na tle ligi`;
+  return <span className="gwiazdki" role="img" aria-label={opis} title={opis}><i style={{ width: `${n * 20}%` }} /></span>;
+}
+
 export const ZnakPozycji = ({ p }: { p: Pozycja }) => <abbr className={`poz poz-${p}`} title={POZYCJA[p]}>{p}</abbr>;
 
 export function Stan({ z }: { z: Zawodnik }) {

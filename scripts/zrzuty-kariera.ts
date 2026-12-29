@@ -122,7 +122,7 @@ await wstaw(e);
 await p.evaluate(() => window.__gra.getState().zrob({ typ: 'automatycznySklad' }));
 await zdjecie('europa-klub', true);
 await p.getByRole('button', { name: 'Rozegraj bez oglądania' }).click();
-await p.waitForSelector('.wynik-tv');
+await p.waitForSelector('.wynik-meczu');
 await zdjecie('europa-raport', true);
 await menu('Liga');
 await p.getByRole('button', { name: 'Europa', exact: true }).click();

@@ -42,24 +42,23 @@ export function Buzia({ z, rozmiar = 28 }: { z: Pick<Zawodnik, 'wyglad' | 'moral
   );
 }
 
-/** Kantorek na ekranie tytułowym: serwetka i szklana ryba na telewizorze, obok puchar, herbata i paprotka. */
-export const Pokoj = () => (
-  <>
-    <svg style={{ left: '50%', top: 0, marginLeft: '-10rem', zIndex: 1 }} width="20rem" height="8.6rem" viewBox="0 0 320 138" aria-hidden="true">
-      <path fill="#d9782d" d="M92 74q30-46 92-30 26 8 42 26 20-24 40-24-10 22-6 36-4 14 8 32-26 0-42-20-22 18-60 18-50 0-74-38" /><path fill="#f6c667" d="M112 72q30-26 68-18-30 14-28 46-26-8-40-28" />
-      <path fill="#2f8f8a" d="M150 42q20-26 54-20l-8 26zM168 110q8 14 28 10l-4-16z" /><circle cx="116" cy="70" r="6" fill="#fff" /><circle cx="115" cy="70" r="3" fill="#33241a" />
-      <path fill="#fffaee" d="M10 114h300l-14 14-14-6-14 14-14-10-14 10-14-10-14 12-14-12-14 12-14-12-14 12-14-12-14 12-14-12-14 12-14-12-14 10-14-10-14 10-14-14-14 6z" />
-      <path stroke="#d8c49b" strokeWidth="2" strokeDasharray="3 6" d="M24 119h272" />
+/** Wielokąt cech zawodnika. Przerywana linia to przeciętna liga. */
+export function Wielokat({ osie, liga }: { osie: readonly { nazwa: string; x: number }[]; liga: number }) {
+  const [sr, r] = [110, 78];
+  // Skala rośnie z ligą, żeby kształt był czytelny także w B-klasie.
+  const maks = Math.max(liga + 22, ...osie.map((o) => o.x));
+  const pkt = (i: number, x: number, skala = r) => {
+    const kat = (Math.PI * 2 * i) / osie.length - Math.PI / 2;
+    return [sr + Math.cos(kat) * skala * x, sr + Math.sin(kat) * skala * x] as const;
+  };
+  const obrys = (f: (i: number) => number) => osie.map((_, i) => pkt(i, f(i)).map((v) => v.toFixed(1)).join(',')).join(' ');
+  return (
+    <svg className="wielokat" viewBox="-45 0 310 216" role="img" aria-label={`Cechy: ${osie.map((o) => `${o.nazwa} ${Math.round(o.x)}`).join(', ')}`}>
+      {[0.25, 0.5, 0.75, 1].map((x) => <polygon key={x} className="siec" points={obrys(() => x)} />)}
+      {osie.map((o, i) => <line key={o.nazwa} className="siec" x1={sr} y1={sr} x2={pkt(i, 1)[0]} y2={pkt(i, 1)[1]} />)}
+      <polygon className="pole" points={obrys((i) => osie[i]!.x / maks)} />
+      <polygon className="liga-pole" points={obrys(() => liga / maks)} />
+      {osie.map((o, i) => { const [x, y] = pkt(i, 1, r + 14); return <text key={o.nazwa} x={x} y={y + 3} textAnchor={Math.abs(x - sr) < 6 ? 'middle' : x > sr ? 'start' : 'end'}>{o.nazwa}</text>; })}
     </svg>
-    <svg style={{ left: 0, bottom: 0 }} width="7rem" height="17rem" viewBox="0 0 112 272" aria-hidden="true">
-      <path fill="none" stroke="#4d7c43" strokeWidth="9" strokeLinecap="round" d="M56 190Q50 110 14 92M56 190Q54 90 40 50M56 190q4-90 24-128M56 190q6-70 44-84M56 190Q40 150 8 150M56 190q20-40 48-34" />
-      <path fill="#b5623a" d="M20 190h72l-10 82H30z" /><path fill="#8f4a2a" d="M16 184h80v16H16z" />
-    </svg>
-    <svg style={{ right: 0, bottom: 0 }} width="8.6rem" height="8.6rem" viewBox="0 0 138 138" aria-hidden="true">
-      <path fill="#f2bd4b" d="M34 20h50v34q0 30-19 34v18h14v12H39v-12h14V88q-19-4-19-34z" /><path fill="none" stroke="#f2bd4b" strokeWidth="6" d="M34 30H18q0 28 20 30M84 30h16q0 28-20 30" /><path fill="#fff6" d="M42 26h7v32h-7z" />
-      <path fill="#4a2d1a" d="M28 118h62v20H28z" />
-      <g transform="translate(64 -66) scale(.98)">      <path fill="#ffffff55" d="M36 146h46l-4 58H40z" /><path fill="#b5541c" d="M38 158h42l-3 42H41z" /><path fill="none" stroke="#d9dde0" strokeWidth="5" d="M38 176h42M39 200h40M80 168q20 0 16 14t-18 12" />
-      <path className="para" fill="none" stroke="#fff8" strokeWidth="3" strokeLinecap="round" d="M52 142q-6-6 0-12M66 142q-6-6 0-12" /></g>
-    </svg>
-  </>
-);
+  );
+}

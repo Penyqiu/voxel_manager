@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { LIGI } from '../config/ligi.ts';
 import { SAMOUCZEK } from '../content/samouczek.ts';
 import { dzwiek } from '../audio/dzwiek.ts';
@@ -39,6 +39,8 @@ const MENU: readonly (readonly [Ekran, string])[] = [
 
 /** Na telefonie te cztery ekrany są zawsze pod kciukiem, a resztę pokazuje „Więcej”. */
 const POD_KCIUKIEM = new Set<Ekran>(['klub', 'kadra', 'taktyka', 'liga']);
+
+const TYTULY: Partial<Record<Ekran, string>> = { ...Object.fromEntries(MENU), raport: 'Ostatni mecz', zapisy: 'Zapisy', ustawienia: 'Ustawienia' };
 
 export function App() {
   const { stan, ekran, komunikat, zamknijKomunikat } = useGra();
@@ -85,6 +87,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   const [otwarte, setOtwarte] = useState(false);
   const idz = (e: Ekran): void => { setOtwarte(false); przejdz(e); };
   const k = mojKlub(s);
+  const barwy = barwyKlubu(s, k);
   const krok = nastepnyKrok(s);
   // Gdy decyzja czeka już na tym ekranie, przycisk nie ma dokąd prowadzić i mówi, co zrobić.
   const stoi = krok.powod && krok.ekran === ekran ? krok.powod : '';
@@ -95,14 +98,14 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   };
   const ukryte = MENU.filter(([e]) => !POD_KCIUKIEM.has(e));
   return (
-    <div className="powloka">
+    <div className="powloka" style={{ '--klub': barwy.koszulka, '--klub-2': barwy.dodatek } as CSSProperties}>
       <header className="belka">
-        <div className="tablica"><Koszulka barwy={barwyKlubu(s, k)} rozmiar={44} />
-          <div><strong>{k.nazwa} {k.miejscowosc}</strong><span>{LIGI[k.poziom].nazwa}, {s.sezon.mecze.some((m) => m.wynik) ? `miejsce ${miejsceKlubu(s, k.id)}` : 'przed pierwszą kolejką'}</span></div>
+        <div className="tablica"><Koszulka barwy={barwy} rozmiar={46} />
+          <div><h1>{TYTULY[ekran]}</h1><p><strong>{k.nazwa} {k.miejscowosc}</strong><span>{LIGI[k.poziom].nazwa}, {s.sezon.mecze.some((m) => m.wynik) ? `miejsce ${miejsceKlubu(s, k.id)}` : 'przed pierwszą kolejką'}</span></p></div>
         </div>
         <dl>
-          <div><dt><Ikona co="liga" />Sezon {nazwaSezonu(s.sezon.rok)}</dt><dd>{opisTygodnia(s.sezon.tydzien)}</dd></div>
-          <div><dt><Ikona co="finanse" />Kasa klubu</dt><dd className={k.saldo < 0 ? 'minus' : ''}>{zl(k.saldo)}</dd></div>
+          <div><dt>Sezon {nazwaSezonu(s.sezon.rok)}</dt><dd>{opisTygodnia(s.sezon.tydzien)}</dd></div>
+          <div><dt>Kasa klubu</dt><dd className={k.saldo < 0 ? 'minus' : ''}>{zl(k.saldo)}</dd></div>
         </dl>
         <div className={`dalej ${cel === 'dalej' && !stoi ? 'wskazany' : ''}`}>
           <button type="button" className="glowny" aria-disabled={liczy || stoi ? true : undefined} aria-describedby="dalej-powod" onClick={() => { if (!stoi) void dalej(); }}>

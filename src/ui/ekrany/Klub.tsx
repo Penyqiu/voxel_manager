@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FINANSE } from '../../config/klub.ts';
 import { definicja, opisSkutku, wypelnij } from '../../sim/events/zdarzenia.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
@@ -65,6 +65,33 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   return w;
 }
 
+interface Pilne { klucz: string; tytul: string; od: string; tresc: ReactNode }
+const nadawca = (tekst: string): string => (/Głos/.test(tekst) ? 'Głos Gminy' : /[Zz]arząd|[Pp]rezes/.test(tekst) ? 'Zarząd' : /kontuzj|zdrow|uraz/i.test(tekst) ? 'Masażysta' : 'Kierownik drużyny');
+
+/** Skrzynka jak w biurze trenera: na górze sprawy do decyzji, pod nimi wiadomości, obok otwarta treść. */
+function Skrzynka({ s, pilne }: { s: StanGry; pilne: Pilne[] }) {
+  const listy = s.wiadomosci.slice(0, 14);
+  const [klucz, setKlucz] = useState<string | number>(pilne[0]?.klucz ?? 0);
+  const p = pilne.find((x) => x.klucz === klucz);
+  const w = listy[typeof klucz === 'number' ? klucz : 0];
+  const od = p ? p.od : w ? nadawca(w.tekst) : '';
+  return (
+    <section className={`panel skrzynka ${pilne.length ? '' : 'spokojna'}`} aria-label="Skrzynka">
+      <header><h2>Skrzynka</h2><span className={pilne.length ? 'znacznik uwaga' : 'cichy'}>{pilne.length ? `do decyzji: ${pilne.length}` : 'nic nie czeka na decyzję'}</span></header>
+      <div className="uklad">
+        <ul className="lista">
+          {pilne.map((x) => <li key={x.klucz}><button type="button" className="pilna" aria-pressed={klucz === x.klucz} onClick={() => setKlucz(x.klucz)}><b>{x.tytul}</b><small>{x.od}, czeka na decyzję</small></button></li>)}
+          {listy.map((x, i) => <li key={i}><button type="button" className={x.typ} aria-pressed={klucz === i} onClick={() => setKlucz(i)}><b>{x.tekst}</b><small>{nadawca(x.tekst)}, {opisTygodnia(x.tydzien).toLowerCase()}</small></button></li>)}
+        </ul>
+        <div className="tresc">
+          {od && <div className="nadawca"><span aria-hidden="true">{od[0]}</span><span><b>{od}</b><small>{p ? opisTygodnia(s.sezon.tydzien) : w && opisTygodnia(w.tydzien)}</small></span></div>}
+          {p ? p.tresc : w ? <p className="opowiesc">{w.tekst}</p> : <p className="cichy">Skrzynka jest pusta.</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function KlubEkran({ s }: { s: StanGry }) {
   const { zrob, przejdz, bezOgladania, liczy } = useGra();
   const [odejscie, setOdejscie] = useState(false);
@@ -83,35 +110,38 @@ export function KlubEkran({ s }: { s: StanGry }) {
   const koszt = kosztPodgladu(s);
   const odwet = rywal && s.odwet[rywal.id];
   const praca = s.ofertaPracy && klub(s, s.ofertaPracy.klub);
+  const doZalatwienia: Pilne[] = [];
+  if (zd) doZalatwienia.push({ klucz: `zdarzenie-${zd.id}`, tytul: zd.tytul, od: 'Kierownik drużyny', tresc: (
+        <section className="panel zdarzenie" aria-label="Zdarzenie">
+          <header><h2>{zd.tytul}</h2></header>
+          <p className="opowiesc">{wypelnij(s, zd.opis)}</p>
+          <div className="wybory">
+            {zd.wybory.map((w, i) => (
+              <button type="button" key={w.tekst} onClick={() => { if (!zrob({ typ: 'rozstrzygnijZdarzenie', wybor: i }).blad) useGra.getState().powiedz(wypelnij(s, w.epilog)); }}>
+                <strong>{w.tekst}</strong><span>{w.skutki.map((x) => opisSkutku(s, x)).filter(Boolean).join(' · ') || 'Bez skutków'}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+  ) });
+  if (praca) doZalatwienia.push({ klucz: 'praca', tytul: `Dzwoni prezes: ${pelnaNazwa(praca)}`, od: praca.nazwa, tresc: (
+        <section className="panel zdarzenie" aria-label="Oferta pracy">
+          <header><h2>Dzwoni prezes: {pelnaNazwa(praca)}</h2></header>
+          <p className="opowiesc">„Panie trenerze, obserwujemy Pana. Mamy dla Pana biurko, czajnik i drużynę.” {LIGI[praca.poziom].nazwa}, {miejsceKlubu(s, praca.id)}. miejsce, siła {x1(silaKlubu(s, praca))}, kasa {zl(praca.saldo)}. Oferta jest ważna do końca tygodnia.</p>
+          <div className="wybory">
+            <button type="button" onClick={() => setOdejscie(true)}><strong>Przyjmij pracę</strong><span>Pensja {zl(Math.round(pensjaPodstawowa(praca.poziom) * s.ofertaPracy!.mnoznik))} za sezon, teraz masz {zl(pensjaTrenera(s))} · dawny klub będzie miał żal</span></button>
+            <button type="button" onClick={() => zrob({ typ: 'odrzucPrace' })}><strong>Zostaję</strong><span>Zaufanie zarządu +5 · Nastrój kibiców +4</span></button>
+          </div>
+        </section>
+  ) });
+  if (s.ofertySponsorow.length) doZalatwienia.push({ klucz: 'sponsorzy', tytul: 'Kto będzie na koszulkach?', od: 'Skarbnik', tresc: <Sponsorzy s={s} /> });
   return (
+    <>
+    <Skrzynka key={`${s.sezon.rok}-${s.sezon.tydzien}-${doZalatwienia.map((x) => x.klucz).join()}`} s={s} pilne={doZalatwienia} />
+    {odejscie && praca && <Potwierdz tytul="Zmienić klub?" tak="Odchodzę" naNie={() => setOdejscie(false)} naTak={() => { setOdejscie(false); if (!zrob({ typ: 'przyjmijPrace' }).blad) useGra.getState().powiedz(`Od dziś prowadzisz: ${pelnaNazwa(praca)}.`); }}
+      tekst={<p>Zostawiasz {pelnaNazwa(k)} z całą kadrą i kasą. Zabierasz prywatny portfel, umiejętności i renomę. Tego nie da się cofnąć.</p>} />}
     <div className="siatka klub">
       <div className="kolumna">
-        {zd && (
-          <section className="panel zdarzenie" aria-label="Zdarzenie">
-            <header><h2>{zd.tytul}</h2></header>
-            <p className="opowiesc">{wypelnij(s, zd.opis)}</p>
-            <div className="wybory">
-              {zd.wybory.map((w, i) => (
-                <button type="button" key={w.tekst} onClick={() => { if (!zrob({ typ: 'rozstrzygnijZdarzenie', wybor: i }).blad) useGra.getState().powiedz(wypelnij(s, w.epilog)); }}>
-                  <strong>{w.tekst}</strong><span>{w.skutki.map((x) => opisSkutku(s, x)).filter(Boolean).join(' · ') || 'Bez skutków'}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-        <Sponsorzy s={s} />
-        {praca && (
-          <section className="panel zdarzenie" aria-label="Oferta pracy">
-            <header><h2>Dzwoni prezes: {pelnaNazwa(praca)}</h2></header>
-            <p className="opowiesc">„Panie trenerze, obserwujemy Pana. Mamy dla Pana biurko, czajnik i drużynę.” {LIGI[praca.poziom].nazwa}, {miejsceKlubu(s, praca.id)}. miejsce, siła {x1(silaKlubu(s, praca))}, kasa {zl(praca.saldo)}. Oferta jest ważna do końca tygodnia.</p>
-            <div className="wybory">
-              <button type="button" onClick={() => setOdejscie(true)}><strong>Przyjmij pracę</strong><span>Pensja {zl(Math.round(pensjaPodstawowa(praca.poziom) * s.ofertaPracy!.mnoznik))} za sezon, teraz masz {zl(pensjaTrenera(s))} · dawny klub będzie miał żal</span></button>
-              <button type="button" onClick={() => zrob({ typ: 'odrzucPrace' })}><strong>Zostaję</strong><span>Zaufanie zarządu +5 · Nastrój kibiców +4</span></button>
-            </div>
-          </section>
-        )}
-        {odejscie && praca && <Potwierdz tytul="Zmienić klub?" tak="Odchodzę" naNie={() => setOdejscie(false)} naTak={() => { setOdejscie(false); if (!zrob({ typ: 'przyjmijPrace' }).blad) useGra.getState().powiedz(`Od dziś prowadzisz: ${pelnaNazwa(praca)}.`); }}
-          tekst={<p>Zostawiasz {pelnaNazwa(k)} z całą kadrą i kasą. Zabierasz prywatny portfel, umiejętności i renomę. Tego nie da się cofnąć.</p>} />}
         <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.europa ? <span className="znacznik uwaga">{PUCHARY_EUROPY[s.europa!.typ].nazwa}, {RUNDY_EUROPY[m.kolejka]}</span> : m.puchar && <span className="znacznik uwaga">Puchar gminny, {RUNDY[rundaTygodnia(s.sezon.tydzien)]}</span>}</span>}>
           {m && rywal ? (
             <>
@@ -145,9 +175,6 @@ export function KlubEkran({ s }: { s: StanGry }) {
         <Panel tytul="Sprawy do załatwienia">
           {lista.length ? <ul className="braki">{lista.map((b) => <li key={b.tekst} className={b.zle ? 'zle' : ''}>{b.zle && <b>Pilne: </b>}{b.tekst}</li>)}</ul> : <p className="cichy">Wszystko gra. Nawet kret się uspokoił.</p>}
         </Panel>
-        <Panel tytul="Wiadomości">
-          <ul className="wiadomosci">{s.wiadomosci.slice(0, 8).map((w, i) => <li key={i} className={w.typ}><time>{opisTygodnia(w.tydzien)}</time>{w.tekst}</li>)}</ul>
-        </Panel>
       </div>
       <div className="kolumna waska">
         {s.scenariusz?.stan === 'trwa' && <Panel tytul={`Wyzwanie: ${SCENARIUSZE_TEKSTY[s.scenariusz.typ].nazwa}`}><p>{SCENARIUSZE_TEKSTY[s.scenariusz.typ].cel}</p><p className="cichy">{SCENARIUSZE_TEKSTY[s.scenariusz.typ].zasady}</p></Panel>}
@@ -162,5 +189,6 @@ export function KlubEkran({ s }: { s: StanGry }) {
         </Panel>}
       </div>
     </div>
+    </>
   );
 }

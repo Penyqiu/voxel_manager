@@ -24,8 +24,8 @@ export function strefa(poziom: Poziom, miejsce: number): { znak: string; opis: s
 export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: StanGry; poziom: Poziom; wiersze: WierszTabeli[]; skrocona?: boolean; wybierz?: (id: number) => void }) {
   const ukarany = klub(s, s.sezon.karaKlub ?? s.klubGracza);
   return (
-    <div className="teletekst tabela-tv">
-      <p className="pasek-tv"><span>P 2{9 - poziom}0</span><span>{LIGI[poziom].nazwa.toUpperCase()}</span><span>TABELA</span></p>
+    <div className="tabela">
+      <p className="pasek-tabeli"><span>{LIGI[poziom].nazwa}</span><span>tabela</span></p>
       <table>
         <thead><tr><th scope="col">M</th><th scope="col" className="lewo">Klub</th><th scope="col"><abbr title="Mecze">Me</abbr></th>{!skrocona && <><th scope="col"><abbr title="Wygrane">W</abbr></th><th scope="col"><abbr title="Remisy">R</abbr></th><th scope="col"><abbr title="Porażki">P</abbr></th><th scope="col">Bramki</th></>}<th scope="col">Pkt</th><th scope="col" className="lewo">Strefa</th></tr></thead>
         <tbody>
@@ -35,7 +35,7 @@ export function TabelaLigowa({ s, poziom, wiersze, skrocona, wybierz }: { s: Sta
             return (
               <tr key={w.klub} className={`${w.klub === s.klubGracza ? 'moj' : ''} ${st?.klasa ?? ''}`}>
                 <td>{i + 1}</td>
-                <td className="lewo">{w.klub === s.klubGracza && <span aria-hidden="true">►</span>}{wybierz ? <button type="button" onClick={() => wybierz(w.klub)}>{pelnaNazwa(k)}</button> : skrocona ? k.nazwa : pelnaNazwa(k)}</td>
+                <td className="lewo">{wybierz ? <button type="button" onClick={() => wybierz(w.klub)}>{pelnaNazwa(k)}</button> : skrocona ? k.nazwa : pelnaNazwa(k)}</td>
                 <td>{w.mecze}</td>
                 {!skrocona && <><td>{w.wygrane}</td><td>{w.remisy}</td><td>{w.porazki}</td><td>{w.goleZa}:{w.golePrzeciw}</td></>}
                 <td className="pkt">{w.punkty}</td>
@@ -68,14 +68,14 @@ export function Liga({ s }: { s: StanGry }) {
       {puchar === 'europa' ? <PucharZagraniczny s={s} /> : puchar ? <PucharGminny s={s} /> : <div className="siatka liga">
         <div className="kolumna"><TabelaLigowa s={s} poziom={poziom} wiersze={tabelaLigi(s, poziom)} wybierz={setKarta} /></div>
         <div className="kolumna">
-          <div className="teletekst">
-            <p className="pasek-tv"><button type="button" aria-label="Poprzednia kolejka" disabled={kolejka <= 1} onClick={() => setKolejka(kolejka - 1)}>◄</button><span>KOLEJKA {kolejka}/{KOLEJEK}</span><button type="button" aria-label="Następna kolejka" disabled={kolejka >= KOLEJEK} onClick={() => setKolejka(kolejka + 1)}>►</button></p>
+          <div className="tabela">
+            <p className="pasek-tabeli"><button type="button" aria-label="Poprzednia kolejka" disabled={kolejka <= 1} onClick={() => setKolejka(kolejka - 1)}>◄</button><span>Kolejka {kolejka} z {KOLEJEK}</span><button type="button" aria-label="Następna kolejka" disabled={kolejka >= KOLEJEK} onClick={() => setKolejka(kolejka + 1)}>►</button></p>
             <table><tbody>{meczeKolejki(s.sezon.mecze, kolejka, poziom).map((m) => (
               <tr key={m.id} className={m.dom === moj.id || m.gosc === moj.id ? 'moj' : ''}><td className="lewo">{pelnaNazwa(klub(s, m.dom))}</td><td className="pkt">{wynik(m)}</td><td className="lewo">{pelnaNazwa(klub(s, m.gosc))}</td></tr>
             ))}</tbody></table>
           </div>
-          <div className="teletekst">
-            <p className="pasek-tv"><span>P 2{9 - poziom}5</span><span>STRZELCY</span><span>{krol.length ? 'TOP 10' : ''}</span></p>
+          <div className="tabela">
+            <p className="pasek-tabeli"><span>Najlepsi strzelcy</span><span>{LIGI[poziom].nazwa}</span></p>
             {krol.length ? <table><tbody>{krol.map((w) => <tr key={w.zawodnik} className={w.klub === moj.id ? 'moj' : ''}><td className="pkt">{w.gole}</td><td className="lewo">{nazwaZawodnika(s.zawodnicy[w.zawodnik]!)}</td><td className="lewo">{klub(s, w.klub).nazwa}</td></tr>)}</tbody></table> : <p>Jeszcze nikt nie trafił.</p>}
           </div>
         </div>
@@ -93,11 +93,11 @@ function KartaKlubu({ s, id, zamknij }: { s: StanGry; id: number; zamknij: () =>
     <Okno tytul={pelnaNazwa(k)} zamknij={zamknij} szerokie>
       <div className="siatka dwie">
         <div>
-          <p className="afisz"><Koszulka barwy={k.barwy} rozmiar={72} /> {LIGI[k.poziom].nazwa}, siła {x1(silaKlubu(s, k))}, reputacja {Math.round(k.reputacja)}, mistrzostwa: {k.tytuly}</p>
+          <p className="z-buzia"><Koszulka barwy={k.barwy} rozmiar={56} /> {LIGI[k.poziom].nazwa}, siła {x1(silaKlubu(s, k))}, reputacja {Math.round(k.reputacja)}, mistrzostwa: {k.tytuly}</p>
           <Panel tytul="Najlepsi zawodnicy"><ul className="krotka">{naj.map((z) => <li key={z.id}><ZnakPozycji p={z.pozycja} /> {nazwaZawodnika(z)}, {z.wiek} l.</li>)}</ul></Panel>
           {k.historia.length > 0 && <Panel tytul="Ostatnie sezony"><ul className="krotka">{k.historia.slice(-6).reverse().map((h) => <li key={h.rok}>{h.rok}: {LIGI[h.poziom].nazwa}, {h.miejsce}. miejsce, {liczba(h.punkty)} pkt</li>)}</ul></Panel>}
         </div>
-        <div className="teletekst"><p className="pasek-tv"><span>TERMINARZ</span></p>
+        <div className="tabela"><p className="pasek-tabeli"><span>Terminarz</span></p>
           <table><tbody>{mecze.map((m) => <tr key={m.id}><td>{m.kolejka}</td><td>{m.dom === id ? 'dom' : 'wyj.'}</td><td className="lewo">{pelnaNazwa(klub(s, m.dom === id ? m.gosc : m.dom))}</td><td className="pkt">{wynik(m)}</td></tr>)}</tbody></table>
         </div>
       </div>

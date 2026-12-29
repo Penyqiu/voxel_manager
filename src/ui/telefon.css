@@ -2,13 +2,12 @@
 .menu-boczne .wiecej { display: none; }
 .na-telefon, .waska-tabela { display: none; }
 /* Panel z obozem i trener, który wciąż wraca. */
-.warunki { border-top: 1px solid var(--linia); margin-top: .7rem; padding-top: .5rem; } .warunki p { margin: .3rem 0; }
 .warunki .lekki { font: inherit; padding: 0 .2rem; }
-.nemezis { border-left: 6px solid var(--grozny); } .nemezis.dzis { background: #fbe6da; }
-.nemezis blockquote { margin: .5rem 0; font: 400 1.25rem/1.3 var(--pismo); }
+.nemezis { border-left: 3px solid var(--grozny); } .nemezis.dzis { background: #45201f; }
+.nemezis blockquote { margin: .5rem 0; font-size: 1.05rem; font-style: italic; }
 .oboz .plany { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); margin-top: .3rem; } .oboz .plany:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; } .oboz h3 { margin-top: .7rem; } .oboz .rada { margin: .9rem 0; }
 .relacja-obozu li { padding: .3rem 0; border-bottom: 1px solid var(--linia); }
-.sedziowal { margin: 0 0 .4rem; text-align: center; color: var(--tv-cyjan); }
+.sedziowal { margin: 0 0 .4rem; text-align: center; }
 
 @media (max-width: 1199px) {
   body { min-width: 0; overflow-wrap: break-word; -webkit-text-size-adjust: 100%; }
@@ -19,27 +18,28 @@
 
   /* Górna belka: klub i kasa, a pod nimi duży przycisk. */
   .belka { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .8rem; padding: max(.45rem, env(safe-area-inset-top)) .8rem .35rem; }
-  .tablica { min-width: 0; } .tablica > div { min-width: 0; } .tablica strong { font-size: 1.15rem; } .tablica .koszulka { width: 34px; height: 34px; flex: none; }
-  .tablica strong, .tablica span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tablica span { display: block; font-size: .82rem; }
+  .tablica { min-width: 0; } .tablica > div { min-width: 0; } .tablica h1 { font-size: 1.15rem; } .tablica .koszulka { width: 34px; height: 34px; flex: none; }
+  .tablica p { flex-wrap: nowrap; font-size: .8rem; } .tablica :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tablica span { flex: 1; }
   .belka dl { display: grid; gap: 0; margin: 0; text-align: right; font-size: .85rem; } .belka dt { display: none; }
   .dalej { grid-column: 1 / -1; min-width: 0; } .dalej .glowny { padding: .62rem 1rem; font-size: 1.15rem; } .dalej small { max-width: none; }
   .dalej small:empty { display: none; }
 
   /* Menu na dole, pod kciukiem. Reszta ekranów wysuwa się po „Więcej”. */
-  .menu-boczne { position: fixed; inset: auto 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .2rem; padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom)); box-shadow: 0 -3px 12px #0005; }
-  .menu-boczne button { flex-direction: column; justify-content: center; gap: .1rem; min-height: 3.1rem; padding: .25rem .1rem; font-size: .9rem; text-align: center; position: relative; }
+  .menu-boczne { position: fixed; inset: auto 0 0; z-index: 8; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .2rem; padding: .3rem .4rem calc(.3rem + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--linia-c); }
+  .menu-boczne button { flex-direction: column; justify-content: center; gap: .1rem; min-height: 3.1rem; padding: .25rem .1rem; font-size: .82rem; text-align: center; position: relative; border-left: 0; border-top: 2px solid transparent; }
   .menu-boczne:not(.otwarte) button:not(.glowne-menu, .wiecej) { display: none; }
   .menu-boczne hr { display: none; } .menu-boczne .wiecej { display: flex; }
   .menu-boczne em { position: absolute; top: 0; right: .1rem; margin: 0; font-size: .64rem; padding: .14rem .28rem; }
   .menu-boczne.otwarte { grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); max-height: 80dvh; overflow: auto; border-radius: 16px 16px 0 0; padding-top: .8rem; }
-  .menu-boczne .tutaj { background: var(--panel); color: var(--tusz); } .tutaj .ikona .p { opacity: 1; }
+  .menu-boczne :is(.tutaj, [aria-current]) { background: var(--zaznaczone); border-top-color: var(--akcent); color: #fff; }
+  .skrzynka .uklad { grid-template-columns: minmax(0, 1fr); } .skrzynka .lista { order: 1; max-height: 16rem; border-right: 0; border-top: 1px solid var(--linia); } .skrzynka .tresc { padding: .8rem; }
   .wskazuje { box-shadow: 0 0 0 3px var(--zolty) !important; }
-  .zaslona { position: fixed; inset: 0; z-index: 7; border: 0; border-radius: 0; background: #33241a99; box-shadow: none; }
+  .zaslona { position: fixed; inset: 0; z-index: 7; border: 0; border-radius: 0; background: #0b0812b3; box-shadow: none; }
   .komunikaty { bottom: calc(4.6rem + env(safe-area-inset-bottom)); width: min(44rem, 94vw); } .komunikat { width: 100%; }
 
   /* Szerokie tabele przewijają się w bok, a nazwisko stoi w miejscu. */
   .dane:has(thead) { display: block; overflow-x: auto; overscroll-behavior-x: contain; }
-  .dane.z-nazwiskiem :is(th, td):nth-child(2) { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 0 var(--linia); }
+  .dane.z-nazwiskiem :is(tr, tbody tr:nth-child(even)) > :is(th, td):nth-child(2) { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 0 var(--linia); }
   .panel > .porownanie, .umiejetnosci { max-width: 100%; }
   .mecz { height: 100dvh; } .przelom, .tytulowa { min-height: 100dvh; }
   .boisko { height: clamp(25rem, 100dvh - 17rem, 46rem); }
@@ -69,11 +69,9 @@
 }
 
 @media (max-width: 760px) {
-  h2 { font-size: 1.25rem; } .panel { padding: .8rem .8rem .9rem; } .zdarzenie { padding-top: 1.3rem; } .zdarzenie h2 { font-size: 1.45rem; }
-  .przyczyny { padding-left: 2.9rem; }
+  h2 { font-size: 1.25rem; } .panel { padding: .8rem .8rem .9rem; } .panel > header { margin: -.8rem -.8rem .7rem; padding-inline: .8rem; } .skrzynka .tresc h2 { font-size: 1.25rem; }
   .wybory, .oboz .plany, .oboz .plany:has(> :nth-child(4)), .treningi, .osiagniecia, .dwie, .dwa-rowne, .nowa .dwie { grid-template-columns: minmax(0, 1fr); }
   .wybory { gap: .5rem; } .wybory button { padding: .65rem .8rem; } .umiejetnosci { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .wiadomosci li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .fakty dt { flex-basis: 7.5rem; } .afisz { font-size: 1.15rem; gap: .4rem; padding-inline: .5rem; }
   .szeroka { display: none !important; } .waska-tabela { display: block; }
   /* Juniorzy: zamiast wierszy karty z podpisanymi liczbami i przyciskami pod spodem. */
@@ -87,16 +85,11 @@
   .sztab li, .szatnia-lista li, .hierarchia li, .nauka li, .zapis { flex-wrap: wrap; } .hierarchia li > span:nth-of-type(2) { flex: 1 1 8rem; }
   .w-rzedzie { justify-content: flex-start; }
 
-  /* Telegazeta mniejszą czcionką, żeby tabela ligi była widoczna w całości. */
-  .teletekst { font-size: 1.12rem; padding: .5rem .4rem .7rem; border-width: 6px; border-radius: 12px; }
-  .teletekst td, .teletekst th { padding-inline: .14rem; } .teletekst td.lewo { white-space: normal; overflow-wrap: anywhere; }
-  .wielki-wynik { font-size: 1.2rem; gap: .4rem; } .wielki-wynik strong { font-size: 3.2rem; } .strzelcy { gap: .8rem; }
-  .relacja-tv { padding: .7rem .8rem; font-size: 1.2rem; overflow: auto; }
+  .tabela td.lewo { white-space: normal; overflow-wrap: anywhere; } .tabela td, .tabela th { padding-inline: .22rem; } .tabela :is(td, th):first-child { padding-left: .6rem; } .tabela :is(td, th):last-child { padding-right: .6rem; }
+  .wielki-wynik { font-size: 1.2rem; gap: .4rem; } .wielki-wynik strong { font-size: 2.2rem; padding: .35rem .7rem; } .strzelcy { gap: .8rem; }
+  .relacja-tekstowa { font-size: 1rem; overflow: auto; } .relacja-tekstowa ol { padding: 0 .8rem; }
 
-  /* Menu główne: sam ekran telewizora, bez gałek i mebli po bokach. */
-  .tytulowa { align-items: center; } .pokoj { width: 100%; padding: 1rem .6rem; } .pokoj > svg, .telewizor .galki, .komoda { display: none; }
-  .telewizor { width: 100%; grid-template-columns: minmax(0, 1fr); padding: .6rem; } .tytulowa .teletekst { font-size: 1.3rem; padding: .8rem .8rem 1rem; border-width: 6px; border-radius: 18px; }
-  .tytulowa h1 { font-size: 4.2rem; } .tytulowa nav button { padding: .45rem .3rem; } .tytulowa nav small { font-size: 1.05rem; padding-left: 0; } .tytulowa ul { font-size: 1.15rem; }
+  .tytulowa { padding: 1.5rem 1rem; background: linear-gradient(#15111dcc, #15111df2), url('/tlo.webp') 60% / cover, var(--tlo); } .start h1 { font-size: 4.2rem; }
   .poza { padding: 1.2rem .75rem 2rem; } .nowa h1 { font-size: 1.8rem; } .podglad { padding: 2.6rem 1rem 1.2rem; }
 
   .tablica-wynikow { top: .5rem; left: .5rem; font-size: 1rem; } .tablica-wynikow span { padding: .2rem .45rem; } .tablica-wynikow .koszulka { width: 20px; height: 20px; } .tablica-wynikow strong { font-size: 1.2rem; padding: .4rem .55rem; } .tablica-wynikow time { padding: .5rem .4rem; min-width: 2.6rem; }
@@ -110,5 +103,5 @@
 /* Palec potrzebuje większego celu niż myszka. */
 @media (pointer: coarse) {
   button:not(.link, .gracz, .zaslona), select, input:not([type='checkbox'], [type='range'], [type='radio']) { min-height: 2.6rem; }
-  .teletekst td button, .dane th button { min-height: 0; } .link { padding: .35rem 0; }
+  .tabela td button, .dane th button { min-height: 0; } .link { padding: .35rem 0; }
 }

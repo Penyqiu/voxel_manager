@@ -9,11 +9,12 @@ import { dostepny, forma, nazwaZawodnika, silaZawodnika } from '../../sim/model/
 import { CECHY, POZYCJE, type Pozycja, type StanGry, type Zawodnik } from '../../sim/model/typy.ts';
 import { mojaKadra, mojKlub, nazwaSezonu, pelnaNazwa, klub } from '../../sim/stan.ts';
 import { srednia } from '../../sim/liczby.ts';
-import { Buzia } from '../obrazki.tsx';
+import { Buzia, Wielokat } from '../obrazki.tsx';
+import { LIGI } from '../../config/ligi.ts';
 import { Hierarchia, NaukaZawodnika } from '../warsztat.tsx';
 import { useGra } from '../../state/gra.ts';
 import { CECHA, ile, morale, POZYCJA, x1, zl } from '../format.ts';
-import { Okno, Panel, Pasek, Potwierdz, Przycisk, Stan, Zakladki, ZnakPozycji } from '../wspolne.tsx';
+import { Gwiazdki, Okno, Panel, Pasek, Potwierdz, Przycisk, Stan, Wartosc, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 
 type Kolumna = 'pozycja' | 'nazwisko' | 'wiek' | 'sila' | 'kondycja' | 'morale' | 'mecze' | 'gole' | 'ocena' | 'wartosc' | 'umowa';
 const sredniaOcena = (z: Zawodnik): number => (z.stat.mecze ? z.stat.sumaOcen / z.stat.mecze : 0);
@@ -34,6 +35,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
   const k = mojKlub(s);
   const zawodowa = jestZawodowa(k.poziom);
+  const liga = LIGI[k.poziom].sila;
   const kz = mojaKadra(s);
   const klucz: Record<Kolumna, (z: Zawodnik) => number | string> = {
     pozycja: (z) => POZYCJE.indexOf(z.pozycja) * 100 - silaZawodnika(z), nazwisko: (z) => z.nazwisko, wiek: (z) => z.wiek, sila: silaZawodnika,
@@ -57,13 +59,13 @@ export function KadraEkran({ s }: { s: StanGry }) {
     <Panel tytul={`Kadra: ${ile(kz.length, 'zawodnik', 'zawodników', 'zawodników')}`} obok={
       <Zakladki nazwa="Filtr kadry" wybrana={filtr} ustaw={setFiltr} opcje={[['wszyscy', 'Wszyscy'], ['BR', 'Bramkarze'], ['OB', 'Obrońcy'], ['PO', 'Pomocnicy'], ['NA', 'Napastnicy'], ['zdolni', 'Zdolni do gry']] as const} />}>
       <table className="dane z-nazwiskiem">
-        <thead><tr>{th('pozycja', 'Poz.', 'Pozycja')}{th('nazwisko', 'Zawodnik')}{th('wiek', 'Wiek')}{th('sila', 'Siła')}<th scope="col">Trend</th>{th('kondycja', 'Kondycja')}{th('morale', 'Morale')}{th('mecze', 'Mecze')}{th('gole', 'Gole')}{th('ocena', 'Ocena', 'Średnia ocena w sezonie')}{th('wartosc', 'Wartość')}{zawodowa && th('umowa', 'Umowa')}<th scope="col">Stan</th></tr></thead>
+        <thead><tr>{th('pozycja', 'Poz.', 'Pozycja')}{th('nazwisko', 'Zawodnik')}{th('wiek', 'Wiek')}{th('sila', 'Siła')}<th scope="col">Klasa</th><th scope="col">Trend</th>{th('kondycja', 'Kondycja')}{th('morale', 'Morale')}{th('mecze', 'Mecze')}{th('gole', 'Gole')}{th('ocena', 'Ocena', 'Średnia ocena w sezonie')}{th('wartosc', 'Wartość')}{zawodowa && th('umowa', 'Umowa')}<th scope="col">Stan</th></tr></thead>
         <tbody>
           {lista.map((z) => (
             <tr key={z.id} className={dostepny(z) ? '' : 'poza-gra'}>
               <td><ZnakPozycji p={z.pozycja} /></td>
               <td><div className="z-buzia"><Buzia z={z} /><div><button type="button" className="link" onClick={() => setKarta(z.id)}>{nazwaZawodnika(z)}</button>{z.id === s.kapitan && <em className="opaska" title="Kapitan">C</em>}<small title={OPIS_CHARAKTERU[z.charakter].opis}>{z.zawod}{z.charakter !== 'zwykly' && `, ${OPIS_CHARAKTERU[z.charakter].nazwa}`}</small></div></div></td>
-              <td>{z.wiek}</td><td className="wazna">{Math.round(silaZawodnika(z))}</td><td><Trend z={z} /></td>
+              <td>{z.wiek}</td><td><Wartosc x={silaZawodnika(z)} liga={liga} /></td><td><Gwiazdki x={silaZawodnika(z)} liga={liga} /></td><td><Trend z={z} /></td>
               <td><Pasek x={z.kondycja} opis="Kondycja" zle={50} /></td><td><Pasek x={z.morale} opis={`Morale ${morale(z.morale)}`} zle={35} dobrze={55} /></td>
               <td>{z.stat.mecze}</td><td>{z.stat.gole}</td><td>{z.stat.mecze ? x1(sredniaOcena(z)) : '–'}</td><td className="kwota">{zl(wartosc(z, k.poziom, s.sezon.rok))}</td>
               {zawodowa && <td className="kwota">{zl(z.kontrakt.pensja)}<small>do {nazwaSezonu(z.kontrakt.doSezonu)}</small></td>}
@@ -93,6 +95,7 @@ export function KadraEkran({ s }: { s: StanGry }) {
 }
 
 export function Cechy({ s, z }: { s: StanGry; z: Zawodnik }) {
+  const liga = LIGI[mojKlub(s).poziom].sila;
   return (
     <table className="cechy"><tbody>
       {CECHY.filter((c) => c !== 'bramkarstwo' || z.pozycja === 'BR').map((c) => {
@@ -101,7 +104,7 @@ export function Cechy({ s, z }: { s: StanGry; z: Zawodnik }) {
         return (
           <tr key={c}><th scope="row">{CECHA[c]}</th>
             <td><span className="skala"><span style={a === b ? { left: 0, width: `${a}%` } : { left: `${a}%`, width: `${Math.max(1.5, b - a)}%` }} /></span></td>
-            <td className="wazna">{a === b ? a : `${a}–${b}`}</td>
+            <td><Wartosc x={(a + b) / 2} liga={liga} tekst={a === b ? String(a) : `${a}–${b}`} /></td>
             <td>{Math.abs(d) >= 0.5 && <span className={d > 0 ? 'plus' : 'minus'}>{d > 0 ? '▲ +' : '▼ '}{x1(d)}</span>}</td></tr>
         );
       })}
@@ -116,14 +119,15 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
   const k = mojKlub(s);
   const zawodowa = jestZawodowa(k.poziom);
   const f = forma(z);
+  const liga = LIGI[k.poziom].sila;
   if (zwolnij) return <Potwierdz tytul={`Zwolnić: ${nazwaZawodnika(z)}?`} tekst="Zawodnik odejdzie od razu i nie dostaniesz za niego pieniędzy. Z ważną umową trzeba wypłacić odprawę: ćwierć pensji za każdy sezon." tak="Zwolnij" naNie={() => setZwolnij(false)} naTak={() => { setZwolnij(false); if (!zrob({ typ: 'zwolnijZawodnika', zawodnik: z.id }).blad) zamknij(); }} />;
   return (
     <Okno tytul={nazwaZawodnika(z)} zamknij={zamknij} szerokie znak={<Buzia z={z} rozmiar={56} />}>
-      <div className="siatka dwie">
+      <div className="siatka dwie profil">
         <div>
           <p><ZnakPozycji p={z.pozycja} /> {POZYCJA[z.pozycja]}{z.poboczne.length > 0 && `, może też grać jako ${z.poboczne.map((p) => POZYCJA[p]).join(' i ')}`}. {z.wiek} lat, {z.zawod}. {z.klubId ? pelnaNazwa(klub(s, z.klubId)) : ''}</p>
           <dl className="fakty">
-            <div><dt>Siła</dt><dd>{Math.round(silaZawodnika(z))}</dd></div>
+            <div><dt>Siła</dt><dd><Wartosc x={silaZawodnika(z)} liga={liga} /> <Gwiazdki x={silaZawodnika(z)} liga={liga} /></dd></div>
             <div><dt>Rozwój</dt><dd>{z.potencjal - silaZawodnika(z) > 8 ? 'duży zapas' : z.potencjal - silaZawodnika(z) > 3 ? 'może jeszcze urosnąć' : 'blisko szczytu'}</dd></div>
             <div><dt>Forma</dt><dd>{f > 0.01 ? 'rośnie' : f < -0.01 ? 'spada' : 'zwykła'}{z.oceny.length > 0 && ` (${z.oceny.map(x1).join(' · ')})`}</dd></div>
             <div><dt>Morale</dt><dd>{morale(z.morale)}, {Math.round(z.morale)}</dd></div>
@@ -139,7 +143,11 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
             {z.id === s.kibice.ulubieniec && <div><dt>Trybuny</dt><dd>ulubieniec kibiców, jego odejście wywoła protest</dd></div>}
           </dl>
         </div>
-        <Cechy s={s} z={z} />
+        <div>
+          <Wielokat liga={liga} osie={CECHY.filter((c) => (c === 'bramkarstwo') === (z.pozycja === 'BR') || (c !== 'bramkarstwo' && c !== 'strzal')).map((c) => ({ nazwa: CECHA[c], x: z.cechy[c] }))} />
+          <Cechy s={s} z={z} />
+          <small>Przerywana linia i kolory porównują go z przeciętnym zawodnikiem tej ligi.</small>
+        </div>
       </div>
       {zawodowa && !z.wypozyczenie && (
         <div className="umowa">

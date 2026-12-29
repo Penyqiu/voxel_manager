@@ -24,7 +24,7 @@ for (const tekst of ['normalny', 'najwiekszy']) {
       await expect(menu).not.toHaveClass(/otwarte/);
       const w = await page.evaluate(() => {
         const nad = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-        const poza = [...document.querySelectorAll('main .panel, main .teletekst')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
+        const poza = [...document.querySelectorAll('main .panel, main .tabela')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => `${x.className}: ${x.scrollWidth} > ${x.clientWidth}`);
         return { nad, poza, gora: scrollY };
       });
       expect(w, e).toEqual({ nad: 0, poza: [], gora: 0 });

@@ -133,8 +133,8 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     <main className={`mecz ${bez3d ? 'tekstowy' : ''}`}>
       <div className="ekran-meczu">
         {bez3d ? (
-          <div className="teletekst relacja-tv">
-            <p className="pasek-tv"><span>{tytul ? tytul.toUpperCase() : `KOLEJKA ${m.kolejka}`}</span><span>RELACJA TEKSTOWA</span><span>{t.koniec ? 'KONIEC' : `${minuta(t.sekunda)} MIN`}</span></p>
+          <div className="tabela relacja-tekstowa">
+            <p className="pasek-tabeli"><span>{tytul ? tytul.toUpperCase() : `KOLEJKA ${m.kolejka}`}</span><span>RELACJA TEKSTOWA</span><span>{t.koniec ? 'KONIEC' : `${minuta(t.sekunda)} MIN`}</span></p>
             <div className="wielki-wynik"><div>{pelnaNazwa(dom)}</div><strong data-testid="wynik">{t.wynik[0]}:{t.wynik[1]}</strong><div>{pelnaNazwa(gosc)}</div></div>
             {karne && <p>{karne}</p>}
             <ol>{relacja.slice(0, 11).map(({ z, i, tekst }) => <li key={i} className={z.typ}><b>{minuta(z.sekunda)}'</b> {tekst}</li>)}</ol>
