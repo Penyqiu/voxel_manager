@@ -1,4 +1,5 @@
 import { AmbientLight, CylinderGeometry, DirectionalLight, HemisphereLight, IcosahedronGeometry, Mesh, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { posprzataj } from './bryly.ts';
 import { Postacie, type Wyglad } from './postacie.ts';
 
 export interface OpcjeFigurki { wyglad: Wyglad; ruch: boolean; morale: number }
@@ -57,10 +58,6 @@ export class FigurkaScena {
   staty(): { wywolania: number; trojkaty: number } { return { wywolania: this.renderer.info.render.calls, trojkaty: this.renderer.info.render.triangles }; }
 
   zwolnij(): void {
-    this.postac.zwolnij();
-    this.scena.traverse((x) => { const m = x as Mesh; m.geometry?.dispose(); (m.material as MeshLambertMaterial | undefined)?.dispose(); });
-    this.scena.clear();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    posprzataj(this.scena, this.renderer);
   }
 }

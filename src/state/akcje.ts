@@ -22,12 +22,15 @@ import { oddajNaOgranie, wypozycz } from '../sim/club/wypozyczenia.ts';
 import { jedzNaOboz } from '../sim/club/oboz.ts';
 import { kupGadzet, naprawGadzet } from '../sim/club/gadzety.ts';
 import { postawDiagnoze } from '../sim/club/analiza.ts';
+import { posluchaj } from '../sim/club/asystent.ts';
+import { wybierzTransport } from '../sim/club/podroz.ts';
+import { odpowiedzNaProsbe } from '../sim/club/prosby.ts';
 import { ustawOrganizacje } from '../sim/club/organizacja.ts';
 import { poprzyjKandydata } from '../sim/club/prezes.ts';
 import { objawienieDoKadry, ustawRezerwy } from '../sim/club/rezerwy.ts';
 import { ruchPrzyStole } from '../sim/club/stol.ts';
 import { meczHali, zapiszNaHale } from '../sim/season/hala.ts';
-import { FORMACJE, type Gadzet, type StylHali, type PlanObozu, type Diagnoza, type KtoWRezerwach, type Organizacja, type RuchPrzyStole, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
+import { FORMACJE, type Gadzet, type StylHali, type PlanObozu, type Diagnoza, type OdpowiedzNaProsbe, type Transport, type KtoWRezerwach, type Organizacja, type RuchPrzyStole, type DecyzjaMeczu, type RodzajTreningu, type StanGry, type Taktyka } from '../sim/model/typy.ts';
 import { rozegrajTydzien, wezPozyczke } from '../sim/season/tydzien.ts';
 import { mojaKadra, mojKlub } from '../sim/stan.ts';
 
@@ -69,6 +72,9 @@ export type Akcja =
   | { typ: 'ustawRezerwy'; aktywne: boolean; kto: KtoWRezerwach }
   | { typ: 'objawienieDoKadry'; biore: boolean }
   | { typ: 'ustawOrganizacje'; zmiana: Partial<Pick<Organizacja, 'catering' | 'ochrona' | 'atrakcja'>> }
+  | { typ: 'odpowiedzNaProsbe'; odpowiedz: OdpowiedzNaProsbe }
+  | { typ: 'wybierzTransport'; transport: Transport }
+  | { typ: 'posluchajAsystenta'; nr: number }
   | { typ: 'postawDiagnoze'; diagnoza: Diagnoza }
   | { typ: 'meczHali'; piatka: number[]; styl: StylHali }
   | { typ: 'rozbudujStadion' }
@@ -177,6 +183,9 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'ustawRezerwy': return jako(ustawRezerwy(s, a.aktywne, a.kto));
     case 'objawienieDoKadry': return jako(objawienieDoKadry(s, a.biore));
     case 'ustawOrganizacje': return jako(ustawOrganizacje(s, a.zmiana));
+    case 'odpowiedzNaProsbe': return jako(odpowiedzNaProsbe(s, a.odpowiedz));
+    case 'wybierzTransport': return jako(wybierzTransport(s, a.transport));
+    case 'posluchajAsystenta': return jako(posluchaj(s, a.nr));
     case 'postawDiagnoze': return jako(postawDiagnoze(s, a.diagnoza));
     case 'zapiszNaHale': return jako(zapiszNaHale(s));
     case 'meczHali': return jako(meczHali(s, a.piatka, a.styl));

@@ -407,7 +407,8 @@ export class Scena {
     } else {
       const x = Math.max(-34, Math.min(34, bx * K.tv.sledzenie));
       this.polozenie.set(x * 0.8, K.tv.y, K.tv.z);
-      this.patrz.set(x * 1.12, 0, bz * 0.22 - 3);
+      // Przy bliższej linii kamera pochyla się w dół, bo inaczej wyrzut z autu wypada pod kadrem.
+      this.patrz.set(x * 1.12, 0, bz * 0.22 - 3 + Math.max(0, bz - K.tv.blisko) * 0.9);
     }
     const t = this.skok ? 1 : 1 - Math.exp(-dt * (k?.powtorka ? 5 : 2.4));
     this.kam.position.lerp(this.polozenie, k ? t : 1);

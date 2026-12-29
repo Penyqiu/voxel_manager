@@ -8,6 +8,7 @@ import { kadra, ksieguj, kolejkaTygodnia, miesiac } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
 import { miejsceKlubu } from '../season/tabela.ts';
 import { kosztSztabu, mnoznikKibicow, pensjaTrenera } from './otoczenie.ts';
+import { kosztPrzejazdu } from './podroz.ts';
 import { frekwencjaAtrakcji } from './organizacja.ts';
 import { premiaZaWygrana, rocznaRata, udzialWKielbaskach } from './sponsorzy.ts';
 
@@ -93,7 +94,7 @@ export function rozliczTydzien(s: StanGry, k: Klub, m: Mecz | null): void {
       ksieguj(s, k, m.widzow * l.kielbaski * (k.id === s.klubGracza ? udzialWKielbaskach(s) : 1), 'kielbaski', 'Kiełbaski i napoje');
       ksieguj(s, k, -l.sedziowie, 'sedziowie', 'Sędziowie i ochrona');
       if (naWynajetym(k)) ksieguj(s, k, -(l.przychod * FINANSE.czynsz) / 9, 'czynsz', 'Czynsz za wynajęty stadion');
-    } else ksieguj(s, k, -l.wyjazd, 'wyjazd', 'Wyjazd na mecz');
+    } else ksieguj(s, k, -l.wyjazd * (k.id === s.klubGracza && !m.europa ? kosztPrzejazdu(s) : 1), 'wyjazd', 'Wyjazd na mecz');
     const [za, przeciw] = m.dom === k.id ? m.wynik! : [m.wynik![1], m.wynik![0]];
     const [karneZa, karnePrzeciw] = m.dom === k.id ? m.karne ?? [0, 0] : [m.karne?.[1] ?? 0, m.karne?.[0] ?? 0];
     if (za > przeciw || karneZa > karnePrzeciw) ksieguj(s, k, -l.premia * FINANSE.premiowanych, 'premie', 'Premie za wygraną');
@@ -143,7 +144,7 @@ export function prognoza(s: StanGry, k: Klub): { saldo: number; pozycje: { opis:
     { opis: `Bilety i kiełbaski (${domowe} meczów u siebie, około ${widzow} widzów)`, kwota: domowe * widzow * (k.cenaBiletu + l.kielbaski * udzialWKielbaskach(s)) },
     { opis: 'Sponsor, dotacja i telewizja', kwota: (rocznaRata(s) + l.dotacja + l.telewizja) * czesc },
     { opis: 'Premie od sponsora za wygrane', kwota: Math.round(szansa * zostalo.length) * premiaZaWygrana(s) },
-    { opis: 'Sędziowie i wyjazdy', kwota: -(domowe * l.sedziowie + (zostalo.length - domowe) * l.wyjazd) },
+    { opis: 'Sędziowie i wyjazdy', kwota: -(domowe * l.sedziowie + (zostalo.length - domowe) * l.wyjazd * kosztPrzejazdu(s)) },
     { opis: 'Utrzymanie boiska, sprzęt i leczenie', kwota: -(l.utrzymanie + l.sprzet) * czesc },
     { opis: `Premie za około ${Math.round(szansa * zostalo.length)} wygranych`, kwota: -Math.round(szansa * zostalo.length) * l.premia * FINANSE.premiowanych },
     { opis: 'Pensje zawodników', kwota: -funduszPlac(s, k) * czesc },

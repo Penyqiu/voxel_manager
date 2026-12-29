@@ -350,7 +350,7 @@ function sprawdzWalkower(st: StanMeczu, d: Strona): boolean {
 
 /* ---------- Ustawianie zawodników ---------- */
 
-const silaNaMiejscu = (z: ZawodnikMeczu, p: Pozycja): number =>
+export const silaNaMiejscu = (z: ZawodnikMeczu, p: Pozycja): number =>
   silaZCech(z.cechy, p) * mnoznikPozycji(z, p) * z.mnoznik * mnoznikKondycji(z.kondycja);
 
 /** Rozstawia obecnych zawodników na miejscach formacji, zaczynając od najlepszych dopasowań. */

@@ -327,3 +327,13 @@ p > .nazwa-klubu { vertical-align: middle; }
 .rezerwy { margin-top: .7rem; } .rezerwy .nasz td { font-weight: 600; background: var(--zaznaczone); } .objawienie { display: flex; gap: .9rem; margin: .7rem 0; padding: .7rem .9rem; border-radius: 5px; background: #2a2350; } .objawienie p { margin: .3rem 0; }
 .mecz .pogawedki button { font-size: .92rem; }
 @media (max-width: 760px) { .organizacja .wybory, .organizacja .wybory:last-of-type, .stol .wybory, .analiza .wybory { grid-template-columns: 1fr 1fr; } }
+
+/* Prośby o wolne, droga na mecz i asystent */
+.prosba .osoba { margin-bottom: .2rem; } .organizacja.wyjazd .wybory:last-of-type { grid-template-columns: repeat(3, 1fr); } .wyjazd small { color: var(--zolty); }
+.rady { display: grid; gap: .5rem; margin-top: .7rem; } .rady li { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .8rem; background: #2a2350; border-left: 3px solid var(--akcent); border-radius: 0 4px 4px 0; } .rady li > div { min-width: 0; } .rady p { margin: .15rem 0 0; color: #ddd6ea; font-size: .9rem; } .rady button { flex: none; }
+.dziennik li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding: .25rem 0; } .dziennik small { color: var(--cichy); margin-left: auto; } .znacznik.dobry { background: #1d5a38; color: #d5ffe4; }
+.szept { margin: .5rem 0; padding: .5rem .8rem; background: #2a2350; border-left: 3px solid var(--akcent); border-radius: 0 4px 4px 0; } .szept p { margin: 0 0 .35rem; } .mecz .spozniony { max-width: 26rem; }
+
+/* Szatnia w 3D i ceremonia po sezonie */
+.widok-szatni { margin-bottom: .7rem; } .widok-szatni p { margin: .5rem 0 0; } .szatnia3d { height: clamp(13rem, 38vh, 23rem); border-radius: 5px; overflow: hidden; background: #15111d; } :is(.szatnia3d, .ceremonia) canvas { display: block; width: 100%; height: 100%; }
+.ceremonia { position: absolute; inset: 0; background: #f3c79a; } .przelom.swieto { place-items: center end; } .przelom.swieto article { width: min(31rem, 92vw); margin-right: 1.5rem; } .przelom.swieto h1 { font-size: 3.2rem; }

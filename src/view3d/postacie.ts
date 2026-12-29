@@ -287,9 +287,9 @@ const LOKALNA = new Matrix4();
 const [POZ, SKALA, WEK] = [new Vector3(), new Vector3(), new Vector3()];
 const [OBR, WYNIK] = [new Quaternion(), new Quaternion()];
 
-const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.1, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4, przyjecie: 0.2 };
+const CZAS: Record<TypAkcji, number> = { podanie: 0.35, strzal: 0.55, wslizg: 0.9, interwencja: 1.1, radosc: 4, upadek: 1.6, glowka: 0.6, kartka: 1.4, przyjecie: 0.2, klatka: 0.4, zwod: 0.55, wolej: 0.55, wybicie: 0.6, aut: 0.4 };
 /** Zamach zaczyna się tuż przed kopnięciem, żeby stopa trafiła w piłkę w chwili akcji. */
-const PRZED: Partial<Record<TypAkcji, number>> = { przyjecie: 0.25, podanie: 0.18, strzal: 0.25, glowka: 0.25, wslizg: 0.25, interwencja: 0.15 };
+const PRZED: Partial<Record<TypAkcji, number>> = { przyjecie: 0.25, klatka: 0.3, wolej: 0.3, wybicie: 0.25, aut: 0.6, podanie: 0.18, strzal: 0.25, glowka: 0.25, wslizg: 0.25, interwencja: 0.15 };
 
 /** Obrót: szybkości na sekundę, największy skręt głowy i tułowia w biegu oraz wyprzedzenie przed zagraniem. */
 const ZWROT = { bieg: 10, zagranie: 15, glowa: 1.15, przyjecie: 1.2, przed: 0.4 };
@@ -334,9 +334,9 @@ function pozaAkcji(v: number, faza: number, a: AkcjaOsi | undefined, t: number):
   const przed = PRZED[a.typ] ?? 0;
   const u = (t - a.t + przed) / (CZAS[a.typ] + przed);
   switch (a.typ) {
-    case 'podanie': case 'strzal': {
+    case 'podanie': case 'strzal': case 'wybicie': {
       // Najpierw noga w tył, w chwili akcji mocno w przód.
-      const sila = a.typ === 'strzal' ? 1.5 : 0.95;
+      const sila = a.typ === 'strzal' ? 1.5 : a.typ === 'wybicie' ? 1.9 : 0.95;
       const k = t < a.t ? 0.9 * luk((t - a.t + przed) / (przed * 2)) : -sila * luk(0.5 + (0.5 * (t - a.t)) / CZAS[a.typ]);
       p.nogi = [0.15, k];
       p.kolana = [0.2, t < a.t ? 1.15 * luk((t - a.t + przed) / przed * 0.75) : 0];
@@ -344,10 +344,35 @@ function pozaAkcji(v: number, faza: number, a: AkcjaOsi | undefined, t: number):
       p.rece = [k * 0.7, -k * 0.7];
       p.lokcie = [0.5, 0.5];
       p.receBok = 0.45;
-      p.nachylenie = a.typ === 'strzal' ? -0.12 : 0;
+      p.nachylenie = a.typ === 'strzal' ? -0.12 : a.typ === 'wybicie' ? -0.28 : 0;
       break;
     }
     case 'przyjecie': { const x = luk(u); p.nogi = [p.nogi[0], p.nogi[1] * (1 - x) - 0.45 * x]; p.kolana = [p.kolana[0], p.kolana[1] * (1 - x) + 0.35 * x]; p.receBok = 0.1 + 0.4 * x; break; }
+    // Pierś do przodu, ręce szeroko, kolana miękkie: piłka spada pod nogi.
+    case 'klatka': { const x = luk(u); p.nachylenie = -0.38 * x; p.receBok = 0.1 + 0.95 * x; p.rece = [0.35 * x, 0.35 * x]; p.lokcie = [0.5, 0.5]; p.nogi = [0.18 * x, -0.12 * x]; p.kolana = [0.35 * x, 0.35 * x]; p.y = 0.1 * x; break; }
+    // Balans tułowiem w jedną stronę i odejście w drugą, a noga przekłada się nad piłką.
+    case 'zwod': {
+      const s = a.strona ?? 1;
+      const x = Math.sin(u * Math.PI * 2) * s;
+      p.przechyl = 0.42 * x; p.obrot = 0.65 * x; p.receBok = 0.25 + 0.55 * luk(u); p.nachylenie = 0.2;
+      p.nogi = s > 0 ? [p.nogi[0], p.nogi[1] - 0.6 * luk(u * 2)] : [p.nogi[0] - 0.6 * luk(u * 2), p.nogi[1]];
+      break;
+    }
+    // Wyskok, tułów odchylony na bok i noga wysoko.
+    case 'wolej': {
+      const k = t < a.t ? 0.8 * luk((t - a.t + przed) / (przed * 2)) : -1.75 * luk(0.5 + (0.5 * (t - a.t)) / CZAS.wolej);
+      const x = luk(u);
+      p.nogi = [0.25, k]; p.kolana = [0.5 * x, t < a.t ? 0.9 * x : 0.1]; p.obrot = k * 0.35; p.nachylenie = -0.35 * x; p.przechyl = 0.35 * x;
+      p.rece = [k * 0.6, -k * 0.6]; p.receBok = 0.3 + 0.8 * x; p.lokcie = [0.3, 0.3]; p.y = 0.22 * x;
+      break;
+    }
+    // Obie ręce nad głową: zamach zza karku i wypuszczenie piłki przed sobą.
+    case 'aut': {
+      const x = t < a.t ? 1 : Math.max(0, 1 - (t - a.t) / CZAS.aut);
+      p.rece = t < a.t ? [-3.05, -3.05] : [-3.05 + 1.5 * (1 - x), -3.05 + 1.5 * (1 - x)];
+      p.lokcie = t < a.t ? [-0.35, -0.35] : [0.1, 0.1]; p.receBok = -0.12; p.nachylenie = t < a.t ? -0.14 : 0.24 * (1 - x) + 0.05; p.nogi = [0.18, -0.18]; p.kolana = [0.1, 0.1];
+      break;
+    }
     case 'glowka': p.y = 0.75 * luk(u); p.nachylenie = 0.35 * Math.sin(u * Math.PI * 2); p.receBok = 0.7; break;
     case 'wslizg': { const x = luk(u); p.nachylenie = -1.15 * x; p.nogi = [-0.35 * x, 0.25 * x]; p.kolana = [0.1, 0.9 * x]; p.receBok = 0.9 * x; p.y = 0.12 * x; break; }
     case 'interwencja': {

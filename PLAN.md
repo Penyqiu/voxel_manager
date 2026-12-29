@@ -386,14 +386,15 @@ Zdarzenia są danymi: warunki, waga, wybory, skutki. Dodanie nowego nie wymaga z
 |---|---|
 | Menu | Nowa gra, wczytaj, ustawienia, import i eksport |
 | Nowa gra | Nazwa klubu, miejscowość, barwy, opcjonalny seed |
-| Klub | Następny mecz, wiadomości, saldo, najważniejsze braki, przycisk „Dalej” |
+| Klub | Następny mecz, wiadomości, saldo, najważniejsze braki, prośby o wolne, wybór dojazdu na wyjazd, przycisk „Dalej” |
 | Kadra | Sortowana tabela, filtry, karta zawodnika |
-| Taktyka | Boisko z przeciąganiem, suwaki, ławka, automatyczny wybór |
+| Taktyka | Boisko z przeciąganiem, suwaki, ławka, automatyczny wybór, rady asystenta |
+| Sztab i kibice | Szatnia w 3D, sztab, dziennik asystenta, sprzęty, wyprawy skauta, nastroje |
 | Mecz | Widok 3D lub tekst, wynik, statystyki, pauza, zmiany |
 | Raport | Statystyki, oceny, przyczyny wyniku, mapa strzałów, przebieg przewagi i analiza po porażce |
 | Liga | Tabela, terminarz, wyniki, strzelcy każdej z 8 lig |
 | Historia | Sezony klubu, kariera trenera, mistrzowie |
-| Ekrany przełomowe | Awans, spadek, mistrzostwo, zwolnienie, bankructwo, rozwiązanie klubu |
+| Ekrany przełomowe | Po awansie, mistrzostwie i pucharze scena z przyczepą jadącą przez wieś. Awans, spadek, mistrzostwo, zwolnienie, bankructwo, rozwiązanie klubu |
 | Trening | Wybór tygodnia, trendy |
 | Transfery | Lista, oferta, stół negocjacji, historia |
 | Juniorzy | Juniorzy i drużyna rezerw z tabelą |
@@ -408,7 +409,7 @@ Zdarzenia są danymi: warunki, waga, wybory, skutki. Dodanie nowego nie wymaga z
 
 - Modele z brył generowanych w kodzie: zawodnik ma głowę, tułów, ręce i nogi jako osobne części.
 - `InstancedMesh` dla części ciała, kibiców, drzew i płotu. Bez osobnego materiału na zawodnika.
-- Animacje w kodzie: postój, bieg, podanie, strzał, wślizg, interwencja, radość, upadek.
+- Animacje w kodzie: postój, bieg, podanie, strzał, wolej, główka, wybicie, przyjęcie nogą i klatką, zwód, wyrzut z autu, wślizg, interwencja, radość, upadek.
 - Kopiący najpierw obraca się z piłką w stronę celu. Podanie tyłem jest błędem i pilnuje tego test.
 - Kolizje: zawodnicy i sędzia nie przenikają się, a rywale po zderzeniu się chwieją. Faulowany przechodzi w ragdoll i sam wstaje.
 - Kamery: telewizyjna z boku i taktyczna z góry. Powtórka gola z bliska.
@@ -633,6 +634,12 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Zwykła organizacja meczu nic nie kosztuje i nic nie zmienia, poza małym ryzykiem burdy w derbach. Panel jest zwinięty | przyjęte po wersji 1.0 |
 | Rozmowy z sędzią i ławką mają własne losowanie, więc nieużyte nie zmieniają meczu. Druga uwaga odsyła trenera na trybuny: bez okrzyków i rozmowy w przerwie, z grzywną | przyjęte po wersji 1.0 |
 | Analiza porażki działa tylko w następnym meczu. Trafność liczy się ze statystyk widocznych w raporcie, więc da się ją wyczytać, a nie zgadnąć | przyjęte po wersji 1.0 |
+| Prośby o wolne przychodzą tylko od IV ligi w dół, czyli tam, gdzie zawodnicy mają drugą pracę, i nigdy razem ze zwykłym zdarzeniem. Nie blokują tygodnia: brak odpowiedzi to zgoda na grę i trochę gorszy humor | przyjęte po wersji 1.0 |
+| Dojazd wybiera się raz i zostaje na następne wyjazdy. Dwa busy nic nie zmieniają względem dawnej gry. Prywatne auta są dostępne od IV ligi w dół i tylko w nich ktoś może zabłądzić. Puchary zagraniczne zostają przy samolocie | przyjęte po wersji 1.0 |
+| Co mecz mniej więcej co trzeci zawodnik jest w lepszej albo gorszej dyspozycji. Asystent ją widzi, gracz nie, więc jego rady coś wnoszą. Każdy asystent ma jedną z pięciu słabości, którą gra ujawnia po ośmiu meczach | przyjęte po wersji 1.0 |
+| Nowe ruchy z piłką są tylko obrazem. Silnik nadal liczy podanie, stratę albo strzał, a oś czasu wybiera, jak to wygląda | przyjęte po wersji 1.0 |
+| Szatnia ma cztery standardy, po jednym na dwie ligi. Puchary na półce to te zdobyte przez obecny klub | przyjęte po wersji 1.0 |
+| Ceremonia jest tłem ekranu przełomowego, więc nie trzeba na nią czekać. Nie ma jej w trybie tekstowym ani po wyzwaniach | przyjęte po wersji 1.0 |
 | Etapy 7-20 są zapisane w kilku commitach zamiast w osobnych, bo ekrany, zapis i 3D powstawały razem | odstępstwo od zasady „commit po etapie” |
 
 ## 18. Po wersji 1.0
@@ -646,6 +653,8 @@ Zrobione jeszcze później: sędziowie z charakterem, stan murawy i pory roku na
 Potem: ciemny wygląd menedżera, karne i wolne z wyborem, budżet na głupoty, wieś i turniej w hali.
 
 Ostatnio: herby, twarze, wykresy i oprawa meczu, prezes z charakterem i wybory, negocjacje przy stole, drużyna rezerw, organizacja meczu, rozmowy z sędzią i ławką rywala oraz analiza porażki.
+
+Najnowsze: prośby o wolne, wybór dojazdu, asystent z własnym zdaniem, nowe ruchy z piłką, szatnia w 3D i ceremonia po sezonie.
 
 ### 18.1 Partia z karnymi, wsią, halą i budżetem na głupoty: zrobiona
 

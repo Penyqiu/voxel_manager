@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { GADZETY } from '../config/okolica.ts';
 import { OPIS_GADZETU, OPIS_WSI } from '../content/okolica.ts';
 import { RUNDY_HALI, WYNIK_HALI } from '../content/hala.ts';
@@ -7,10 +8,32 @@ import { naszaHala, powodBezHali } from '../sim/season/hala.ts';
 import { HALA } from '../config/okolica.ts';
 import { GADZETY_ID, MIEJSCA_WSI, type StanGry } from '../sim/model/typy.ts';
 import { useGra } from '../state/gra.ts';
-import { zl } from './format.ts';
+import { useUstawienia } from '../state/ustawienia.ts';
+import { standardSzatni, trofea } from '../state/widokKlubu.ts';
+import { mojKlub } from '../sim/stan.ts';
+import { NAZWY_TROFEOW, OPIS_SZATNI, type Trofeum } from '../content/szatnia.ts';
+import { ile, zl } from './format.ts';
 import { Panel, Przycisk } from './wspolne.tsx';
 
 /** Drobne zakupy do szatni. Należą do klubu, nie do trenera. */
+const Szatnia3d = lazy(() => import('./Scenki.tsx').then((m) => ({ default: m.Szatnia3d })));
+
+/** Szatnia rośnie razem z ligą. Pod sceną to samo zapisane słowami. */
+export function WidokSzatni({ s }: { s: StanGry }) {
+  const grafika = useUstawienia((u) => u.grafika);
+  const o = OPIS_SZATNI[standardSzatni(mojKlub(s).poziom)];
+  const zdobyte = trofea(s);
+  const polka = (Object.keys(NAZWY_TROFEOW) as Trofeum[]).map((t) => [t, zdobyte.filter((x) => x === t).length] as const).filter(([, n]) => n).map(([t, n]) => { const [a, b, c] = NAZWY_TROFEOW[t]; return ile(n, a, b, c); });
+  const sprzet = mojeGadzety(s).map((g) => `${OPIS_GADZETU[g.co].nazwa.toLowerCase()}${g.zepsuty ? ' (zepsuty)' : ''}`);
+  return (
+    <Panel tytul="Szatnia" klasa="widok-szatni" obok={<span>{o.nazwa}</span>}>
+      {grafika !== 'tekst' && <Suspense fallback={<div className="szatnia3d" />}><Szatnia3d s={s} opis={`Szatnia klubu: ${o.nazwa.toLowerCase()}`} /></Suspense>}
+      <p>{o.opis}</p>
+      <p className="cichy">{polka.length ? `Na półce: ${polka.join(', ')}.` : 'Na półce na puchary stoi wazon.'} {sprzet.length > 0 && `Ze sprzętów: ${sprzet.join(', ')}.`}</p>
+    </Panel>
+  );
+}
+
 export function Szatnia({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
   const moje = mojeGadzety(s);

@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, Euler, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Color, DirectionalLight, Euler, InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3, type Mesh, type Scene, type Texture, type WebGLRenderer } from 'three';
 
 const E = new Euler();
 const Q = new Quaternion();
@@ -45,4 +45,29 @@ export class Bryly {
 export function kostka(ziarno: number): () => number {
   let s = (ziarno >>> 0) || 1;
   return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+
+/** Zwalnia pamięć karty po małej scenie: karcie zawodnika, szatni albo ceremonii. */
+export function posprzataj(scena: Scene, renderer: WebGLRenderer): void {
+  scena.traverse((x) => {
+    const m = x as Mesh;
+    m.geometry?.dispose();
+    const mat = m.material as (MeshLambertMaterial & { map?: Texture | null }) | undefined;
+    mat?.map?.dispose();
+    mat?.dispose();
+    if (x instanceof InstancedMesh || x instanceof DirectionalLight) x.dispose();
+  });
+  scena.clear();
+  renderer.dispose();
+  renderer.forceContextLoss();
+}
+
+/** Puchar na nóżce, z uszami. Podstawa w (x, y, z), `h` to wysokość. */
+export function puchar(b: Bryly, x: number, y: number, z: number, h: number, kolor: string): void {
+  const cien = `#${new Color(kolor).multiplyScalar(0.72).getHexString()}`;
+  b.dodaj(x, y, z, h * 0.42, h * 0.14, h * 0.42, '#3a2a1c');
+  b.dodaj(x, y + h * 0.14, z, h * 0.14, h * 0.24, h * 0.14, cien);
+  b.dodaj(x, y + h * 0.38, z, h * 0.36, h * 0.14, h * 0.36, kolor);
+  b.dodaj(x, y + h * 0.52, z, h * 0.52, h * 0.48, h * 0.52, kolor);
+  for (const k of [-1, 1]) { b.dodaj(x + k * h * 0.36, y + h * 0.58, z, h * 0.08, h * 0.34, h * 0.08, cien); b.dodaj(x + k * h * 0.3, y + h * 0.84, z, h * 0.14, h * 0.08, h * 0.08, cien); }
 }

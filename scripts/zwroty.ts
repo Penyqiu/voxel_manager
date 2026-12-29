@@ -30,7 +30,7 @@ for (let seed = 1; seed <= mecze; seed++) {
         const [dx, dz] = [l[i * 2]! - stare[i * 2]!, l[i * 2 + 1]! - stare[i * 2 + 1]!];
         if (t > 0 && Math.hypot(dx, dz) * 60 > 5) { biegiem++; if (roznica(P.usta(i)[2], Math.atan2(dx, dz)) > 100) tylem++; }
       }
-      for (const a of f.akcje) if (['podanie', 'strzal', 'glowka'].includes(a.typ) && t >= a.t && !bylo.has(a)) {
+      for (const a of f.akcje) if (['podanie', 'strzal', 'glowka', 'wolej', 'wybicie', 'aut'].includes(a.typ) && t >= a.t && !bylo.has(a)) {
         bylo.add(a);
         const dalej = interpoluj(f, a.t + 0.25, new Float32Array(LUDZI * 2));
         const teraz = interpoluj(f, a.t, new Float32Array(LUDZI * 2));

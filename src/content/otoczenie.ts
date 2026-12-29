@@ -16,7 +16,7 @@ export const OPIS_TRENERA: Record<TypTrenera, { nazwa: string; opis: string; rad
 };
 
 export const OPIS_ROLI: Record<Rola, { nazwa: string; opis: string }> = {
-  asystent: { nazwa: 'Asystent', opis: 'Drużyna jest co tydzień lepiej zgrana, a stałe fragmenty ćwiczą się same.' },
+  asystent: { nazwa: 'Asystent', opis: 'Drużyna jest co tydzień lepiej zgrana, a stałe fragmenty ćwiczą się same. Podpowiada też skład i zmiany, choć ma swoje słabości.' },
   bramkarze: { nazwa: 'Trener bramkarzy', opis: 'Bramkarze rozwijają się o 60% szybciej i pewniej bronią w meczu.' },
   masazysta: { nazwa: 'Masażysta', opis: 'Szybszy powrót kondycji i krótsze kontuzje.' },
   skaut: { nazwa: 'Skaut', opis: 'Co tydzień sam rozpoznaje trenera rywala. Lepiej ocenia też obcych zawodników.' },

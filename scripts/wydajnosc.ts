@@ -1,4 +1,4 @@
-/** Pomiar płynności i pamięci meczu 3D: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. Ze zmienną `SNIEG=1` mierzy zaśnieżone boisko, na którym jest najwięcej brył, a z `POGODA=mgla` najwięcej przezroczystych plam. Wieś wokół boiska jest zawsze pełna. */
+/** Pomiar płynności i pamięci meczu 3D, hali, szatni i ceremonii: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. Ze zmienną `SNIEG=1` mierzy zaśnieżone boisko, na którym jest najwięcej brył, a z `POGODA=mgla` najwięcej przezroczystych plam. Wieś wokół boiska jest zawsze pełna. */
 import { chromium } from '@playwright/test';
 import type { useGra } from '../src/state/gra.ts';
 import { pogodaMeczu } from '../src/sim/club/finanse.ts';
@@ -52,6 +52,19 @@ await p.getByRole('button', { name: 'Gramy' }).click();
 await p.waitForSelector('.pokaz-hali canvas');
 await p.waitForTimeout(1500);
 await mierz('hala', 'fps-hala');
+// Szatnia z najwyższej ligi i ceremonia w pełnej wsi.
+for (const [nazwa, ekrany] of [['szatnia', []], ['ceremonia', [{ typ: 'awans', rok: 1998, klub: '', poziom: 7, miejsce: 1, punkty: 41 }]]] as const) {
+  await p.evaluate((e) => {
+    const g = (window as unknown as { __gra: typeof useGra }).__gra;
+    const s = structuredClone(g.getState().stan!);
+    s.kluby[s.klubGracza - 1]!.poziom = 1; s.ekrany = [...e]; s.zdarzenie = null;
+    s.gadzety[s.klubGracza] = (['grill', 'glosnik', 'ekspres', 'stol', 'autokar'] as const).map((co) => ({ co, zepsuty: false }));
+    g.setState({ stan: s, mecz: null, ekran: 'sztab' });
+  }, ekrany);
+  await p.waitForSelector(`${nazwa === 'szatnia' ? '.szatnia3d' : '.ceremonia'} canvas`);
+  await p.waitForTimeout(1000);
+  await mierz(nazwa, `fps-${nazwa}`);
+}
 await b.close();
 
 async function mierz(nazwa: string, plik: string): Promise<void> {

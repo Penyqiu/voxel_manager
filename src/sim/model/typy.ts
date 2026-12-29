@@ -65,6 +65,25 @@ export const TYPY_TRENEROW = ['rzemieslnik', 'murarz', 'ostry', 'hazardzista', '
 export type TypTrenera = (typeof TYPY_TRENEROW)[number];
 export const ROLE = ['asystent', 'bramkarze', 'masazysta', 'skaut'] as const;
 export type Rola = (typeof ROLE)[number];
+/** Czym drużyna jedzie na wyjazd. */
+export const TRANSPORTY = ['autokar', 'busy', 'auta'] as const;
+export type Transport = (typeof TRANSPORTY)[number];
+export const POWODY_PROSB = ['zniwa', 'wykopki', 'nocka', 'wesele', 'egzamin', 'prawko', 'chrzciny', 'swiniobicie', 'remiza', 'krowa'] as const;
+export type PowodProsby = (typeof POWODY_PROSB)[number];
+export type OdpowiedzNaProsbe = 'zgoda' | 'uklad' | 'odmowa';
+export const WADY_ASYSTENTA = ['koledzy', 'weterani', 'mlodziez', 'twardziel', 'pamiec'] as const;
+export type WadaAsystenta = (typeof WADY_ASYSTENTA)[number];
+/** Zmiana w składzie, którą poleca asystent. */
+export interface RadaAsystenta { miejsce: number; schodzi: number; wchodzi: number; slowa: string }
+export interface PracaAsystenta {
+  /** Wspólne mecze, wszystkie rady i te, które okazały się słuszne. */
+  mecze: number;
+  razem: number;
+  trafne: number;
+  /** Rady, których posłuchaliśmy przed najbliższym meczem. */
+  posluchane: RadaAsystenta[];
+  dziennik: { wchodzi: string; schodzi: string; trafna: boolean; posluchana: boolean }[];
+}
 export const WARIANTY_ROZNEGO = ['bliski', 'daleki', 'krotki'] as const;
 export type WariantRoznego = (typeof WARIANTY_ROZNEGO)[number];
 export const WARIANTY_WOLNEGO = ['strzal', 'wrzutka'] as const;
@@ -558,6 +577,11 @@ export const DIAGNOZY = ['koncowka', 'srodek', 'skutecznosc', 'obrona', 'dyscypl
 export type Diagnoza = (typeof DIAGNOZY)[number];
 
 export interface StanGry {
+  /** Zawodnik, który prosi o wolne w tygodniu meczu, i ostatnie powody. */
+  prosba: { zawodnik: number; powod: PowodProsby } | null;
+  prosbyByly: PowodProsby[];
+  transport: Transport;
+  asystent: PracaAsystenta;
   prezes: Prezes;
   /** Letnie wybory w klubie. Trener może kogoś poprzeć albo milczeć. */
   wybory: Wybory | null;

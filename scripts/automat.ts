@@ -18,7 +18,8 @@ import { ROZMOWY_LAWKI, STOL } from '../src/config/zarzad.ts';
 import { diagnozy, przegrany } from '../src/sim/club/analiza.ts';
 import { powodBezStolu, rozmowca, stolZ } from '../src/sim/club/stol.ts';
 import { jestDerby } from '../src/sim/season/derby.ts';
-import { ATRAKCJE, DIAGNOZY, KTO_W_REZERWACH, RUCHY, FORMACJE, GADZETY_ID, STYLE_HALI, MIEJSCA_OBOZU, NACISKI_OBOZU, OKRZYKI, SPARINGI, REGIONY, ROLE, TYPY_ODPRAW, TONY, TYPY_ZADAN, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
+import { radyAsystenta } from '../src/sim/club/asystent.ts';
+import { TRANSPORTY, ATRAKCJE, DIAGNOZY, KTO_W_REZERWACH, RUCHY, FORMACJE, GADZETY_ID, STYLE_HALI, MIEJSCA_OBOZU, NACISKI_OBOZU, OKRZYKI, SPARINGI, REGIONY, ROLE, TYPY_ODPRAW, TONY, TYPY_ZADAN, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, ZAKUPY, type Scenariusz, type Trudnosc, type DecyzjaMeczu, type Poziom, type Pozycja, type RodzajTreningu, type StanGry, type Suwak, type Zawodnik } from '../src/sim/model/typy.ts';
 import { dostepny, silaZawodnika } from '../src/sim/model/zawodnik.ts';
 import { powodBezOddania, powodBezWypozyczenia } from '../src/sim/club/wypozyczenia.ts';
 import { jestZawodowa } from '../src/sim/model/generator.ts';
@@ -32,8 +33,8 @@ import { proponowaneZadania } from '../src/sim/match/zadania.ts';
 import { mojaKadra, mojKlub, klub, oknoTransferowe } from '../src/sim/stan.ts';
 import { zastosujAkcje, type Akcja, type WynikAkcji } from '../src/state/akcje.ts';
 
-/** Do pomiaru kariery bez zadań zawodników (`ZADANIA=0`) i bez odprawy, nauki, skautów i wyboru sponsora (`WARSZTAT=0`), a także bez obozów, sędziów i murawy (`NOWOSCI=0`) oraz bez szatnianych zakupów i hali (`PARTIA=0`) i bez rezerw, stołu, organizacji meczu i analizy (`ZARZAD=0`). */
-export const UZYWA = { zadan: process.env['ZADANIA'] !== '0', warsztatu: process.env['WARSZTAT'] !== '0', nowosci: process.env['NOWOSCI'] !== '0', partii: process.env['PARTIA'] !== '0', zarzadu: process.env['ZARZAD'] !== '0' };
+/** Do pomiaru kariery bez zadań zawodników (`ZADANIA=0`) i bez odprawy, nauki, skautów i wyboru sponsora (`WARSZTAT=0`), a także bez obozów, sędziów i murawy (`NOWOSCI=0`) oraz bez szatnianych zakupów i hali (`PARTIA=0`) i bez rezerw, stołu, organizacji meczu i analizy (`ZARZAD=0`), a wreszcie bez rad asystenta, wyboru dojazdu i odpowiedzi na prośby (`ZYCIE=0`). */
+export const UZYWA = { zadan: process.env['ZADANIA'] !== '0', warsztatu: process.env['WARSZTAT'] !== '0', nowosci: process.env['NOWOSCI'] !== '0', partii: process.env['PARTIA'] !== '0', zarzadu: process.env['ZARZAD'] !== '0', zycia: process.env['ZYCIE'] !== '0' };
 export type Gracz = (s: StanGry, r: Rng) => void;
 const MIEJSC: Record<Pozycja, number> = { BR: 1, OB: 4, PO: 4, NA: 2 };
 
@@ -177,6 +178,12 @@ export const rozsadny: Gracz = (s, r) => {
   const cel: [RodzajTreningu, number][] = [['obrona', mlodzi('OB') + mlodzi('BR')], ['technika', mlodzi('PO') + mlodzi('NA') * 0.3], ['atak', mlodzi('NA') * 1.3]];
   const trening = kondycja < 72 || morale < 38 ? 'luz' : cel.sort((a, b) => b[1] - a[1])[s.sezon.tydzien % 2]![0];
   musi(s, { typ: 'ustawTrening', trening });
+  if (UZYWA.zycia && s.prosba) {
+    // Puszcza tego, kogo da się zastąpić, a z resztą się układa.
+    const z = s.zawodnicy[s.prosba.zawodnik]!;
+    const zmiennik = Math.max(0, ...moi.filter((x) => x.pozycja === z.pozycja && dostepny(x) && !k.taktyka.sklad.includes(x.id)).map(silaZawodnika));
+    musi(s, { typ: 'odpowiedzNaProsbe', odpowiedz: zmiennik > silaZawodnika(z) - 3 ? 'zgoda' : 'uklad' });
+  }
   musi(s, { typ: 'automatycznySklad' });
   // Sztab, prywatne pieniądze i sposób na trenera rywala.
   for (const rola of ['masazysta', 'asystent'] as const) if (!s.sztab.some((x) => x.rola === rola) && k.saldo > rezerwa * 2 + pensjaRoli(rola, k.poziom)) wykonaj(s, { typ: 'zatrudnij', rola });
@@ -214,6 +221,11 @@ export const rozsadny: Gracz = (s, r) => {
   const m = meczGracza(s);
   if (UZYWA.zarzadu) klubowe(s, r, rezerwa);
   if (!m) return;
+  if (UZYWA.zycia) {
+    musi(s, { typ: 'wybierzTransport', transport: k.saldo > rezerwa * 2 ? 'autokar' : 'busy' });
+    // Słucha, dopóki dziennik nie pokaże, że asystent częściej się myli.
+    if (s.asystent.razem < 6 || s.asystent.trafne * 2 > s.asystent.razem) while (radyAsystenta(s).length) musi(s, { typ: 'posluchajAsystenta', nr: 0 });
+  }
   const rywal = m.dom === k.id ? m.gosc : m.dom;
   if (!znamyTrenera(s, rywal) && k.saldo > rezerwa + kosztPodgladu(s)) musi(s, { typ: 'podejrzyjRywala', klub: rywal });
   const typ = znamyTrenera(s, rywal) ? trenerRywala(s, rywal).typ : 'rzemieslnik';
@@ -304,6 +316,8 @@ export const losowy: Gracz = (s, r) => {
   if (szansa(r, 0.1)) wykonaj(s, { typ: 'ustawRezerwy', aktywne: szansa(r, 0.7), kto: wybierz(r, KTO_W_REZERWACH) });
   if (s.rezerwy.objawienie && szansa(r, 0.3)) wykonaj(s, { typ: 'objawienieDoKadry', biore: szansa(r, 0.6) });
   if (szansa(r, 0.3)) musi(s, { typ: 'ustawOrganizacje', zmiana: { catering: losInt(r, 0, 2) as 0 | 1 | 2, ochrona: losInt(r, 0, 2) as 0 | 1 | 2, atrakcja: wybierz(r, ATRAKCJE) } });
+  if (s.prosba && szansa(r, 0.7)) musi(s, { typ: 'odpowiedzNaProsbe', odpowiedz: wybierz(r, ['zgoda', 'uklad', 'odmowa'] as const) });
+  if (szansa(r, 0.3)) wykonaj(s, { typ: 'wybierzTransport', transport: wybierz(r, TRANSPORTY) });
   if (szansa(r, 0.5)) wykonaj(s, { typ: 'postawDiagnoze', diagnoza: wybierz(r, DIAGNOZY) });
   if (!powodBezHali(s) && szansa(r, 0.7)) {
     musi(s, { typ: 'zapiszNaHale' });

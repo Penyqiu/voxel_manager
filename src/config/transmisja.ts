@@ -20,6 +20,20 @@ export const OS = {
   /** Faul pada, gdy winny jest tak blisko; na dobiegnięcie ma ograniczony czas. */
   zasiegFaul: 2,
   dojscieFaul: 4,
+  /** Zwód: szansa w jednym rajdzie, z jak bliska, na ile klatek i jak szeroko. */
+  zwod: { szansa: 0.5, zasieg: 5, klatek: 2, wBok: 2 },
+  /** Na jakiej wysokości odbiorca przejmuje piłkę i gdzie trzyma ją rzucający aut. */
+  wysokosc: { noga: 0.2, klatka: 2, wolej: 0.9, glowa: 2.7, dlonie: 3.3 },
+  dlugaPilka: 20,
+  naKlatke: 0.45,
+  /** Dośrodkowanie kończone bez przyjęcia, gdy strzelec jest dość blisko bramki. */
+  zPowietrza: { wolej: 0.3, glowa: 0.25, od: 33 },
+  /** Obrońca wybija piłkę spod własnej bramki, część na aut. */
+  wybicie: { od: 22, szansa: 0.3, aut: 0.45 },
+  niecelne: 0.08,
+  /** Wyrzut z autu: metry na sekundę i klatki z piłką nad głową. */
+  wyrzut: 15,
+  trzyma: 2,
   minFaza: 1.2,
   /** Wejście drużyn: metry na sekundę, odstęp w rzędzie, linia ustawienia i czas stania. */
   wejscie: { szybkosc: 10, odstep: 1.3, linia: -5, stanie: 2.4 },

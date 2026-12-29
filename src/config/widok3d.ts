@@ -7,7 +7,7 @@ export const WIDOK = {
   /** Kąty powtórek: z boku pola karnego, zza bramki i z wysoka. */
   ujec: 3,
   kamera: {
-    tv: { y: 33, z: 62, kat: 30, sledzenie: 0.62 },
+    tv: { y: 33, z: 62, kat: 30, sledzenie: 0.62, blisko: 18 },
     taktyka: { y: 98, z: 4, kat: 45 },
     powtorka: { odleglosc: 15, y: 5.5, kat: 42 },
     zblizenie: { y: 11, z: 27, kat: 24 },

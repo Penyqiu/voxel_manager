@@ -20,6 +20,7 @@ import { FORMACJE, OKRZYKI, TONY, type Barwy, type Klub, type SposobRzutu, type 
 import { nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { kodObrony, kodStrzalu, ulubiona } from '../../sim/match/rzuty.ts';
 import { MIEJSCE_RZUTU, SPOSOB_RZUTU, W_STRONE } from '../../content/rzuty.ts';
+import { jakZabladzil, zagubiony } from '../../sim/club/podroz.ts';
 import { klub, pelnaNazwa } from '../../sim/stan.ts';
 import { komentarz } from '../../state/komentarz.ts';
 import { useGra } from '../../state/gra.ts';
@@ -35,6 +36,7 @@ import { Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
 import { Buzia } from '../obrazki.tsx';
 import { LawkaTrenera } from '../zarzad.tsx';
+import { SzeptAsystenta } from '../zycie.tsx';
 import { Porownanie } from './Raport.tsx';
 import { Suwaki } from './Taktyka.tsx';
 
@@ -84,7 +86,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     if (w.os !== p.os) { p.os = w.os; p.akcja = 0; }
     while (w.os && !w.powtorka && p.akcja < w.os.akcje.length && w.os.akcje[p.akcja]!.t <= w.t) {
       const a = w.os.akcje[p.akcja++]!;
-      if (a.typ === 'podanie' || a.typ === 'glowka') dzwiek.kopniecie(); else if (a.typ === 'strzal') dzwiek.kopniecie(true);
+      if (a.typ === 'podanie' || a.typ === 'glowka') dzwiek.kopniecie(); else if (a.typ === 'strzal' || a.typ === 'wolej' || a.typ === 'wybicie') dzwiek.kopniecie(true);
     }
     for (; p.zdarzen < t.zdarzenia.length; p.zdarzen++) {
       const z = t.zdarzenia[p.zdarzen]!;
@@ -124,6 +126,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const czekaOkrzyk = t.decyzje.find((x) => x.faza === t.fazaDecyzji && x.okrzyk)?.okrzyk;
   const zostaloOkrzykow = t.stan.druzyny[ja].okrzykow - (czekaOkrzyk ? 1 : 0);
   const tytul = m.europa ? `${PUCHARY_EUROPY[s.europa!.typ].nazwa}, ${RUNDY_EUROPY[m.kolejka]}` : m.puchar ? `Puchar gminny, ${RUNDY[m.kolejka]}` : jestDerby(s, m) ? 'Derby' : '';
+  const spozniony = zagubiony(s, m);
   const karne = t.karne && <small className="karne">karne {t.karne[0]}:{t.karne[1]}</small>;
   const [dom, gosc] = [klub(s, m.dom), klub(s, m.gosc)];
   const kluby = [m.dom, m.gosc] as const;
@@ -157,6 +160,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
             {t.pauza && !t.koniec && <p className="plakietka">PAUZA</p>}
             {ostatni && !t.wejscie && (strzelec ? <div className="podpis gol belka-strzelca" key={ostatni.i}><Buzia z={strzelec} rozmiar={54} barwy={oprawa.barwy[ostatni.z.druzyna]} /><p><b>{nazwaZawodnika(strzelec)}</b><small>{minuta(ostatni.z.sekunda)}'. {ostatni.z.druzyna ? gosc.nazwa : dom.nazwa}, gol w sezonie: {strzelec.stat.gole + golWMeczu}</small><span>{ostatni.tekst}</span></p></div>
               : <p className={`podpis ${ostatni.z.typ}`} key={ostatni.i}>{ostatni.tekst}</p>)}
+            {spozniony !== null && t.sekunda < 600 && !t.wejscie && !tytul && <p className="wynajem spozniony">{jakZabladzil(s, m, spozniony)}</p>}
             {tytul && <p className="wynajem tytul-meczu">{tytul}</p>}
             {!tytul && naWynajetym(dom) && t.sekunda < 600 && <p className="wynajem">Wynajęty stadion. Własny nie spełnia wymogów ligi.</p>}
             {u.licznikFps && pomiar && <p className="fps">{pomiar.fps.toFixed(0)} FPS, najdłuższa klatka {pomiar.najgorsza.toFixed(0)} ms, {pomiar.wywolania} wywołań, {(pomiar.trojkaty / 1000).toFixed(0)} tys. trójkątów</p>}
@@ -297,6 +301,7 @@ function Trener({ s, t, wroc, odswiez }: { s: StanGry; t: Transmisja; wroc: () =
     <div className="trener">
       <h3>Zmiany: zostało {zostalo}</h3>
       {zmiany.map((z) => <p key={z.schodzi} className="znacznik">Czeka: {nazwisko(z.wchodzi)} za {nazwisko(z.schodzi)}</p>)}
+      <SzeptAsystenta s={s} t={t} zajete={zmiany.length > 0} odswiez={odswiez} />
       <p className="cichy">{schodzi === null ? 'Wybierz, kto schodzi.' : `Schodzi ${nazwisko(schodzi)}. Wybierz, kto wchodzi.`}</p>
       <div className="listy">
         <ul aria-label="Na boisku">{d.boisko.map((i, nr) => {

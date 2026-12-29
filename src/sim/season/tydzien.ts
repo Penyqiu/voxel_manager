@@ -45,6 +45,9 @@ import { tydzienWsi } from '../club/wies.ts';
 import { silaAnalizy } from '../club/analiza.ts';
 import { silaOrkiestry, tydzienOrganizacji } from '../club/organizacja.ts';
 import { tydzienPrezesa } from '../club/prezes.ts';
+import { losujProsbe, tydzienProsby } from '../club/prosby.ts';
+import { naMecz, poPodrozy } from '../club/podroz.ts';
+import { rozliczRady } from '../club/asystent.ts';
 import { meczRezerw } from '../club/rezerwy.ts';
 import { LAWKA } from '../../config/zarzad.ts';
 import { tydzienHali } from './hala.ts';
@@ -92,7 +95,7 @@ export const bonusDomu = (s: StanGry, k: Klub): number =>
 function strona(s: StanGry, k: Klub, dom: boolean, m: Mecz): StronaMeczu {
   const gracz = k.id === s.klubGracza;
   const cel = rozpracowany(s)?.id;
-  const zawodnicy = Object.fromEntries(kadra(s, k).map((z) => [z.id, z]));
+  const zawodnicy = Object.fromEntries(kadra(s, k).map((z) => [z.id, gracz ? naMecz(s, z, m) : z]));
   const rywal = m.dom === k.id ? m.gosc : m.dom;
   const przeciwNam = s.klubGracza > 0 && rywal === s.klubGracza;
   // Finał za granicą jest na neutralnym boisku, a skutki zdarzeń dotyczą meczu na koniec tygodnia.
@@ -385,6 +388,7 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
     if (bledy.length) return bledy[0]!;
   }
   if (m?.europa) return srodekTygodnia(s, m, decyzje);
+  if (m) rozliczRady(s, m);
   if (kolejka) rozegrajKolejke(s, kolejka, decyzje, minuty);
   if (puchar.length) rozegrajRunde(s, puchar, decyzje, minuty);
   if (kolejka) meczRezerw(s, minuty);
@@ -404,6 +408,8 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   tydzienOrganizacji(s, m ?? null);
   tydzienPrezesa(s, m ?? null);
   tydzienSponsora(s);
+  tydzienProsby(s);
+  if (m) poPodrozy(s, m);
   tydzienBudowy(s, moj);
   if (m && s.raport) {
     s.raport.finanse = s.transakcje.slice(odTransakcji).map((t) => ({ opis: t.opis, kwota: t.kwota }));
@@ -453,6 +459,7 @@ export function nowyTydzien(s: StanGry): void {
   if (oknoTransferowe(s.sezon.tydzien) || s.sezon.tydzien % 4 === 0 || !s.lista.length) odswiezListe(s);
   else s.lista = s.lista.filter((id) => s.zawodnicy[id]?.klubId === null);
   losujZdarzenie(s);
+  losujProsbe(s);
   const m = maWSztabie(s, 'skaut') && meczGracza(s);
   if (m) rozpoznaj(s, klub(s, m.dom === s.klubGracza ? m.gosc : m.dom));
 }

@@ -68,7 +68,7 @@ describe('oś pozycji', () => {
         expect(p[0] * k).toBeGreaterThan(BOISKO.dlugosc / 2);
         expect(Math.abs(p[2])).toBeLessThan(BOISKO.bramka / 2);
         expect(p[1]).toBeLessThan(BOISKO.wysokoscBramki);
-        const strzal = o.akcje.find((a) => a.typ === 'strzal' || a.typ === 'glowka')!;
+        const strzal = o.akcje.find((a) => ['strzal', 'glowka', 'wolej'].includes(a.typ))!;
         const nr = numer(opis.druzyna, st.druzyny[opis.druzyna].zawodnicy.findIndex((q) => q.id === opis.strzelec));
         expect(strzal.kto).toBe(nr);
         const kl = o.klatki[Math.round(strzal.t * OS.klatekNaSekunde)]!;
@@ -78,6 +78,22 @@ describe('oś pozycji', () => {
       });
     }
     expect(goli).toBeGreaterThan(80);
+  });
+
+  it('piłka za boczną linią wraca wyrzutem z autu, a w meczach widać każdy nowy ruch', () => {
+    const ile = new Map<string, number>();
+    for (let i = 0; i < 10; i++) {
+      przejdz(i, '4-4-2', (o) => {
+        for (const a of o.akcje) ile.set(a.typ, (ile.get(a.typ) ?? 0) + 1);
+
+        for (const a of o.akcje.filter((x) => x.typ === 'aut')) {
+          const kl = o.klatki[Math.round(a.t * OS.klatekNaSekunde)]!;
+          expect(Math.abs(kl.ludzie[a.kto * 2 + 1]!)).toBeGreaterThan(BOISKO.szerokosc / 2 - 1);
+          expect(kl.pilka[1]).toBeGreaterThan(2);
+        }
+      });
+    }
+    for (const typ of ['aut', 'zwod', 'klatka', 'wybicie', 'wolej', 'glowka']) expect(ile.get(typ) ?? 0, typ).toBeGreaterThan(9);
   });
 
   it('przy faulu winny jest przy nogach poszkodowanego', () => {
@@ -100,7 +116,8 @@ describe('oś pozycji', () => {
     for (const f of FORMACJE) {
       const suma = Array.from({ length: 11 }, () => [0, 0]);
       let n = 0;
-      przejdz(3, f, (o, opis, st) => {
+      // Jeden mecz to za mało: po wczesnej zmianie ustawienia zostaje z niego kilka faz.
+      for (let i = 0; i < 10; i++) przejdz(i, f, (o, opis, st) => {
         if (st.druzyny[0].taktyka.formacja !== f || opis.boisko[0].some((x) => x < 0)) return;
         const k = kierunek(0, opis.drugaPolowa);
         const kl = o.klatki.at(-1)!;

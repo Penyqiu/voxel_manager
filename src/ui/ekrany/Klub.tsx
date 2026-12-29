@@ -27,6 +27,7 @@ import { Odprawa, Sponsorzy } from '../warsztat.tsx';
 import { ObozPrzygotowawczy, PowracajacyRywal, Warunki } from '../sezon.tsx';
 import { WiesKlubu, ZaproszenieDoHali } from '../okolica.tsx';
 import { OrganizacjaMeczu, Prezes, WyboryPrezesa } from '../zarzad.tsx';
+import { ProsbaOWolne, Wyjazd } from '../zycie.tsx';
 import { TabelaLigowa } from './Liga.tsx';
 
 const POGODA = { slonce: 'słonecznie', chmury: 'pochmurno', deszcz: 'deszcz', mgla: 'mgła', snieg: 'śnieg' };
@@ -136,6 +137,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
           </div>
         </section>
   ) });
+  if (s.prosba) doZalatwienia.push({ klucz: 'prosba', tytul: `Prośba o wolne: ${s.zawodnicy[s.prosba.zawodnik]!.nazwisko}`, od: 'Zawodnik', tresc: <ProsbaOWolne s={s} /> });
   if (s.wybory) doZalatwienia.push({ klucz: 'wybory', tytul: 'Wybory prezesa', od: 'Komisja przy stoliku', tresc: <WyboryPrezesa s={s} /> });
   if (s.ofertySponsorow.length) doZalatwienia.push({ klucz: 'sponsorzy', tytul: 'Kto będzie na koszulkach?', od: 'Skarbnik', tresc: <Sponsorzy s={s} /> });
   return (
@@ -164,7 +166,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
               </div>}
               <Warunki s={s} m={m} />
               <Odprawa s={s} rywal={rywal.id} />
-              {m.dom === k.id && !m.europa && <OrganizacjaMeczu s={s} m={m} />}
+              {!m.europa && (m.dom === k.id ? <OrganizacjaMeczu s={s} m={m} /> : <Wyjazd s={s} m={m} />)}
               {!s.zdarzenie && !s.oferty.length && <button type="button" className="lekki" disabled={liczy} onClick={() => void bezOgladania()}>Rozegraj bez oglądania</button>}
             </>
           ) : (

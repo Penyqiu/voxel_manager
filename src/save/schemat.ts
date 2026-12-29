@@ -4,7 +4,7 @@ import { PYTANIA } from '../content/gazeta.ts';
 import { WATKI } from '../content/watki.ts';
 import { OSIAGNIECIA } from '../content/osiagniecia.ts';
 import { REZERWY } from '../config/zarzad.ts';
-import { ATRAKCJE, DIAGNOZY, KTO_W_REZERWACH, RUCHY, TYPY_PREZESOW, GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { ATRAKCJE, DIAGNOZY, POWODY_PROSB, TRANSPORTY, KTO_W_REZERWACH, RUCHY, TYPY_PREZESOW, GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
 const int = z.number().int();
@@ -173,6 +173,11 @@ export const schematStanu = z.object({
   }),
   organizacja: z.object({ catering: obsluga, ochrona: obsluga, atrakcja: z.enum(ATRAKCJE), ostatnia: z.enum(ATRAKCJE) }),
   analiza: z.object({ wybor: z.enum(DIAGNOZY), trafnosc: obsluga }).nullable(),
+  prosba: z.object({ zawodnik: id, powod: z.enum(POWODY_PROSB) }).nullable(), prosbyByly: z.array(z.enum(POWODY_PROSB)), transport: z.enum(TRANSPORTY),
+  asystent: z.object({
+    mecze: id, razem: id, trafne: id, posluchane: z.array(z.object({ miejsce: int.min(0).max(10), schodzi: id, wchodzi: id, slowa: z.string() })),
+    dziennik: z.array(z.object({ wchodzi: z.string(), schodzi: z.string(), trafna: z.boolean(), posluchana: z.boolean() })),
+  }),
   pucharyHali: z.array(z.object({ rok: int, klub: z.string() })),
   umowaSponsora: sponsor.nullable(), ofertySponsorow: z.array(sponsor),
   osiagniecia: z.array(z.object({ id: z.enum(Object.keys(OSIAGNIECIA) as [string, ...string[]]), rok: int })),

@@ -116,3 +116,5 @@
   .ekran-meczu .belka-strzelca { height: 4.6rem; } .belka-strzelca b { font-size: 1.05rem; } .belka-strzelca span { display: none; }
   .wykres text { font-size: 17px; } .wykres .gol-na-osi text { font-size: 9px; }
 }
+@media (max-width: 900px) { .przelom.swieto { place-items: start center; grid-template-columns: minmax(0, 1fr); padding-top: 0; align-content: start; gap: .8rem; } .ceremonia { position: relative; inset: auto; justify-self: stretch; margin: 0 -2rem; height: 42dvh; min-height: 15rem; } .przelom.swieto article { width: min(40rem, 100%); margin-right: 0; } }
+@media (max-width: 760px) { .szatnia3d { height: auto; aspect-ratio: 2.1; } .ceremonia { margin: 0 -.7rem; } .rady li { flex-wrap: wrap; } .organizacja.wyjazd .wybory:last-of-type { grid-template-columns: minmax(0, 1fr); } }

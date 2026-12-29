@@ -10,6 +10,7 @@ import type { Mecz, Poziom, Rola, StanGry, Umowa, Zakup, Zawodnik } from '../mod
 import { dodajDoKadry, ksieguj, mojaKadra, mojKlub, tydzienBezwzgledny, wiadomosc, zmienMorale } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
 import { nowaWies, premiaWsi } from './wies.ts';
+import { nowyAsystent } from './asystent.ts';
 import { zwyklaOrganizacja } from './organizacja.ts';
 import { zastanyPrezes } from './prezes.ts';
 import { noweRezerwy } from './rezerwy.ts';
@@ -43,6 +44,10 @@ export function noweOtoczenie(s: StanGry): void {
   s.rezerwy = noweRezerwy();
   s.organizacja = zwyklaOrganizacja();
   s.analiza = null;
+  s.prosba = null;
+  s.prosbyByly = [];
+  s.transport = 'busy';
+  s.asystent = nowyAsystent();
 }
 
 /* ---------- Zaufanie zarządu ---------- */
@@ -129,6 +134,7 @@ export function zatrudnij(s: StanGry, r: Rola): string | null {
   if (s.sztab.length >= SZTAB.miejsc) return `Klub stać najwyżej na ${SZTAB.miejsc} osoby w sztabie.`;
   if (mojKlub(s).saldo < 0) return 'Klub jest pod kreską i nikogo nie zatrudni.';
   s.sztab.push({ rola: r, nazwa: kandydat(s, r) });
+  if (r === 'asystent') s.asystent = nowyAsystent();
   return null;
 }
 
@@ -136,6 +142,7 @@ export function zwolnijZeSztabu(s: StanGry, r: Rola): string | null {
   if (!maWSztabie(s, r)) return 'Nikt nie zajmuje tego miejsca.';
   ksieguj(s, mojKlub(s), -odprawaRoli(s, r), 'sztab', `Odprawa: ${OPIS_ROLI[r].nazwa.toLowerCase()}`);
   s.sztab = s.sztab.filter((x) => x.rola !== r);
+  if (r === 'asystent') s.asystent = nowyAsystent();
   return null;
 }
 

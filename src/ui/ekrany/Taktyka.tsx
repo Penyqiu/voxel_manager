@@ -17,6 +17,7 @@ import { useGra } from '../../state/gra.ts';
 import { polozenie, zamien, type Miejsce } from '../../state/ustawienie.ts';
 import { POZYCJA, przeszkoda, SUWAK } from '../format.ts';
 import { OSTROSC_OPIS } from '../../content/sezon.ts';
+import { Asystent } from '../zycie.tsx';
 import { Koszulka, Panel, Zakladki, ZnakPozycji } from '../wspolne.tsx';
 
 export function Suwaki({ t, ustaw }: { t: Pick<Taktyka, 'pressing' | 'tempo' | 'nastawienie' | 'ostrosc'>; ustaw: (x: Partial<Taktyka>) => void }) {
@@ -138,6 +139,7 @@ export function TaktykaEkran({ s }: { s: StanGry }) {
       </div>
       <div className="kolumna">
         {bledy.length > 0 && <section className="panel blad-skladu" role="alert"><h2>Ten skład nie może zagrać</h2><ul>{bledy.map((b) => <li key={b}>{b}</li>)}</ul></section>}
+        <Asystent s={s} />
         <Panel tytul="Styl gry" obok={<button type="button" className={bledy.length && s.samouczek < SAMOUCZEK.length ? 'wskazany' : ''} onClick={() => { zrob({ typ: 'automatycznySklad' }); setWybrane(null); }}>Wybierz skład za mnie</button>}>
           <Suwaki t={t} ustaw={ustaw} />
           <label className="wiersz-ust"><span>Rzuty karne</span>

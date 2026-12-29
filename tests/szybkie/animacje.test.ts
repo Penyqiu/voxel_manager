@@ -21,7 +21,7 @@ it('kopiący patrzy tam, dokąd leci piłka, i ma ją przy nodze', () => {
       const od = st.zdarzenia.length;
       const opis = krokMeczu(st)!;
       const f = klatkiFazy(os, st, opis, st.zdarzenia.slice(od));
-      const kopniecia = f.akcje.filter((a) => ['podanie', 'strzal', 'glowka'].includes(a.typ));
+      const kopniecia = f.akcje.filter((a) => ['podanie', 'strzal', 'glowka', 'wolej', 'wybicie'].includes(a.typ));
       for (let t = 0; t <= f.dlugosc; t += 1 / 30) {
         const p = interpoluj(f, t, l);
         for (let k = 0; k < LUDZI; k++) P.ustaw(k, l[k * 2]!, l[k * 2 + 1]!, 1 / 30, trwajacaAkcja(f, t, k), t, p[0], p[2]);

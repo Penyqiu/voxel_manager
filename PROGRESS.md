@@ -8,15 +8,16 @@ Wszystkie 20 etapów jest gotowych. Wersja do publikacji powstaje w `dist/` po `
 
 | Co | Cel | Wynik |
 |---|---|---|
-| Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 131 (stadion 0) i 97 (stadion 7), z pełną wsią, wejściem drużyn i racami. Stadion 5 dawniej 113 |
-| Turniej w hali 3D 1080p, Intel UHD | 60 FPS | średnio 151, 9 wywołań rysowania |
+| Mecz 3D 1080p, Intel UHD, stadiony 0, 5, 7 | 60 FPS | średnio 120 (stadion 0) i 117 (stadion 7), z pełną wsią, wejściem drużyn i racami. Stadion 5 dawniej 113 |
+| Turniej w hali 3D 1080p, Intel UHD | 60 FPS | średnio 239, 9 wywołań rysowania |
+| Szatnia i ceremonia 3D, Intel UHD | 60 FPS | średnio 240 i 94 |
 | Mecz 3D 1080p, RTX 2080 Super Max-Q, stadiony 0, 7 | 60 FPS | średnio 240, 240 |
 | Wywołania rysowania | poniżej 100 | 25 |
 | Kolejka 40 meczów w workerze (Edge) | poniżej 1 s | mediana 16 ms, najdłuższa 37 ms |
 | Start do menu | poniżej 3 s | do 0,24 s, serwer lokalny |
 | Zapis po 10 sezonach | poniżej 10 MB | 1,62 MB |
 | Pamięć po 5 i 20 wejściach w mecz | do 5 MB więcej | 11,0 i 12,3 MB |
-| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, w tym raz w 8 i trzy razy w 9 |
+| Rozsądny automat w Ekstraklasie w 10-20 sezonów | co najmniej 25 z 50 | 50 z 50, w tym raz w 7 i trzy razy w 9 |
 | Losowy automat w Ekstraklasie | poniżej 5% | 0 z 50 |
 | Utrzymanie beniaminka | 35-65% | 63,9% |
 | Odchylenie siły ligi przez 100 sezonów | poniżej 5 | 3,38 |
@@ -124,6 +125,16 @@ Różnice mieszczą się w błędzie pomiaru, więc rozmowy są smaczkiem, a nie
 - Główne przyczyny porażek (158 meczów): pech 25%, skuteczność 17%, środek pola 17%, końcówka 16%, dyscyplina 15%, obrona 9%.
 - Poziom twardy, 40 karier: 40 dochodzi do Ekstraklasy, średnio po 14,5 sezonu, z 7 zwolnieniami i 12 spadkami. Bez tych sześciu nowości (`ZARZAD=0`, sam prezes zostaje) 39 z 40, po 14,7 sezonu. Trudność się więc nie zmieniła. Na spokojnym i zwykłym 14 z 14.
 
+### Życie poza boiskiem, wyjazdy, asystent, ruchy, szatnia i ceremonia
+
+- Prośby o wolne (`src/sim/club/prosby.ts`), dojazd na mecz (`podroz.ts`) i asystent (`asystent.ts`). Liczby są w `src/config/zycie.ts`, teksty w `src/content/zycie.ts`. Zapis ma wersję 10.
+- W próbie testowej rady asystenta były słuszne w około dwóch trzecich przypadków, zależnie od jego słabości.
+- Nowe ruchy: zwód, przyjęcie na klatkę, wolej, główka po dośrodkowaniu, wybicie i wyrzut z autu. W trzech zmierzonych meczach było 19 autów. Kamera telewizyjna pochyla się teraz, gdy piłka jest przy bliższej linii, bo wcześniej ta linia wypadała pod kadrem.
+- Cały mecz trwa średnio 544 s (wcześniej 527 s), a ważne akcje 112 s.
+- Test ustawienia drużyn liczył średnią z jednego meczu, w którym po wczesnej zmianie zostawało 5 faz. Teraz bierze 10 meczów przy tych samych progach.
+- Szatnia (`src/view3d/szatnia.ts`) i ceremonia (`ceremonia.ts`) ładują się dopiero na swoich ekranach.
+- Poziom twardy, 40 karier: 40 dochodzi do Ekstraklasy, średnio po 14,2 sezonu, z 3 zwolnieniami i 17 spadkami. Spokojny i zwykły: 14 z 14, z nowościami i bez nich (`ZYCIE=0`).
+
 Dobrana taktyka na trenera rywala daje o 1-4 punkty procentowe więcej niż ustawienie neutralne. Pełne wyćwiczenie stałych fragmentów daje około 1,5 punktu, a warianty różnią się o mniej niż 1.
 
 Tabela okrzyków jest sprzed drugiej partii nowości:
@@ -144,6 +155,11 @@ Tabela okrzyków jest sprzed drugiej partii nowości:
 
 ## Do sprawdzenia ręcznie
 
+- Czy prośby o wolne są prawdziwym dylematem i czy nie przychodzą za często.
+- Czy ktoś w ogóle wybierze prywatne auta i czy zagubiony zawodnik bawi, a nie złości.
+- Czy z dziennika asystenta da się wyczuć, kiedy go słuchać.
+- Czy zwody, woleje i auty wyglądają naturalnie w ruchu.
+- Czy ceremonia cieszy także za piątym razem.
 - Czy pomysły prezesa bawią i czy wybory co trzy sezony to nie za rzadko.
 - Czy z zachowania rozmówcy da się odgadnąć, co na niego działa.
 - Czy drugi pasek przycisków w meczu nie przytłacza, zwłaszcza na telefonie.

@@ -1,4 +1,5 @@
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
+import { nowyAsystent } from '../sim/club/asystent.ts';
 import { WIES } from '../config/okolica.ts';
 import { zwyklaOrganizacja } from '../sim/club/organizacja.ts';
 import { zastanyPrezes } from '../sim/club/prezes.ts';
@@ -46,6 +47,8 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
     ...s, prezes: zastanyPrezes(s.seed as string, s.klubGracza as number, (s.sezon as { rok: number }).rok), wybory: null, stoly: {},
     rezerwy: noweRezerwy(), organizacja: zwyklaOrganizacja(), analiza: null,
   }),
+  // Prośby o wolne, wyjazdy i asystent z charakterem. Dotąd wszyscy jeździli busami.
+  9: (s) => ({ ...s, prosba: null, prosbyByly: [], transport: 'busy', asystent: nowyAsystent() }),
 };
 
 export class BladZapisu extends Error {}

@@ -15,12 +15,12 @@ export interface Klatka {
   ludzie: Float32Array;
   pilka: [number, number, number];
 }
-export type TypAkcji = 'podanie' | 'strzal' | 'wslizg' | 'interwencja' | 'radosc' | 'upadek' | 'glowka' | 'kartka' | 'przyjecie';
+export type TypAkcji = 'podanie' | 'strzal' | 'wslizg' | 'interwencja' | 'radosc' | 'upadek' | 'glowka' | 'kartka' | 'przyjecie' | 'klatka' | 'zwod' | 'wolej' | 'wybicie' | 'aut';
 export interface AkcjaOsi {
   t: number;
   typ: TypAkcji;
   kto: number;
-  /** Strona, w którą rzuca się bramkarz, kolor kartki (1 czerwona) albo rodzaj radości po golu (0-4). */
+  /** Strona zwodu albo ta, w którą rzuca się bramkarz, kolor kartki (1 czerwona) albo rodzaj radości po golu (0-4). */
   strona?: number;
   /** Punkt, do którego zawodnik jest wtedy zwrócony: cel kopnięcia, piłka albo rywal. */
   ku?: [x: number, z: number];
@@ -252,7 +252,20 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     dobiegnij(nr);
     cel.set(nr, [x, z]);
     os.posiadacz = nr;
-    for (let t = 0; t < limit && odl(nr, x, z) > blisko; t += DT) krok(przyNodze(nr));
+    // Najwyżej jeden zwód w biegu, gdy ktoś zagradza drogę.
+    let kluczy = los(r) < OS.zwod.szansa ? OS.zwod.klatek : 0;
+    let bok = 0;
+    for (let t = 0; t < limit && odl(nr, x, z) > blisko; t += DT) {
+      const [dx, dz] = strona(nr, x, z);
+      const przedNim = (o: Osoba) => { const [ox, oz] = [os.x[o.nr]! - os.x[nr]!, os.z[o.nr]! - os.z[nr]!]; return ox * dx + oz * dz > 0 && Math.hypot(ox, oz) < OS.zwod.zasieg; };
+      if (!bok && kluczy && ludzie.some((o) => o.druzyna !== osoba.get(nr)!.druzyna && o.p !== 'BR' && przedNim(o))) {
+        bok = los(r) < 0.5 ? -1 : 1;
+        akcje.push({ t: czas(), typ: 'zwod', kto: nr, strona: bok });
+      }
+      cel.set(nr, bok && kluczy-- > 0 ? [os.x[nr]! + dx * 3 - dz * bok * OS.zwod.wBok, os.z[nr]! + dz * 3 + dx * bok * OS.zwod.wBok] : [x, z]);
+      if (kluczy < 0) kluczy = 0;
+      krok(przyNodze(nr));
+    }
     cel.delete(nr);
   }
 
@@ -272,8 +285,11 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     cel.delete(nr);
   }
 
-  /** Lot piłki do zawodnika. Cel jest ruchomy, więc piłka zawsze trafia do niego. */
-  function podaj(od: number, doKogo: number, x: number, z: number, typ: TypAkcji = 'podanie'): void {
+  /**
+   * Lot piłki do zawodnika. Cel jest ruchomy, więc piłka zawsze trafia do niego. `jak` mówi, czym ją przejmie:
+   * bez tego długie zagranie czasem gasi klatką, a krótkie zawsze nogą.
+   */
+  function podaj(od: number, doKogo: number, x: number, z: number, typ: TypAkcji = 'podanie', jak?: keyof typeof OS.wysokosc): void {
     cel.set(doKogo, [x, z]);
     // Podający czeka, aż odbiorca zbliży się do miejsca podania.
     const staly = cel.has(od);
@@ -293,19 +309,44 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     const [kx, kz] = strona(od, ...spotkanie());
     if (od !== doKogo) cel.set(od, [os.x[od]! + kx * 0.5, os.z[od]! + kz * 0.5]);
     const d0 = odl(doKogo, sx, sz);
-    const n = Math.max(1, Math.ceil(d0 / OS.podanie / DT));
-    const luk = d0 > 22 ? d0 * 0.11 : 0.15;
+    const wyrzut = typ === 'aut';
+    // Długa piłka od bramkarza to już wybicie, a nie podanie.
+    if (typ === 'podanie' && d0 > OS.dlugaPilka && osoba.get(od)!.p === 'BR') zagranie.typ = 'wybicie';
+    const n = Math.max(1, Math.ceil(d0 / (wyrzut ? OS.wyrzut : OS.podanie) / DT));
+    const luk = wyrzut ? 0.8 : d0 > 22 ? d0 * 0.11 : 0.15;
+    const przejmie = jak ?? (d0 > OS.dlugaPilka && od !== doKogo && osoba.get(doKogo)!.p !== 'BR' && los(r) < OS.naKlatke ? 'klatka' : 'noga');
+    const h = OS.wysokosc[przejmie];
     os.posiadacz = -1;
     for (let i = 1; i <= n; i++) {
       const u = i / n;
       if (i > OS.poKopnieciu && od !== doKogo) cel.delete(od);
-      krok(() => { os.pilka = [sx + (os.x[doKogo]! - sx) * u, sy + (0.2 - sy) * u + Math.sin(Math.PI * u) * luk, sz + (os.z[doKogo]! - sz) * u]; });
+      krok(() => { os.pilka = [sx + (os.x[doKogo]! - sx) * u, sy + (h - sy) * u + Math.sin(Math.PI * u) * luk, sz + (os.z[doKogo]! - sz) * u]; });
     }
     os.posiadacz = doKogo;
     cel.delete(od);
     cel.delete(doKogo);
     zagranie.ku = [os.x[doKogo]!, os.z[doKogo]!];
-    if (od !== doKogo) akcje.push({ t: czas(), typ: 'przyjecie', kto: doKogo, ku: [sx, sz] });
+    // Kto uderza bez przyjęcia, składa się już do strzału.
+    if (od !== doKogo && (przejmie === 'noga' || przejmie === 'klatka')) akcje.push({ t: czas(), typ: przejmie === 'klatka' ? 'klatka' : 'przyjecie', kto: doKogo, ku: [sx, sz] });
+  }
+
+  /** Piłka zagrana w puste miejsce: wybicie z pola karnego albo zagranie, które wychodzi na aut. */
+  function wPuste(od: number, x: number, z: number, typ: 'podanie' | 'wybicie'): void {
+    dobiegnij(od);
+    obroc(od, x, z);
+    akcje.push({ t: czas(), typ, kto: od, ku: [x, z] });
+    const [sx, sy, sz] = os.pilka;
+    const [kx, kz] = strona(od, x, z);
+    cel.set(od, [os.x[od]! + kx * 0.5, os.z[od]! + kz * 0.5]);
+    const d = Math.hypot(x - sx, z - sz);
+    const n = Math.max(1, Math.ceil(d / OS.podanie / DT));
+    os.posiadacz = -1;
+    for (let i = 1; i <= n; i++) {
+      const u = i / n;
+      if (i > OS.poKopnieciu) cel.delete(od);
+      krok(() => { os.pilka = [sx + (x - sx) * u, sy + (0.2 - sy) * u + Math.sin(Math.PI * u) * (typ === 'wybicie' ? d * 0.17 : 0.3), sz + (z - sz) * u]; });
+    }
+    cel.delete(od);
   }
 
   const najblizszy = (d: 0 | 1, x: number, z: number, warunek: (o: Osoba) => boolean = () => true): number => {
@@ -331,13 +372,13 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
   let tSkutku = -1;
   let zza: { x: number; z: number; ka: 1 | -1 } | null = null;
 
-  function strzel(nr: number, glowa: boolean): void {
+  function strzel(nr: number, typ: 'strzal' | 'glowka' | 'wolej'): void {
     const bramka = POL * ka;
-    const uderzenie: AkcjaOsi = { t: czas(), typ: glowa ? 'glowka' : 'strzal', kto: nr };
+    const uderzenie: AkcjaOsi = { t: czas(), typ, kto: nr };
     akcje.push(uderzenie);
     os.posiadacz = -1;
     const [sx, sy0, sz] = os.pilka;
-    const sy = glowa ? 1.9 : sy0;
+    const sy = typ === 'glowka' ? OS.wysokosc.glowa : sy0;
     let tx: number;
     let ty: number;
     let tz: number;
@@ -423,6 +464,25 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     os.posiadacz = wykonawca;
   }
 
+  /** Wyrzut z autu: piłka w dłoniach nad głową i krótkie zagranie do kolegi. Zwraca tego, kto ją dostał. */
+  function wyrzut(): number {
+    const bok = Math.sign(os.pilka[2]);
+    const x = ogranicz(os.pilka[0], -POL + 5, POL - 5);
+    const rzuca = najblizszy(at, x, bok * BOK, wPolu);
+    const [mx, mz] = [x + ka * losZakres(r, -2, 8), bok * (BOK - losZakres(r, 7, 12))];
+    const dostaje = najblizszy(at, mx, mz, (o) => wPolu(o) && o.nr !== rzuca);
+    if (dostaje < 0) return rzuca;
+    cel.set(dostaje, [mx, mz]);
+    const zaLinia: [number, number] = [x, bok * (BOK + 0.7)];
+    przygotujStaly(rzuca, x, bok * (BOK + 0.4), zaLinia);
+    cel.set(rzuca, zaLinia);
+    cel.set(dostaje, [mx, mz]);
+    for (let i = 0; i < OS.trzyma; i++) krok(() => { os.pilka = [os.x[rzuca]!, OS.wysokosc.dlonie, os.z[rzuca]! - bok * 0.1]; });
+    podaj(rzuca, dostaje, mx, mz, 'aut');
+    nacisk = true;
+    return dostaje;
+  }
+
   const strzal = ['gol', 'obrona', 'pudlo', 'blok'].includes(opis.wynik);
   if (opis.typ === 'karny') {
     const [x, z] = pkt(POL - BOISKO.karny, 0);
@@ -430,7 +490,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     if (bramkarz >= 0) cel.set(bramkarz, pkt(POL - 0.4, 0));
     zza = { x, z, ka };
     przygotujStaly(strzelec, x, z);
-    strzel(strzelec, false);
+    strzel(strzelec, 'strzal');
   } else if (opis.typ === 'rozny' || opis.typ === 'wolny') {
     const rozny = opis.typ === 'rozny';
     const v = rozny ? stronaV * (BOK - 0.4) : ogranicz(os.pilka[2] * ka, -22, 22);
@@ -465,12 +525,12 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       : opis.wariant === 'daleki' ? pkt(POL - losZakres(r, 6, 9), -stronaV * losZakres(r, 3.5, 6.5)) : pkt(POL - losZakres(r, 6, 10), losZakres(r, -5, 5)));
     if (strzal && strzelec >= 0 && strzelec !== wykonawca) {
       const [sx, sz] = slupek();
-      podaj(podajacy, strzelec, sx, sz);
-      strzel(strzelec, true);
+      podaj(podajacy, strzelec, sx, sz, 'podanie', 'glowa');
+      strzel(strzelec, 'glowka');
     } else if (strzal) {
       cel.delete(wykonawca);
       if (opis.rzut) zza = { x, z, ka };
-      strzel(wykonawca, false);
+      strzel(wykonawca, 'strzal');
     } else {
       const [sx, sz] = rozny ? slupek() : pkt(POL - 9, losZakres(r, -6, 6));
       const obronca = najblizszy(ob, sx, sz, wPolu);
@@ -484,6 +544,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     // Kto zaczyna: ten, kto ma piłkę, a po stracie ten, kto ją odebrał.
     let kto = os.posiadacz >= 0 && osoba.has(os.posiadacz) ? os.posiadacz : -1;
     const zaLinia = Math.abs(os.pilka[0]) > POL - 0.2;
+    const naAucie = !zaLinia && Math.abs(os.pilka[2]) > BOK - 0.2;
     if (kto >= 0 && osoba.get(kto)!.druzyna === ob) {
       const bylBramkarz = osoba.get(kto)!.p === 'BR';
       const nowy = bylBramkarz ? najblizszy(at, pkt(8, 0)[0], 0, (o) => o.p === 'PO' || o.p === 'OB') : najblizszy(at, os.pilka[0], os.pilka[2], wPolu);
@@ -501,7 +562,8 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
         cel.delete(nowy);
       }
       kto = nowy;
-    } else if (kto < 0) {
+    } else if (kto < 0 && naAucie) kto = wyrzut();
+    else if (kto < 0) {
       kto = zaLinia ? (ludzie.find((o) => o.druzyna === at && o.p === 'BR')?.nr ?? najblizszy(at, os.pilka[0], os.pilka[2])) : najblizszy(at, os.pilka[0], os.pilka[2], wPolu);
       if (zaLinia) {
         nacisk = false;
@@ -528,7 +590,8 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       if (u0 < -8 && los(r) < OS.dluzszeRozegranie) naprzod(ogranicz(u0 + losZakres(r, 8, 18), -36, 6), losZakres(r, -20, 20), 'PO', [kto]);
       const [x, z] = pkt(ogranicz(pilkaU() + losZakres(r, 6, 14), -30, 20), losZakres(r, -18, 18));
       const zabiera = najblizszy(ob, x, z, wPolu);
-      if (zabiera >= 0) podaj(kto, zabiera, x, z);
+      if (los(r) < OS.niecelne) wPuste(kto, x, (Math.sign(os.pilka[2]) || stronaV) * (BOK + 1.6), 'podanie');
+      else if (zabiera >= 0) podaj(kto, zabiera, x, z);
       tSkutku = czas();
     } else if (opis.wynik === 'faul') {
       const ofiara = nrZawodnika(at, opis.faulowany);
@@ -564,17 +627,25 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
       if (!opis.kontra && u0 < -10 && (strzal || los(r) < OS.dluzszeRozegranie)) naprzod(ogranicz(u0 + losZakres(r, 14, 24), -20, 6), losZakres(r, -18, 18), 'PO', [kto, strzelec, asysta]);
       if (strzal && strzelec >= 0) {
         const [sx, sz] = pkt(losZakres(r, 35, 43), losZakres(r, -11, 11));
+        let odRazu: 'wolej' | 'glowka' | null = null;
         if (asysta >= 0 && asysta !== strzelec) {
           const [ax, az] = pkt(losZakres(r, 26, 36), skrzydlo);
           cel.set(strzelec, pkt(33, losZakres(r, -8, 8)));
           if (kto !== asysta) { podaj(kto, asysta, ax, az); kto = asysta; }
           prowadz(asysta, ax, az, 2.2, 3);
-          podaj(asysta, strzelec, sx, sz);
+          // Dośrodkowanie można zamknąć z powietrza: wolejem albo głową.
+          const z1 = los(r);
+          const zPowietrza = Math.abs(skrzydlo) < 12 ? null : z1 < OS.zPowietrza.wolej ? 'wolej' : z1 < OS.zPowietrza.wolej + OS.zPowietrza.glowa ? 'glowa' : null;
+          const [cx, cz] = zPowietrza ? pkt(losZakres(r, 41, 46), losZakres(r, -7, 7)) : [sx, sz];
+          podaj(asysta, strzelec, cx, cz, 'podanie', zPowietrza ?? 'noga');
+          if (zPowietrza && pilkaU() > OS.zPowietrza.od) odRazu = zPowietrza === 'glowa' ? 'glowka' : 'wolej';
         } else if (kto !== strzelec) podaj(kto, strzelec, ...pkt(ogranicz(pilkaU() + 14, 10, 32), skrzydlo * 0.6));
         // Strzał pada dopiero z zasięgu bramki.
-        prowadz(strzelec, sx, sz, 4.5, 1.6);
-        obroc(strzelec, ...pkt(POL, 0));
-        strzel(strzelec, false);
+        if (!odRazu) {
+          prowadz(strzelec, sx, sz, 4.5, 1.6);
+          obroc(strzelec, ...pkt(POL, 0));
+        }
+        strzel(strzelec, odRazu ?? 'strzal');
       } else {
         naprzod(losZakres(r, 24, 36), skrzydlo, los(r) < 0.6 ? 'NA' : 'PO', [kto]);
         const zabiera = najblizszy(ob, os.pilka[0], os.pilka[2], wPolu);
@@ -586,8 +657,14 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
           cel.clear();
           os.posiadacz = zabiera;
           krok(przyNodze(zabiera));
+          // Pod własną bramką obrońca nie ryzykuje i wybija, gdzie popadnie, często na aut.
+          if (pilkaU() > OS.wybicie.od && los(r) < OS.wybicie.szansa) {
+            tSkutku = czas();
+            const wBok = Math.sign(os.pilka[2] * ka) || stronaV;
+            wPuste(zabiera, ...(los(r) < OS.wybicie.aut ? pkt(pilkaU() - losZakres(r, 6, 20), wBok * (BOK + 1.6)) : pkt(pilkaU() - losZakres(r, 26, 38), losZakres(r, -22, 22))), 'wybicie');
+          }
         }
-        tSkutku = czas();
+        if (tSkutku < 0) tSkutku = czas();
       }
     }
   }

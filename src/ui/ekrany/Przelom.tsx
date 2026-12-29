@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { LIGI } from '../../config/ligi.ts';
 import { PRZELOMY } from '../../content/przelomy.ts';
 import { PUCHARY_EUROPY, SCENARIUSZE_TEKSTY } from '../../content/kariera.ts';
@@ -8,9 +8,12 @@ import type { EkranPrzelomowy, StanGry } from '../../sim/model/typy.ts';
 import { klub, mojKlub, nazwaSezonu, pelnaNazwa } from '../../sim/stan.ts';
 import { dzwiek } from '../../audio/dzwiek.ts';
 import { useGra } from '../../state/gra.ts';
+import { useUstawienia } from '../../state/ustawienia.ts';
 import { x1, zl, zlZnak } from '../format.ts';
 import { Herb } from '../herb.tsx';
 import { Konfetti } from '../konfetti.tsx';
+
+const Ceremonia = lazy(() => import('../Scenki.tsx').then((m) => ({ default: m.Ceremonia })));
 
 const OCENA = { spelniony: 'Cel zarządu spełniony. Prezes postawił kiełbasę.', niespelniony: 'Cel zarządu niespełniony. Prezes milczy, ale jeszcze się uśmiecha.', wyraznieNiespelniony: 'Cel zarządu wyraźnie niespełniony. Jeszcze jeden taki sezon i będzie zwolnienie.' };
 
@@ -21,12 +24,15 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
   const t = PRZELOMY[e.typ];
   const moj = mojKlub(s);
   const swieto = e.typ === 'awans' || e.typ === 'mistrzostwo' || e.typ === 'puchar' || e.typ === 'europa' || (e.typ === 'scenariusz' && e.udany);
+  const grafika = useUstawienia((u) => u.grafika);
+  // Wyzwanie może się skończyć bez pucharu, więc wtedy nikt nie jedzie na przyczepie.
+  const zScena = swieto && e.typ !== 'scenariusz' && grafika !== 'tekst';
   useEffect(() => { if (swieto) dzwiek.fanfara(); }, [e, swieto]);
   const tekst = e.typ === 'koniecSezonu' ? '' : e.typ === 'scenariusz' ? SCENARIUSZE_TEKSTY[e.scenariusz][e.udany ? 'sukces' : 'porazka'] : t.tekst.replaceAll('{klub}', e.klub).replaceAll('{liga}', LIGI[e.poziom].nazwa);
   const lista = (x: string[], pusto: string) => (x.length ? <ul>{(zwin ? x.slice(0, 8) : x).map((o) => <li key={o}>{o}</li>)}{x.length > 8 && zwin && <li><button type="button" className="link" onClick={() => setZwin(false)}>i jeszcze {x.length - 8}</button></li>}</ul> : <p className="cichy">{pusto}</p>);
   return (
-    <main className={`przelom ${e.typ} ${e.typ === 'scenariusz' && e.udany ? 'udany' : ''}`}>
-      {swieto && <Konfetti barwy={moj.barwy} />}
+    <main className={`przelom ${e.typ} ${zScena ? 'swieto' : ''} ${e.typ === 'scenariusz' && e.udany ? 'udany' : ''}`}>
+      {zScena ? <Suspense fallback={null}><Ceremonia s={s} e={e} /></Suspense> : swieto && <Konfetti barwy={moj.barwy} />}
       <article aria-labelledby="przelom-tytul">
         {(swieto || e.typ === 'spadek') && <div className="wielki-herb"><Herb k={moj} barwy={moj.barwy} rozmiar={128} /></div>}
         <p className="kiedy">Sezon {nazwaSezonu(e.typ === 'koniecSezonu' ? e.dane.rok : e.rok)}</p>
