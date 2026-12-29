@@ -10,7 +10,8 @@ const PX = 16;
 const LISCIE = ['#c9782a', '#d9a52f', '#a4552a', '#8a4a22'];
 
 /** Murawa z liniami. Na niskim poziomie ma łaty błota i krzywe linie, wyżej równe pasy koszenia. `snieg` mówi, że biało jest dookoła płyty. */
-export function murawa(poziom: number, trawa: string, stan: StanMurawy, pora: Pora, snieg: boolean): Mesh {
+export function murawa(poziom: number, trawa: string, stan: StanMurawy, pora: Pora, snieg: boolean): { siatka: Mesh; kaluze: [number, number, number, number][] } {
+  const kaluze: [number, number, number, number][] = [];
   const c = document.createElement('canvas');
   c.width = SZER * PX;
   c.height = WYS * PX;
@@ -51,6 +52,8 @@ export function murawa(poziom: number, trawa: string, stan: StanMurawy, pora: Po
     for (let i = 0; i < (stan === 'bloto' ? 26 : 9); i++) {
       const [px, pz] = srodek((r() - 0.5) * 100, (r() - 0.5) * 62);
       const w = 2 + Math.floor(r() * 5);
+      const [kx, kz] = [(Math.floor(px / 8) * 8) / PX - SZER / 2, (Math.floor(pz / 8) * 8) / PX - WYS / 2];
+      kaluze.push([kx + w / 2, kz + 0.95, w - 0.6, 1.2], [kx + w / 2 + 0.2, kz + 1, w * 0.62, 1.8]);
       for (let j = 0; j < 4; j++) {
         g.fillStyle = j ? 'rgba(168,190,200,.5)' : 'rgba(96,84,62,.5)';
         g.fillRect(Math.floor(px / 8) * 8 + j * 4, Math.floor(pz / 8) * 8 + j * 6, (w - j * 0.6) * PX, PX * (1.9 - j * 0.4));
@@ -126,5 +129,5 @@ export function murawa(poziom: number, trawa: string, stan: StanMurawy, pora: Po
   m.rotation.x = -Math.PI / 2;
   m.position.y = 0.02;
   m.receiveShadow = true;
-  return m;
+  return { siatka: m, kaluze };
 }

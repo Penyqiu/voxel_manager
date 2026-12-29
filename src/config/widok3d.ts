@@ -4,10 +4,15 @@ export const WIDOK = {
   skalaLudzi: 1.6,
   /** Najwięcej kibiców rysowanych na scenie; frekwencja powyżej tylko zagęszcza trybuny. */
   kibicow: 2400,
+  /** Kąty powtórek: z boku pola karnego, zza bramki i z wysoka. */
+  ujec: 3,
   kamera: {
     tv: { y: 33, z: 62, kat: 30, sledzenie: 0.62 },
     taktyka: { y: 98, z: 4, kat: 45 },
     powtorka: { odleglosc: 15, y: 5.5, kat: 42 },
+    zblizenie: { y: 11, z: 27, kat: 24 },
+    /** Gdy trener jeszcze wybiera, kamera stoi dalej, żeby panel na dole nie zasłonił strzelca. */
+    wybor: { zaPilka: 15, y: 7.5, kat: 40, wDol: 3.2 },
     /** Za strzelcem karnego: odległość za piłką i lekkie przesunięcie w bok, żeby nie zasłaniał bramki. */
     karny: { zaPilka: 9, obok: 2.6, y: 4.4, kat: 40 },
   },
@@ -30,7 +35,28 @@ export const NIEBO = {
   deszcz: { gora: '#7f8c96', dol: '#aab4b6', slonce: 0.9, tlo: 1.7, mgla: 230 },
   mgla: { gora: '#c4cbcb', dol: '#ccd2d0', slonce: 0.8, tlo: 1.9, mgla: 130 },
   snieg: { gora: '#b9c4cd', dol: '#dfe5e8', slonce: 1.2, tlo: 2.1, mgla: 230 },
-  wieczor: { gora: '#1c2a48', dol: '#4d5a78', slonce: 1.9, tlo: 0.95, mgla: 300 },
+  zachod: { gora: '#5a76b4', dol: '#f3bd8c', slonce: 2.7, tlo: 1.1, mgla: 420 },
+  wieczor: { gora: '#0c1330', dol: '#36406a', slonce: 1.75, tlo: 0.55, mgla: 215 },
+} as const;
+
+/** Barwa i położenie słońca. O zachodzie stoi nisko, więc cienie są kilka razy dłuższe. */
+export const SLONCE = {
+  dzien: { barwa: '#fff1d6', poz: [-55, 80, 50] },
+  zachod: { barwa: '#ffb16b', poz: [-96, 34, 34] },
+  wieczor: { barwa: '#eef3ff', poz: [-40, 90, 45] },
+} as const;
+export type Swiatlo = keyof typeof SLONCE;
+
+/** Ozdoby sceny. Liczby trzymają obraz w granicach płynności na zintegrowanej karcie. */
+export const EFEKTY = {
+  sladow: 160,
+  czastek: 520,
+  klebowMgly: 34,
+  /** Co ile sekund każdy wypuszcza parę z ust. */
+  oddech: 2.6,
+  /** Jedna flaga na tylu widzów i najwięcej na całym stadionie. */
+  flagaNa: 28, flag: 16,
+  race: 5, dymu: 16,
 } as const;
 
 /** Ciała ludzi na boisku: tylko obraz, silnik meczu nic o nich nie wie. Odległości w metrach, czas w sekundach meczu. */

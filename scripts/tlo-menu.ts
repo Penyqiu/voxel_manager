@@ -16,7 +16,7 @@ for (let t = 3; t < 12; t++) {
   s.sezon.tydzien = t;
   const m = s.sezon.mecze.find((x) => x.kolejka === t - 2 && (x.dom === s.klubGracza || x.gosc === s.klubGracza))!;
   if (m.gosc === s.klubGracza) [m.dom, m.gosc] = [m.gosc, m.dom];
-  if (oprawaMeczu(s, m).wieczor && oprawaMeczu(s, m).pogoda !== 'mgla') break;
+  if (oprawaMeczu(s, m).swiatlo === 'wieczor' && oprawaMeczu(s, m).pogoda !== 'mgla') break;
 }
 await p.evaluate(async (stan) => { const g = (window as unknown as { __gra: typeof useGra }).__gra; g.setState({ stan, ekran: 'klub', mecz: null }); await g.getState().dalej(); }, s);
 await p.waitForSelector('canvas');

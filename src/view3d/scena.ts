@@ -1,16 +1,17 @@
 import {
   AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, IcosahedronGeometry, InstancedMesh,
-  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, Vector3, WebGLRenderer,
+  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, type ShaderMaterial, Vector3, WebGLRenderer,
   type Material, type Object3D, type Texture,
 } from 'three';
 import { BOISKO } from '../config/transmisja.ts';
-import { CIALA, NIEBO, PORY, WIDOK } from '../config/widok3d.ts';
+import { CIALA, EFEKTY, NIEBO, PORY, SLONCE, WIDOK, type Swiatlo } from '../config/widok3d.ts';
 import { LUDZI, NA_DRUZYNE, type OsFazy } from '../sim/match/os.ts';
 import type { Barwy, StanMurawy, Wies } from '../sim/model/typy.ts';
 import { Bryly, kostka } from './bryly.ts';
 import { Ciala } from './ciala.ts';
 import { murawa } from './murawa.ts';
 import { transparenty } from './transparenty.ts';
+import { Czastki, Flagi, kaluze, niebo, Siatki, Slady } from './efekty.ts';
 import { miejsca3d } from './wies.ts';
 import { budowa, haldy, okolica, stadion, type Miejsce, type Pora } from './otoczenie.ts';
 import { Postacie, trwajacaAkcja, type Wyglad } from './postacie.ts';
@@ -21,7 +22,9 @@ export interface OpcjeSceny {
   budowa: { cel: number; postep: number } | null;
   pora: Pora;
   pogoda: 'slonce' | 'chmury' | 'deszcz' | 'mgla' | 'snieg';
-  wieczor: boolean;
+  swiatlo: Swiatlo;
+  /** Derby: na trybunach płoną race. */
+  derby: boolean;
   murawa: StanMurawy;
   /** Hasła kibiców na płocie naprzeciw kamery, najwyżej trzy. */
   transparenty: readonly string[];
@@ -39,6 +42,7 @@ export interface KlatkaWidoku {
   os: OsFazy | null;
   t: number;
   powtorka: boolean;
+  ujecie?: number;
 }
 export type Kamera = 'tv' | 'taktyka' | 'obrot';
 
@@ -75,6 +79,14 @@ export class Scena {
   private readonly cel = new Vector3();
   private readonly polozenie = new Vector3();
   private readonly patrz = new Vector3();
+  private readonly siatki = new Siatki();
+  private readonly slady: Slady;
+  private readonly czastki: Czastki;
+  private flagi: Flagi | null = null;
+  private woda: ShaderMaterial | null = null;
+  private readonly race: Miejsce[] = [];
+  private readonly o: OpcjeSceny;
+  private wBramce = false;
   private skok = true;
   private czas = 0;
   private ostatniePilka: [number, number, number] = [0, 0.2, 0];
@@ -86,18 +98,21 @@ export class Scena {
   obrot = { kat: 0.5, wys: 0.42, odl: 118, sam: true };
 
   constructor(canvas: HTMLCanvasElement, o: OpcjeSceny) {
+    this.o = o;
     const wysoka = o.jakosc === 'wysoka';
-    this.renderer = new WebGLRenderer({ canvas, antialias: wysoka, powerPreference: 'high-performance' });
+    this.renderer = new WebGLRenderer({ canvas, antialias: wysoka, stencil: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, wysoka ? 1.5 : 1));
     this.renderer.shadowMap.enabled = wysoka;
     this.renderer.shadowMap.type = PCFShadowMap;
-    const n = o.wieczor ? NIEBO.wieczor : NIEBO[o.pogoda];
+    const n = o.swiatlo === 'dzien' ? NIEBO[o.pogoda] : NIEBO[o.swiatlo];
+    const sl = SLONCE[o.swiatlo];
     const p = PORY[o.pora];
     this.scena.background = new Color(n.dol);
+    this.scena.add(niebo(n.gora, n.dol, o.swiatlo === 'zachod' ? '#ff8c42' : undefined));
     this.scena.fog = new Fog(n.dol, n.mgla * 0.45, n.mgla);
     this.scena.add(new HemisphereLight(n.gora, '#8a9a6a', n.tlo), new AmbientLight('#ffffff', 0.35));
-    this.slonce = new DirectionalLight(o.wieczor ? '#eef3ff' : '#fff1d6', n.slonce);
-    this.slonce.position.set(-55, 80, 50);
+    this.slonce = new DirectionalLight(sl.barwa, n.slonce);
+    this.slonce.position.fromArray(sl.poz);
     if (wysoka) {
       this.slonce.castShadow = true;
       this.slonce.shadow.mapSize.set(WIDOK.cien, WIDOK.cien);
@@ -113,12 +128,17 @@ export class Scena {
     ziemia.rotation.x = -Math.PI / 2;
     ziemia.position.y = -0.03;
     ziemia.receiveShadow = true;
-    this.scena.add(ziemia, murawa(o.stadion, p.trawa, o.murawa, o.pora, snieg));
+    const plyta = murawa(o.stadion, p.trawa, o.murawa, o.pora, snieg);
+    // Ziemia idzie pierwsza, bo kałuże muszą się narysować zaraz po niej.
+    ziemia.renderOrder = plyta.siatka.renderOrder = -3;
+    this.slady = new Slady(o.murawa === 'snieg' ? '#7d8a68' : '#5d4527');
+    this.czastki = new Czastki(EFEKTY.czastek);
+    this.scena.add(ziemia, plyta.siatka, this.siatki.siatka, this.slady.siatka, this.czastki.siatka);
 
     const r = kostka(1998 + o.stadion);
     const wies = new Bryly();
     wies.snieg = snieg;
-    okolica(wies, r, o.pora, o.stadion, o.wies);
+    okolica(wies, r, o.pora, o.stadion, o.wies, o.swiatlo === 'wieczor');
     if (o.wies) miejsca3d(wies, o.wies, o.barwyGospodarza);
     const obiekt = new Bryly();
     obiekt.snieg = snieg;
@@ -141,6 +161,11 @@ export class Scena {
       this.kartka.visible = false;
       this.scena.add(this.postacie.siatka, this.pilka, this.kartka);
     } else this.postacie = null;
+    if (wysoka && plyta.kaluze.length && !snieg) {
+      const [m, ...odbicie] = kaluze(plyta.kaluze, n.gora, this.postacie?.siatka ?? null);
+      this.woda = (m as Mesh).material as ShaderMaterial;
+      this.scena.add(m!, ...odbicie);
+    }
     if (o.pogoda === 'deszcz' || o.pogoda === 'snieg') this.opady(o.pogoda, r);
   }
 
@@ -158,9 +183,15 @@ export class Scena {
       const ubranie = klubowy ? o.barwyGospodarza.koszulka : UBRANIA[Math.floor(r() * UBRANIA.length)]!;
       const [w, h] = [siedzi ? 0.95 : 1.55, 0.42];
       b.dodaj(x, y, z, 0.62, w, h, ubranie, obrot).dodaj(x, y + w, z, 0.4, 0.42, 0.4, ['#f0c8a0', '#e3b48a', '#d9a577'][Math.floor(r() * 3)]!, obrot);
+      // Szalik rozciągnięty nad głową.
+      if (klubowy && r() < 0.3) b.dodaj(x, y + w + 0.62, z, 0.62, 0.24, 0.1, o.barwyGospodarza.koszulka, obrot).dodaj(x, y + w + 0.62, z, 1.15, 0.22, 0.07, o.barwyGospodarza.dodatek, obrot);
       const czapka = r();
       if (czapka < 0.55) b.dodaj(x, y + w + 0.4, z, 0.44, 0.14, 0.44, klubowy ? o.barwyGospodarza.dodatek : czapka < 0.3 ? '#4a3524' : '#7d8a94', obrot);
     }
+    const naFlagi = wolne.slice(0, ilu).filter((m) => m.y < 9);
+    this.flagi = new Flagi(naFlagi.slice(0, Math.min(EFEKTY.flag, Math.floor((o.widzow / EFEKTY.flagaNa) * (o.derby ? 2 : 1)))), o.barwyGospodarza);
+    this.scena.add(this.flagi.siatka);
+    if (o.derby) this.race.push(...naFlagi.filter((m) => m.z < 0).slice(-EFEKTY.race));
     for (const g of grupy) if (g.ile) { const m = g.siatka(cien, false); this.tlum.push(m); this.scena.add(m); }
   }
 
@@ -194,8 +225,48 @@ export class Scena {
     this.emocje = Math.max(0, this.emocje - dt * 0.35);
     this.tlum.forEach((m, i) => { m.position.y = this.emocje > 0.02 ? Math.abs(Math.sin(this.czas * 8 + i * 1.4)) * 0.55 * Math.min(1, this.emocje) : 0; });
     if (this.opad) this.opad.position.y = -((this.czas * (this.opad instanceof Points ? 3 : 32)) % 45) * (this.opad instanceof Points ? 0.2 : 0.5);
+    this.siatki.ruch(dt);
+    this.flagi?.ruch(this.czas, this.emocje);
+    if (this.woda) this.woda.uniforms.t!.value = this.czas;
     this.ustawKamere(dt, k);
+    this.klebyDymu();
     this.renderer.render(this.scena, this.kam);
+  }
+
+  /** Mgła, para z ust, race i poświata lamp: wszystko, co miękkie, w jednym rysowaniu. */
+  private klebyDymu(): void {
+    const [C, t, o] = [this.czastki, this.czas, this.o];
+    C.kadr(this.renderer.domElement.height, this.kam.fov);
+    C.zacznij();
+    const pol = o.jakosc === 'niska' ? 2 : 1;
+    if (o.pogoda === 'mgla' && o.swiatlo === 'dzien') for (let i = 0; i < EFEKTY.klebowMgly; i += pol) {
+      const x = ((i * 37 + t * (0.8 + (i % 3) * 0.4)) % 150) - 75;
+      C.dodaj(x, 2 + (i % 4), ((i * 53) % 96) - 52, 26 + (i % 5) * 4, 0.82, 0.85, 0.85, 0.13, 1);
+    }
+    const P = this.postacie;
+    const [pr, pg, pb] = o.pogoda === 'snieg' ? [0.6, 0.7, 0.8] as const : [1, 1, 1] as const;
+    if (P && (o.pogoda === 'snieg' || o.pora === 'zima')) for (let i = 0; i < P.ilu; i++) {
+      const [x, z, kat] = P.usta(i);
+      const u = (t / EFEKTY.oddech + i * 0.37) % 1;
+      if (Number.isNaN(x) || u > 0.45) continue;
+      const w = u / 0.45;
+      C.dodaj(x + Math.sin(kat) * (0.35 + w * 0.9), 2.5 + w * 0.35, z + Math.cos(kat) * (0.35 + w * 0.9), 0.4 + w, pr, pg, pb, 0.6 * (1 - w), 1);
+    }
+    for (const [i, m] of this.race.entries()) {
+      const mig = 0.8 + Math.sin(t * 23 + i * 5) * 0.2;
+      C.dodaj(m.x, m.y + 2.5, m.z, 7, 1, 0.22, 0.12, 0.55 * mig, 0);
+      C.dodaj(m.x, m.y + 2.5, m.z, 1.3, 1, 0.75, 0.6, mig, 0.2);
+      for (let j = 0; j < EFEKTY.dymu; j += pol) {
+        const u = (t * 0.13 + j / EFEKTY.dymu + i * 0.21) % 1;
+        C.dodaj(m.x + u * 9 + Math.sin(j * 2.4 + t) * u * 1.6, m.y + 2.6 + u * 11, m.z - u * 2, 1.4 + u * 8, 0.86, 0.45, 0.42, 0.34 * (1 - u), 0.9);
+      }
+    }
+    if (o.swiatlo === 'wieczor' && o.stadion >= 4) for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      const zap = o.stadion >= 7 ? 9 : 6.5;
+      C.dodaj(x * (BOISKO.dlugosc / 2 + zap), (o.stadion >= 6 ? 26 : 20) + 1.4, z * (BOISKO.szerokosc / 2 + zap), 24, 0.95, 0.97, 1, 0.5, 0);
+      C.dodaj(x * (BOISKO.dlugosc / 2 + zap), (o.stadion >= 6 ? 26 : 20) + 1.4, z * (BOISKO.szerokosc / 2 + zap), 7, 1, 1, 0.95, 0.8, 0);
+    }
+    C.gotowe();
   }
 
   private ruch(k: KlatkaWidoku, dt: number): void {
@@ -217,6 +288,9 @@ export class Scena {
     pilka.rotation.x += (bz - pilka.position.z) * 2;
     pilka.rotation.z -= (bx - pilka.position.x) * 2;
     pilka.position.set(bx, Math.max(0.34, by + 0.14), bz);
+    const wSiatce = Math.abs(bx) > BOISKO.dlugosc / 2 + 0.7 && Math.abs(bz) < BOISKO.bramka / 2 && by < BOISKO.wysokoscBramki;
+    if (wSiatce && !this.wBramce) this.siatki.traf(bx, by, bz);
+    this.wBramce = wSiatce;
     const widac = !!kara && k.t >= kara.t && !Number.isNaN(cx);
     this.kartka!.visible = widac;
     if (widac) {
@@ -250,6 +324,7 @@ export class Scena {
     if (przy >= 0) C.podatnosc[przy] = CIALA.podatnosc.przyPilce;
     C.ruch(this.cele, krok);
     for (const a of os.akcje) {
+      if (krok > 0 && !k.powtorka && a.t <= k.t && a.t >= poprzedni && (a.typ === 'wslizg' || a.typ === 'upadek' || (a.typ === 'radosc' && a.strona === 2))) this.slady.dodaj(C.x[a.kto]!, C.z[a.kto]!, Math.atan2(C.vx[a.kto]!, C.vz[a.kto]!), a.typ === 'upadek' ? 1.1 : 2.6);
       if (a.typ !== 'upadek' || a.t > k.t || a.t < poprzedni || krok === 0) continue;
       const i = a.kto;
       // Pchnięcie idzie od tego, kto wszedł wślizgiem.
@@ -280,30 +355,55 @@ export class Scena {
     let kat: number = K.tv.kat;
     const zza = k?.os?.zza && k.t < k.os.zza.do && !k.powtorka && this.kamera === 'tv' ? k.os.zza : null;
     if ((zza !== null) !== this.byloZza) { this.byloZza = zza !== null; this.skok = true; }
+    // Po golu operator szuka strzelca.
+    const cieszy = this.kamera === 'tv' && !k?.powtorka ? k?.os?.akcje.find((a) => a.typ === 'radosc' && a.strona !== undefined && k.t > a.t + 0.5 && !Number.isNaN(this.ciala.x[a.kto]!)) : undefined;
     if (!k || this.kamera === 'obrot') {
       if (this.obrot.sam) this.obrot.kat += dt * 0.07;
       const { kat: a, wys, odl } = this.obrot;
       this.polozenie.set(Math.sin(a) * Math.cos(wys) * odl, Math.sin(wys) * odl, Math.cos(a) * Math.cos(wys) * odl);
       this.patrz.set(0, 0, -6);
       kat = 40;
+    } else if (k.os?.wejscie) {
+      // Wolny przejazd wzdłuż szpaleru.
+      this.polozenie.set(-15 + k.t * 3.2, 5.2, 15);
+      this.patrz.set(-5 + k.t * 1.2, 2, -9);
+      kat = 42;
+    } else if (k.powtorka && (k.ujecie ?? 0) % WIDOK.ujec === 2) {
+      const strona = Math.sign(bx) || 1;
+      this.polozenie.set(strona * (BOISKO.dlugosc / 2 + 8), 6.5, bz * 0.3 + 2);
+      this.patrz.set(strona * Math.min(BOISKO.dlugosc / 2 - 6, Math.abs(bx) - 4), 0.8, bz * 0.7);
+      kat = 48;
+    } else if (k.powtorka && (k.ujecie ?? 0) % WIDOK.ujec === 0) {
+      const strona = Math.sign(bx) || 1;
+      this.polozenie.set(strona * (BOISKO.dlugosc / 2 - 13), 27, 15);
+      this.patrz.set(strona * (BOISKO.dlugosc / 2 - 9), 0, bz * 0.3);
+      kat = 42;
     } else if (k.powtorka) {
       // Powtórka z bliska: zza pola karnego, wzdłuż toru strzału.
       const strona = Math.sign(bx) || 1;
-      this.polozenie.set(strona * (BOISKO.dlugosc / 2 - 24), K.powtorka.y, Math.sign(bz || 1) * 9 + K.powtorka.odleglosc * 0.55);
-      this.patrz.set(strona * Math.max(BOISKO.dlugosc / 2 - 14, Math.min(BOISKO.dlugosc / 2, Math.abs(bx) + 4)), 1.2 + by * 0.3, bz * 0.5);
+      // Kamera cofa się za piłkę, więc w kadrze są i strzelec, i bramka.
+      const xb = Math.min(BOISKO.dlugosc / 2, Math.abs(bx));
+      this.polozenie.set(strona * Math.min(BOISKO.dlugosc / 2 - 24, xb - 9), K.powtorka.y, Math.max(bz * 0.6, 0) + K.powtorka.odleglosc);
+      this.patrz.set(strona * (xb * 0.6 + (BOISKO.dlugosc / 2) * 0.4), 1.2 + by * 0.3, bz * 0.6);
       kat = K.powtorka.kat;
     } else if (zza) {
       // Karny z oczu strzelca: kamera stoi za piłką i patrzy w bramkę.
       const bramka = (BOISKO.dlugosc / 2) * zza.ka;
       const [dx, dz] = [bramka - zza.x, -zza.z];
       const d = Math.hypot(dx, dz) || 1;
-      this.polozenie.set(zza.x - (dx / d) * K.karny.zaPilka + (dz / d) * K.karny.obok, K.karny.y, zza.z - (dz / d) * K.karny.zaPilka - (dx / d) * K.karny.obok);
-      this.patrz.set(bramka, 1.4, 0);
-      kat = K.karny.kat;
+      const u = k!.os!.czeka ? K.wybor : K.karny;
+      this.polozenie.set(zza.x - (dx / d) * u.zaPilka + (dz / d) * K.karny.obok, u.y, zza.z - (dz / d) * u.zaPilka - (dx / d) * K.karny.obok);
+      this.patrz.set(bramka, k!.os!.czeka ? 1.4 - K.wybor.wDol : 1.4, 0);
+      kat = u.kat;
     } else if (this.kamera === 'taktyka') {
       this.polozenie.set(0, K.taktyka.y, K.taktyka.z);
       this.patrz.set(0, 0, 0);
       kat = K.taktyka.kat;
+    } else if (cieszy) {
+      const [x, z] = [this.ciala.x[cieszy.kto]!, this.ciala.z[cieszy.kto]!];
+      this.polozenie.set(x * 0.82, K.zblizenie.y, z + K.zblizenie.z);
+      this.patrz.set(x, 1.8, z);
+      kat = K.zblizenie.kat;
     } else {
       const x = Math.max(-34, Math.min(34, bx * K.tv.sledzenie));
       this.polozenie.set(x * 0.8, K.tv.y, K.tv.z);
@@ -315,7 +415,7 @@ export class Scena {
     this.skok = false;
     // Wąskie okno potrzebuje szerszego kąta, żeby nie ucinać bramek.
     const f = Math.min(75, kat * Math.max(1, 1.5 / this.kam.aspect));
-    if (Math.abs(this.kam.fov - f) > 0.01) { this.kam.fov = f; this.kam.updateProjectionMatrix(); }
+    if (Math.abs(this.kam.fov - f) > 0.01) { this.kam.fov = t === 1 || !k ? f : this.kam.fov + (f - this.kam.fov) * t; this.kam.updateProjectionMatrix(); }
     this.kam.lookAt(this.cel);
   }
 

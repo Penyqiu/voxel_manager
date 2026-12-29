@@ -1,3 +1,4 @@
+import type { Swiatlo } from '../config/widok3d.ts';
 import { OSWIETLENIE } from '../config/klub.ts';
 import { pogodaMeczu, stadionMeczowy, type Pogoda } from '../sim/club/finanse.ts';
 import { barwyKlubu } from '../sim/club/sponsorzy.ts';
@@ -27,7 +28,8 @@ export interface OprawaMeczu {
   budowa: { cel: number; postep: number } | null;
   pora: Pora;
   pogoda: Pogoda;
-  wieczor: boolean;
+  swiatlo: Swiatlo;
+  derby: boolean;
   barwy: [Barwy, Barwy];
   zapasowe: boolean;
   murawa: StanMurawy;
@@ -45,7 +47,8 @@ export function oprawaMeczu(s: StanGry, m: Mecz): OprawaMeczu {
   const budowa = poziom === dom.stadion ? budowaKlubu(dom) : null;
   return {
     stadion: poziom, budowa, pora: poraRoku(s.sezon.tydzien), pogoda: pogodaMeczu(s, s.sezon.tydzien, m.dom),
-    wieczor: poziom >= OSWIETLENIE && m.kolejka % 3 === 0, ...strojeMeczowe(barwyKlubu(s, dom), barwyKlubu(s, klub(s, m.gosc))),
+    swiatlo: poziom >= OSWIETLENIE && (m.europa || m.kolejka % 3 === 0) ? 'wieczor' : m.kolejka % 2 === 0 && pogodaMeczu(s, s.sezon.tydzien, m.dom) === 'slonce' ? 'zachod' : 'dzien',
+    derby: jestDerby(s, m), ...strojeMeczowe(barwyKlubu(s, dom), barwyKlubu(s, klub(s, m.gosc))),
     murawa: stanMurawy(s, s.sezon.tydzien, m.dom), transparenty: hasla(s, m),
     // Wynajęty stadion stoi w innej miejscowości.
     wies: m.dom === s.klubGracza && poziom === dom.stadion ? s.wies : null,

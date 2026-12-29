@@ -92,6 +92,8 @@ export class Postacie {
   /** Po cięciu montażowym nie liczymy prędkości ze skoku pozycji. */
   zapomnij(): void { this.px.fill(NaN); this.upadki.clear(); }
 
+  /** Miejsce i kierunek twarzy, z której w mrozie leci para. */
+  usta(i: number): [x: number, z: number, kat: number] { return [this.px[i]!, this.pz[i]!, this.kat[i]!]; }
   upada(i: number): boolean { return this.upadki.has(i); }
   /** Czy ciało leży i nie powinno jeszcze gonić osi czasu. */
   lezy(i: number): boolean { const u = this.upadki.get(i); return !!u && u.wstaje < 0.5; }
@@ -306,7 +308,17 @@ function poza(v: number, faza: number, a: AkcjaOsi | undefined, t: number): Poza
       p.rece = [-2.9 * x, -2.9 * x];
       break;
     }
-    case 'radosc': { const x = luk(u * 1.02); p.rece = [-2.8 * x, -2.8 * x]; p.receBok = 0.35; p.y += Math.abs(Math.sin(t * 7)) * 0.35 * x; break; }
+    case 'radosc': {
+      const x = luk(u * 1.02);
+      const wejscie = Math.min(1, u * 5) * Math.min(1, (1 - u) * 6);
+      // Samolot, ślizg na kolanach, kołyska dla nowo narodzonego i zaciśnięta pięść.
+      if (a.strona === 1) { p.receBok = 1.45 * wejscie; p.rece = [0, 0]; p.nachylenie = 0.28 * wejscie; p.przechyl = Math.sin(t * 3.2) * 0.28 * wejscie; break; }
+      if (a.strona === 2) { p.y = -0.6 * wejscie; p.nogi = [1.45 * wejscie, 1.45 * wejscie]; p.nachylenie = -0.18 * wejscie; p.rece = [-2.2 * wejscie, -2.2 * wejscie]; p.receBok = 0.7 * wejscie; break; }
+      if (a.strona === 3) { p.rece = [-1.25 * wejscie, -1.25 * wejscie]; p.receBok = -0.22 * wejscie; p.przechyl = Math.sin(t * 5) * 0.16 * wejscie; break; }
+      if (a.strona === 4) { p.rece = [-2.6 * wejscie + Math.sin(t * 13) * 0.45 * wejscie, 0.3]; p.receBok = 0.2; p.y += Math.abs(Math.sin(t * 6)) * 0.18 * wejscie; break; }
+      p.rece = [-2.8 * x, -2.8 * x]; p.receBok = 0.35; p.y += Math.abs(Math.sin(t * 7)) * 0.35 * x;
+      break;
+    }
     // Upadek liczy fizyka, a wstawanie przejście do zwykłej pozy.
     case 'upadek': break;
     case 'kartka': p.rece = [0.2, 0.2]; p.receBok = 0.8 * luk(u); break;

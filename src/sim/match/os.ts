@@ -20,7 +20,7 @@ export interface AkcjaOsi {
   t: number;
   typ: TypAkcji;
   kto: number;
-  /** Strona, w którą rzuca się bramkarz, albo kolor kartki (1 czerwona). */
+  /** Strona, w którą rzuca się bramkarz, kolor kartki (1 czerwona) albo rodzaj radości po golu (0-4). */
   strona?: number;
 }
 export interface OsFazy {
@@ -32,6 +32,10 @@ export interface OsFazy {
   dlugosc: number;
   /** Karny albo bezpośredni wolny: skąd leci piłka, w którą stronę i do kiedy kamera stoi za strzelcem. */
   zza?: { x: number; z: number; ka: 1 | -1; do: number };
+  /** Trener jeszcze wybiera miejsce strzału. */
+  czeka?: boolean;
+  /** Drużyny wychodzą na boisko przed pierwszym gwizdkiem. */
+  wejscie?: boolean;
 }
 
 export interface StanOsi {
@@ -316,7 +320,7 @@ export function klatkiFazy(os: StanOsi, st: StanMeczu, opis: OpisFazy, zdarzenia
     if (opis.wynik === 'gol') {
       nacisk = false;
       const mety: [number, number] = [bramka - 6 * ka, (Math.sign(sz) || stronaV) * (BOK - 6)];
-      akcje.push({ t: czas() + 0.25, typ: 'radosc', kto: nr });
+      akcje.push({ t: czas() + 0.25, typ: 'radosc', kto: nr, strona: seria ? 0 : (nr * 7 + opis.nr) % 5 });
       cel.set(nr, mety);
       ludzie.filter((o) => !seria && o.druzyna === at && o.p !== 'BR' && o.nr !== nr).slice(-6).forEach((o, i) => {
         cel.set(o.nr, [mety[0] - ka * (2 + (i % 3) * 1.6), mety[1] - Math.sign(mety[1]) * (1.5 + Math.floor(i / 3) * 2)]);
@@ -588,5 +592,29 @@ export function ustawkaRzutu(os: StanOsi, st: StanMeczu, strzelecId: number): Os
   os.drugaPolowa = st.poPrzerwie;
   const ludzie = new Float32Array(LUDZI * 2);
   for (let i = 0; i < LUDZI; i++) { ludzie[i * 2] = os.x[i]!; ludzie[i * 2 + 1] = os.z[i]!; }
-  return { klatki: [{ ludzie, pilka: [...os.pilka] }], akcje: [], znaczniki: [], ciecie: true, dlugosc: 1, zza: { x, z, ka, do: 99 } };
+  return { klatki: [{ ludzie, pilka: [...os.pilka] }], akcje: [], znaczniki: [], ciecie: true, dlugosc: 1, czeka: true, zza: { x, z, ka, do: 99 } };
+}
+
+/** Wejście drużyn: dwa rzędy wychodzą zza dalszej linii i ustawiają się twarzą do kamery. Tylko obraz, przed pierwszą fazą. */
+export function wejscieDruzyn(st: StanMeczu): OsFazy {
+  const { szybkosc, odstep, linia, stanie } = OS.wejscie;
+  const klatki: Klatka[] = [];
+  const ludzie = obsada(st, { boisko: [st.druzyny[0].boisko, st.druzyny[1].boisko] });
+  const kolejnosc = [0, 1].map((d) => ludzie.filter((o) => o.druzyna === d));
+  const prosto = BOK + 1 + linia;
+  const dlugosc = (prosto + 2 + 10 * odstep + 10 * odstep) / szybkosc + stanie;
+  for (let k = 0; k <= dlugosc * OS.klatekNaSekunde; k++) {
+    const l = new Float32Array(LUDZI * 2).fill(NaN);
+    for (const d of [0, 1]) kolejnosc[d]!.forEach((o, i) => {
+      const s = d ? 1 : -1;
+      // Pierwszy w rzędzie idzie najdalej, żeby reszta nie musiała go mijać.
+      const bok = 2 + (10 - i) * odstep;
+      const droga = k * DT * szybkosc - i * odstep;
+      if (droga < 0) return;
+      l[o.nr * 2] = s * Math.min(bok, 1.4 + Math.max(0, droga - prosto));
+      l[o.nr * 2 + 1] = -BOK - 1 + Math.min(prosto, droga);
+    });
+    klatki.push({ ludzie: l, pilka: [0, 0.2, linia + 6] });
+  }
+  return { klatki, akcje: [], znaczniki: [], ciecie: true, dlugosc, wejscie: true };
 }

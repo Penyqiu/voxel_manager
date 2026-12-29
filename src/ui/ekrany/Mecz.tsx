@@ -16,7 +16,7 @@ import { RUNDY, widzowiePucharu } from '../../sim/season/puchar.ts';
 import { DERBY } from '../../config/klub.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
-import { FORMACJE, OKRZYKI, TONY, type SposobRzutu, type StanGry, type Taktyka, type ZdarzenieMeczu } from '../../sim/model/typy.ts';
+import { FORMACJE, OKRZYKI, TONY, type Barwy, type Klub, type SposobRzutu, type StanGry, type Taktyka, type ZdarzenieMeczu } from '../../sim/model/typy.ts';
 import { nazwaZawodnika } from '../../sim/model/zawodnik.ts';
 import { kodObrony, kodStrzalu, ulubiona } from '../../sim/match/rzuty.ts';
 import { MIEJSCE_RZUTU, SPOSOB_RZUTU, W_STRONE } from '../../content/rzuty.ts';
@@ -33,6 +33,7 @@ import { Plotno, type Pomiar } from '../Plotno.tsx';
 import { Herb } from '../herb.tsx';
 import { Zakladki, ZnakPozycji } from '../wspolne.tsx';
 import { MapaStrzalow, PrzebiegPrzewagi } from '../wykresy.tsx';
+import { Buzia } from '../obrazki.tsx';
 import { Porownanie } from './Raport.tsx';
 import { Suwaki } from './Taktyka.tsx';
 
@@ -70,7 +71,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
     return frekwencja(d, { mnoznik: jestDerby(s, m) ? DERBY.frekwencja : 1, miejsce: miejsceKlubu(s, d.id), miejsceRywala: miejsceKlubu(s, m.gosc), pogoda: oprawa.pogoda });
   }, [s, m, oprawa]);
   const opcje = useMemo(() => ({
-    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, wieczor: oprawa.wieczor, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow,
+    stadion: oprawa.stadion, budowa: oprawa.budowa, pora: oprawa.pora, pogoda: oprawa.pogoda, swiatlo: oprawa.swiatlo, derby: oprawa.derby, murawa: oprawa.murawa, transparenty: oprawa.transparenty, wies: oprawa.wies, widzow,
     barwyGospodarza: klub(s, m.dom).barwy, ludzie: wygladLudzi(s, t.stan, oprawa.barwy), jakosc: u.grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
   }), [oprawa, widzow, s, m, t, u.grafika]);
 
@@ -127,6 +128,8 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const kluby = [m.dom, m.gosc] as const;
   const relacja = t.zdarzenia.map((z, i) => ({ z, i, tekst: komentarz(s, kluby, z, i) })).reverse();
   const ostatni = relacja[0];
+  const strzelec = ostatni?.z.typ === 'gol' && ostatni.z.zawodnik !== undefined ? s.zawodnicy[ostatni.z.zawodnik] : undefined;
+  const golWMeczu = t.zdarzenia.filter((z) => z.typ === 'gol' && z.zawodnik === strzelec?.id).length;
   const tablica = (
     <div className="tablica-wynikow" aria-label={`Wynik ${t.wynik[0]} do ${t.wynik[1]}`}>
       <span><Herb k={dom} barwy={oprawa.barwy[0]} rozmiar={30} />{dom.nazwa}</span><strong data-testid="wynik">{t.wynik[0]}:{t.wynik[1]}</strong>{karne}<span><Herb k={gosc} barwy={oprawa.barwy[1]} rozmiar={30} />{gosc.nazwa}</span>
@@ -149,8 +152,10 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
             {tablica}
             {t.trwaPowtorka && <p className="plakietka powtorka">POWTÓRKA <button type="button" onClick={() => t.pomin()}>Pomiń</button></p>}
             {t.przewija && !t.pauza && !t.szatnia && !t.moment && !t.rzut && <p className="plakietka">Przewijamy do następnej ważnej akcji</p>}
+            {t.wejscie && <Sklady s={s} t={t} kluby={[dom, gosc]} barwy={oprawa.barwy} odswiez={() => odswiez((n) => n + 1)} />}
             {t.pauza && !t.koniec && <p className="plakietka">PAUZA</p>}
-            {ostatni && <p className={`podpis ${ostatni.z.typ}`} key={ostatni.i}>{ostatni.tekst}</p>}
+            {ostatni && !t.wejscie && (strzelec ? <div className="podpis gol belka-strzelca" key={ostatni.i}><Buzia z={strzelec} rozmiar={54} barwy={oprawa.barwy[ostatni.z.druzyna]} /><p><b>{nazwaZawodnika(strzelec)}</b><small>{minuta(ostatni.z.sekunda)}'. {ostatni.z.druzyna ? gosc.nazwa : dom.nazwa}, gol w sezonie: {strzelec.stat.gole + golWMeczu}</small><span>{ostatni.tekst}</span></p></div>
+              : <p className={`podpis ${ostatni.z.typ}`} key={ostatni.i}>{ostatni.tekst}</p>)}
             {tytul && <p className="wynajem tytul-meczu">{tytul}</p>}
             {!tytul && naWynajetym(dom) && t.sekunda < 600 && <p className="wynajem">Wynajęty stadion. Własny nie spełnia wymogów ligi.</p>}
             {u.licznikFps && pomiar && <p className="fps">{pomiar.fps.toFixed(0)} FPS, najdłuższa klatka {pomiar.najgorsza.toFixed(0)} ms, {pomiar.wywolania} wywołań, {(pomiar.trojkaty / 1000).toFixed(0)} tys. trójkątów</p>}
@@ -180,6 +185,24 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
         {zakladka === 'trener' && <Trener s={s} t={t} wroc={() => { setZakladka('relacja'); pauza(false); }} odswiez={() => odswiez((n) => n + 1)} />}
       </aside>
     </main>
+  );
+}
+
+/** Plansza ze składami, gdy drużyny wychodzą na boisko. */
+function Sklady({ s, t, kluby, barwy, odswiez }: { s: StanGry; t: Transmisja; kluby: readonly [Klub, Klub]; barwy: readonly [Barwy, Barwy]; odswiez: () => void }) {
+  return (
+    <section className="sklady" aria-label="Składy">
+      {([0, 1] as const).map((d) => {
+        const dr = t.stan.druzyny[d];
+        return (
+          <div key={d}>
+            <header><Herb k={kluby[d]} barwy={barwy[d]} rozmiar={40} /><div><strong>{pelnaNazwa(kluby[d])}</strong><small>{dr.taktyka.formacja}, trener: {d === t.strona ? 'Ty' : trenerRywala(s, kluby[d].id).nazwa}</small></div></header>
+            <ol>{dr.boisko.map((i, nr) => { const z = dr.zawodnicy[i]; return z && <li key={z.id}><ZnakPozycji p={MIEJSCA[dr.taktyka.formacja][nr]!} />{nazwaZawodnika(s.zawodnicy[z.id]!)}</li>; })}</ol>
+          </div>
+        );
+      })}
+      <button type="button" onClick={() => { t.pomin(); odswiez(); }}>Do gry ›</button>
+    </section>
   );
 }
 

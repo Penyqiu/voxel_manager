@@ -60,11 +60,9 @@ function bramka(b: Bryly, k: 1 | -1): void {
   const h = BOISKO.wysokoscBramki;
   for (const z of [-s, s]) b.dodaj(k * L, 0, z, 0.16, h, 0.16, '#ffffff');
   b.dodaj(k * L, h, 0, 0.16, 0.16, BOISKO.bramka + 0.16, '#ffffff');
-  // Siatka z cienkich beleczek: z daleka czyta się jak sznurek.
-  for (let i = 0; i <= 9; i++) b.dodaj(k * (L + 1.8), 0, -s + (i * BOISKO.bramka) / 9, 0.05, h * 0.92, 0.05, '#dfe5e2');
-  for (let i = 0; i <= 4; i++) b.dodaj(k * (L + 1.8), (i * h * 0.92) / 4, 0, 0.05, 0.05, BOISKO.bramka, '#dfe5e2');
-  for (const z of [-s, s]) for (let i = 1; i <= 4; i++) b.dodaj(k * (L + 0.9), (i * h * 0.92) / 4, z, 1.8, 0.05, 0.05, '#dfe5e2');
-  for (let i = 1; i < 9; i++) b.dodaj(k * (L + 0.9), h * 0.95, -s + (i * BOISKO.bramka) / 9, 1.8, 0.05, 0.05, '#dfe5e2');
+  // Sama siatka jest osobno, bo faluje po golu. Tu zostaje stelaż.
+  for (const z of [-s, s]) b.dodaj(k * (L + 1.9), 0, z, 0.08, h * 0.94, 0.08, '#dfe5e2').dodaj(k * (L + 0.95), h * 0.96, z, 1.9, 0.06, 0.06, '#dfe5e2');
+  b.dodaj(k * (L + 1.9), h * 0.94, 0, 0.08, 0.08, BOISKO.bramka, '#dfe5e2');
 }
 
 function drzewo(b: Bryly, r: () => number, x: number, z: number, barwy: readonly string[]): void {
@@ -85,14 +83,15 @@ function maluch(b: Bryly, x: number, z: number, kolor: string, ry: number): void
   cz(1.56, 0, 0.7, 0.06, 0.2, 1.1, '#f4efc8');
 }
 
-function dom(b: Bryly, x: number, z: number, sx: number, h: number, sz: number, sciana: string, dach: string): void {
+function dom(b: Bryly, x: number, z: number, sx: number, h: number, sz: number, sciana: string, dach: string, okno: string): void {
   b.dodaj(x, 0, z, sx, h, sz, sciana);
   for (let i = 0; i < 5; i++) b.dodaj(x, h + i * 0.7, z, sx + 0.8, 0.7, (sz + 1) * (1 - i / 5), dach);
-  for (let i = -1; i <= 1; i++) b.dodaj(x + i * sx * 0.3, 1.2, z + sz / 2 + 0.03, 1.1, 1.3, 0.08, '#bcd6e2');
+  for (let i = -1; i <= 1; i++) b.dodaj(x + i * sx * 0.3, 1.2, z + sz / 2 + 0.03, 1.1, 1.3, 0.08, okno);
 }
 
 /** Wieś wokół boiska: pola, droga, remiza, kościół, drzewa i parking. Od II ligi dochodzą bloki. */
-export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, wies: Wies | null): void {
+export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, wies: Wies | null, noc = false): void {
+  const okno = noc ? '#ffdf7a' : '#bcd6e2';
   const p = PORY[pora];
   // Pola za północną linią. Leżą płasko i nie rzucają cienia, bo mają 6 cm wysokości.
   for (let i = -6; i <= 6; i++) for (let j = 0; j < 4; j++) b.dodaj(i * 44 + (j % 2) * 20, 0, -118 - j * 46, 42, 0.06 + r() * 0.05, 44, p.pole[Math.floor(r() * p.pole.length)]!);
@@ -114,11 +113,11 @@ export function okolica(b: Bryly, r: () => number, pora: Pora, poziom: number, w
   b.dodaj(52, 16, -105.4, 2.6, 2.6, 0.2, '#fdfbf2');
 
   const DOMY = [['#e8dcc0', '#8c3b2a'], ['#cfd8d2', '#6b4238'], ['#e3c9a8', '#7a3324'], ['#d5dbe0', '#55606a']] as const;
-  for (let i = 0; i < 9; i++) { const [s, d] = DOMY[i % 4]!; dom(b, -150 + i * 30 + r() * 8, -99 - r() * 8, 9 + r() * 3, 4, 8, s, d); }
+  for (let i = 0; i < 9; i++) { const [s, d] = DOMY[i % 4]!; dom(b, -150 + i * 30 + r() * 8, -99 - r() * 8, 9 + r() * 3, 4, 8, s, d, okno); }
   if (poziom >= 5) for (let i = 0; i < 6; i++) {
     const x = -210 + i * 78;
     b.dodaj(x, 0, -190, 34, 26 + (i % 3) * 7, 12, i % 2 ? '#c9c4b6' : '#b9c0bd');
-    for (let q = 0; q < 6; q++) b.dodaj(x, 3 + q * 4, -183.9, 32, 1.3, 0.2, '#6f8795');
+    for (let q = 0; q < 6; q++) b.dodaj(x, 3 + q * 4, -183.9, 32, 1.3, 0.2, noc && (i + q) % 3 ? '#e8c65e' : '#6f8795');
   }
   for (let i = 0; i < 90; i++) {
     const x = (r() - 0.5) * 420;

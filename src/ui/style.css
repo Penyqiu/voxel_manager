@@ -309,3 +309,9 @@ p > .nazwa-klubu { vertical-align: middle; }
   :root[data-ruch='tak'] .wielki-herb svg { animation: herb .7s .25s cubic-bezier(.2, .9, .3, 1.4) backwards; } @keyframes herb { from { transform: scale(0) rotate(-25deg); } }
   :root[data-ruch='tak'] .okno[open] { animation: okno .18s ease-out; } @keyframes okno { from { transform: translateY(10px); opacity: 0; } }
 }
+
+/* Oprawa telewizyjna: składy przed meczem i belka strzelca */
+.sklady { position: absolute; z-index: 2; inset: auto .8rem 7rem; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; align-items: end; pointer-events: none; } .sklady > div { background: #15111de0; border-radius: 5px; overflow: hidden; max-width: 25rem; } .sklady > div:nth-child(2) { justify-self: end; width: 100%; }
+.sklady header { display: flex; align-items: center; gap: .7rem; padding: .5rem .8rem; background: #2b2439f2; } .sklady header strong { font-size: 1.1rem; line-height: 1.15; } .sklady ol { columns: 2; padding: .5rem .8rem .6rem; font-size: .92rem; } .sklady li { padding: .1rem 0; break-inside: avoid; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sklady .poz { margin-right: .45rem; }
+.sklady > button { position: absolute; right: 0; bottom: calc(100% + .5rem); pointer-events: auto; }
+.belka-strzelca { display: flex; align-items: center; gap: .8rem; padding: .4rem 1.1rem .4rem .4rem; } .belka-strzelca p { margin: 0; line-height: 1.2; } .belka-strzelca b { font-size: 1.35rem; } .podpis.belka-strzelca small { color: #e6deff; font-weight: 400; font-size: .88rem; } .belka-strzelca span { display: block; font-size: .98rem; font-weight: 400; }

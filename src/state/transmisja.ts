@@ -1,5 +1,5 @@
 import { TRANSMISJA } from '../config/transmisja.ts';
-import { interpoluj, klatkiFazy, LUDZI, nowaOs, ustawkaRzutu, type OsFazy, type StanOsi } from '../sim/match/os.ts';
+import { interpoluj, klatkiFazy, LUDZI, nowaOs, ustawkaRzutu, wejscieDruzyn, type OsFazy, type StanOsi } from '../sim/match/os.ts';
 import { MECZ } from '../config/mecz.ts';
 import { krokMeczu, rzutPrzedNami, sprawdzOkrzyk, sprawdzZmiane } from '../sim/match/silnik.ts';
 import type { CzekaRzut } from '../sim/match/rzuty.ts';
@@ -16,6 +16,8 @@ export interface WidokTransmisji {
   os: OsFazy | null;
   t: number;
   powtorka: boolean;
+  /** Numer powtórki: kolejne gole widać z innych stron. */
+  ujecie: number;
 }
 
 /**
@@ -60,6 +62,9 @@ export class Transmisja {
 
   private bezKlatek: boolean;
   private readonly osStan: StanOsi;
+  /** Drużyny wychodzą na boisko: czas stoi, a widz ogląda składy. */
+  wejscie: { os: OsFazy; t: number } | null = null;
+  private nrPowtorki = 0;
   private os: OsFazy | null = null;
   private opis: OpisFazy | null = null;
   private t = 0;
@@ -90,6 +95,7 @@ export class Transmisja {
   }
   /** Karta graficzna odmówiła współpracy: dalej idzie sama relacja tekstowa. */
   bezObrazu(): void {
+    this.wejscie = null;
     this.bezKlatek = true;
   }
 
@@ -176,9 +182,27 @@ export class Transmisja {
     this.znaczniki = this.os.znaczniki;
   }
 
+  /** Pokazuje wejście drużyn przed pierwszą fazą. Wołane raz, przez ekran meczu. */
+  pokazWejscie(): void {
+    if (this.koniec || this.bezKlatek || this.stan.faza > 1) return;
+    this.wejscie = { os: wejscieDruzyn(this.stan), t: 0 };
+    this.ciecia++;
+  }
+
+  private koniecWejscia(): void {
+    this.wejscie = null;
+    this.ciecia++;
+    this.wersja++;
+  }
+
   /** Posuwa odtwarzanie o `dt` sekund rzeczywistych. */
   tik(dt: number): void {
     if (this.pauza || this.koniec || this.stoi) return;
+    if (this.wejscie) {
+      this.wejscie.t += dt * this.predkosc;
+      if (this.wejscie.t >= this.wejscie.os.dlugosc) this.koniecWejscia();
+      return;
+    }
     let zostalo = dt * this.predkosc;
     while (zostalo > 0 && !this.koniec && !this.stoi) {
       if (this.powtorka) {
@@ -203,6 +227,7 @@ export class Transmisja {
       if (this.t < this.dlugosc - 1e-6) return;
       const gol = this.os?.znaczniki.find((z) => z.zdarzenie.typ === 'gol');
       if (gol && this.powtorki) {
+        this.nrPowtorki++;
         this.powtorka = { t: Math.max(0, gol.t - TRANSMISJA.powtorkaPrzed), do: Math.min(this.dlugosc, gol.t + TRANSMISJA.powtorkaPo) };
         this.ciecia++;
         this.wersja++;
@@ -213,6 +238,7 @@ export class Transmisja {
   /** Pomija powtórkę albo resztę bieżącej sceny. */
   pomin(): void {
     if (this.koniec) return;
+    if (this.wejscie) return this.koniecWejscia();
     if (this.powtorka) this.powtorka.t = this.powtorka.do;
     else this.t = this.dlugosc;
     const pauza = this.pauza;
@@ -223,6 +249,7 @@ export class Transmisja {
 
   /** Dogrywa mecz do końca bez oglądania. */
   doKonca(): void {
+    this.wejscie = null;
     this.pauza = false;
     this.zMomentami = false;
     this.zRzutami = false;
@@ -272,13 +299,14 @@ export class Transmisja {
     return this.powtorka !== null;
   }
   get przewija(): boolean {
-    return !this.koniec && !this.powtorka && this.os === null && !this.bezKlatek;
+    return !this.koniec && !this.wejscie && !this.powtorka && this.os === null && !this.bezKlatek;
   }
 
   widok(): WidokTransmisji {
+    if (this.wejscie) return { ludzie: this.bufor, pilka: interpoluj(this.wejscie.os, this.wejscie.t, this.bufor), os: this.wejscie.os, t: this.wejscie.t, powtorka: false, ujecie: 0 };
     const t = this.powtorka?.t ?? this.t;
     const pilka = this.os ? interpoluj(this.os, t, this.bufor) : ([0, 0.2, 0] as [number, number, number]);
-    return { ludzie: this.bufor, pilka, os: this.os, t, powtorka: this.powtorka !== null };
+    return { ludzie: this.bufor, pilka, os: this.os, t, powtorka: this.powtorka !== null, ujecie: this.nrPowtorki };
   }
 
   /** Numer fazy, od której zadziała następna decyzja. */

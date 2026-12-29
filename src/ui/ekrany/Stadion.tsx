@@ -26,7 +26,7 @@ export function Stadion({ s }: { s: StanGry }) {
   const wymagany = wymaganyStadion(k.poziom);
   const widzow = frekwencja(k, { miejsce: miejsceKlubu(s, k.id), miejsceRywala: 5, pogoda: 'chmury' });
   const opcje = useMemo(() => ({
-    stadion: k.stadion, budowa: budowaKlubu(k), pora: poraRoku(s.sezon.tydzien), pogoda: pogodaMeczu(s, s.sezon.tydzien, k.id), wieczor: false,
+    stadion: k.stadion, budowa: budowaKlubu(k), pora: poraRoku(s.sezon.tydzien), pogoda: pogodaMeczu(s, s.sezon.tydzien, k.id), swiatlo: 'dzien' as const, derby: false,
     murawa: stanMurawy(s, s.sezon.tydzien, k.id), transparenty: [], wies: s.wies,
     widzow: 0, barwyGospodarza: k.barwy, ludzie: null, jakosc: grafika === 'niska' ? 'niska' as const : 'wysoka' as const,
   }), [s, k, grafika]);

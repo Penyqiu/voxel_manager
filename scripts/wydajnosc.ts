@@ -1,4 +1,4 @@
-/** Pomiar płynności i pamięci meczu 3D: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. Ze zmienną `SNIEG=1` mierzy zaśnieżone boisko, na którym jest najwięcej brył. Wieś wokół boiska jest zawsze pełna. */
+/** Pomiar płynności i pamięci meczu 3D: `node scripts/wydajnosc.ts [adres] [zintegrowana|dedykowana] [stadion...]`. Ze zmienną `SNIEG=1` mierzy zaśnieżone boisko, na którym jest najwięcej brył, a z `POGODA=mgla` najwięcej przezroczystych plam. Wieś wokół boiska jest zawsze pełna. */
 import { chromium } from '@playwright/test';
 import type { useGra } from '../src/state/gra.ts';
 import { pogodaMeczu } from '../src/sim/club/finanse.ts';
@@ -6,16 +6,16 @@ import { testowaGra } from './automat.ts';
 
 const [, , ADRES = 'http://localhost:5199', KARTA = 'dedykowana', ...reszta] = process.argv;
 const poziomy = reszta.length ? reszta.map(Number) : [0, 4, 7];
-const SNIEG = process.env['SNIEG'] === '1';
+const POGODA = process.env['SNIEG'] === '1' ? 'snieg' : process.env['POGODA'];
 const sniezny = (stadion: number): string => {
-  for (let i = 0; ; i++) { const s = testowaGra(`fps${stadion}-${i}`); if (pogodaMeczu(s, 11, s.klubGracza) === 'snieg') return s.seed; }
+  for (let i = 0; ; i++) { const s = testowaGra(`fps${stadion}-${i}`); if (pogodaMeczu(s, 11, s.klubGracza) === POGODA) return s.seed; }
 };
 const b = await chromium.launch({
   channel: 'msedge', headless: false,
   args: ['--ignore-gpu-blocklist', '--window-size=1920,1160', '--window-position=0,0', KARTA === 'zintegrowana' ? '--force_low_power_gpu' : '--force_high_performance_gpu'],
 });
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-await p.addInitScript(() => localStorage.setItem('b-klasa-ustawienia', JSON.stringify({ licznikFps: true, wazne: false, glosnosc: 0, powtorki: true })));
+await p.addInitScript(() => localStorage.setItem('b-klasa-ustawienia', JSON.stringify({ licznikFps: true, wazne: false, glosnosc: 0, powtorki: true, oprawa: false })));
 await p.goto(ADRES);
 console.log(await p.evaluate(() => {
   const g = document.createElement('canvas').getContext('webgl2')!;
@@ -35,7 +35,7 @@ for (const poziom of poziomy) {
     k.stadion = stadion; k.poziom = (8 - stadion) as typeof k.poziom; k.cenaBiletu = 1; k.budowa = null;
     g.setState({ stan: s });
     await g.getState().dalej();
-  }, [poziom, SNIEG ? sniezny(poziom) : `fps${poziom}`, SNIEG ? 11 : 3] as const);
+  }, [poziom, POGODA ? sniezny(poziom) : `fps${poziom}`, POGODA ? 11 : 3] as const);
   await p.waitForSelector('canvas');
   await p.waitForTimeout(1500);
   await mierz(`stadion ${poziom}`, `fps-${poziom}`);

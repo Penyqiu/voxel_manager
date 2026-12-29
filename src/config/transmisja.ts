@@ -14,6 +14,8 @@ export const OS = {
   zasiegFaul: 2,
   dojscieFaul: 4,
   minFaza: 1.2,
+  /** Wejście drużyn: metry na sekundę, odstęp w rzędzie, linia ustawienia i czas stania. */
+  wejscie: { szybkosc: 10, odstep: 1.3, linia: -5, stanie: 2.4 },
   radosc: 3,
   radoscSerii: 1.2,
   /** Szansa, że zwykła akcja dostanie dodatkowe podanie w środku pola. */

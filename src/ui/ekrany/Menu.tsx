@@ -155,7 +155,7 @@ const TAK_NIE = [['tak', 'Tak'], ['nie', 'Nie']] as const;
 export function UstawieniaEkran() {
   const u = useUstawienia();
   const { stan, przejdz, poprzedni } = useGra();
-  const tn = (pole: 'muzyka' | 'wazne' | 'powtorki' | 'rzuty' | 'licznikFps' | 'animacje', nazwa: string, pomoc?: string) => (
+  const tn = (pole: 'muzyka' | 'wazne' | 'powtorki' | 'rzuty' | 'licznikFps' | 'oprawa' | 'animacje', nazwa: string, pomoc?: string) => (
     <div className="wiersz-ust"><span>{nazwa}{pomoc && <small>{pomoc}</small>}</span><Zakladki nazwa={nazwa} opcje={TAK_NIE} wybrana={u[pole] ? 'tak' : 'nie'} ustaw={(x) => u.ustaw({ [pole]: x === 'tak' })} /></div>
   );
   return (
@@ -167,6 +167,7 @@ export function UstawieniaEkran() {
       <div className="wiersz-ust"><span>Tempo meczu</span><Zakladki nazwa="Tempo meczu" opcje={[[1, 'x1'], [2, 'x2'], [4, 'x4']] as const} wybrana={u.predkosc} ustaw={(predkosc) => u.ustaw({ predkosc })} /></div>
       {tn('wazne', 'Tylko ważne akcje', 'Mecz trwa wtedy niecałe dwie minuty zamiast prawie dziewięciu.')}
       {tn('powtorki', 'Powtórki goli')}
+      {tn('oprawa', 'Wejście drużyn i składy', 'Krótka plansza przed pierwszym gwizdkiem. Można ją pominąć.')}
       {tn('rzuty', 'Wybór przy karnych i wolnych', 'Bez tego zawodnicy strzelają i bronią sami, z tą samą średnią skutecznością.')}
       {tn('animacje', 'Animacje menu', 'Przejścia ekranów, dobiegające liczby i konfetti.')}
       {tn('licznikFps', 'Licznik klatek w meczu')}
