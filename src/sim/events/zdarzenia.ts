@@ -158,9 +158,15 @@ export function wypelnij(s: StanGry, tekst: string, a = s.zdarzenie): string {
     .replaceAll('{rywal}', m ? pelnaNazwa(klub(s, m.dom === s.klubGracza ? m.gosc : m.dom)) : 'z sąsiedztwa');
 }
 
-/** Kadra mogła się zapełnić już po tym, jak ktoś zapukał do drzwi. */
-export const powodBezWyboru = (s: StanGry, skutki: readonly Skutek[]): string | null =>
-  mojKlub(s).kadra.length >= KADRA.maksimum && skutki.some((x) => x.typ === 'siostrzeniec' || x.typ === 'dolacza' || x.typ === 'nowyGracz') ? `Kadra jest pełna (${KADRA.maksimum}). Najpierw zrób miejsce.` : null;
+/** Nikt nie dołączy do pełnej kadry i nikt nie odejdzie z najmniejszej, więc nie wolno za to płacić ani brać pieniędzy. */
+export function powodBezWyboru(s: StanGry, skutki: readonly Skutek[]): string | null {
+  const ilu = mojKlub(s).kadra.length;
+  if (ilu >= KADRA.maksimum && skutki.some((x) => x.typ === 'siostrzeniec' || x.typ === 'dolacza' || x.typ === 'nowyGracz')) return `Kadra jest pełna (${KADRA.maksimum}). Najpierw zrób miejsce.`;
+  if (!skutki.some((x) => x.typ === 'odchodzi')) return null;
+  if (ilu <= KADRA.minimum) return `Kadra nie może spaść poniżej ${KADRA.minimum} zawodników.`;
+  const z = s.zawodnicy[s.zdarzenie?.zawodnik ?? 0];
+  return z && ostatniBramkarz(s, z) ? 'To jedyny bramkarz w kadrze.' : null;
+}
 
 /** Stosuje wybór gracza. Zwraca powód odmowy albo null. */
 export function rozstrzygnij(s: StanGry, nr: number): string | null {

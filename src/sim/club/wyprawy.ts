@@ -1,5 +1,5 @@
 import { LIGI } from '../../config/ligi.ts';
-import { JUNIORZY, KADRA } from '../../config/zawodnicy.ts';
+import { KADRA } from '../../config/zawodnicy.ts';
 import { WYPRAWA, WYPRAWY } from '../../config/warsztat.ts';
 import { OPIS_REGIONU, WIESCI_SKAUTA } from '../../content/warsztat.ts';
 import { los, losInt, losNormalny, nowyRng, skrot, wybierz } from '../rng/rng.ts';
@@ -7,7 +7,7 @@ import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, silaZawodnika } from '../m
 import type { Region, StanGry, Zawodnik } from '../model/typy.ts';
 import { dodajDoKadry, ksieguj, mojaKadra, mojKlub, wiadomosc, zmienMorale } from '../stan.ts';
 import { skalujKwote } from './finanse.ts';
-import { nowyJunior } from './juniorzy.ts';
+import { nowyJunior, zrobMiejsce } from './juniorzy.ts';
 import { zakazTransferow } from './transfery.ts';
 
 export const kosztWyprawy = (s: StanGry, r: Region): number => skalujKwote(WYPRAWY[r].koszt, mojKlub(s).poziom);
@@ -48,15 +48,12 @@ export function tydzienWyprawy(s: StanGry): void {
     const z = nowyJunior(s, k, r);
     z.potencjal = silaZawodnika(z) + losNormalny(r, WYPRAWY[region].talent, 2);
     s.akademia.push(z);
-    if (s.akademia.length > JUNIORZY.miejsc) {
-      const slaby = s.akademia.reduce((a, b) => (b.potencjal < a.potencjal ? b : a));
-      s.akademia = s.akademia.filter((y) => y !== slaby);
-      s.podOpieka = s.podOpieka.filter((id) => id !== slaby.id);
-    }
-    return wiadomosc(s, `${skad}${opisz(WIESCI_SKAUTA.perelka, z)} Czeka wśród juniorów.`, 'dobra');
+    const zwolnili = zrobMiejsce(s, 1).map(nazwaZawodnika);
+    return wiadomosc(s, `${skad}${opisz(WIESCI_SKAUTA.perelka, z)} Czeka wśród juniorów.${zwolnili.length ? ` Miejsce zwalnia: ${zwolnili.join(', ')}.` : ''}`, 'dobra');
   }
   const solidny = x < p.perelka + p.solidny;
-  if ((solidny || x < p.perelka + p.solidny + p.szwagier) && k.kadra.length < KADRA.maksimum) {
+  if (solidny || x < p.perelka + p.solidny + p.szwagier) {
+    if (k.kadra.length >= KADRA.maksimum) return wiadomosc(s, `${skad}Skaut kogoś znalazł, ale kadra jest pełna (${KADRA.maksimum}), więc wrócił sam.`);
     const sila = LIGI[k.poziom].sila + (solidny ? WYPRAWA.solidny : WYPRAWA.szwagier.sila);
     const z = nowyZawodnik(r, s.nastepnyId++, { pozycja: wybierz(r, ['OB', 'PO', 'NA'] as const), sila: losNormalny(r, sila, 1.5), wiek: solidny ? losInt(r, 22, 28) : WYPRAWA.szwagier.wiek, poziom: k.poziom, rok: s.sezon.rok });
     if (!solidny) z.charakter = 'dusza';

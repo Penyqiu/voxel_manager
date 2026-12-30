@@ -427,7 +427,8 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
     const rywal = klub(s, m.dom === moj.id ? m.gosc : m.dom);
     for (const id of rywal.kadra) if (minuty.has(id)) s.wiedza[id] = Math.min(2, (s.wiedza[id] ?? 0) + 1);
   }
-  s.efekty = { frekwencja: 1, sila: 0, bezDomu: false };
+  // Obietnica dotyczy najbliższego meczu, więc w wolnym tygodniu czeka dalej.
+  if (m) s.efekty = { frekwencja: 1, sila: 0, bezDomu: false };
   if (sprawdzBankructwo(s)) return null;
   // Po ostatnim tygodniu zmiany pokazuje podsumowanie sezonu.
   s.skrot = s.sezon.tydzien === TYGODNI - 1 ? null : skrotTygodnia(s, migawka);

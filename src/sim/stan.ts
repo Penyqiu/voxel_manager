@@ -81,6 +81,8 @@ export function usunZKadry(s: StanGry, z: Zawodnik): void {
   if (s.kapitan === z.id) s.kapitan = 0;
   if (s.kibice.ulubieniec === z.id) s.kibice.ulubieniec = 0;
   if (s.prosba?.zawodnik === z.id) s.prosba = null;
+  // Sprawa kogoś, kto odszedł, nikogo już nie czeka.
+  if (s.zdarzenie && [s.zdarzenie.zawodnik, s.zdarzenie.zawodnik2].includes(z.id)) s.zdarzenie = null;
   delete z.nauka;
   z.klubId = null;
   z.naSprzedaz = false;

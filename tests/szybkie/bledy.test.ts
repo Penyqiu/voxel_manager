@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { testowaGra } from '../../scripts/automat.ts';
 import { bledyStanu } from '../../scripts/polowanie.ts';
-import { KADRA } from '../../src/config/zawodnicy.ts';
+import { JUNIORZY, KADRA } from '../../src/config/zawodnicy.ts';
 import { ZIMA } from '../../src/config/ligi.ts';
 import { dodajSiostrzenca } from '../../src/sim/club/otoczenie.ts';
 import { rozliczKlauzule, zwrocWypozyczonych } from '../../src/sim/club/wypozyczenia.ts';
 import { definicja, zastosuj } from '../../src/sim/events/zdarzenia.ts';
 import type { Kraj, Poziom, StanGry } from '../../src/sim/model/typy.ts';
-import { rozegrajTydzien } from '../../src/sim/season/tydzien.ts';
+import { meczGracza, rozegrajTydzien } from '../../src/sim/season/tydzien.ts';
 import { dodajDoKadry, kadra, klub, mojaKadra, mojKlub, usunZKadry } from '../../src/sim/stan.ts';
+import { tydzienWyprawy } from '../../src/sim/club/wyprawy.ts';
 import { zastosujAkcje, type Akcja } from '../../src/state/akcje.ts';
 
 const zrob = (s: StanGry, a: Akcja) => expect(zastosujAkcje(s, a).blad).toBeNull();
@@ -117,6 +118,37 @@ describe('zmiana klubu latem', () => {
   });
 });
 
+describe('wyprawa skauta', () => {
+  /** Szuka tygodnia, w którym skaut wraca z danym odkryciem. */
+  const wyprawa = (przygotuj: (s: StanGry) => void, wynik: RegExp): StanGry => {
+    for (let i = 0; i < 400; i++) {
+      const s = testowaGra(`skaut${i}`);
+      przygotuj(s);
+      s.wyprawa = { region: 'wsie', zostalo: 1 };
+      tydzienWyprawy(s);
+      if (wynik.test(s.wiadomosci.map((w) => w.tekst).join())) return s;
+    }
+    throw new Error('Skaut niczego nie znalazł.');
+  };
+
+  it('odkryty junior zostaje w akademii, nawet gdy inni są zdolniejsi, a gracz wie, kto zwolnił miejsce', () => {
+    const s = wyprawa((g) => {
+      while (g.akademia.length < JUNIORZY.miejsc) g.akademia.push({ ...structuredClone(g.akademia[0]!), id: g.nastepnyId++ });
+      for (const z of g.akademia) z.potencjal = 99;
+    }, /wśród juniorów/);
+    expect(s.akademia).toHaveLength(JUNIORZY.miejsc);
+    expect(s.akademia.at(-1)!.potencjal).toBeLessThan(99);
+    expect(s.wiadomosci.map((w) => w.tekst).join()).toContain('Miejsce zwalnia: ');
+  });
+
+  it('przy pełnej kadrze skaut mówi, że kogoś znalazł', () => {
+    wyprawa((g) => {
+      const k = mojKlub(g);
+      for (const z of g.kluby.filter((x) => x.id !== k.id).flatMap((x) => kadra(g, x))) if (k.kadra.length < KADRA.maksimum) { usunZKadry(g, z); dodajDoKadry(g, z, k); }
+    }, /kogoś znalazł, ale kadra jest pełna/);
+  });
+});
+
 describe('umowy i pełna kadra', () => {
   it('nowa umowa nie skraca starej, a klikanie w tę samą nie podnosi morale', () => {
     const s = testowaGra('umowy');
@@ -154,6 +186,39 @@ describe('umowy i pełna kadra', () => {
       zrob(s, { typ: 'rozstrzygnijZdarzenie', wybor: 0 });
       expect(k.kadra.length, id).toBe(KADRA.maksimum);
     }
+  });
+
+  it('za sprzedaż w zdarzeniu nie ma pieniędzy, gdy zawodnik nie może odejść', () => {
+    for (const id of ['kupiecPrezesa', 'p-handlowiec-kupiec']) {
+      const s = testowaGra('minimum');
+      const k = mojKlub(s);
+      const z = zPola(s);
+      for (const x of mojaKadra(s)) if (x.id !== z.id && x.pozycja !== 'BR' && k.kadra.length > KADRA.minimum) usunZKadry(s, x);
+      s.zdarzenie = { id, zawodnik: z.id };
+      const saldo = k.saldo;
+      const wybor = definicja(id).wybory.findIndex((w) => w.skutki.some((x) => x.typ === 'odchodzi'));
+      expect(zastosujAkcje(s, { typ: 'rozstrzygnijZdarzenie', wybor }).blad).toContain('poniżej');
+      expect(k.saldo).toBe(saldo);
+      // Gdy zawodnik odejdzie inną drogą, jego sprawa znika razem z nim.
+      usunZKadry(s, z);
+      expect(s.zdarzenie).toBeNull();
+    }
+  });
+
+  it('premia do siły czeka przez wolny tydzień na najbliższy mecz', () => {
+    const s = testowaGra('premia');
+    s.sezon.tydzien = 0;
+    while (meczGracza(s)) s.sezon.tydzien++;
+    s.zdarzenie = null;
+    s.efekty.sila = 3;
+    expect(rozegrajTydzien(s)).toBeNull();
+    expect(s.efekty.sila).toBe(3);
+    while (!meczGracza(s)) { s.zdarzenie = null; s.oferty = []; expect(rozegrajTydzien(s)).toBeNull(); }
+    zrob(s, { typ: 'automatycznySklad' });
+    s.zdarzenie = null;
+    s.oferty = [];
+    expect(rozegrajTydzien(s)).toBeNull();
+    expect(s.efekty.sila).toBe(0);
   });
 
   it('powrót wypożyczonych nie zostawia klubu bez bramkarza ani z garstką ludzi', () => {

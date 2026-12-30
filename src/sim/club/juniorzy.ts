@@ -58,13 +58,20 @@ export function latoAkademii(s: StanGry, k: Klub, r: Rng): { odeszli: string[]; 
     juniorzy.push(`${nazwaZawodnika(z)}, ${z.wiek} lat`);
   }
   // Gdy brakuje miejsc, odpada najmniej zdolny z dotychczasowych.
-  while (s.akademia.length > JUNIORZY.miejsc) {
-    const z = s.akademia.reduce((a, b) => (b.potencjal < a.potencjal ? b : a));
-    s.akademia = s.akademia.filter((x) => x !== z);
-    odeszli.push(`${nazwaZawodnika(z)} (brak miejsca w drużynie juniorów)`);
-  }
+  for (const z of zrobMiejsce(s, ile)) odeszli.push(`${nazwaZawodnika(z)} (brak miejsca w drużynie juniorów)`);
   s.podOpieka = s.podOpieka.filter((id) => s.akademia.some((z) => z.id === id));
   return { odeszli, juniorzy };
+}
+
+/** Nadmiarowi juniorzy odchodzą. `nowych` ostatnich na liście dopiero przyszło, więc oni zostają. */
+export function zrobMiejsce(s: StanGry, nowych: number): Zawodnik[] {
+  const odeszli: Zawodnik[] = [];
+  while (s.akademia.length > Math.max(JUNIORZY.miejsc, nowych)) {
+    const z = s.akademia.slice(0, -nowych).reduce((a, b) => (b.potencjal < a.potencjal ? b : a));
+    usunJuniora(s, z.id);
+    odeszli.push(z);
+  }
+  return odeszli;
 }
 
 const BRAK = 'Nie ma takiego juniora.';
