@@ -7,7 +7,7 @@ export const PRZELOMY = {
   puchar: { tytul: 'Puchar jest nasz!', tekst: '{klub} zdobywa puchar gminny. Puchar cieknie, ale barszcz mieści się w nim znakomicie.' },
   europa: { tytul: 'Europa klęczy!', tekst: '{klub} zdobywa puchar za granicą. Na lotnisku czeka orkiestra strażacka, a celnik pyta, czy puchar jest do oclenia.' },
   scenariusz: { tytul: 'Koniec wyzwania', tekst: '' },
-  zwolnienie: { tytul: 'Zwolnienie', tekst: 'Prezes podziękował za współpracę. Kwiatów nie było, był za to długopis do podpisu. Dwa sezony z rzędu cel zarządu był daleko, ale telefon już dzwoni.' },
+  zwolnienie: { tytul: 'Zwolnienie', tekst: 'Prezes podziękował za współpracę. Kwiatów nie było, był za to długopis do podpisu. Cel zarządu był za daleko, a cierpliwość za krótka, ale telefon już dzwoni.' },
   bankructwo: { tytul: 'Bankructwo', tekst: '{klub} nie zapłacił rachunków. Komornik zabrał piłki, siatki i grill. To koniec tej kariery.' },
   rozwiazanie: { tytul: 'Klub rozwiązany', tekst: '{klub} dwa razy z rzędu zajął ostatnie miejsce w B-klasie. Walne zebranie trwało cztery minuty. To koniec tej kariery.' },
   koniecSezonu: { tytul: 'Koniec sezonu', tekst: '' },

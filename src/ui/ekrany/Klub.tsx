@@ -235,7 +235,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
       !wyzwanie && zarzad,
       widac(s, 'sasiedzi') && !!(derby || s.nemezis) && ['Rywale', <div className="obok-siebie">
         <PowracajacyRywal s={s} m={m ?? null} />
-        {derby && <Panel tytul="Rywal zza miedzy"><p><NazwaKlubu k={derby} /></p><p>Derby: {dw} wygranych, {dr} remisów, {dp} porażek.</p>
+        {derby && <Panel tytul="Rywal zza miedzy"><p><NazwaKlubu k={derby} /></p><p>Derby: {ile(dw, 'wygrana', 'wygrane', 'wygranych')}, {ile(dr, 'remis', 'remisy', 'remisów')}, {ile(dp, 'porażka', 'porażki', 'porażek')}.</p>
           <p className="cichy">{seria < 0 ? 'Ostatnio górą byli oni, więc nasi wyjdą na boisko z zadrą.' : seria > 0 ? 'Ostatnio wygraliśmy my. Oni to pamiętają i będą groźniejsi.' : 'Derby mocniej zmieniają nastroje i reputację niż zwykły mecz.'}</p></Panel>}
       </div>],
       widac(s, 'okolica') && ['Wieś', <WiesKlubu s={s} />],

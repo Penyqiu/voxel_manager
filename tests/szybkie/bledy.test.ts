@@ -2,13 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { testowaGra } from '../../scripts/automat.ts';
 import { bledyStanu } from '../../scripts/polowanie.ts';
 import { JUNIORZY, KADRA } from '../../src/config/zawodnicy.ts';
+import { TURNIEJ } from '../../src/config/epoka.ts';
 import { ZIMA } from '../../src/config/ligi.ts';
+import { HALA } from '../../src/config/okolica.ts';
 import { osiagnieciaSezonu, przejrzyjKronike } from '../../src/sim/club/kronika.ts';
 import { dodajSiostrzenca } from '../../src/sim/club/otoczenie.ts';
 import { rozliczKlauzule, zwrocWypozyczonych } from '../../src/sim/club/wypozyczenia.ts';
 import { definicja, zastosuj } from '../../src/sim/events/zdarzenia.ts';
 import type { Kraj, Poziom, StanGry } from '../../src/sim/model/typy.ts';
 import { meczGracza, rozegrajTydzien } from '../../src/sim/season/tydzien.ts';
+import { nazwaZawodnika } from '../../src/sim/model/zawodnik.ts';
+import { bladPiatki, naParkiet } from '../../src/sim/season/hala.ts';
+import { turniejRoku, tydzienTurnieju } from '../../src/sim/season/turniej.ts';
+import { najlepszaPiatka } from '../../src/sim/match/hala.ts';
 import { strzelcy } from '../../src/sim/season/tabela.ts';
 import { dodajDoKadry, kadra, klub, mojaKadra, mojKlub, usunZKadry } from '../../src/sim/stan.ts';
 import { tydzienWyprawy } from '../../src/sim/club/wyprawy.ts';
@@ -117,6 +123,58 @@ describe('zmiana klubu latem', () => {
       expect(s.europa?.typ).toBe(typ);
       expect(bledyStanu(s)).toEqual([]);
     }
+  });
+});
+
+describe('hala i wielkie turnieje', () => {
+  it('kapitan zbierze piątkę także wtedy, gdy zdrowi są prawie sami bramkarze', () => {
+    const s = testowaGra('sami-bramkarze');
+    s.akademia = [];
+    const nasi = mojaKadra(s);
+    nasi.forEach((z, i) => { z.kontuzja = i < 6 ? 0 : 5; z.pozycja = i < 3 ? 'BR' : 'OB'; });
+    expect(naParkiet(s)).toHaveLength(6);
+    expect(bladPiatki(s, najlepszaPiatka(naParkiet(s)))).toBeNull();
+  });
+
+  it('uraz z turnieju dogranego przez kapitana trwa tyle, ile zapowiedziano', () => {
+    let urazow = 0;
+    for (let i = 0; i < 60 && !urazow; i++) {
+      const s = testowaGra(`uraz-w-hali${i}`);
+      s.sezon.tydzien = HALA.tydzien;
+      s.zdarzenie = null;
+      s.oferty = [];
+      zrob(s, { typ: 'zapiszNaHale' });
+      expect(rozegrajTydzien(s)).toBeNull();
+      for (const w of s.wiadomosci) {
+        const x = /^(.+) zderzył się w hali z bandą\. Przerwa: (\d) tyg/.exec(w.tekst);
+        if (!x) continue;
+        urazow++;
+        expect(mojaKadra(s).filter((z) => nazwaZawodnika(z) === x[1]).map((z) => z.kontuzja)).toContain(+x[2]!);
+      }
+    }
+    expect(urazow).toBeGreaterThan(0);
+  });
+
+  it('za granicą w hali grają kluby z tej ligi, a nikt nie jedzie na turniej z Polską', () => {
+    const s = testowaGra('hala-za-granica');
+    przejdz(s, 84, 'czechy');
+    s.sezon.tydzien = HALA.tydzien;
+    zrob(s, { typ: 'zapiszNaHale' });
+    expect(s.hala!.grupy.flat().every((id) => klub(s, id).zagranica === 'czechy')).toBe(true);
+    expect(new Set(s.hala!.grupy.flat()).size).toBe(8);
+    for (const z of mojaKadra(s)) for (const c of Object.keys(z.cechy) as (keyof typeof z.cechy)[]) z.cechy[c] = 95;
+    s.sezon.tydzien = TURNIEJ.lato.od;
+    let bylo = 0;
+    for (let rok = 1999; rok < 2060; rok++) {
+      if (!turniejRoku(s.seed, rok + 1)?.polska) continue;
+      s.sezon.rok = rok;
+      s.turniej = null;
+      tydzienTurnieju(s);
+      if (!s.turniej) continue;
+      bylo++;
+      expect((s.turniej as { kadrowicz: number }).kadrowicz).toBe(0);
+    }
+    expect(bylo).toBeGreaterThan(5);
   });
 });
 

@@ -3,7 +3,7 @@ import { LIGI } from '../../config/ligi.ts';
 import { PRZELOMY } from '../../content/przelomy.ts';
 import { PUCHARY_EUROPY, SCENARIUSZE_TEKSTY } from '../../content/kariera.ts';
 import { silaKlubu } from '../../sim/club/transfery.ts';
-import { pensjaPodstawowa, pensjaTrenera } from '../../sim/club/otoczenie.ts';
+import { cierpliwosc, pensjaPodstawowa, pensjaTrenera } from '../../sim/club/otoczenie.ts';
 import { klubZagraniczny } from '../../sim/season/zagranica.ts';
 import { KRAJE } from '../../content/zagranica.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
@@ -20,7 +20,12 @@ import { Konfetti } from '../konfetti.tsx';
 
 const Ceremonia = lazy(() => import('../Scenki.tsx').then((m) => ({ default: m.Ceremonia })));
 
-const OCENA = { spelniony: 'Cel zarządu spełniony. Prezes postawił kiełbasę.', niespelniony: 'Cel zarządu niespełniony. Prezes milczy, ale jeszcze się uśmiecha.', wyraznieNiespelniony: 'Cel zarządu wyraźnie niespełniony. Jeszcze jeden taki sezon i będzie zwolnienie.' };
+const OCENA = { spelniony: 'Cel zarządu spełniony. Prezes postawił kiełbasę.', niespelniony: 'Cel zarządu niespełniony. Prezes milczy, ale jeszcze się uśmiecha.', wyraznieNiespelniony: 'Cel zarządu wyraźnie niespełniony.' };
+/** Co dalej po wyraźnej porażce. Zależy od trudności i zaufania, a przy zwolnieniu następny ekran już czeka. */
+const coDalej = (s: StanGry): string => {
+  const zostalo = cierpliwosc(s) - s.niespelnione;
+  return s.ekrany.some((x) => x.typ === 'zwolnienie') ? 'Zarząd stracił cierpliwość.' : zostalo > 1 ? `Do zwolnienia brakuje takich sezonów z rzędu: ${zostalo}.` : 'Jeszcze jeden taki sezon i będzie zwolnienie.';
+};
 
 export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
   const { zrob, doMenu } = useGra();
@@ -46,7 +51,7 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
         {e.typ === 'koniecSezonu' && (
           <>
             <p className="miejsce"><b>{e.dane.miejsce}.</b> miejsce, {nazwaLigi({ poziom: e.dane.poziom, zagranica: e.dane.kraj })}, {e.dane.punkty} punktów</p>
-            <p><b>Cel:</b> {e.dane.cel.opis}. {OCENA[e.dane.ocenaZarzadu]}</p>
+            <p><b>Cel:</b> {e.dane.cel.opis}. {OCENA[e.dane.ocenaZarzadu]}{e.dane.ocenaZarzadu === 'wyraznieNiespelniony' && ` ${coDalej(s)}`}</p>
             <dl className="fakty">
               <div><dt>Wynik finansowy</dt><dd>{zlZnak(e.dane.bilans)}</dd></div>
               <div><dt>Król strzelców ligi</dt><dd>{e.dane.krolStrzelcow ? `${e.dane.krolStrzelcow.nazwa} (${e.dane.krolStrzelcow.klub}), ${e.dane.krolStrzelcow.gole}` : 'brak'}</dd></div>

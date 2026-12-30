@@ -7,7 +7,7 @@ import { ogranicz } from '../liczby.ts';
 import { los, losInt, nowyRng, potasuj, skrot, szansa, type Rng } from '../rng/rng.ts';
 import { nazwaZawodnika, silaZawodnika } from '../model/zawodnik.ts';
 import type { StanGry, Zawodnik, ZakladSzatni } from '../model/typy.ts';
-import { mojaKadra, wiadomosc, zmienMorale } from '../stan.ts';
+import { mojaKadra, mojKlub, wiadomosc, zmienMorale } from '../stan.ts';
 
 /** Turniej z historii, a po ostatnim znanym roku wylosowany z seeda. */
 export function turniejRoku(seed: string, rok: number): Turniej | null {
@@ -47,8 +47,9 @@ export function zakladSzatni(s: StanGry, rok: number, kadrowicz: number): Zaklad
   return { typerzy: typerzy.map((z) => `${nazwaZawodnika(z)}, ${z.wiek}`), najlepszy, trzecie };
 }
 
-/** Najlepszy z naszych, jeśli selekcjoner w ogóle o nim słyszał. */
+/** Najlepszy z naszych, jeśli selekcjoner w ogóle o nim słyszał. Kadra klubu z zagranicy nie gra dla Polski. */
 function powolany(s: StanGry, t: Turniej): Zawodnik | null {
+  if (mojKlub(s).zagranica) return null;
   const z = mojaKadra(s).filter((x) => !x.wypozyczenie && x.kontuzja < 4 && silaZawodnika(x) >= REPREZENTACJA.seniorzy).sort((a, b) => silaZawodnika(b) - silaZawodnika(a) || a.id - b.id)[0];
   return z && szansa(nowyRng(skrot(s.seed, 'turniejowy', t.rok)), T.kadrowicz.szansa) ? z : null;
 }

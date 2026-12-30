@@ -13,7 +13,7 @@ export function PucharZagraniczny({ s }: { s: StanGry }) {
     <>
       <p className="cichy">Cztery mecze jesienią, a od ćwierćfinału jeden mecz decyduje o wszystkim. Gramy w środku tygodnia, przed ligą. Daleki wyjazd kosztuje siły, ale nagrody są duże. <b>{stan}</b></p>
       <div className="tabela">
-        <p className="pasek-tabeli"><span>{PUCHARY_EUROPY[e.typ].nazwa.toUpperCase()}</span><span>{wGrupie(e.runda) ? 'FAZA GRUPOWA' : 'FAZA PUCHAROWA'}</span></p>
+        <p className="pasek-tabeli"><span>{PUCHARY_EUROPY[e.typ].nazwa.toUpperCase()}</span><span>{wGrupie(e.stan === 'odpadl' ? e.runda - 1 : e.runda) ? 'FAZA GRUPOWA' : 'FAZA PUCHAROWA'}</span></p>
         <table><tbody>{EUROPA.tygodnie.map((tydzien, i) => {
           const m = e.mecze.find((x) => x.kolejka === i + 1);
           const strona = (id: number) => { const k = klub(s, id); return <>{pelnaNazwa(k)} {'kraj' in k && <span className="liga-skrot">({String(k.kraj)})</span>}</>; };

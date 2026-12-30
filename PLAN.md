@@ -728,6 +728,10 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Król strzelców liczy się z meczów danej ligi, a klub przy nazwisku to ten, dla którego strzelił ostatnio | po transferze wygrywał golami z innej ligi |
 | „Niepokonani” należą się tylko trenerowi, który prowadził klub od początku sezonu | wystarczyło przyjść zimą do klubu bez porażki |
 | Zwolnienie zawodnika podaje kwotę odprawy i stan kasy po wypłacie | okno mówiło tylko „ćwierć pensji za sezon” |
+| Gdy na halę brakuje ludzi z pola, piątkę uzupełniają kolejni bramkarze | kapitan nie umiał złożyć składu i gra mogła się zawiesić |
+| Turniej w hali dogrywany przez kapitana odbywa się przed leczeniem | uraz trwał tydzień dłużej, niż mówił komunikat |
+| Za granicą w hali grają tylko kluby z tamtej ligi, a zawodnicy nie jeżdżą na turnieje z reprezentacją Polski | przyjeżdżały polskie kluby, a miejscowi dostawali powołanie do Polski |
+| Podsumowanie sezonu mówi, ile nieudanych sezonów zostało do zwolnienia | zawsze pisało „jeszcze jeden”, także na poziomie spokojnym i tuż przed zwolnieniem |
 
 ## 18. Po wersji 1.0
 

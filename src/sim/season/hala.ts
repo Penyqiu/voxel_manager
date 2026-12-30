@@ -28,10 +28,12 @@ export function zapiszNaHale(s: StanGry): string | null {
   if (powod) return powod;
   const r = nowyRng(skrot(s.seed, 'hala', s.sezon.rok, s.klubGracza));
   const k = mojKlub(s);
+  // Za granicą sąsiednich lig nie ma, więc cała stawka jest z naszej.
+  const zLigi = k.zagranica ? 7 : H.zLigi;
   const sasiednia = (k.poziom === 8 ? 7 : k.poziom + 1) as Poziom;
   const rywale = [
-    ...potasuj(r, klubyLigi(s, k.poziom, k.zagranica).filter((x) => x.id !== k.id)).slice(0, H.zLigi),
-    ...potasuj(r, klubyLigi(s, sasiednia)).slice(0, 7 - H.zLigi),
+    ...potasuj(r, klubyLigi(s, k.poziom, k.zagranica).filter((x) => x.id !== k.id)).slice(0, zLigi),
+    ...potasuj(r, klubyLigi(s, sasiednia)).slice(0, 7 - zLigi),
   ].map((x) => x.id);
   const ids = potasuj(r, [k.id, ...rywale]);
   const grupy: TurniejHali['grupy'] = [ids.slice(0, 4), ids.slice(4)];

@@ -123,10 +123,10 @@ function karne(r: Rng, strony: [Strona, Strona], zagrania: Zagranie[]): [number,
   return w;
 }
 
-/** Najlepsza piątka z podanych: bramkarz i czterej najlepsi na parkiet. */
+/** Najlepsza piątka z podanych: bramkarz i czterej najlepsi na parkiet. Gdy brakuje ludzi z pola, dobiera kolejnych bramkarzy. */
 export function najlepszaPiatka(ludzie: readonly Zawodnik[]): number[] {
   const br = ludzie.reduce((a, z) => (ocenaHali(z, true) > ocenaHali(a, true) ? z : a));
-  return [br.id, ...ludzie.filter((z) => z !== br && z.pozycja !== 'BR').sort((a, b) => ocenaHali(b) - ocenaHali(a)).slice(0, 4).map((z) => z.id)];
+  return [br.id, ...ludzie.filter((z) => z !== br).sort((a, b) => +(a.pozycja === 'BR') - +(b.pozycja === 'BR') || ocenaHali(b) - ocenaHali(a)).slice(0, 4).map((z) => z.id)];
 }
 
 export function skladHali(ludzie: readonly Zawodnik[], piatka: readonly number[], styl: StylHali): SkladHali {

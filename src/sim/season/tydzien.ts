@@ -403,6 +403,8 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   if (kolejka) rozegrajKolejke(s, kolejka, decyzje, minuty);
   if (puchar.length) rozegrajRunde(s, puchar, decyzje, minuty);
   if (kolejka) meczRezerw(s, minuty);
+  // Przed leczeniem, żeby uraz z hali trwał tyle samo, gdy turniej dogrywa kapitan.
+  tydzienHali(s);
   tydzienKlubow(s, kolejka ? meczeKolejki(s.sezon.mecze, kolejka) : puchar, minuty, obserwuj);
   if (puchar.length) zamknijRunde(s);
   s.gazeta = null;
@@ -413,7 +415,6 @@ export function rozegrajTydzien(s: StanGry, decyzje: readonly DecyzjaMeczu[] = [
   tydzienNauki(s);
   tydzienWyprawy(s);
   tydzienObozu(s);
-  tydzienHali(s);
   tydzienGadzetow(s, m ?? null);
   tydzienWsi(s);
   tydzienOrganizacji(s, m ?? null);
