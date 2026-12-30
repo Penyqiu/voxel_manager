@@ -288,8 +288,10 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 ### Polowanie na błędy
 
 - `node scripts/polowanie.ts [karier] [sezonów]`: kariery z losowymi, rozsądnymi i złośliwymi akcjami, a co tydzień kontrola spójności stanu (`bledyStanu`). Krótsza wersja działa w długich testach.
-- `node scripts/klikacz.ts [adres] [kliknięć] [stan]`: losowe klikanie po ekranach w 14 stanach gry na 1440 i 375 px. Wymaga działającego podglądu. Mało kliknięć trafia w przejście tygodnia, więc słabo sprawdza sam mecz.
-- Testy regresji: `tests/szybkie/bledy.test.ts`. Każdy z 8 nie przechodził na kodzie sprzed poprawek.
+- `node scripts/klikacz.ts [adres] [kliknięć] [stan]`: losowe klikanie po ekranach w 15 stanach gry na 1440 i 375 px. Wymaga działającego podglądu. `[stan]` to wyrażenie regularne, więc pracę da się podzielić na kilka procesów. Mecz sprawdza tylko w widoku tekstowym.
+- `node scripts/polowanieMeczow.ts [karier] [sezonów]`: losowe decyzje w transmisji, a potem porównanie wyniku, karnych i goli z zapisem ligi. Każdy tydzień liczy też po zapisie i wczytaniu. Krótsza wersja działa w długich testach. Pomiar: 2394 mecze, w tym 65 z karnymi i 193 w Europie, bez różnic.
+- Testy regresji: `tests/szybkie/bledy.test.ts`. Każdy z 11 nie przechodził na kodzie sprzed poprawek.
+- Teksty zdarzeń, także napisy na przyciskach wyborów, przepuszczaj przez `wypelnij`, bo bywają w nich `{z}` i `{z2}`.
 - Liczbę z rzeczownikiem pisz przez `ile` z `src/sim/liczby.ts`.
 
 ## Uwagi do balansu

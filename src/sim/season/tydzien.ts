@@ -22,7 +22,7 @@ import { tydzienWyprawy } from '../club/wyprawy.ts';
 import { tydzienSponsora } from '../club/sponsorzy.ts';
 import { ile, ogranicz } from '../liczby.ts';
 import { taktykaAI } from '../ai/sklad.ts';
-import { skrot } from '../rng/rng.ts';
+import { nowyRng, skrot } from '../rng/rng.ts';
 import { minuta, minutyZawodnika, nowyMecz, rozegrajMecz, wynikMeczu, type StronaMeczu } from '../match/silnik.ts';
 import { przyczynyWyniku } from '../match/raport.ts';
 import { dostepny, nazwaZawodnika } from '../model/zawodnik.ts';
@@ -39,7 +39,7 @@ import { rundaDoRozegrania, widzowiePucharu, zamknijRunde } from './puchar.ts';
 import { meczeKolejki, meczKlubu } from './terminarz.ts';
 import { miejsceKlubu, tabelaKlubu, tabelaLigi } from './tabela.ts';
 import { skrotTygodnia, zrobMigawke } from './skrot.ts';
-import { zakonczSezon } from './koniec.ts';
+import { uzupelnijDoMinimum, zakonczSezon } from './koniec.ts';
 import { nemezisPoMeczu, pilnujNemezisa, podkupywanie } from './nemezis.ts';
 import { warunkiMeczu } from './warunki.ts';
 import { silaObozu, tydzienObozu } from '../club/oboz.ts';
@@ -465,6 +465,8 @@ export function nowyTydzien(s: StanGry): void {
   if (!s.derby.rywal) wyznaczRywala(s);
   pilnujNemezisa(s);
   zwrocWypozyczonych(s);
+  // Zimą wypożyczeni potrafią zabrać ze sobą jedynego bramkarza.
+  uzupelnijDoMinimum(s, mojKlub(s), nowyRng(skrot(s.seed, 'braki', s.sezon.rok, s.sezon.tydzien)), s.sezon.rok);
   powolania(s);
   tydzienTurnieju(s);
   tydzienOdslon(s);

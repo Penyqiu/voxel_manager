@@ -1,7 +1,7 @@
 import { widac } from '../../sim/season/odslony.ts';
 import { useState, type ReactNode } from 'react';
 import { FINANSE } from '../../config/klub.ts';
-import { definicja, wypelnij } from '../../sim/events/zdarzenia.ts';
+import { definicja, powodBezWyboru, wypelnij } from '../../sim/events/zdarzenia.ts';
 import { biezacePytanie } from '../../sim/events/konferencja.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
 import { meczeRundy, nazwaPucharu, nazwaRundy, rundaTygodnia } from '../../sim/season/puchar.ts';
@@ -146,8 +146,8 @@ export function KlubEkran({ s }: { s: StanGry }) {
           <p className="opowiesc">{wypelnij(s, zd.opis)}</p>
           <div className="wybory">
             {zd.wybory.map((w, i) => (
-              <button type="button" key={w.tekst} onClick={() => { if (!zrob({ typ: 'rozstrzygnijZdarzenie', wybor: i }).blad) useGra.getState().powiedz(wypelnij(s, w.epilog)); }}>
-                <strong>{w.tekst}</strong><Skutki lista={znaczkiSkutkow(s, w.skutki)} />
+              <button type="button" key={w.tekst} title={powodBezWyboru(s, w.skutki) ?? undefined} aria-disabled={powodBezWyboru(s, w.skutki) ? true : undefined} onClick={() => { if (!zrob({ typ: 'rozstrzygnijZdarzenie', wybor: i }).blad) useGra.getState().powiedz(wypelnij(s, w.epilog)); }}>
+                <strong>{wypelnij(s, w.tekst)}</strong><Skutki lista={znaczkiSkutkow(s, w.skutki)} />
               </button>
             ))}
           </div>

@@ -158,12 +158,18 @@ export function wypelnij(s: StanGry, tekst: string, a = s.zdarzenie): string {
     .replaceAll('{rywal}', m ? pelnaNazwa(klub(s, m.dom === s.klubGracza ? m.gosc : m.dom)) : 'z sąsiedztwa');
 }
 
-/** Stosuje wybór gracza. Zwraca epilog i listę rzeczywistych skutków. */
+/** Kadra mogła się zapełnić już po tym, jak ktoś zapukał do drzwi. */
+export const powodBezWyboru = (s: StanGry, skutki: readonly Skutek[]): string | null =>
+  mojKlub(s).kadra.length >= KADRA.maksimum && skutki.some((x) => x.typ === 'siostrzeniec' || x.typ === 'dolacza' || x.typ === 'nowyGracz') ? `Kadra jest pełna (${KADRA.maksimum}). Najpierw zrób miejsce.` : null;
+
+/** Stosuje wybór gracza. Zwraca powód odmowy albo null. */
 export function rozstrzygnij(s: StanGry, nr: number): string | null {
   const a = s.zdarzenie;
   if (!a) return 'Nie ma zdarzenia do rozstrzygnięcia.';
   const w = definicja(a.id).wybory[nr];
   if (!w) return 'Nie ma takiego wyboru.';
+  const powod = powodBezWyboru(s, w.skutki);
+  if (powod) return powod;
   const epilog = wypelnij(s, w.epilog);
   const r = s.strumienie.zdarzenia;
   // Losujemy dla każdego skutku, żeby kolejność w danych nie zmieniała późniejszych zdarzeń.

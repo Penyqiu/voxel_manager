@@ -717,6 +717,9 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Junior wraca z wypożyczenia zdrowy i z zamkniętym sezonem | akademia nie leczy i nie liczy statystyk |
 | Pauza za kartki nie liczy się do obietnicy gry w składzie | trener nie mógł jej wtedy dotrzymać |
 | Klub objęty latem zachowuje przepustkę do Europy | wywalczył ją w poprzednim sezonie |
+| Nowa umowa nie może być krótsza od obecnej, a morale rośnie tylko od dłuższej | jedno kliknięcie skracało umowę, a kolejne podnosiły morale za darmo do 100 |
+| Decyzja, po której ktoś dołącza, jest zablokowana przy pełnej kadrze. Pozostałe wybory działają | nowy zawodnik przepadał, a pieniądze i zaufanie i tak się zmieniały |
+| Gdy po powrocie wypożyczonych brakuje bramkarza albo 14 ludzi, zgłasza się ktoś z okolicy, tak jak latem | klub mógł zostać zimą z 11 zawodnikami bez bramkarza |
 
 ## 18. Po wersji 1.0
 

@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rownolegle } from '../../scripts/rownolegle.ts';
 import type { Wynik as WynikPolowania, Zadanie as ZadaniePolowania } from '../../scripts/polowanie.ts';
+import type { Wynik as WynikMeczow, Zadanie as ZadanieMeczow } from '../../scripts/polowanieMeczow.ts';
 import type { WynikProby } from '../../scripts/proby.ts';
 import type { WynikSwiata } from '../../scripts/swiat.ts';
 import { POZIOMY } from '../../src/sim/model/typy.ts';
@@ -21,6 +22,7 @@ let niezmienniki: WynikNiezmiennikow[];
 let rozsadny: WynikProby[];
 let losowy: WynikProby[];
 let polowania: WynikPolowania[];
+let mecze: WynikMeczow[];
 
 beforeAll(async () => {
   const w = await rownolegle<Zadanie, Wynik>(new URL('./zadania.ts', import.meta.url), zadania);
@@ -29,6 +31,7 @@ beforeAll(async () => {
   rozsadny = w.slice(5, 5 + PROB) as WynikProby[];
   losowy = w.slice(5 + PROB) as WynikProby[];
   polowania = await rownolegle<ZadaniePolowania, WynikPolowania>(new URL('../../scripts/polowanie.ts', import.meta.url), Array.from({ length: 8 }, (_, i) => ({ seed: `polowanie${i}`, sezony: 6, rozsadnie: i % 2 > 0 })));
+  mecze = await rownolegle<ZadanieMeczow, WynikMeczow>(new URL('../../scripts/polowanieMeczow.ts', import.meta.url), Array.from({ length: 8 }, (_, i) => ({ seed: `mecze${i}`, sezony: 2 })));
 });
 
 const srednia = (t: number[]) => t.reduce((a, b) => a + b, 0) / t.length;
@@ -74,6 +77,10 @@ describe('polowanie na błędy', () => {
   it('złośliwe akcje, zagranica i Europa nie psują stanu gry', () => {
     expect(polowania.flatMap((w) => w.bledy)).toEqual([]);
     expect(polowania.some((w) => w.zaGranica) && polowania.some((w) => w.wEuropie)).toBe(true);
+  });
+  it('obejrzany mecz kończy się tak samo jak zapisany, a wczytana gra toczy się tak samo', () => {
+    expect(mecze.flatMap((w) => w.bledy)).toEqual([]);
+    expect(mecze.reduce((a, w) => a + w.meczow, 0)).toBeGreaterThan(150);
   });
 });
 

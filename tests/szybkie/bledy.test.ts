@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { testowaGra } from '../../scripts/automat.ts';
 import { bledyStanu } from '../../scripts/polowanie.ts';
+import { KADRA } from '../../src/config/zawodnicy.ts';
 import { ZIMA } from '../../src/config/ligi.ts';
 import { dodajSiostrzenca } from '../../src/sim/club/otoczenie.ts';
 import { rozliczKlauzule, zwrocWypozyczonych } from '../../src/sim/club/wypozyczenia.ts';
-import { zastosuj } from '../../src/sim/events/zdarzenia.ts';
+import { definicja, zastosuj } from '../../src/sim/events/zdarzenia.ts';
 import type { Kraj, Poziom, StanGry } from '../../src/sim/model/typy.ts';
 import { rozegrajTydzien } from '../../src/sim/season/tydzien.ts';
-import { dodajDoKadry, klub, mojaKadra, mojKlub, usunZKadry } from '../../src/sim/stan.ts';
+import { dodajDoKadry, kadra, klub, mojaKadra, mojKlub, usunZKadry } from '../../src/sim/stan.ts';
 import { zastosujAkcje, type Akcja } from '../../src/state/akcje.ts';
 
 const zrob = (s: StanGry, a: Akcja) => expect(zastosujAkcje(s, a).blad).toBeNull();
@@ -113,5 +114,60 @@ describe('zmiana klubu latem', () => {
       expect(s.europa?.typ).toBe(typ);
       expect(bledyStanu(s)).toEqual([]);
     }
+  });
+});
+
+describe('umowy i pełna kadra', () => {
+  it('nowa umowa nie skraca starej, a klikanie w tę samą nie podnosi morale', () => {
+    const s = testowaGra('umowy');
+    mojKlub(s).poziom = 4;
+    const z = zPola(s);
+    const rok = s.sezon.rok;
+    z.kontrakt = { pensja: 1000, doSezonu: rok + 3 };
+    expect(zastosujAkcje(s, { typ: 'przedluzKontrakt', zawodnik: z.id, sezony: 1 }).blad).toContain('trwa dłużej');
+    expect(z.kontrakt).toEqual({ pensja: 1000, doSezonu: rok + 3 });
+    z.kontrakt.doSezonu = rok + 1;
+    const morale = (z.morale = 50);
+    zrob(s, { typ: 'przedluzKontrakt', zawodnik: z.id, sezony: 2 });
+    const po = z.morale;
+    expect(po).toBeGreaterThan(morale);
+    for (let i = 0; i < 5; i++) zrob(s, { typ: 'przedluzKontrakt', zawodnik: z.id, sezony: 2 });
+    expect(z.morale).toBe(po);
+  });
+
+  it('nowy zawodnik ze zdarzenia nie przepada po cichu, gdy kadra jest pełna', () => {
+    for (const id of ['siostrzeniec', 'brat', 'kuzyn', 'p-wujek-siostrzeniec']) {
+      const s = testowaGra('pelna');
+      const k = mojKlub(s);
+      for (const z of s.kluby.filter((x) => x.id !== k.id).flatMap((x) => kadra(s, x))) {
+        if (k.kadra.length >= KADRA.maksimum) break;
+        usunZKadry(s, z);
+        dodajDoKadry(s, z, k);
+      }
+      s.zdarzenie = { id, zawodnik: k.kadra[2]! };
+      const przed = [k.saldo, s.zaufanie];
+      expect(zastosujAkcje(s, { typ: 'rozstrzygnijZdarzenie', wybor: 0 }).blad, id).toContain('pełna');
+      expect([k.saldo, s.zaufanie]).toEqual(przed);
+      // Zawsze zostaje inne wyjście, a po zwolnieniu miejsca także to pierwsze.
+      zrob(structuredClone(s), { typ: 'rozstrzygnijZdarzenie', wybor: definicja(id).wybory.length - 1 });
+      usunZKadry(s, mojaKadra(s).at(-1)!);
+      zrob(s, { typ: 'rozstrzygnijZdarzenie', wybor: 0 });
+      expect(k.kadra.length, id).toBe(KADRA.maksimum);
+    }
+  });
+
+  it('powrót wypożyczonych nie zostawia klubu bez bramkarza ani z garstką ludzi', () => {
+    const s = testowaGra('powroty');
+    const k = mojKlub(s);
+    for (const z of mojaKadra(s)) if (z.pozycja === 'BR' || k.kadra.length > KADRA.minimum) usunZKadry(s, z);
+    while (k.kadra.length > KADRA.minimum - 1) usunZKadry(s, mojaKadra(s).at(-1)!);
+    const [obcy] = kadra(s, klub(s, 1)).filter((z) => z.pozycja === 'BR');
+    usunZKadry(s, obcy!);
+    dodajDoKadry(s, obcy!, k);
+    obcy!.wypozyczenie = { klub: 1, powrot: s.sezon.rok * 26 + s.sezon.tydzien + 1 };
+    expect(rozegrajTydzien(s)).toBeNull();
+    expect(obcy!.klubId).toBe(1);
+    expect(k.kadra.length).toBeGreaterThanOrEqual(KADRA.minimum);
+    expect(mojaKadra(s).some((z) => z.pozycja === 'BR')).toBe(true);
   });
 });

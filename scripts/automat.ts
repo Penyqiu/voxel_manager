@@ -26,7 +26,7 @@ import { powodBezOddania, powodBezWypozyczenia } from '../src/sim/club/wypozycze
 import { jestZawodowa } from '../src/sim/model/generator.ts';
 import { progBankructwa, wymaganyStadion, zakresCeny } from '../src/sim/club/finanse.ts';
 import { cenaKlubu, oczekiwania, odpowiedzNaOferte, zakazTransferow, silaKlubu, wartosc, zadaniePrzedluzenia } from '../src/sim/club/transfery.ts';
-import { definicja } from '../src/sim/events/zdarzenia.ts';
+import { definicja, powodBezWyboru } from '../src/sim/events/zdarzenia.ts';
 import { cenaJuniora } from '../src/sim/club/juniorzy.ts';
 import { nowaGra } from '../src/sim/gra.ts';
 import { potasuj, los, losInt, nowyRng, skrot, szansa, wybierz, type Rng } from '../src/sim/rng/rng.ts';
@@ -92,7 +92,7 @@ export const rozsadny: Gracz = (s, r) => {
   const k = mojKlub(s);
   const liga = LIGI[k.poziom];
   if (s.zdarzenie) {
-    musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: najlepszy(definicja(s.zdarzenie.id).wybory.map((w) => ocenaSkutkow(s, w.skutki))) });
+    musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: najlepszy(definicja(s.zdarzenie.id).wybory.map((w) => (powodBezWyboru(s, w.skutki) ? -Infinity : ocenaSkutkow(s, w.skutki)))) });
   }
   if (s.gazeta) musi(s, { typ: 'odpowiedzPrasie', wybor: najlepszy(pytanie(s.gazeta)!.odpowiedzi.map((o) => ocenaSkutkow(s, o.skutki))) });
   for (const o of [...s.oferty]) {
@@ -278,7 +278,7 @@ export const losowy: Gracz = (s, r) => {
   if (mojKlub(s).zagranica && szansa(r, 0.1)) wykonaj(s, { typ: 'ustawLekcje', tak: szansa(r, 0.7) });
   if (s.ofertaPracy && szansa(r, 0.6)) musi(s, { typ: szansa(r, 0.5) ? 'przyjmijPrace' : 'odrzucPrace' });
   const k = mojKlub(s);
-  if (s.zdarzenie) musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: losInt(r, 0, definicja(s.zdarzenie.id).wybory.length - 1) });
+  if (s.zdarzenie && wykonaj(s, { typ: 'rozstrzygnijZdarzenie', wybor: losInt(r, 0, definicja(s.zdarzenie.id).wybory.length - 1) }).blad) musi(s, { typ: 'rozstrzygnijZdarzenie', wybor: definicja(s.zdarzenie.id).wybory.findIndex((w) => !powodBezWyboru(s, w.skutki)) });
   for (const o of [...s.oferty]) {
     if (wykonaj(s, { typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: szansa(r, 0.5), procent: wybierz(r, [0, 10, 20] as const) }).blad) musi(s, { typ: 'odpowiedzNaOferte', oferta: o.id, zgoda: false });
   }

@@ -153,9 +153,9 @@ function latoGracza(s: StanGry, k: Klub, r: Rng): { odeszli: string[]; juniorzy:
 }
 
 /** Kadra gracza nie może spaść poniżej 14 ani zostać bez bramkarza. Zgłasza się ktoś z okolicy. */
-export function uzupelnijDoMinimum(s: StanGry, k: Klub, r: Rng): void {
+export function uzupelnijDoMinimum(s: StanGry, k: Klub, r: Rng, rok = s.sezon.rok + 1): void {
   const dodaj = (p: Pozycja) => {
-    const z = nowyZawodnik(r, s.nastepnyId++, { pozycja: p, sila: losNormalny(r, LIGI[k.poziom].sila - 7, 2), poziom: k.poziom, rok: s.sezon.rok + 1 });
+    const z = nowyZawodnik(r, s.nastepnyId++, { pozycja: p, sila: losNormalny(r, LIGI[k.poziom].sila - 7, 2), poziom: k.poziom, rok });
     z.kontrakt.pensja = pensjaRynkowa(silaZawodnika(z), k.poziom);
     miejscowy(k, z);
     s.zawodnicy[z.id] = z;

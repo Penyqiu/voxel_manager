@@ -7,7 +7,7 @@ import { generujSwiat, type NowyKlubGracza } from './model/generator.ts';
 import { POZYCJE, type Klub, type Kraj, type Scenariusz, type StanGry, type Transakcja, type Trudnosc } from './model/typy.ts';
 import { noweStrumienie } from './rng/rng.ts';
 import { nowyTerminarz } from './season/terminarz.ts';
-import { wyznaczCel } from './season/koniec.ts';
+import { uzupelnijDoMinimum, wyznaczCel } from './season/koniec.ts';
 import { tydzienSwiata } from './season/tydzien.ts';
 import { tabelaLigi } from './season/tabela.ts';
 import { posprzatajEurope, przepustka, zacznijEurope } from './season/europa.ts';
@@ -153,6 +153,7 @@ export function przyjmijPropozycje(s: StanGry, nr: number): string | null {
 }
 
 function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean, kraj?: Kraj): void {
+  const stary = mojKlub(s);
   zwrocWypozyczonych(s, true);
   posprzatajEurope(s);
   porzucKlub(s, dobrowolnie);
@@ -166,6 +167,7 @@ function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean, kraj?: Kraj): v
     if (s.nemezis) s.nemezis.klub = id;
   }
   s.klubGracza = id;
+  if (s.kluby.includes(stary)) uzupelnijDoMinimum(s, stary, nowyRng(skrot(s.seed, 'braki', s.sezon.rok, stary.id)), s.sezon.rok);
   const k = klub(s, id);
   s.transakcje = otwarcie(s, k);
   s.niespelnione = 0;

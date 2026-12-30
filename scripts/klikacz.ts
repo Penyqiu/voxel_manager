@@ -5,7 +5,7 @@
 import { chromium, type Page } from '@playwright/test';
 import type { useGra } from '../src/state/gra.ts';
 import type { StanGry } from '../src/sim/model/typy.ts';
-import { nowyRng, wybierz } from '../src/sim/rng/rng.ts';
+import { nowyRng, szansa, wybierz } from '../src/sim/rng/rng.ts';
 import { mojKlub } from '../src/sim/stan.ts';
 import { kariera, losowy, PRZYJMUJE, rozsadny } from './automat.ts';
 
@@ -22,6 +22,7 @@ for (const seed of ['polowanie3', 'polowanie5']) kariera({ seed, sezony: 9, grac
   if (mojKlub(s).zagranica && s.sezon.tydzien === 14) dodaj('zagranica-zima', s);
   if (s.europa && s.sezon.tydzien === 5) dodaj('europa', s);
   if (s.ofertaPracy) dodaj('telefon', s);
+  if (s.sezon.rok > 6 && s.sezon.tydzien === 23) dodaj('koniec-sezonu', s);
   if (s.hala || s.sezon.tydzien === 12) dodaj('hala', s);
   rozsadny(s, r);
 }, poTygodniu: (s) => { for (const e of s.ekrany) dodaj(`przelom-${e.typ}`, { ...s, ekrany: [e] }); } });
@@ -69,11 +70,13 @@ async function przeklikaj(nazwa: string, stan: StanGry, width: number, height: n
   for (let i = 0; i < Number(ile); i++) {
     const cele = await p.evaluate(() => {
       const okno = [...document.querySelectorAll('dialog[open], [role=dialog]')].at(-1) ?? document;
-      return [...okno.querySelectorAll<HTMLElement>('button, select, summary, input')].flatMap((x, nr) => { x.dataset['klik'] = String(nr); return (x as HTMLButtonElement).disabled || !x.offsetParent ? [] : [{ nr, tekst: (x.innerText || x.getAttribute('aria-label') || x.tagName).slice(0, 40).replaceAll('\n', ' '), typ: x.tagName }]; });
+      return [...okno.querySelectorAll<HTMLElement>('button, select, summary, input')].flatMap((x, nr) => { x.dataset['klik'] = String(nr); return (x as HTMLButtonElement).disabled || !x.offsetParent ? [] : [{ nr, tekst: (x.innerText || x.getAttribute('aria-label') || x.tagName).slice(0, 40).replaceAll('\n', ' '), typ: x.tagName, glowny: x.classList.contains('glowny') }]; });
     }).catch(() => []);
     const dobre = cele.filter((c) => !/Pobierz|Eksport|Pełny ekran|Wczytaj|Usuń|Importuj|INPUT/.test(c.tekst));
     if (!dobre.length) { if (await p.locator('canvas').count() === 0) await wstaw('klub'); continue; }
-    const c = wybierz(r, dobre);
+    // Główny przycisk ekranu częściej, bo inaczej prawie nigdy nie dochodzi do meczu ani do następnego tygodnia.
+    const glowne = dobre.filter((x) => x.glowny);
+    const c = wybierz(r, glowne.length && szansa(r, 0.4) ? glowne : dobre);
     slad.push(c.tekst);
     klikniete.set(c.tekst, (klikniete.get(c.tekst) ?? 0) + 1);
     gdzie = `${nazwa} ${await p.evaluate(() => (window as unknown as { __gra: typeof useGra }).__gra.getState().ekran)} ${width} ślad: ${slad.slice(-4).join(' > ')}`;
@@ -83,11 +86,11 @@ async function przeklikaj(nazwa: string, stan: StanGry, width: number, height: n
     await ogladaj(p, gdzie);
     if (i % 15 === 14 && await p.evaluate(() => (window as unknown as { __gra: typeof useGra }).__gra.getState().stan === null)) await wstaw('klub');
   }
-  tygodni += await p.evaluate((t) => { const s = (window as unknown as { __gra: typeof useGra }).__gra.getState().stan; return s ? s.sezon.rok * 26 + s.sezon.tydzien - t : 0; }, stan.sezon.rok * 26 + stan.sezon.tydzien);
+  tygodni += await p.evaluate((t) => { const s = (window as unknown as { __gra: typeof useGra }).__gra.getState().stan; return s ? Math.max(0, s.sezon.rok * 26 + s.sezon.tydzien - t) : 0; }, stan.sezon.rok * 26 + stan.sezon.tydzien);
   await p.close();
 }
 
-const praca = [...stany].filter(([n]) => n.includes(tylko)).flatMap(([n, s]) => [[n, s, 1440, 900], [n, s, 375, 812]] as const);
+const praca = [...stany].filter(([n]) => new RegExp(tylko).test(n)).flatMap(([n, s]) => [[n, s, 1440, 900], [n, s, 375, 812]] as const);
 await Promise.all(Array.from({ length: 5 }, async () => { for (let x = praca.shift(); x; x = praca.shift()) await przeklikaj(x[0], x[1], x[2], x[3]).catch((e: Error) => bledy.set(`klikacz: ${e.message.slice(0, 200)}`, String(x![0]))); }));
 await b.close();
 console.log(`Kliknięć ${[...klikniete.values()].reduce((a, x) => a + x, 0)}, różnych przycisków ${klikniete.size}, minęło tygodni ${tygodni}`);

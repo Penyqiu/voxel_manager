@@ -149,6 +149,10 @@ export const zadaniePrzedluzenia = (s: StanGry, z: Zawodnik): number =>
 
 export const WYPOZYCZONY = 'To zawodnik wypożyczony. O nim decyduje jego klub.';
 
+/** Nowa umowa nie może być krótsza od obecnej. */
+export const powodBezPrzedluzenia = (s: StanGry, z: Zawodnik, sezony: number): string | null =>
+  z.kontrakt.doSezonu > s.sezon.rok + sezony ? 'Obecna umowa trwa dłużej niż ta nowa.' : null;
+
 export function przedluzKontrakt(s: StanGry, id: number, sezony: 1 | 2 | 3): string | null {
   const z = s.zawodnicy[id];
   const k = mojKlub(s);
@@ -156,9 +160,13 @@ export function przedluzKontrakt(s: StanGry, id: number, sezony: 1 | 2 | 3): str
   if (z.wypozyczenie) return WYPOZYCZONY;
   if (!jestZawodowa(k.poziom)) return 'W tej lidze zawodnicy grają bez kontraktów.';
   if (![1, 2, 3].includes(sezony)) return 'Kontrakt trwa od 1 do 3 sezonów.';
+  const powod = powodBezPrzedluzenia(s, z, sezony);
+  if (powod) return powod;
+  // Cieszy dłuższa umowa. Podpisanie jeszcze raz tej samej już nie.
+  const dluzsza = s.sezon.rok + sezony > z.kontrakt.doSezonu;
   z.kontrakt = { pensja: zadaniePrzedluzenia(s, z), doSezonu: s.sezon.rok + sezony };
   z.chceOdejsc = false;
-  zmienMorale(z, 5);
+  if (dluzsza) zmienMorale(z, 5);
   return null;
 }
 

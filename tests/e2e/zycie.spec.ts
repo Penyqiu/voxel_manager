@@ -57,3 +57,27 @@ for (const [nazwa, viewport] of [['1280 px', { width: 1280, height: 800 }], ['te
     await expect(page.locator('.ceremonia')).toHaveCount(0);
   });
 }
+
+test('wybory w zdarzeniu mają nazwiska, a przy pełnej kadrze nikt nie dołączy', async ({ page }) => {
+  await nowaGra(page, 'wybory', { grafika: 'tekst' });
+  await zmien(page, (s) => {
+    s.samouczek = 99; s.oferty = [];
+    const k = s.kluby[s.klubGracza - 1]!;
+    s.zdarzenie = { id: 'opaska', zawodnik: k.kadra[2]!, zawodnik2: k.kadra[3]! };
+  });
+  const panel = page.getByRole('region', { name: 'Zdarzenie' });
+  const s = await stan(page);
+  await expect(panel.locator('.wybory button').nth(1)).toContainText(`Opaskę przejmuje`);
+  await expect(panel.locator('.wybory button').nth(1)).toContainText(s.zawodnicy[s.zdarzenie!.zawodnik2!]!.nazwisko);
+  await expect(panel).not.toContainText('{');
+  await zmien(page, (g) => {
+    const k = g.kluby[g.klubGracza - 1]!;
+    g.zdarzenie = { id: 'kuzyn' };
+    for (const o of g.kluby) while (o.id !== k.id && o.kadra.length > 16 && k.kadra.length < 26) { const id = o.kadra.pop()!; g.zawodnicy[id]!.klubId = k.id; k.kadra.push(id); }
+  });
+  await panel.getByRole('button', { name: 'Podpisz w ciemno' }).click({ force: true });
+  await expect(page.getByText('Kadra jest pełna (26)')).toBeVisible();
+  expect((await stan(page)).zdarzenie).not.toBeNull();
+  await panel.getByRole('button', { name: 'Najpierw trening' }).click();
+  expect((await stan(page)).zdarzenie).toBeNull();
+});

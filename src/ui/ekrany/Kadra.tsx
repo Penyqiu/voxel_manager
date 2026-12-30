@@ -3,7 +3,7 @@ import { KADRA } from '../../config/zawodnicy.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { relacjeZawodnika, szansaZgody } from '../../sim/club/relacje.ts';
 import { klubNaOgranie, naszychNaWypozyczeniu, powodBezOddania } from '../../sim/club/wypozyczenia.ts';
-import { przedzial, WYPOZYCZONY, wartosc, zadaniePrzedluzenia } from '../../sim/club/transfery.ts';
+import { powodBezPrzedluzenia, przedzial, WYPOZYCZONY, wartosc, zadaniePrzedluzenia } from '../../sim/club/transfery.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { dostepny, forma, nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { CECHY, POZYCJE, type Pozycja, type StanGry, type Zawodnik } from '../../sim/model/typy.ts';
@@ -170,7 +170,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
         <div className="umowa">
           <p>Umowa: {zl(z.kontrakt.pensja)} za sezon, do końca {nazwaSezonu(z.kontrakt.doSezonu)}. Za nową chce <b>{zl(zadaniePrzedluzenia(s, z))}</b> za sezon.</p>
           <Zakladki nazwa="Długość umowy" opcje={[[1, '+1 sezon'], [2, '+2 sezony'], [3, '+3 sezony']] as const} wybrana={sezony} ustaw={setSezony} />
-          <button type="button" onClick={() => { if (!zrob({ typ: 'przedluzKontrakt', zawodnik: z.id, sezony }).blad) useGra.getState().powiedz(`Umowa podpisana: ${nazwaZawodnika(z)}.`); }}>Przedłuż umowę</button>
+          <Przycisk powod={powodBezPrzedluzenia(s, z, sezony)} onClick={() => { if (!zrob({ typ: 'przedluzKontrakt', zawodnik: z.id, sezony }).blad) useGra.getState().powiedz(`Umowa podpisana: ${nazwaZawodnika(z)}.`); }}>Przedłuż umowę</Przycisk>
         </div>
       )}
       {!z.wypozyczenie && <NaukaZawodnika s={s} z={z} />}
