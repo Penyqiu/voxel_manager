@@ -104,6 +104,8 @@ export function zamknijLige(s: StanGry): void {
     delete s.odwet[k.id];
     delete s.gadzety[k.id];
   }
+  // Procent od sprzedaży należał do klubu, którego już nie ma. Pod tym samym numerem może wkrótce stanąć inny.
+  for (const z of Object.values(s.zawodnicy)) if (z.klauzula && obcy(z.klauzula.klub)) delete z.klauzula;
   s.kluby.length = KLUBOW_W_POLSCE;
   s.sezon.mecze = s.sezon.mecze.filter((m) => !obcy(m.dom));
   if (s.sezon.karaKlub !== undefined && obcy(s.sezon.karaKlub)) { s.sezon.kara = 0; delete s.sezon.karaKlub; }

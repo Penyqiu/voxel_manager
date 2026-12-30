@@ -74,11 +74,13 @@ export function usunZKadry(s: StanGry, z: Zawodnik): void {
   k.kadra = k.kadra.filter((id) => id !== z.id);
   k.taktyka.sklad = k.taktyka.sklad.map((id) => (id === z.id ? 0 : id));
   k.taktyka.lawka = k.taktyka.lawka.filter((id) => id !== z.id);
-  if (k.taktyka.karny === z.id) k.taktyka.karny = 0;
+  for (const co of ['karny', 'rozny', 'wolny'] as const) if (k.taktyka[co] === z.id) k.taktyka[co] = 0;
   const zadanie = zadanieZawodnika(k.taktyka, z.id);
   if (zadanie) delete k.taktyka.zadania![zadanie];
   zerwijRelacje(s, z);
   if (s.kapitan === z.id) s.kapitan = 0;
+  if (s.kibice.ulubieniec === z.id) s.kibice.ulubieniec = 0;
+  if (s.prosba?.zawodnik === z.id) s.prosba = null;
   delete z.nauka;
   z.klubId = null;
   z.naSprzedaz = false;

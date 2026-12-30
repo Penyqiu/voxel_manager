@@ -12,7 +12,7 @@ import { rozpracowany, tropy } from '../sim/season/odprawa.ts';
 import { kluczUstawienia, znane } from '../sim/season/trenerzy.ts';
 import { mojKlub } from '../sim/stan.ts';
 import { useGra } from '../state/gra.ts';
-import { POZYCJA, tygodni, zl } from './format.ts';
+import { ile, POZYCJA, tygodni, zl } from './format.ts';
 import { Buzia } from './obrazki.tsx';
 import { Panel, Pasek, Przycisk, Stan, ZnakPozycji } from './wspolne.tsx';
 import { Zwijane } from './zwijane.tsx';
@@ -82,7 +82,7 @@ export function Hierarchia({ s }: { s: StanGry }) {
       <ol className="hierarchia">{lista.map(({ z, a }) => (
         <li key={z.id} className={z.id === s.kapitan ? 'z-opaska' : ''}>
           <span className="miejsce">{h.findIndex((x) => x.z === z) + 1}</span><Buzia z={z} rozmiar={34} /><ZnakPozycji p={z.pozycja} />
-          <span><b>{nazwaZawodnika(z)}</b>{z.id === s.kapitan && <em className="opaska" title="Kapitan">C</em>}<small>{z.wiek} lat{h.findIndex((x) => x.z === z) < KAPITAN.filary && ', filar szatni'}</small></span>
+          <span><b>{nazwaZawodnika(z)}</b>{z.id === s.kapitan && <em className="opaska" title="Kapitan">C</em>}<small>{ile(z.wiek, 'rok', 'lata', 'lat')}{h.findIndex((x) => x.z === z) < KAPITAN.filary && ', filar szatni'}</small></span>
           <Pasek x={Math.min(100, (autorytet(s, z) / KAPITAN.szanowany) * 60)} opis="Autorytet" zle={30} dobrze={60} />
           {z.id === s.kapitan ? <span className="cichy">nosi opaskę</span> : <button type="button" onClick={() => zrob({ typ: 'mianujKapitana', zawodnik: z.id })}>{a > (k ? autorytet(s, k) : 0) - KAPITAN.szmerOd ? 'Daj opaskę' : 'Daj opaskę mimo szemrania'}</button>}
         </li>

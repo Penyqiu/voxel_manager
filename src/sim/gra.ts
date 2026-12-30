@@ -10,7 +10,7 @@ import { nowyTerminarz } from './season/terminarz.ts';
 import { wyznaczCel } from './season/koniec.ts';
 import { tydzienSwiata } from './season/tydzien.ts';
 import { tabelaLigi } from './season/tabela.ts';
-import { posprzatajEurope } from './season/europa.ts';
+import { posprzatajEurope, przepustka, zacznijEurope } from './season/europa.ts';
 import { krajGracza, otworzLige, zamknijLige } from './season/zagranica.ts';
 import { porzucKlub } from './club/praca.ts';
 import { przyznaj } from './club/kronika.ts';
@@ -179,5 +179,9 @@ function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean, kraj?: Kraj): v
   s.skrot = null;
   s.ofertaPracy = null;
   przejmij(s);
+  // Klub, który obejmujemy latem, zachowuje przepustkę do Europy z zeszłego sezonu.
+  const zeszly = k.historia.at(-1);
+  const europa = s.sezon.tydzien === 0 && zeszly?.rok === s.sezon.rok - 1 && zeszly.poziom === 1 ? przepustka(zeszly.miejsce) : null;
+  if (europa) zacznijEurope(s, europa);
   wiadomosc(s, `Nowa praca: ${pelnaNazwa(k)}. Cel zarządu: ${s.cel.opis}.`, 'dobra');
 }

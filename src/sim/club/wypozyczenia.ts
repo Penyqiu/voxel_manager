@@ -2,9 +2,10 @@ import { LIGI, TYGODNI, ZIMA } from '../../config/ligi.ts';
 import { SZATNIA, TRANSFERY } from '../../config/klub.ts';
 import { ODSPRZEDAZ, WYPOZYCZENIA as W } from '../../config/kariera.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
-import { okraglaKwota } from '../liczby.ts';
+import { ile, okraglaKwota } from '../liczby.ts';
 import { nowyRng, skrot, szansa } from '../rng/rng.ts';
-import { nazwaZawodnika, silaZawodnika } from '../model/zawodnik.ts';
+import { jestZawodowa } from '../model/generator.ts';
+import { nazwaZawodnika, pusteStaty, silaZawodnika } from '../model/zawodnik.ts';
 import type { Klub, Pozycja, StanGry, Zawodnik } from '../model/typy.ts';
 import { dodajDoKadry, kadra, klub, ksieguj, mojaKadra, mojKlub, oknoTransferowe, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { mozeSprzedac, wartosc, wpis, zakazTransferow } from './transfery.ts';
@@ -77,6 +78,7 @@ export function powodBezOddania(s: StanGry, z: Zawodnik): string | null {
   if (naszychNaWypozyczeniu(s).length >= W.oddanych) return `Na wypożyczeniu może być najwyżej ${W.oddanych} naszych.`;
   if (wKadrze && mojKlub(s).kadra.length <= KADRA.minimum) return `Kadra nie może spaść poniżej ${KADRA.minimum} zawodników.`;
   if (wKadrze && z.pozycja === 'BR' && mojaKadra(s).filter((x) => x.pozycja === 'BR').length <= 1) return 'To jedyny bramkarz w kadrze.';
+  if (wKadrze && jestZawodowa(mojKlub(s).poziom) && z.kontrakt.doSezonu <= s.sezon.rok) return 'Umowa kończy się po tym sezonie. Najpierw ją przedłuż, bo z wypożyczenia odejdzie za darmo.';
   if (s.umowa?.zawodnik === z.id) return 'Prezes chce widzieć siostrzeńca u nas.';
   return klubNaOgranie(s, z) ? null : 'Nikt go teraz nie weźmie.';
 }
@@ -115,8 +117,14 @@ function zwroc(s: StanGry, z: Zawodnik): void {
     delete s.zawodnicy[z.id];
     s.akademia.push(z);
   } else dodajDoKadry(s, z, wlasciciel);
-  if (nasz) wiadomosc(s, `${nazwaZawodnika(z)} wraca z wypożyczenia${z.stat.mecze ? `. Rozegrał ${z.stat.mecze} meczów, strzelił ${z.stat.gole} goli` : ''}. Siła: ${Math.round(silaZawodnika(z))}.`, 'dobra');
-  else if (byl === s.klubGracza) wiadomosc(s, `Koniec wypożyczenia: ${nazwaZawodnika(z)} wraca do klubu ${pelnaNazwa(wlasciciel)}.`);
+  if (nasz) wiadomosc(s, `${nazwaZawodnika(z)} wraca z wypożyczenia${z.stat.mecze ? `. ${ile(z.stat.mecze, 'mecz', 'mecze', 'meczów')} i ${ile(z.stat.gole, 'gol', 'gole', 'goli')}` : ''}. Siła: ${Math.round(silaZawodnika(z))}.`, 'dobra');
+  if (junior && nasz) {
+    // W akademii nikt nie prowadzi statystyk ani leczenia, więc sezon na wypożyczeniu zamykamy od razu.
+    z.goleKariera += z.stat.gole;
+    z.meczeKariera += z.stat.mecze;
+    Object.assign(z, { stat: pusteStaty(), zolte: 0, zawieszenie: 0, kontuzja: 0, nieobecny: 0 });
+  }
+  if (!nasz && byl === s.klubGracza) wiadomosc(s, `Koniec wypożyczenia: ${nazwaZawodnika(z)} wraca do klubu ${pelnaNazwa(wlasciciel)}.`);
 }
 
 /** Odsyła tych, którym skończył się czas. Z `wszyscy` odsyła każdego, na przykład przy zmianie pracy. */

@@ -20,7 +20,7 @@ import { silaKapitana, tydzienKapitana } from '../club/kapitan.ts';
 import { tydzienNauki } from '../club/nauka.ts';
 import { tydzienWyprawy } from '../club/wyprawy.ts';
 import { tydzienSponsora } from '../club/sponsorzy.ts';
-import { ogranicz } from '../liczby.ts';
+import { ile, ogranicz } from '../liczby.ts';
 import { taktykaAI } from '../ai/sklad.ts';
 import { skrot } from '../rng/rng.ts';
 import { minuta, minutyZawodnika, nowyMecz, rozegrajMecz, wynikMeczu, type StronaMeczu } from '../match/silnik.ts';
@@ -253,7 +253,8 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
 function sprawdzObietnice(s: StanGry, id: number, odPoczatku: boolean): void {
   const z = s.zawodnicy[id]!;
   const o = z.obietnica!;
-  if (z.kontuzja > 0 || z.nieobecny > 0) return;
+  // Kto nie mógł zagrać, ten nie ma pretensji. Mecz z kontuzją albo kartką w środku nadal liczy się jako występ.
+  if (!odPoczatku && !dostepny(z)) return;
   o.mecze++;
   if (odPoczatku) o.wystepy++;
   if (o.mecze < TRANSFERY.obietnicaMeczow) return;
@@ -264,7 +265,7 @@ function sprawdzObietnice(s: StanGry, id: number, odPoczatku: boolean): void {
   } else {
     zmienMorale(z, TRANSFERY.moraleZlamanaObietnica);
     z.chceOdejsc = true;
-    wiadomosc(s, `${nazwaZawodnika(z)} miał grać w pierwszym składzie, a wyszedł ${o.wystepy} razy na ${o.mecze}. Chce odejść.`, 'zla');
+    wiadomosc(s, `${nazwaZawodnika(z)} miał grać w pierwszym składzie, a wyszedł ${ile(o.wystepy, 'raz', 'razy', 'razy')} na ${o.mecze}. Chce odejść.`, 'zla');
   }
 }
 
@@ -455,7 +456,7 @@ function srodekTygodnia(s: StanGry, m: Mecz, decyzje: readonly DecyzjaMeczu[]): 
 }
 
 function przypomnijKontrakty(s: StanGry): void {
-  const n = mojaKadra(s).filter((z) => z.kontrakt.doSezonu <= s.sezon.rok).length;
+  const n = mojaKadra(s).filter((z) => !z.wypozyczenie && z.kontrakt.doSezonu <= s.sezon.rok).length;
   if (n) wiadomosc(s, `Po sezonie kończą się umowy zawodników: ${n}. Bez przedłużenia odejdą za darmo.`, 'zla');
 }
 

@@ -285,6 +285,13 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Liczba okienek i wysokość ekranów: `node scripts/zrzuty-ukladu.ts`. Skrzynka nie ma nic do rozwijania, a starsze wiadomości są na podstronie „Wiadomości”. „Klub” na 1440 px: 4 okienka zamiast 9 i 1554 px zamiast 2607. Na telefonie wysokość jest podobna (2786 px), bo tabela ligi jest teraz otwarta.
 - Sprawy do zrobienia: `src/ui/doZrobienia.tsx`. Nową sprawę z innego ekranu dopisz w `zadaniaZEkranow`, a trafi na listę i do menu. Sekcja z decyzją dostaje klasę `czeka` i `Znak`. Zrzuty: `node scripts/zrzuty-zadan.ts`.
 
+### Polowanie na błędy
+
+- `node scripts/polowanie.ts [karier] [sezonów]`: kariery z losowymi, rozsądnymi i złośliwymi akcjami, a co tydzień kontrola spójności stanu (`bledyStanu`). Krótsza wersja działa w długich testach.
+- `node scripts/klikacz.ts [adres] [kliknięć] [stan]`: losowe klikanie po ekranach w 14 stanach gry na 1440 i 375 px. Wymaga działającego podglądu. Mało kliknięć trafia w przejście tygodnia, więc słabo sprawdza sam mecz.
+- Testy regresji: `tests/szybkie/bledy.test.ts`. Każdy z 8 nie przechodził na kodzie sprzed poprawek.
+- Liczbę z rzeczownikiem pisz przez `ile` z `src/sim/liczby.ts`.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.

@@ -74,8 +74,8 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   if (s.niespelnione) w.push({ tekst: `Zarząd jest niezadowolony po poprzednim sezonie. ${cierpliwosc(s) - s.niespelnione > 1 ? 'Jeszcze dwie takie wpadki oznaczają' : 'Kolejna wyraźna porażka oznacza'} zwolnienie.`, zle: true });
   if (k.poziom === 8 && k.ostatniWBKlasie) w.push({ tekst: 'Klub był ostatni w lidze. Drugie ostatnie miejsce z rzędu oznacza jego rozwiązanie.', zle: true });
   if (jestZawodowa(k.poziom)) {
-    const n = kz.filter((z) => z.kontrakt.doSezonu <= s.sezon.rok).length;
-    if (n) w.push({ tekst: `Po sezonie kończą się ${ile(n, 'umowa', 'umowy', 'umów')}. Przedłużysz je w kadrze.`, zle: false });
+    const n = kz.filter((z) => !z.wypozyczenie && z.kontrakt.doSezonu <= s.sezon.rok).length;
+    if (n) w.push({ tekst: `Umowy, które kończą się po sezonie: ${n}. Przedłużysz je w kadrze.`, zle: false });
   }
   return w;
 }

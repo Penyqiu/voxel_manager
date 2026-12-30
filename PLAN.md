@@ -710,6 +710,13 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Okienka nie mają ramek ani pasków nagłówka, a odstępy są większe | kształt wyznacza odstęp, nie kreska |
 | Podstrona jest pamiętana do zamknięcia gry i nie trafia do zapisu | to stan okna, a nie kariery |
 | Wszystko, co czeka na gracza, ma jeden pełny żółty znak: lista „Do zrobienia” na górze ekranu „Klub”, ramka przy sprawie, kółko w menu i przycisk u góry. „Musisz” zatrzymuje grę, „Możesz” przepada z tygodniem albo poczeka | sprawy do zrobienia mają się rzucać w oczy, a gracz ma wiedzieć, co naprawdę blokuje |
+| Kto odszedł z klubu, nie zostawia po sobie śladów: prośby, rożnych, wolnych, tytułu ulubieńca ani sprawy w zdarzeniu. Zdarzenie bez bohatera nie trafia w przypadkową osobę | zdarzenie dotyczy konkretnego człowieka |
+| Pozbycie się siostrzeńca od razu zrywa umowę z prezesem | wcześniej obietnica wisiała, choć nie dało się jej spełnić |
+| Procent od sprzedaży dla zagranicznego klubu przepada, gdy trener wyjeżdża z tego kraju | tej ligi już nie ma w grze, a pieniądze trafiały do klubu z tym samym numerem albo zatrzymywały grę |
+| Na wypożyczenie nie idzie zawodnik zawodowy, któremu umowa kończy się w tym sezonie | odszedłby za darmo bez ostrzeżenia |
+| Junior wraca z wypożyczenia zdrowy i z zamkniętym sezonem | akademia nie leczy i nie liczy statystyk |
+| Pauza za kartki nie liczy się do obietnicy gry w składzie | trener nie mógł jej wtedy dotrzymać |
+| Klub objęty latem zachowuje przepustkę do Europy | wywalczył ją w poprzednim sezonie |
 
 ## 18. Po wersji 1.0
 

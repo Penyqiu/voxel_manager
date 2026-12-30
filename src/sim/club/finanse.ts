@@ -149,7 +149,7 @@ export function prognoza(s: StanGry, k: Klub): { saldo: number; pozycje: { opis:
   const czesc = (TYGODNI - s.sezon.tydzien) / TYGODNI;
   const splata = s.pozyczka?.splataW === s.sezon.rok ? s.pozyczka.kwota : 0;
   const pozycje = [
-    { opis: `Bilety i kiełbaski (${domowe} meczów u siebie, około ${widzow} widzów)`, kwota: domowe * widzow * (k.cenaBiletu + l.kielbaski * udzialWKielbaskach(s)) },
+    { opis: `Bilety i kiełbaski (mecze u siebie: ${domowe}, widzów około ${widzow})`, kwota: domowe * widzow * (k.cenaBiletu + l.kielbaski * udzialWKielbaskach(s)) },
     { opis: 'Sponsor, dotacja i telewizja', kwota: (rocznaRata(s) + l.dotacja + l.telewizja) * czesc },
     { opis: 'Premie od sponsora za wygrane', kwota: Math.round(szansa * zostalo.length) * premiaZaWygrana(s) },
     { opis: 'Sędziowie i wyjazdy', kwota: -(domowe * l.sedziowie + (zostalo.length - domowe) * l.wyjazd * kosztPrzejazdu(s)) },

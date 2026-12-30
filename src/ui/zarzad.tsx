@@ -186,7 +186,7 @@ export function AnalizaPorazki({ s }: { s: StanGry }) {
       {a ? (
         <p className={`rada ${a.trafnosc ? '' : 'uwaga'}`}><b>{OPIS_DIAGNOZY[a.wybor].nazwa}. </b>{WYNIK_DIAGNOZY[a.trafnosc]} {OPIS_DIAGNOZY[a.wybor].trening} Siła w następnym meczu {silaAnalizy(s) > 0 ? '+' : '−'}{String(Math.abs(silaAnalizy(s))).replace('.', ',')}.</p>
       ) : <>
-        <p className="od"><Znak musi={false} /> Wskaż przed następnym tygodniem</p>
+        <p className="od"><Znak musi={false} /> Wskaż przed następnym meczem</p>
         <p className="cichy">Wskaż jedną przyczynę porażki. Trafna pomoże w następnym meczu, chybiona trochę zaszkodzi. Możesz też nic nie zmieniać.{s.sezon.rok >= PRZEPISY.analiza.od && ' Program do analizy wzmacnia oba skutki.'}</p>
         <div className="wybory diagnozy">{DIAGNOZY.map((d) => (
           <button type="button" key={d} onClick={() => zrob({ typ: 'postawDiagnoze', diagnoza: d })}><strong>{OPIS_DIAGNOZY[d].nazwa}</strong><span>{OPIS_DIAGNOZY[d].trop}</span></button>

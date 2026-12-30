@@ -13,3 +13,7 @@ export function okraglaKwota(x: number): number {
   const rzad = 10 ** (Math.floor(Math.log10(x)) - 1);
   return Math.round(x / rzad) * rzad;
 }
+
+/** Liczba z rzeczownikiem w dobrej formie: 1 mecz, 2 mecze, 5 meczów. */
+export const ile = (n: number, jeden: string, dwa: string, piec: string): string =>
+  `${n}\u00a0${n === 1 ? jeden : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? dwa : piec}`;

@@ -183,8 +183,10 @@ function wzmocnij(z: Zawodnik, ile: number): void {
 
 export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytul: string): void {
   const k = mojKlub(s);
-  const z = a?.zawodnik !== undefined ? s.zawodnicy[a.zawodnik] : undefined;
-  const z2 = a?.zawodnik2 !== undefined ? s.zawodnicy[a.zawodnik2] : undefined;
+  // Kto odszedł, zanim zapadła decyzja, tego sprawa już nie dotyczy.
+  const nasz = (id?: number) => { const y = id === undefined ? undefined : s.zawodnicy[id]; return y?.klubId === s.klubGracza ? y : undefined; };
+  const [z, z2] = [nasz(a?.zawodnik), nasz(a?.zawodnik2)];
+  const bezBohatera = (a?.zawodnik !== undefined && !z) || (a?.zawodnik2 !== undefined && !z2);
   switch (x.typ) {
     case 'saldo': return ksieguj(s, k, skalujKwote(x.ile, k.poziom), 'zdarzenie', tytul);
     case 'zaufanie': return zmienZaufanie(s, x.ile);
@@ -209,7 +211,7 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
       wiadomosc(s, `${nazwaZawodnika(s.zawodnicy[r!.a]!)} i ${nazwaZawodnika(s.zawodnicy[r!.b]!)} podali sobie ręce.`, 'dobra');
       return;
     }
-    case 'dalej': s.watek = { ...(z && { zawodnik: z.id }), ...(z2 && { zawodnik2: z2.id }), id: x.id, kiedy: tydzienBezwzgledny(s) + x.za }; return;
+    case 'dalej': if (!bezBohatera) s.watek = { ...(z && { zawodnik: z.id }), ...(z2 && { zawodnik2: z2.id }), id: x.id, kiedy: tydzienBezwzgledny(s) + x.za }; return;
     case 'silaZ': if (z) wzmocnij(z, x.ile); return;
     case 'potencjalZ': if (z) z.potencjal = Math.min(99, z.potencjal + x.ile); return;
     case 'mlodzi': for (const y of mojaKadra(s)) if (y.wiek <= 21) wzmocnij(y, x.ile); return;
@@ -249,6 +251,7 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
     case 'bezDomu': s.efekty.bezDomu = true; return;
     case 'nieobecny': for (const y of [z, z2]) if (y) y.nieobecny = Math.max(y.nieobecny, x.tygodnie); return;
     case 'kontuzja': {
+      if (bezBohatera) return;
       const kto = z ?? wybierzWazony(s.strumienie.zdarzenia, mojaKadra(s).filter(dostepny), () => 1);
       if (kto) { kto.kontuzja = Math.max(kto.kontuzja, x.tygodnie); wiadomosc(s, `${nazwaZawodnika(kto)} nabawił się urazu. Przerwa: ${x.tygodnie} tyg.`, 'zla'); }
       return;

@@ -142,7 +142,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
           <div><h3>Gdzie gra</h3><MiejsceNaBoisku z={z} /></div>
         </div>
         <div>
-          <p><ZnakPozycji p={z.pozycja} /> {POZYCJA[z.pozycja]}{z.poboczne.length > 0 && `, może też grać jako ${z.poboczne.map((p) => POZYCJA[p]).join(' i ')}`}. {z.wiek} lat, {z.zawod}. {z.klubId ? pelnaNazwa(klub(s, z.klubId)) : ''}</p>
+          <p><ZnakPozycji p={z.pozycja} /> {POZYCJA[z.pozycja]}{z.poboczne.length > 0 && `, może też grać jako ${z.poboczne.map((p) => POZYCJA[p]).join(' i ')}`}. {ile(z.wiek, 'rok', 'lata', 'lat')}, {z.zawod}. {z.klubId ? pelnaNazwa(klub(s, z.klubId)) : ''}</p>
           <dl className="fakty">
             <div><dt>Siła</dt><dd><Wartosc x={silaZawodnika(z)} liga={liga} /> <Gwiazdki x={silaZawodnika(z)} liga={liga} /></dd></div>
             <div><dt>Rozwój</dt><dd>{z.potencjal - silaZawodnika(z) > 8 ? 'duży zapas' : z.potencjal - silaZawodnika(z) > 3 ? 'może jeszcze urosnąć' : 'blisko szczytu'}</dd></div>
@@ -155,8 +155,8 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
             {z.wychowanek && <div><dt>Pochodzenie</dt><dd>nasz wychowanek</dd></div>}
             <div><dt>Stan</dt><dd><Stan z={z} /></dd></div>
             <div><dt>Kariera</dt><dd>{ile(z.meczeKariera + z.stat.mecze, 'mecz', 'mecze', 'meczów')}, {ile(z.goleKariera + z.stat.gole, 'gol', 'gole', 'goli')}</dd></div>
-            <div><dt>Ten sezon</dt><dd>{ile(z.stat.gole, 'gol', 'gole', 'goli')}, {ile(z.stat.asysty, 'asysta', 'asysty', 'asyst')}, kartki: {z.stat.zolte} żółtych i {z.stat.czerwone} czerwonych{z.stat.mecze > 0 && `, średnia ${x1(srednia([sredniaOcena(z)]))}`}</dd></div>
-            {z.obietnica && <div><dt>Obietnica</dt><dd>miejsce w składzie: {z.obietnica.wystepy} występów w {z.obietnica.mecze} meczach</dd></div>}
+            <div><dt>Ten sezon</dt><dd>{ile(z.stat.gole, 'gol', 'gole', 'goli')}, {ile(z.stat.asysty, 'asysta', 'asysty', 'asyst')}, kartki żółte: {z.stat.zolte}, czerwone: {z.stat.czerwone}{z.stat.mecze > 0 && `, średnia ${x1(srednia([sredniaOcena(z)]))}`}</dd></div>
+            {z.obietnica && <div><dt>Obietnica</dt><dd>miejsce w składzie. Występy od początku: {z.obietnica.wystepy}, mecze: {z.obietnica.mecze}</dd></div>}
             {z.id === s.kibice.ulubieniec && <div><dt>Trybuny</dt><dd>ulubieniec kibiców, jego odejście wywoła protest</dd></div>}
           </dl>
         </div>

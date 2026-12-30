@@ -175,6 +175,7 @@ function wybierzIdola(s: StanGry): void {
 /** Klub sam pozbył się zawodnika. Jeśli był ulubieńcem kibiców, będzie protest. */
 export function pozegnanie(s: StanGry, z: Zawodnik): void {
   odejscieLidera(s, z);
+  if (s.umowa?.typ === 'siostrzeniec' && s.umowa.zawodnik === z.id) rozliczUmowe(s, false);
   if (!z.id || z.id !== s.kibice.ulubieniec) return;
   const k = mojKlub(s);
   s.kibice.ulubieniec = 0;
@@ -224,7 +225,7 @@ function rozliczUmowe(s: StanGry, udana: boolean): void {
   }
   zmienZaufanie(s, u.typ === 'siostrzeniec' ? Z.zerwane : Z.zerwane / 2);
   if (u.typ !== 'siostrzeniec') k.sponsor = Math.max(0, k.sponsor + Z.karaSponsora);
-  wiadomosc(s, u.typ === 'siostrzeniec' ? 'Prezes jest wściekły: siostrzeniec miał grać, a siedział.' : 'Obietnica dla sponsora przepadła. Rata będzie mniejsza do końca sezonu.', 'zla');
+  wiadomosc(s, u.typ === 'siostrzeniec' ? 'Prezes jest wściekły: siostrzeniec miał grać, a nie gra.' : 'Obietnica dla sponsora przepadła. Rata będzie mniejsza do końca sezonu.', 'zla');
 }
 
 /** Po meczu ligowym gracza. `odPoczatku` to id zawodników z podstawowego składu. */

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { rownolegle } from '../../scripts/rownolegle.ts';
+import type { Wynik as WynikPolowania, Zadanie as ZadaniePolowania } from '../../scripts/polowanie.ts';
 import type { WynikProby } from '../../scripts/proby.ts';
 import type { WynikSwiata } from '../../scripts/swiat.ts';
 import { POZIOMY } from '../../src/sim/model/typy.ts';
@@ -19,6 +20,7 @@ let swiaty: WynikSwiata[];
 let niezmienniki: WynikNiezmiennikow[];
 let rozsadny: WynikProby[];
 let losowy: WynikProby[];
+let polowania: WynikPolowania[];
 
 beforeAll(async () => {
   const w = await rownolegle<Zadanie, Wynik>(new URL('./zadania.ts', import.meta.url), zadania);
@@ -26,6 +28,7 @@ beforeAll(async () => {
   niezmienniki = w.slice(2, 5) as WynikNiezmiennikow[];
   rozsadny = w.slice(5, 5 + PROB) as WynikProby[];
   losowy = w.slice(5 + PROB) as WynikProby[];
+  polowania = await rownolegle<ZadaniePolowania, WynikPolowania>(new URL('../../scripts/polowanie.ts', import.meta.url), Array.from({ length: 8 }, (_, i) => ({ seed: `polowanie${i}`, sezony: 6, rozsadnie: i % 2 > 0 })));
 });
 
 const srednia = (t: number[]) => t.reduce((a, b) => a + b, 0) / t.length;
@@ -64,6 +67,13 @@ describe('100 sezonów bez gracza', () => {
     console.log(`B-klasa: ${b.length} sezonów, średnio ${srednia(b.map((x) => x.widzow)).toFixed(0)} widzów, ${srednia(b.map((x) => x.wygrane)).toFixed(1)} wygranych, wynik ${srednia(b.map((x) => x.wynik)).toFixed(0)} zł, różnica od planu ${roznica.toFixed(0)} zł`);
     expect(Math.abs(roznica)).toBeLessThan(700);
     expect(Math.abs(srednia(b.map((x) => x.wynik)) - 4890)).toBeLessThan(1500);
+  });
+});
+
+describe('polowanie na błędy', () => {
+  it('złośliwe akcje, zagranica i Europa nie psują stanu gry', () => {
+    expect(polowania.flatMap((w) => w.bledy)).toEqual([]);
+    expect(polowania.some((w) => w.zaGranica) && polowania.some((w) => w.wEuropie)).toBe(true);
   });
 });
 

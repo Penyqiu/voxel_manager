@@ -1,3 +1,4 @@
+import { ile } from '../sim/liczby.ts';
 import { JESIEN, KOLEJEK, LATO, ZIMA } from '../config/ligi.ts';
 import type { Cecha, Pozycja, RodzajTreningu, Suwak, Zawodnik } from '../sim/model/typy.ts';
 import { kolejkaTygodnia } from '../sim/stan.ts';
@@ -7,8 +8,7 @@ export const liczba = (x: number): string => Math.round(x).toLocaleString('pl-PL
 export const zl = (x: number): string => `${x < 0 ? '−' : ''}${liczba(Math.abs(x))}${TWARDA}zł`;
 export const zlZnak = (x: number): string => (x > 0 ? `+${zl(x)}` : zl(x));
 export const x1 = (x: number): string => x.toFixed(1).replace('.', ',');
-export const ile = (n: number, jeden: string, dwa: string, piec: string): string =>
-  `${n}${TWARDA}${n === 1 ? jeden : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? dwa : piec}`;
+export { ile };
 export const tygodni = (n: number): string => ile(n, 'tydzień', 'tygodnie', 'tygodni');
 
 export function opisTygodnia(t: number): string {
