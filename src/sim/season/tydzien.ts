@@ -11,7 +11,7 @@ import { powolania } from '../club/reprezentacja.ts';
 import { zwrocWypozyczonych } from '../club/wypozyczenia.ts';
 import { FINAL, meczEuropy, poMeczuEuropy, wGrupie, widzowieEuropy } from './europa.ts';
 import { doping, maWSztabie, tydzienOtoczenia, umowaPoMeczu, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
-import { sprawdzOsiagniecia, wpiszMecz } from '../club/kronika.ts';
+import { dopiszWystep, sprawdzOsiagniecia, wpiszMecz } from '../club/kronika.ts';
 import { zadajPytanie } from '../events/gazeta.ts';
 import { echoKonferencji, silaZaczepki, zwolajKonferencje } from '../events/konferencja.ts';
 import { kluczTaktyki, pilnosc, rozpoznaj, STYL_TRENERA, trenerRywala } from './trenerzy.ts';
@@ -183,6 +183,7 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
           z.stat.asysty += zm.asysty;
         }
         z.stat.zolte += zm.zolte;
+        if (moj) dopiszWystep(s, z, st.walkower < 0 ? zm.gole : 0);
         if (moj && z.wychowanek && z.meczeKariera + z.stat.mecze === 1) {
           k.reputacja = ogranicz(k.reputacja + 1, 0, 100);
           wiadomosc(s, `Debiut wychowanka: ${nazwaZawodnika(z)}. Połowa wsi mówi, że go uczyła.`, 'dobra');

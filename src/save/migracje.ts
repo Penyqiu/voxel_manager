@@ -5,8 +5,9 @@ import { zwyklaOrganizacja } from '../sim/club/organizacja.ts';
 import { zastanyPrezes } from '../sim/club/prezes.ts';
 import { noweRezerwy } from '../sim/club/rezerwy.ts';
 import { zakladSzatni } from '../sim/season/turniej.ts';
+import { pelnaNazwa } from '../sim/stan.ts';
 import type { Poziom, StanGry } from '../sim/model/typy.ts';
-import { charakterZId } from '../sim/model/zawodnik.ts';
+import { charakterZId, nazwaZawodnika } from '../sim/model/zawodnik.ts';
 
 type Surowy = Record<string, unknown>;
 
@@ -63,6 +64,20 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
   13: (s) => ({ ...s, mistrzowieZagranicy: [], skrot: null }),
   // Język za granicą. Kto już tam pracuje, zaczyna od rozmówek.
   14: (s) => ({ ...s, jezyki: {}, lekcje: false }),
+  // Kronika liczy występy po każdym meczu, a nie na koniec sezonu. Trwający sezon dopisujemy tak, jak robiła to stara wersja.
+  15: (s) => {
+    const { kluby, klubGracza, zawodnicy, kronika } = s as unknown as StanGry;
+    const k = kluby[klubGracza - 1]!;
+    const ludzie = structuredClone(kronika.ludzie);
+    for (const id of k.kadra) {
+      const z = zawodnicy[id]!;
+      if (!z.stat.mecze) continue;
+      const w = (ludzie[id] ??= { nazwa: nazwaZawodnika(z), klub: pelnaNazwa(k), mecze: 0, gole: 0 });
+      w.mecze += z.stat.mecze;
+      w.gole += z.stat.gole;
+    }
+    return { ...s, kronika: { ...kronika, ludzie } };
+  },
 };
 
 export class BladZapisu extends Error {}

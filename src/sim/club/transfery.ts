@@ -170,6 +170,10 @@ export function przedluzKontrakt(s: StanGry, id: number, sezony: 1 | 2 | 3): str
   return null;
 }
 
+/** Rozwiązanie umowy kosztuje ćwierć pensji za każdy pozostały sezon. */
+export const odprawaZawodnika = (s: StanGry, z: Zawodnik): number =>
+  Math.round((z.kontrakt.pensja * Math.max(1, z.kontrakt.doSezonu - s.sezon.rok + 1)) / 4);
+
 export function zwolnij(s: StanGry, id: number): string | null {
   const z = s.zawodnicy[id];
   const k = mojKlub(s);
@@ -177,9 +181,7 @@ export function zwolnij(s: StanGry, id: number): string | null {
   if (z.wypozyczenie) return WYPOZYCZONY;
   if (k.kadra.length <= KADRA.minimum) return `Kadra nie może spaść poniżej ${KADRA.minimum} zawodników.`;
   if (z.pozycja === 'BR' && ilePozycji(mojaKadra(s), 'BR') <= 1) return 'To jedyny bramkarz w kadrze.';
-  // Rozwiązanie umowy kosztuje ćwierć pensji za każdy pozostały sezon.
-  const odprawa = Math.round((z.kontrakt.pensja * Math.max(1, z.kontrakt.doSezonu - s.sezon.rok + 1)) / 4);
-  ksieguj(s, k, -odprawa, 'pensje', `Odprawa: ${nazwaZawodnika(z)}`);
+  ksieguj(s, k, -odprawaZawodnika(s, z), 'pensje', `Odprawa: ${nazwaZawodnika(z)}`);
   pozegnanie(s, z);
   usunZKadry(s, z);
   z.kontrakt.pensja = 0;

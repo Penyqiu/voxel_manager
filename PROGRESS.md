@@ -291,7 +291,9 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - `node scripts/klikacz.ts [adres] [kliknięć] [stan]`: losowe klikanie po ekranach w 15 stanach gry na 1440 i 375 px. Wymaga działającego podglądu. `[stan]` to wyrażenie regularne, więc pracę da się podzielić na kilka procesów. Z czwartym parametrem `niska` klika w meczu 3D. Pomiar: 28 meczów i 1001 kroków bez błędów.
 - Stare zapisy: 181 zapisów rozegranych w 15 dawnych wersjach z gita wczytało się i przeszło po 30 tygodni bez błędów. Tego skryptu nie ma w repozytorium.
 - `node scripts/polowanieMeczow.ts [karier] [sezonów]`: losowe decyzje w transmisji, a potem porównanie wyniku, karnych i goli z zapisem ligi. Każdy tydzień liczy też po zapisie i wczytaniu. Krótsza wersja działa w długich testach. Pomiar: 2394 mecze, w tym 65 z karnymi i 193 w Europie, bez różnic.
-- Testy regresji: `tests/szybkie/bledy.test.ts`. Każdy z 15 nie przechodził na kodzie sprzed poprawek.
+- Testy regresji: `tests/szybkie/bledy.test.ts`. Każdy z 18 nie przechodził na kodzie sprzed poprawek.
+- Kariery po 40 sezonów: 6 karier bez błędów, około 45 s każda. Ceny z ekranów zgadzają się z tym, co schodzi z konta (14 rodzajów operacji, w tym transfery, sztab, obóz, budowa, wypożyczenie i pożyczka).
+- Prognoza salda jest ostrożna: nie liczy pucharów, Europy, nagród za miejsce ani transferów, więc sezon zwykle kończy się lepiej, niż zapowiada.
 - Teksty zdarzeń, także napisy na przyciskach wyborów, przepuszczaj przez `wypelnij`, bo bywają w nich `{z}` i `{z2}`.
 - Liczbę z rzeczownikiem pisz przez `ile` z `src/sim/liczby.ts`.
 

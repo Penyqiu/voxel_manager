@@ -3,7 +3,7 @@ import { KADRA } from '../../config/zawodnicy.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
 import { relacjeZawodnika, szansaZgody } from '../../sim/club/relacje.ts';
 import { klubNaOgranie, naszychNaWypozyczeniu, powodBezOddania } from '../../sim/club/wypozyczenia.ts';
-import { powodBezPrzedluzenia, przedzial, WYPOZYCZONY, wartosc, zadaniePrzedluzenia } from '../../sim/club/transfery.ts';
+import { odprawaZawodnika, powodBezPrzedluzenia, przedzial, WYPOZYCZONY, wartosc, zadaniePrzedluzenia } from '../../sim/club/transfery.ts';
 import { jestZawodowa } from '../../sim/model/generator.ts';
 import { dostepny, forma, nazwaZawodnika, silaZawodnika } from '../../sim/model/zawodnik.ts';
 import { CECHY, POZYCJE, type Pozycja, type StanGry, type Zawodnik } from '../../sim/model/typy.ts';
@@ -132,7 +132,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
   const zawodowa = jestZawodowa(k.poziom);
   const f = forma(z);
   const liga = LIGI[k.poziom].sila;
-  if (zwolnij) return <Potwierdz tytul={`Zwolnić: ${nazwaZawodnika(z)}?`} tekst="Zawodnik odejdzie od razu i nie dostaniesz za niego pieniędzy. Z ważną umową trzeba wypłacić odprawę: ćwierć pensji za każdy sezon." tak="Zwolnij" naNie={() => setZwolnij(false)} naTak={() => { setZwolnij(false); if (!zrob({ typ: 'zwolnijZawodnika', zawodnik: z.id }).blad) zamknij(); }} />;
+  if (zwolnij) return <Potwierdz tytul={`Zwolnić: ${nazwaZawodnika(z)}?`} tekst={`Zawodnik odejdzie od razu i nie dostaniesz za niego pieniędzy. ${odprawaZawodnika(s, z) ? `Odprawa: ${zl(odprawaZawodnika(s, z))}, czyli ćwierć pensji za każdy sezon umowy. W kasie zostanie ${zl(mojKlub(s).saldo - odprawaZawodnika(s, z))}.` : 'Odprawa się nie należy.'}`} tak="Zwolnij" naNie={() => setZwolnij(false)} naTak={() => { setZwolnij(false); if (!zrob({ typ: 'zwolnijZawodnika', zawodnik: z.id }).blad) zamknij(); }} />;
   return (
     <Okno tytul={nazwaZawodnika(z)} zamknij={zamknij} szerokie znak={<Buzia z={z} rozmiar={56} />}>
       <div className="siatka dwie profil">

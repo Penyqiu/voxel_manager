@@ -20,7 +20,7 @@ import { odsprzedaze, zwrocWypozyczonych } from '../club/wypozyczenia.ts';
 import { posprzatajEurope, przepustka, zacznijEurope } from './europa.ts';
 import { celScenariusza, rozliczScenariusz } from './scenariusze.ts';
 import { cierpliwosc, poAwansie, sezonOtoczenia } from '../club/otoczenie.ts';
-import { dopiszSezon, osiagnieciaSezonu } from '../club/kronika.ts';
+import { osiagnieciaSezonu, przejrzyjKronike } from '../club/kronika.ts';
 import { zapomnijZwolnionych } from './trenerzy.ts';
 import { jegoMiejsce, latoNemezisa } from './nemezis.ts';
 import { dodajDoKadry, kadra, klub, KLUBOW_W_POLSCE, klubyLigi, ksieguj, mojKlub, mojaKadra, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
@@ -328,7 +328,7 @@ export function zakonczSezon(s: StanGry): void {
     sezonOtoczenia(s, ocena);
     zmienRenome(s, ocena);
     zwolniony = !rozwiazany && s.niespelnione > 0 && s.niespelnione >= cierpliwosc(s);
-    dopiszSezon(s);
+    przejrzyjKronike(s);
     osiagnieciaSezonu(s, !!cel && cel < moj.poziom);
     const wydarzenie = rozwiazany ? 'rozwiazanie' : zwolniony ? 'zwolnienie' : (moj.poziom === 1 || moj.zagranica) && miejsce === 1 ? 'mistrzostwo'
       : cel ? (cel < moj.poziom ? 'awans' : 'spadek') : '';

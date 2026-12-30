@@ -126,8 +126,6 @@ export function rozliczTydzien(s: StanGry, k: Klub, m: Mecz | null): void {
   }
 }
 
-
-/** Prognoza salda na koniec sezonu przy obecnych cenach, miejscu i przeciętnej liczbie wygranych. */
 /** Stan kasy na koniec każdego tygodnia bieżącego sezonu, policzony wstecz z operacji. */
 export function przebiegKasy(s: StanGry): { tydzien: number; saldo: number }[] {
   const tego = s.transakcje.filter((t) => t.rok === s.sezon.rok);
@@ -137,6 +135,7 @@ export function przebiegKasy(s: StanGry): { tydzien: number; saldo: number }[] {
   return Array.from({ length: s.sezon.tydzien - start + 1 }, (_, i) => ({ tydzien: start + i, saldo: saldo - suma(start + i) }));
 }
 
+/** Prognoza salda na koniec sezonu przy obecnych cenach, miejscu i przeciętnej liczbie wygranych. */
 export function prognoza(s: StanGry, k: Klub): { saldo: number; pozycje: { opis: string; kwota: number }[] } {
   const l = LIGI[k.poziom];
   const moje = s.sezon.mecze.filter((m) => m.dom === k.id || m.gosc === k.id);

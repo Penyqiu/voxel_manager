@@ -3,11 +3,13 @@ import { testowaGra } from '../../scripts/automat.ts';
 import { bledyStanu } from '../../scripts/polowanie.ts';
 import { JUNIORZY, KADRA } from '../../src/config/zawodnicy.ts';
 import { ZIMA } from '../../src/config/ligi.ts';
+import { osiagnieciaSezonu, przejrzyjKronike } from '../../src/sim/club/kronika.ts';
 import { dodajSiostrzenca } from '../../src/sim/club/otoczenie.ts';
 import { rozliczKlauzule, zwrocWypozyczonych } from '../../src/sim/club/wypozyczenia.ts';
 import { definicja, zastosuj } from '../../src/sim/events/zdarzenia.ts';
 import type { Kraj, Poziom, StanGry } from '../../src/sim/model/typy.ts';
 import { meczGracza, rozegrajTydzien } from '../../src/sim/season/tydzien.ts';
+import { strzelcy } from '../../src/sim/season/tabela.ts';
 import { dodajDoKadry, kadra, klub, mojaKadra, mojKlub, usunZKadry } from '../../src/sim/stan.ts';
 import { tydzienWyprawy } from '../../src/sim/club/wyprawy.ts';
 import { zastosujAkcje, type Akcja } from '../../src/state/akcje.ts';
@@ -114,6 +116,53 @@ describe('zmiana klubu latem', () => {
       przejdz(s, k.id, undefined, 1);
       expect(s.europa?.typ).toBe(typ);
       expect(bledyStanu(s)).toEqual([]);
+    }
+  });
+});
+
+describe('statystyki', () => {
+  const wszystko = (s: StanGry, ile: number) => { for (let i = 0; i < ile; i++) { s.zdarzenie = null; s.oferty = []; zrob(s, { typ: 'automatycznySklad' }); expect(rozegrajTydzien(s)).toBeNull(); } };
+
+  it('kronika nie dolicza goli dla innych klubów i pamięta tych, którzy odeszli w trakcie sezonu', () => {
+    const s = testowaGra('kronika-klubu');
+    wszystko(s, 10);
+    const moj = mojKlub(s).id;
+    const gole = new Map<number, number>();
+    for (const m of s.sezon.mecze) for (const g of m.gole) if ((g.druzyna ? m.gosc : m.dom) === moj) gole.set(g.zawodnik, (gole.get(g.zawodnik) ?? 0) + 1);
+    const odszedl = s.zawodnicy[[...gole.keys()][0]!]!;
+    usunZKadry(s, odszedl);
+    const nowy = kadra(s, klub(s, 1)).find((z) => z.pozycja === 'NA')!;
+    usunZKadry(s, nowy);
+    dodajDoKadry(s, nowy, mojKlub(s));
+    Object.assign(nowy, { kontuzja: 40, kontrakt: { pensja: 0, doSezonu: s.sezon.rok + 1 } });
+    nowy.stat.gole = 30;
+    nowy.stat.mecze = 10;
+    wszystko(s, 5);
+    przejrzyjKronike(s);
+    expect(s.kronika.ludzie[odszedl.id]!.gole).toBe(gole.get(odszedl.id));
+    expect(s.kronika.ludzie[nowy.id]).toBeUndefined();
+  });
+
+  it('za sezon bez porażki chwali się tylko tego, kto prowadził klub od początku', () => {
+    for (const [tydzien, ma] of [[0, true], [15, false]] as const) {
+      const s = testowaGra('niepokonani');
+      const id = s.klubGracza;
+      for (const m of s.sezon.mecze) if (m.dom === id || m.gosc === id) m.wynik = [1, 1];
+      s.transakcje[0]!.tydzien = tydzien;
+      osiagnieciaSezonu(s, false);
+      expect(s.osiagniecia.some((o) => o.id === 'niepokonani')).toBe(ma);
+    }
+  });
+
+  it('korona strzelców nie należy się za gole z innej ligi', () => {
+    const s = testowaGra('korona');
+    wszystko(s, 10);
+    const z = kadra(s, klub(s, 1)).find((x) => x.pozycja === 'NA')!;
+    z.stat.gole = 99;
+    for (const p of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
+      const [krol] = strzelcy(s, p, 1);
+      expect(krol!.gole).toBeLessThan(40);
+      expect(klub(s, krol!.klub).poziom).toBe(p);
     }
   });
 });

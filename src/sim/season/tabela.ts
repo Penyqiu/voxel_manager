@@ -80,11 +80,12 @@ export function miejscaPoKolejkach(s: StanGry, id: number): { kolejka: number; m
   }));
 }
 
+/** Liczy się z meczów tej ligi, więc gole przywiezione z innej nie dają korony. Klub to ten, dla którego strzelił ostatnio. */
 export function strzelcy(s: StanGry, poziom: Poziom, ile = 10, kraj?: Kraj): { zawodnik: number; klub: number; gole: number }[] {
-  const w: { zawodnik: number; klub: number; gole: number }[] = [];
-  for (const k of klubyLigi(s, poziom, kraj)) for (const id of k.kadra) {
-    const gole = s.zawodnicy[id]!.stat.gole;
-    if (gole > 0) w.push({ zawodnik: id, klub: k.id, gole });
+  const w = new Map<number, { zawodnik: number; klub: number; gole: number }>();
+  for (const m of s.sezon.mecze) if (zLigi(m, poziom, kraj)) for (const g of m.gole) {
+    const x = w.get(g.zawodnik) ?? { zawodnik: g.zawodnik, klub: 0, gole: 0 };
+    w.set(g.zawodnik, { ...x, klub: g.druzyna ? m.gosc : m.dom, gole: x.gole + 1 });
   }
-  return w.sort((a, b) => b.gole - a.gole || a.zawodnik - b.zawodnik).slice(0, ile);
+  return [...w.values()].filter((x) => s.zawodnicy[x.zawodnik]).sort((a, b) => b.gole - a.gole || a.zawodnik - b.zawodnik).slice(0, ile);
 }

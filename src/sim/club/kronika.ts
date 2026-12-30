@@ -3,8 +3,8 @@ import { KALENDARZ, NAWIAZANIA, WIESCI } from '../../content/nawiazania.ts';
 import { TYGODNI } from '../../config/ligi.ts';
 import { NEMEZIS } from '../../config/sezon.ts';
 import { nazwaZawodnika } from '../model/zawodnik.ts';
-import type { Kronika, Mecz, RekordMeczu, StanGry } from '../model/typy.ts';
-import { klub, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, wiadomosc } from '../stan.ts';
+import type { Kronika, Mecz, RekordMeczu, StanGry, Zawodnik } from '../model/typy.ts';
+import { klub, mojKlub, pelnaNazwa, tydzienBezwzgledny, wiadomosc } from '../stan.ts';
 
 export const pustaKronika = (): Kronika => ({ zwyciestwo: null, porazka: null, widownia: null, seria: 0, najSeria: 0, slowa: 0, ludzie: {} });
 
@@ -24,16 +24,16 @@ export function wpiszMecz(s: StanGry, m: Mecz): void {
   if (ja === 0 && m.widzow > (kr.widownia?.liczba ?? 0)) kr.widownia = wpis(m.widzow);
 }
 
-/** Dolicza sezon do dorobku zawodników. Wołane, zanim statystyki sezonu znikną. */
-export function dopiszSezon(s: StanGry): void {
+/** Dorobek rośnie po każdym meczu ligowym, więc nie wlicza goli dla innych klubów ani nie gubi tych, którzy odejdą w trakcie sezonu. */
+export function dopiszWystep(s: StanGry, z: Zawodnik, gole: number): void {
+  const w = (s.kronika.ludzie[z.id] ??= { nazwa: nazwaZawodnika(z), klub: pelnaNazwa(mojKlub(s)), mecze: 0, gole: 0 });
+  w.mecze++;
+  w.gole += gole;
+}
+
+/** Raz na sezon kronika zapomina przeciętnych, którzy odeszli. */
+export function przejrzyjKronike(s: StanGry): void {
   const l = s.kronika.ludzie;
-  const k = pelnaNazwa(mojKlub(s));
-  for (const z of mojaKadra(s)) {
-    if (!z.stat.mecze) continue;
-    const w = (l[z.id] ??= { nazwa: nazwaZawodnika(z), klub: k, mecze: 0, gole: 0 });
-    w.mecze += z.stat.mecze;
-    w.gole += z.stat.gole;
-  }
   // Zostają obecni zawodnicy i najwięksi z dawnych lat.
   const ids = Object.keys(l).map(Number);
   const legendy = new Set([...ids.sort((a, b) => l[b]!.mecze - l[a]!.mecze).slice(0, 12), ...[...ids].sort((a, b) => l[b]!.gole - l[a]!.gole).slice(0, 12), ...mojKlub(s).kadra]);
@@ -84,7 +84,9 @@ export function sprawdzOsiagniecia(s: StanGry): void {
 export function osiagnieciaSezonu(s: StanGry, awans: boolean): void {
   const k = mojKlub(s);
   const moje = s.sezon.mecze.filter((m) => m.wynik && (m.dom === k.id || m.gosc === k.id));
-  if (moje.length && moje.every((m) => (m.dom === k.id ? m.wynik![0] >= m.wynik![1] : m.wynik![1] >= m.wynik![0]))) przyznaj(s, 'niepokonani');
+  // Kto przyszedł w trakcie sezonu, ten nie zbiera pochwał za mecze poprzednika.
+  const odPoczatku = !s.transakcje.length || s.transakcje[0]!.rok < s.sezon.rok || s.transakcje[0]!.tydzien === 0;
+  if (odPoczatku && moje.length && moje.every((m) => (m.dom === k.id ? m.wynik![0] >= m.wynik![1] : m.wynik![1] >= m.wynik![0]))) przyznaj(s, 'niepokonani');
   if (!awans) return;
   const nasi = k.taktyka.sklad.filter((id) => s.zawodnicy[id]?.wychowanek).length;
   if (nasi >= 5) przyznaj(s, 'piecioro');

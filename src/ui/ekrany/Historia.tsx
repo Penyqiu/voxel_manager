@@ -46,7 +46,7 @@ function Kronika({ s }: { s: StanGry }) {
         {rekord('Rekord widowni', kr.widownia, (r) => `${liczba(r.liczba)} widzów, ${r.rywal}`)}
         <tr><th scope="row">Bez porażki</th><td>najdłużej {kr.najSeria}, teraz {kr.seria}</td></tr>
       </tbody></table>
-      {ludzie.length ? <div className="siatka dwie">{lista('Najwięcej meczów', 'mecze')}{lista('Najwięcej goli', 'gole')}</div> : <p className="cichy">Legendy klubu pojawią się po pierwszym sezonie.</p>}
+      {ludzie.length ? <div className="siatka dwie">{lista('Najwięcej meczów', 'mecze')}{lista('Najwięcej goli', 'gole')}</div> : <p className="cichy">Legendy klubu pojawią się po pierwszym meczu ligowym.</p>}
     </Panel>
   );
 }

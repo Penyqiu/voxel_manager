@@ -724,6 +724,10 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Zgoda na sprzedaż w zdarzeniu jest zablokowana, gdy zawodnik nie może odejść (14 ludzi albo jedyny bramkarz) | klub dostawał pieniądze, a zawodnik zostawał |
 | Sprawa zawodnika znika, gdy odejdzie z klubu przed decyzją | dało się sprzedać kogoś dwa razy |
 | Nowy junior zawsze dostaje miejsce, a odpada najmniej zdolny z dotychczasowych. Skaut mówi, gdy kogoś znalazł, ale kadra jest pełna | opłacone odkrycie przepadało, a gra pisała co innego |
+| Kronika klubu dopisuje mecze i gole po każdym meczu ligowym, a nie na koniec sezonu. Zapis w wersji 16 dolicza trwający sezon po staremu | liczyła gole strzelone dla innych klubów i gubiła tych, którzy odeszli w trakcie sezonu |
+| Król strzelców liczy się z meczów danej ligi, a klub przy nazwisku to ten, dla którego strzelił ostatnio | po transferze wygrywał golami z innej ligi |
+| „Niepokonani” należą się tylko trenerowi, który prowadził klub od początku sezonu | wystarczyło przyjść zimą do klubu bez porażki |
+| Zwolnienie zawodnika podaje kwotę odprawy i stan kasy po wypłacie | okno mówiło tylko „ćwierć pensji za sezon” |
 
 ## 18. Po wersji 1.0
 
