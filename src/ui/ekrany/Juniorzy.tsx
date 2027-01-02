@@ -1,3 +1,4 @@
+import { CoJesli } from '../coJesli.tsx';
 import { useState } from 'react';
 import { JUNIORZY } from '../../config/zawodnicy.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
@@ -42,7 +43,7 @@ export function Juniorzy({ s }: { s: StanGry }) {
           ))}</tbody>
         </table>
       ) : <p>Na razie nikt tu nie trenuje. Latem zgłoszą się nowi chłopcy ze wsi.</p>}
-      {doSprzedania && <Potwierdz tytul="Sprzedać juniora?" tak="Sprzedaj" tekst={<p>{nazwaZawodnika(doSprzedania)} przejdzie do klubu {pelnaNazwa(kupiecJuniora(s, doSprzedania))}. Na konto wpłynie {zl(cenaJuniora(s, doSprzedania))}. Tego nie da się cofnąć.</p>} naNie={() => setSprzedaz(null)}
+      {doSprzedania && <Potwierdz tytul="Sprzedać juniora?" tak="Sprzedaj" tekst={<><p>{nazwaZawodnika(doSprzedania)} przejdzie do klubu {pelnaNazwa(kupiecJuniora(s, doSprzedania))}. Na konto wpłynie {zl(cenaJuniora(s, doSprzedania))}. Tego nie da się cofnąć.</p><CoJesli s={s} teraz={cenaJuniora(s, doSprzedania)} /></>} naNie={() => setSprzedaz(null)}
         naTak={() => { setSprzedaz(null); zrob({ typ: 'sprzedajJuniora', junior: doSprzedania.id }); }} />}
     </Panel>
     <Rezerwy s={s} />

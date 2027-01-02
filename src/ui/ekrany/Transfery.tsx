@@ -1,3 +1,4 @@
+import { coJesli, kosztWypozyczenia } from '../../sim/club/coJesli.ts';
 import { CoJesli } from '../coJesli.tsx';
 import { useState } from 'react';
 import { KADRA } from '../../config/zawodnicy.ts';
@@ -104,6 +105,7 @@ function Oferta({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: () => voi
             const w = zrob({ typ: 'zlozOferte', oferta: { zawodnik: z.id, kwota, zaplata, sezony, obietnica } });
             if (w.odpowiedz?.zgoda) { powiedz(`${nazwaZawodnika(z)} dołącza do klubu.`); zamknij(); } else if (w.odpowiedz) setOdp(w.odpowiedz);
           }}>Wyślij ofertę: {zl(koszt)}</Przycisk>
+          {!wolny && !powodBezWypozyczenia(s, z) && <p className="cichy">Prognoza na koniec sezonu po wypożyczeniu: {zl(coJesli(s, { teraz: -kosztWypozyczenia(s, z) }).po)}</p>}
           {!wolny && <Przycisk powod={powodBezWypozyczenia(s, z)} onClick={() => { if (!zrob({ typ: 'wypozycz', zawodnik: z.id }).blad) { powiedz(`${nazwaZawodnika(z)} gra u nas ${powrotZWypozyczenia(s) % 26 ? 'do zimy' : 'do końca sezonu'}.`); zamknij(); } }}>Wypożycz {powrotZWypozyczenia(s) % 26 ? 'do zimy' : 'do końca sezonu'}: {zl(oplataWypozyczenia(s, z))}{zawodowa && ' i jego pensja'}</Przycisk>}
           {!wolny && s.wiedza[z.id] === 2 && <small>Znamy go dobrze: klub oddałby go za około {zl(cenaKlubu(s, z))}.</small>}
         </div>

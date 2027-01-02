@@ -1,8 +1,10 @@
 import { ROZBUDOWY } from '../../config/klub.ts';
 import { KLUBOW_W_LIDZE, TYGODNI } from '../../config/ligi.ts';
-import type { StanGry } from '../model/typy.ts';
-import { kolejkaTygodnia, mojKlub } from '../stan.ts';
+import type { StanGry, Zawodnik } from '../model/typy.ts';
+import { jestZawodowa } from '../model/generator.ts';
+import { kolejkaTygodnia, mojKlub, tydzienBezwzgledny } from '../stan.ts';
 import { prognoza, type Prognoza } from './prognoza.ts';
+import { oplataWypozyczenia, powrotZWypozyczenia } from './wypozyczenia.ts';
 
 /** Zmiana w kasie przed podjęciem decyzji: kwota od razu i pensja za cały sezon. Wydatki są ujemne. */
 export interface Zmiana { teraz?: number; rocznie?: number }
@@ -12,6 +14,12 @@ export function coJesli(s: StanGry, { teraz = 0, rocznie = 0 }: Zmiana): { przed
   const przed = prognoza(s, mojKlub(s)).saldo;
   return { przed, po: przed + Math.round(teraz + (rocznie * (TYGODNI - s.sezon.tydzien)) / TYGODNI) };
 }
+
+/** Wypożyczenie: opłata i pensja tylko do dnia powrotu. */
+export const kosztWypozyczenia = (s: StanGry, z: Zawodnik): number => {
+  const pensja = jestZawodowa(mojKlub(s).poziom) ? z.kontrakt.pensja : 0;
+  return oplataWypozyczenia(s, z) + (pensja * (powrotZWypozyczenia(s) - tydzienBezwzgledny(s))) / TYGODNI;
+};
 
 const zTrybun = (p: Prognoza): number => p.pozycje.filter((x) => /^(Bilety|Czynsz)/.test(x.opis)).reduce((a, x) => a + x.kwota, 0);
 

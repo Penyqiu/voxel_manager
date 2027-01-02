@@ -1,3 +1,4 @@
+import { coJesli } from '../sim/club/coJesli.ts';
 import { tutejsze } from '../sim/club/miejscowe.ts';
 import { lazy, Suspense } from 'react';
 import { GADZETY } from '../config/okolica.ts';
@@ -46,7 +47,7 @@ export function Szatnia({ s }: { s: StanGry }) {
         const mam = moje.find((x) => x.co === g);
         return (
           <li key={g} className={mam ? 'zatrudniony' : ''}>
-            <div><strong>{o.nazwa}{mam?.zepsuty && <span className="znacznik uwaga"> zepsuty</span>}</strong><span>{o.opis}</span><small>{o.skutek}</small></div>
+            <div><strong>{o.nazwa}{mam?.zepsuty && <span className="znacznik uwaga"> zepsuty</span>}</strong><span>{o.opis}</span><small>{o.skutek}{!mam && !powodBezZakupu(s, g) && ` Prognoza na koniec sezonu po zakupie: ${zl(coJesli(s, { teraz: -kosztGadzetu(s, g) }).po)}`}</small></div>
             {!mam ? <Przycisk powod={powodBezZakupu(s, g)} onClick={() => { if (!zrob({ typ: 'kupGadzet', gadzet: g }).blad) powiedz(`${o.nazwa}: już w szatni.`); }}>Kup za {zl(kosztGadzetu(s, g))}</Przycisk>
               : mam.zepsuty ? <Przycisk powod={powodBezNaprawy(s, g)} onClick={() => zrob({ typ: 'naprawGadzet', gadzet: g })}>Napraw za {zl(kosztNaprawy(s, g))}</Przycisk> : <b className="mam">Działa</b>}
           </li>

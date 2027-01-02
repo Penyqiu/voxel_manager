@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { oplataWypozyczenia } from '../../src/sim/club/wypozyczenia.ts';
 import { pensjaRoli } from '../../src/sim/club/otoczenie.ts';
 import { zastosujAkcje } from '../../src/state/akcje.ts';
 import { rozsadny, testowaGra } from '../../scripts/automat.ts';
 import { FINANSE } from '../../src/config/klub.ts';
 import { LIGI } from '../../src/config/ligi.ts';
-import { coJesli, coJesliBudowa } from '../../src/sim/club/coJesli.ts';
+import { coJesli, coJesliBudowa, kosztWypozyczenia } from '../../src/sim/club/coJesli.ts';
 import { prognoza, szansaWygranej } from '../../src/sim/club/prognoza.ts';
 import { zacznijEurope } from '../../src/sim/season/europa.ts';
 import { meczeRundy, nowyPuchar } from '../../src/sim/season/puchar.ts';
@@ -89,6 +90,17 @@ describe('co, jeśli', () => {
     const s = testowaGra('co-jesli');
     const { przed, po } = coJesli(s, { teraz: -100, rocznie: -2600 });
     expect(po).toBe(przed - 100 - 100 * (26 - s.sezon.tydzien));
+  });
+
+  it('wypożyczenie kosztuje opłatę i pensję tylko do dnia powrotu', () => {
+    const s = testowaGra('co-jesli-wypozyczenie');
+    const z = s.zawodnicy[s.lista[0]!]!;
+    z.kontrakt.pensja = 26_000;
+    expect(kosztWypozyczenia(s, z)).toBe(oplataWypozyczenia(s, z));
+    mojKlub(s).poziom = 2;
+    const pensja = kosztWypozyczenia(s, z) - oplataWypozyczenia(s, z);
+    expect(pensja).toBeGreaterThan(0);
+    expect(pensja).toBeLessThan(26_000);
   });
 
   it('zapowiedź zgadza się z prognozą po podpisaniu i po budowie', () => {

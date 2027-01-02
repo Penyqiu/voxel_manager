@@ -18,9 +18,9 @@ import { rozegrajTydzien } from '../../src/sim/season/tydzien.ts';
 import { klub, ksieguj, mojKlub, wiadomosc } from '../../src/sim/stan.ts';
 import { zastosujAkcje } from '../../src/state/akcje.ts';
 
-const oferta = (kraj: Kraj | undefined, id: number): OfertaPoSezonie => ({ klub: id, ...(kraj && { kraj }), nazwa: 'X', poziom: 8, sila: 1, miejsce: 1, mnoznik: 1.4 });
+const oferta = (s: StanGry, kraj: Kraj | undefined, id: number): OfertaPoSezonie => ({ klub: id, ...(kraj && { kraj }), nazwa: 'X', poziom: kraj ? POZIOM_KRAJU[kraj] : klub(s, id).poziom, sila: 1, miejsce: 1, mnoznik: 1.4 });
 function przejdz(s: StanGry, kraj: Kraj | undefined, id: number): void {
-  s.ekrany = [{ typ: 'propozycje', rok: s.sezon.rok, klub: '', poziom: 8, oferty: [oferta(kraj, id)] }];
+  s.ekrany = [{ typ: 'propozycje', rok: s.sezon.rok, klub: '', poziom: 8, oferty: [oferta(s, kraj, id)] }];
   expect(zastosujAkcje(s, { typ: 'przyjmijPropozycje', nr: 0 }).blad).toBeNull();
 }
 function sezon(s: StanGry): void {
@@ -164,7 +164,7 @@ describe('propozycje po sezonie', () => {
   });
   it('odmowa niczego nie zmienia poza zamknięciem ekranu, a zły numer jest odrzucany', () => {
     const s = testowaGra('odmowa');
-    s.ekrany = [{ typ: 'propozycje', rok: 1998, klub: '', poziom: 8, oferty: [oferta(undefined, 70)] }];
+    s.ekrany = [{ typ: 'propozycje', rok: 1998, klub: '', poziom: 8, oferty: [oferta(s, undefined, 70)] }];
     zdrowy(s);
     expect(zastosujAkcje(s, { typ: 'przyjmijPropozycje', nr: 3 }).blad).toMatch(/Nie ma/);
     const przed = { ...structuredClone(s), ekrany: [] };

@@ -139,8 +139,8 @@ describe('język i miejscowe życie', () => {
     const s = zaGranica('opisy', 'szkocja');
     expect(new Set(ZDARZENIA_ZAGRANICZNE.map((x) => x.id)).size).toBe(ZDARZENIA_ZAGRANICZNE.length);
     for (const k of KRAJE_ID) {
-      expect(ZDARZENIA_ZAGRANICZNE.filter((x) => x.warunek?.kraj === k).length, k).toBe(7);
-      expect(new Set([...KRAJE[k].naglowki, ...NOWE_NAGLOWKI[k]]).size, k).toBe(8);
+      expect(ZDARZENIA_ZAGRANICZNE.filter((x) => x.warunek?.kraj === k).length, k).toBe(10);
+      expect(new Set([...KRAJE[k].naglowki, ...NOWE_NAGLOWKI[k]]).size, k).toBe(10);
     }
     for (const id of TYLKO_W_KRAJU) expect(definicja(id), id).toBeDefined();
     // Z pustego portfela nic nie ubywa, więc opis byłby pusty.
@@ -185,10 +185,10 @@ describe('nawiązania dla każdego kraju', () => {
     for (const k of KRAJE_ID) {
       const s = zaGranica(`smaczki-${k}`, k);
       nowiSponsorzy(s);
-      expect(new Set(SMACZKI[k].firmy).size, k).toBe(6);
+      expect(new Set(SMACZKI[k].firmy).size, k).toBe(10);
       for (const o of s.ofertySponsorow) expect(SMACZKI[k].firmy, k).toContain(o.firma);
       expect(trescProsby(s, 'swiniobicie').tytul).toBe(SMACZKI[k].zamiastSwiniobicia.tytul);
-      expect(WIESCI_KRAJOW.filter((w) => w.kraj === k).length, k).toBeGreaterThanOrEqual(4);
+      expect(WIESCI_KRAJOW.filter((w) => w.kraj === k).length, k).toBeGreaterThanOrEqual(7);
       for (const w of WIESCI_KRAJOW.filter((x) => x.kraj === k)) {
         expect(w.tydzien).toBeLessThan(TYGODNI);
         s.sezon.rok = w.rok; s.sezon.tydzien = w.tydzien; s.wiadomosci = [];
