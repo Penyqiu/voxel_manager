@@ -2,6 +2,7 @@ import { LIGI } from '../../config/ligi.ts';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { REZERWY as R } from '../../config/zarzad.ts';
 import { LIGA_REZERW } from '../../content/zarzad.ts';
+import { KRAJE } from '../../content/zagranica.ts';
 import { ogranicz } from '../liczby.ts';
 import { los, losInt, losNormalny, nowyRng, skrot, szansa, wybierz, type Rng } from '../rng/rng.ts';
 import { nazwaZawodnika, nowyZawodnik, pensjaRynkowa, silaZawodnika } from '../model/zawodnik.ts';
@@ -12,7 +13,12 @@ import { zmienNastroj } from './otoczenie.ts';
 
 const pustaTabela = (): Rezerwy['tabela'] => Array.from({ length: R.druzyn }, () => [0, 0, 0, 0]);
 export const noweRezerwy = (): Rezerwy => ({ aktywne: false, kto: 'mlodzi', tabela: pustaTabela(), ostatni: null, objawienie: null });
-export const nazwaRezerw = (s: StanGry, nr: number): string => (nr ? LIGA_REZERW[nr - 1]! : `${mojKlub(s).nazwa} II`);
+export const nazwaRezerw = (s: StanGry, nr: number): string => {
+  const { nazwa, zagranica: kraj } = mojKlub(s);
+  if (!nr) return `${nazwa} II`;
+  // Za granicą z rezerwami grają rezerwy miejscowych klubów.
+  return kraj ? `${KRAJE[kraj].kluby.map((k) => k.split('|')[0]!).filter((k) => k !== nazwa)[nr - 1]} II` : LIGA_REZERW[nr - 1]!;
+};
 export const kosztRezerw = (s: StanGry): number => skalujKwote(R.koszt, mojKlub(s).poziom);
 
 /** Runda ligi rezerw w danej kolejce, od 1, albo 0. Czternaście rund: siedem jesienią i siedem wiosną. */
@@ -99,7 +105,7 @@ export function meczRezerw(s: StanGry, minuty: Map<number, number>): void {
   while (sily.length < 11) sily.push(miejscowi(s));
   const nasz = rozegrajRunde(s, runda, sily.reduce((a, x) => a + x, 0) / sily.length);
   const strzelajacy = [...nasi, ...juniorzy].filter((z) => z.pozycja !== 'BR');
-  t.ostatni = { ...nasz, strzelcy: Array.from({ length: nasz.wynik[0] }, () => (strzelajacy.length && szansa(r, 0.7) ? wybierz(r, strzelajacy).nazwisko : 'ktoś z gminy')) };
+  t.ostatni = { ...nasz, strzelcy: Array.from({ length: nasz.wynik[0] }, () => (strzelajacy.length && szansa(r, 0.7) ? wybierz(r, strzelajacy).nazwisko : 'ktoś z okolicy')) };
   for (const z of nasi) {
     minuty.set(z.id, Math.max(R.minuty, minuty.get(z.id) ?? 0));
     z.kondycja = ogranicz(z.kondycja + R.kondycja, 5, 100);

@@ -1,3 +1,4 @@
+import { poMiejscowemu } from '../club/miejscowe.ts';
 import { KONFERENCJA as K } from '../../config/zycie.ts';
 import { KLUBOW_W_LIDZE } from '../../config/ligi.ts';
 import { ECHO, PYTANIA_KONFERENCJI, REAKCJA_TRENERA, type OdpowiedzNaKonferencji, type PytanieKonferencji } from '../../content/konferencja.ts';
@@ -89,7 +90,7 @@ export function echoKonferencji(s: StanGry, m: Mecz): void {
   const jak = my > oni ? 'wygrana' : my < oni ? 'porazka' : 'remis';
   const skutki = K.po[slowa.ton][jak];
   for (const typ of ['kibice', 'zaufanie', 'morale'] as const) if (skutki[typ]) zastosuj(s, { typ, ile: skutki[typ] }, null, 'Gazeta');
-  const naglowek = ECHO[slowa.ton][jak][klucz]!.replace('{c}', slowa.tekst);
+  const naglowek = poMiejscowemu(mojKlub(s).zagranica, ECHO[slowa.ton][jak][klucz]!.replace('{c}', slowa.tekst));
   wiadomosc(s, `${gazetaKlubu(s)}: ${naglowek}`, jak === 'wygrana' ? 'dobra' : jak === 'porazka' && slowa.ton !== 'skromnie' ? 'zla' : 'info');
   if (s.raport?.meczId === m.id) s.raport.konferencja = { naglowek, ton: slowa.ton, ...(Object.keys(skutki).length > 0 && { skutki }) };
 }

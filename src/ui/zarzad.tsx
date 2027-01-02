@@ -1,3 +1,4 @@
+import { tutejsze } from '../sim/club/miejscowe.ts';
 import { PRZEPISY } from '../config/epoka.ts';
 import { LAWKA, ORGANIZACJA as O, PREZES, REZERWY } from '../config/zarzad.ts';
 import { KADRA } from '../config/zawodnicy.ts';
@@ -146,7 +147,7 @@ export function OrganizacjaMeczu({ s, m }: { s: StanGry; m: Mecz }) {
       {grupa('Bufet', 'catering', OPIS_CATERINGU, O.catering)}
       {grupa('Ochrona', 'ochrona', OPIS_OCHRONY, O.ochrona)}
       <div className="wybory plany" role="group" aria-label="Atrakcja">{ATRAKCJE.map((a) => (
-        <button type="button" key={a} aria-pressed={o.atrakcja === a} onClick={() => zrob({ typ: 'ustawOrganizacje', zmiana: { atrakcja: a } })}><strong>{OPIS_ATRAKCJI[a][0]}</strong><span>{OPIS_ATRAKCJI[a][1]} {a !== 'brak' && kwota(-kwotaOrganizacji(s, O.atrakcja[a].koszt))}</span></button>
+        <button type="button" key={a} aria-pressed={o.atrakcja === a} onClick={() => zrob({ typ: 'ustawOrganizacje', zmiana: { atrakcja: a } })}><strong>{OPIS_ATRAKCJI[a][0]}</strong><span>{tutejsze(mojKlub(s).zagranica, OPIS_ATRAKCJI[a][1])} {a !== 'brak' && kwota(-kwotaOrganizacji(s, O.atrakcja[a].koszt))}</span></button>
       ))}</div>
       {burda > 0 && <p className="rada uwaga"><b>Ryzyko burdy: {procent(burda)}.</b> Grozi grzywna {zl(kwotaOrganizacji(s, O.burda.grzywna))} i gniew kibiców.</p>}
       {o.atrakcja !== 'brak' && swiezosc(s) < 1 && <p className="rada">To samo było na ostatnim meczu, więc zadziała słabiej.</p>}
@@ -184,7 +185,7 @@ export function AnalizaPorazki({ s }: { s: StanGry }) {
   return (
     <Panel tytul="Co poprawiamy w tym tygodniu?" klasa={`analiza ${a ? '' : 'czeka'}`}>
       {a ? (
-        <p className={`rada ${a.trafnosc ? '' : 'uwaga'}`}><b>{OPIS_DIAGNOZY[a.wybor].nazwa}. </b>{WYNIK_DIAGNOZY[a.trafnosc]} {OPIS_DIAGNOZY[a.wybor].trening} Siła w następnym meczu {silaAnalizy(s) > 0 ? '+' : '−'}{String(Math.abs(silaAnalizy(s))).replace('.', ',')}.</p>
+        <p className={`rada ${a.trafnosc ? '' : 'uwaga'}`}><b>{OPIS_DIAGNOZY[a.wybor].nazwa}. </b>{WYNIK_DIAGNOZY[a.trafnosc]} {tutejsze(mojKlub(s).zagranica, OPIS_DIAGNOZY[a.wybor].trening)} Siła w następnym meczu {silaAnalizy(s) > 0 ? '+' : '−'}{String(Math.abs(silaAnalizy(s))).replace('.', ',')}.</p>
       ) : <>
         <p className="od"><Znak musi={false} /> Wskaż przed następnym meczem</p>
         <p className="cichy">Wskaż jedną przyczynę porażki. Trafna pomoże w następnym meczu, chybiona trochę zaszkodzi. Możesz też nic nie zmieniać.{s.sezon.rok >= PRZEPISY.analiza.od && ' Program do analizy wzmacnia oba skutki.'}</p>

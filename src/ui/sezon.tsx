@@ -1,3 +1,4 @@
+import { tutejsze } from '../sim/club/miejscowe.ts';
 import { useState } from 'react';
 import { OBOZ } from '../config/sezon.ts';
 import { OPIS_MURAWY, OPIS_NACISKU, OPIS_OBOZU, OPIS_SEDZIEGO, OPIS_SPARINGU, OSTROSC_OPIS } from '../content/sezon.ts';
@@ -54,6 +55,7 @@ const znak = (x: number, j = ''): string => `${x > 0 ? '+' : x < 0 ? '−' : ''}
 export function ObozPrzygotowawczy({ s }: { s: StanGry }) {
   const zrob = useGra((g) => g.zrob);
   const [plan, setPlan] = useState<PlanObozu>({ miejsce: 'remiza', nacisk: 'pilka', sparing: 'rowny' });
+  const obozy = tutejsze(mojKlub(s).zagranica, OPIS_OBOZU);
   const pora = poraObozu(s.sezon.tydzien);
   const o = obozTejPory(s);
   const premia = silaObozu(s);
@@ -63,8 +65,8 @@ export function ObozPrzygotowawczy({ s }: { s: StanGry }) {
   }
   if (o) {
     return (
-      <Panel tytul={`Obóz: ${OPIS_OBOZU[o.miejsce].nazwa}`}>
-        {o.byl ? <><ul className="relacja-obozu">{o.relacja.map((t) => <li key={t}>{t}</li>)}</ul><p className="cichy">Przez {ile(o.zostalo, 'kolejkę', 'kolejki', 'kolejek')} gramy mocniej o {x1(o.sila)}{o.regeneracja > 0 && ` i odzyskujemy o ${x1(o.regeneracja)} więcej kondycji tygodniowo`}.</p></>
+      <Panel tytul={`Obóz: ${obozy[o.miejsce].nazwa}`}>
+        {o.byl ? <><ul className="relacja-obozu">{tutejsze(mojKlub(s).zagranica, o.relacja).map((t) => <li key={t}>{t}</li>)}</ul><p className="cichy">Przez {ile(o.zostalo, 'kolejkę', 'kolejki', 'kolejek')} gramy mocniej o {x1(o.sila)}{o.regeneracja > 0 && ` i odzyskujemy o ${x1(o.regeneracja)} więcej kondycji tygodniowo`}.</p></>
           : <p>Autobus zapakowany. Drużyna wyjeżdża, gdy ruszysz tydzień. {OPIS_NACISKU[o.nacisk].nazwa}, sparing: {OPIS_SPARINGU[o.sparing].nazwa.toLowerCase()}.</p>}
       </Panel>
     );
@@ -76,7 +78,7 @@ export function ObozPrzygotowawczy({ s }: { s: StanGry }) {
       <h3>Dokąd</h3>
       <div className="wybory plany" role="group" aria-label="Miejsce obozu">{MIEJSCA_OBOZU.map((m) => {
         const brak = powodBezObozu(s, m);
-        return <button type="button" key={m} aria-pressed={plan.miejsce === m} onClick={() => setPlan({ ...plan, miejsce: m })}><strong>{OPIS_OBOZU[m].nazwa}</strong><span>{OPIS_OBOZU[m].opis}</span><small>{kosztObozu(s, m) ? zl(kosztObozu(s, m)) : 'za darmo'}{brak && `. ${brak}`}</small></button>;
+        return <button type="button" key={m} aria-pressed={plan.miejsce === m} onClick={() => setPlan({ ...plan, miejsce: m })}><strong>{obozy[m].nazwa}</strong><span>{obozy[m].opis}</span><small>{kosztObozu(s, m) ? zl(kosztObozu(s, m)) : 'za darmo'}{brak && `. ${brak}`}</small></button>;
       })}</div>
       <h3>Na co kładziemy nacisk</h3>
       <div className="wybory plany" role="group" aria-label="Nacisk treningu">{NACISKI_OBOZU.map((n) => <button type="button" key={n} aria-pressed={plan.nacisk === n} onClick={() => setPlan({ ...plan, nacisk: n })}><strong>{OPIS_NACISKU[n].nazwa}</strong><span>{OPIS_NACISKU[n].opis}</span></button>)}</div>

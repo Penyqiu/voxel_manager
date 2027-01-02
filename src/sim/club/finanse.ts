@@ -7,7 +7,6 @@ import { losZakres, nowyRng, skrot } from '../rng/rng.ts';
 import type { Klub, Mecz, Poziom, StanGry } from '../model/typy.ts';
 import { kadra, KLUBOW_W_POLSCE, ksieguj, kolejkaTygodnia, miesiac } from '../stan.ts';
 import { jestDerby } from '../season/derby.ts';
-import { miejsceKlubu } from '../season/tabela.ts';
 import { kosztSztabu, mnoznikKibicow, pensjaTrenera } from './otoczenie.ts';
 import { kosztPrzejazdu } from './podroz.ts';
 import { frekwencjaAtrakcji } from './organizacja.ts';
@@ -133,33 +132,6 @@ export function przebiegKasy(s: StanGry): { tydzien: number; saldo: number }[] {
   const saldo = s.kluby[s.klubGracza - 1]!.saldo;
   const start = Math.min(s.sezon.tydzien, ...tego.map((t) => t.tydzien));
   return Array.from({ length: s.sezon.tydzien - start + 1 }, (_, i) => ({ tydzien: start + i, saldo: saldo - suma(start + i) }));
-}
-
-/** Prognoza salda na koniec sezonu przy obecnych cenach, miejscu i przeciętnej liczbie wygranych. */
-export function prognoza(s: StanGry, k: Klub): { saldo: number; pozycje: { opis: string; kwota: number }[] } {
-  const l = LIGI[k.poziom];
-  const moje = s.sezon.mecze.filter((m) => m.dom === k.id || m.gosc === k.id);
-  const zostalo = moje.filter((m) => !m.wynik);
-  const domowe = zostalo.filter((m) => m.dom === k.id).length;
-  const rozegrane = moje.length - zostalo.length;
-  const wygrane = moje.filter((m) => m.wynik && (m.dom === k.id ? m.wynik[0] > m.wynik[1] : m.wynik[1] > m.wynik[0])).length;
-  const szansa = (wygrane + 2) / (rozegrane + 5);
-  const widzow = frekwencja(k, { miejsce: rozegrane > 2 ? miejsceKlubu(s, k.id) : 5.5, miejsceRywala: 5, pogoda: 'chmury', mnoznik: mnoznikKibicow(s) });
-  const czesc = (TYGODNI - s.sezon.tydzien) / TYGODNI;
-  const splata = s.pozyczka?.splataW === s.sezon.rok ? s.pozyczka.kwota : 0;
-  const pozycje = [
-    { opis: `Bilety i kiełbaski (mecze u siebie: ${domowe}, widzów około ${widzow})`, kwota: domowe * widzow * (k.cenaBiletu + l.kielbaski * udzialWKielbaskach(s)) },
-    { opis: 'Sponsor, dotacja i telewizja', kwota: (rocznaRata(s) + l.dotacja + l.telewizja) * czesc },
-    { opis: 'Premie od sponsora za wygrane', kwota: Math.round(szansa * zostalo.length) * premiaZaWygrana(s) },
-    { opis: 'Sędziowie i wyjazdy', kwota: -(domowe * l.sedziowie + (zostalo.length - domowe) * l.wyjazd * kosztPrzejazdu(s)) },
-    { opis: 'Utrzymanie boiska, sprzęt i leczenie', kwota: -(l.utrzymanie + l.sprzet) * czesc },
-    { opis: `Premie za około ${Math.round(szansa * zostalo.length)} wygranych`, kwota: -Math.round(szansa * zostalo.length) * l.premia * FINANSE.premiowanych },
-    { opis: 'Pensje zawodników', kwota: -funduszPlac(s, k) * czesc },
-    { opis: 'Pensja trenera i sztab', kwota: -(pensjaTrenera(s) + kosztSztabu(s)) * czesc },
-    { opis: 'Czynsz za wynajęty stadion', kwota: naWynajetym(k) ? -(l.przychod * FINANSE.czynsz * domowe) / 9 : 0 },
-    { opis: 'Spłata pożyczki', kwota: -splata * czesc },
-  ].map((p) => ({ ...p, kwota: Math.round(p.kwota) })).filter((p) => p.kwota !== 0);
-  return { saldo: k.saldo + pozycje.reduce((a, p) => a + p.kwota, 0), pozycje };
 }
 
 export const sponsorZaMiejsce = (miejsce: number): number =>

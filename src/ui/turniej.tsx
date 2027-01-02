@@ -1,8 +1,10 @@
+import { tutejsze } from '../sim/club/miejscowe.ts';
 import { useState } from 'react';
 import { NAZWA_TURNIEJU, REMIZA, WYSTEP } from '../content/turnieje.ts';
 import { TURNIEJ } from '../config/epoka.ts';
 import type { StanGry } from '../sim/model/typy.ts';
 import { faworyci, turniejRoku } from '../sim/season/turniej.ts';
+import { mojKlub } from '../sim/stan.ts';
 import { useGra } from '../state/gra.ts';
 
 /** Kupon szatni przed wielkim turniejem: trzy pytania, jedna próba. */
@@ -14,7 +16,7 @@ export function KuponTurnieju({ s }: { s: StanGry }) {
   const pytania: [string, readonly string[], string][] = [
     ['Kto zostanie mistrzem?', faworyci(t), ''],
     ['Kto z szatni obstawi turniej najlepiej?', s.turniej!.szatnia.typerzy, 'Starsi widzieli więcej turniejów, ale piłka bywa złośliwa.'],
-    kto ? [`Jak wypadnie ${kto.imie} ${kto.nazwisko}?`, WYSTEP.map((x) => x.typ), 'Napastnik częściej strzela, a bramkarz częściej siedzi.'] : ['Ilu ludzi obejrzy finał w remizie?', REMIZA.map((x) => x.typ), 'Im lepszy nastrój kibiców, tym ciaśniej.'],
+    kto ? [`Jak wypadnie ${kto.imie} ${kto.nazwisko}?`, WYSTEP.map((x) => x.typ), 'Napastnik częściej strzela, a bramkarz częściej siedzi.'] : [tutejsze(mojKlub(s).zagranica, 'Ilu ludzi obejrzy finał w remizie?'), REMIZA.map((x) => x.typ), 'Im lepszy nastrój kibiców, tym ciaśniej.'],
   ];
   return (
     <section className="panel zdarzenie kupon" aria-label="Kupon turnieju">

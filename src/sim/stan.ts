@@ -3,6 +3,7 @@ import { RELACJE } from '../config/zawodnicy.ts';
 import { TYGODNI, ZIMA, LATO, JESIEN, WIOSNA } from '../config/ligi.ts';
 import { LIGI } from '../config/ligi.ts';
 import { KRAJE } from '../content/zagranica.ts';
+import { poMiejscowemu } from './club/miejscowe.ts';
 import type { Kraj, Europa, KategoriaTransakcji, Klub, Poziom, StanGry, Wiadomosc, Zawodnik } from './model/typy.ts';
 
 /** Kluby o wyższych numerach grają w lidze zagranicznej, w której pracuje gracz. */
@@ -46,11 +47,11 @@ export function ksieguj(s: StanGry, k: Klub, kwota: number, kategoria: Kategoria
   const x = Math.round(kwota);
   if (x === 0) return;
   k.saldo += x;
-  if (k.id === s.klubGracza) s.transakcje.push({ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: x, kategoria, opis });
+  if (k.id === s.klubGracza) s.transakcje.push({ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: x, kategoria, opis: poMiejscowemu(k.zagranica, opis) });
 }
 
 export function wiadomosc(s: StanGry, tekst: string, typ: Wiadomosc['typ'] = 'info'): void {
-  s.wiadomosci.unshift({ rok: s.sezon.rok, tydzien: s.sezon.tydzien, typ, tekst });
+  s.wiadomosci.unshift({ rok: s.sezon.rok, tydzien: s.sezon.tydzien, typ, tekst: poMiejscowemu(s.kluby[s.klubGracza - 1]?.zagranica, tekst) });
   if (s.wiadomosci.length > 60) s.wiadomosci.length = 60;
 }
 

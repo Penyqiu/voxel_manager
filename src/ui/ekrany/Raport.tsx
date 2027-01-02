@@ -1,3 +1,4 @@
+import { tutejsze } from '../../sim/club/miejscowe.ts';
 import { PUCHARY_EUROPY } from '../../content/kariera.ts';
 import { gazetaKlubu } from '../../sim/club/jezyk.ts';
 import { pytanie, skutkiOdpowiedzi } from '../../sim/events/gazeta.ts';
@@ -7,7 +8,7 @@ import { OPIS_MURAWY, OPIS_SEDZIEGO } from '../../content/sezon.ts';
 import { useGra } from '../../state/gra.ts';
 import type { StanGry, StatyDruzyny } from '../../sim/model/typy.ts';
 import { nazwaPucharu } from '../../sim/season/puchar.ts';
-import { klub, pelnaNazwa } from '../../sim/stan.ts';
+import { mojKlub, klub, pelnaNazwa } from '../../sim/stan.ts';
 import { liczba, x1, zlZnak } from '../format.ts';
 import { Herb } from '../herb.tsx';
 import { Konfetti } from '../konfetti.tsx';
@@ -37,7 +38,7 @@ export function Porownanie({ staty: [a, b] }: { staty: readonly [StatyDruzyny, S
 /** Jedno pytanie po meczu. Można je pominąć: przepada z następnym tygodniem. */
 function Gazeta({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
-  const p = s.gazeta ? pytanie(s.gazeta) : undefined;
+  const p = tutejsze(mojKlub(s).zagranica, s.gazeta ? pytanie(s.gazeta) : undefined);
   const echo = s.raport?.konferencja;
   const wspomnienie = echo && <p className="echo-prasy"><b>Po konferencji: </b>{echo.naglowek}{echo.skutki && <Skutki lista={znaczkiSkutkow(s, (['kibice', 'zaufanie', 'morale'] as const).flatMap((typ) => (echo.skutki![typ] ? [{ typ, ile: echo.skutki![typ] }] : [])))} />}</p>;
   if (!p) return echo ? <section className="panel gazeta" aria-label="Gazeta po meczu"><header><h2>{gazetaKlubu(s)}</h2></header>{wspomnienie}</section> : null;

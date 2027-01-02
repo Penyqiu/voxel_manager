@@ -295,9 +295,17 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Kariery po 40 sezonów: 6 karier bez błędów, około 45 s każda. Ceny z ekranów zgadzają się z tym, co schodzi z konta (14 rodzajów operacji, w tym transfery, sztab, obóz, budowa, wypożyczenie i pożyczka).
 - Puchary i hala: w 84 sezonach drabinki miały właściwą liczbę par, nikt się nie powtarzał i każdy puchar kończył się zwycięzcą.
 - Uraz z meczu europejskiego zabiera też ligę w tym samym tygodniu, więc trwa o jeden mecz dłużej niż zapowiedziana liczba tygodni. Masażysta skraca przerwy. Oba przypadki są zamierzone.
-- Prognoza salda jest ostrożna: nie liczy pucharów, Europy, nagród za miejsce ani transferów, więc sezon zwykle kończy się lepiej, niż zapowiada.
 - Teksty zdarzeń, także napisy na przyciskach wyborów, przepuszczaj przez `wypelnij`, bo bywają w nich `{z}` i `{z2}`.
 - Liczbę z rzeczownikiem pisz przez `ile` z `src/sim/liczby.ts`.
+
+### Prognoza finansów i miejscowe realia
+
+- Prognoza stoi w `src/sim/club/prognoza.ts`, a jej liczby w `src/config/prognoza.ts`. Średni błąd w częściach rocznego przychodu ligi, z sześciu karier po 14 sezonów: w 3. tygodniu 12–15% (było 20–32%), w 8. 10–13% (było 23–24%), w 22. około 3% (było 7%).
+- Prognoza nadal jest lekko ostrożna: średnio zapowiada trochę mniej, niż wychodzi. Nie liczy transferów, budowy stadionu, zdarzeń, hali i premii za obietnice dane zarządowi.
+- Nowy stały wpływ albo koszt klubu dopisz też do prognozy.
+- Za granicą remiza, sołtys, gmina, wójt, powiat i puchar gminny mają odpowiedniki z `src/content/miejscowe.ts`. Zamiana dzieje się w `wiadomosc`, `ksieguj`, `wypelnij` i w komentarzu meczu.
+- Tekst z treści gry wyświetlany wprost na ekranie przepuść przez `tutejsze(mojKlub(s).zagranica, …)`. Test w `zagranica.test.ts` pilnuje konferencji i wydarzeń.
+- Za granicą rezerwy grają z rezerwami miejscowych klubów.
 
 ## Uwagi do balansu
 
@@ -308,6 +316,8 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 
 ## Do sprawdzenia ręcznie
 
+- Czy miejscowe słowa za granicą brzmią naturalnie i bawią, na przykład alkad w Hiszpanii i latarnik w Norwegii.
+- Czy prognoza finansów z dodatkowymi pozycjami jest nadal czytelna na telefonie.
 - Czy interwencje bramkarzy i lot piłki wyglądają naturalnie w pełnym tempie i czy wybór linii obrony czuć w meczu.
 - Czy ruch napastników wzdłuż linii obrony wygląda naturalnie, a trzy spalone na mecz nie nudzą.
 - Czy zwinięte części i podstrony nie ukrywają czegoś, czego szukasz co tydzień, i czy ich podział jest oczywisty.

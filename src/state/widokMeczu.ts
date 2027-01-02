@@ -1,3 +1,4 @@
+import { tutejsze } from '../sim/club/miejscowe.ts';
 import type { Swiatlo } from '../config/widok3d.ts';
 import { epoka, type Epoka } from '../config/epoka.ts';
 import { REKLAMY } from '../content/turnieje.ts';
@@ -15,7 +16,7 @@ import { jestDerby } from '../sim/season/derby.ts';
 import { zNemezisem } from '../sim/season/nemezis.ts';
 import { miejsceKlubu } from '../sim/season/tabela.ts';
 import { stanMurawy } from '../sim/season/warunki.ts';
-import { klub, miesiac } from '../sim/stan.ts';
+import { mojKlub, klub, miesiac } from '../sim/stan.ts';
 
 export type Pora = 'lato' | 'jesien' | 'zima' | 'wiosna';
 export function poraRoku(tydzien: number): Pora {
@@ -80,7 +81,7 @@ export function hasla(s: StanGry, m: Mecz): string[] {
     murawa === 'snieg' && 'zima', murawa === 'bloto' && 'bloto', s.puchary.some((x) => zeszly(x.rok)) && 'puchar', !!idol && idol.klubId === s.klubGracza && 'idol', 'zwykle',
   ] : [jestDerby(s, m) && 'derby', murawa === 'snieg' && 'zima', murawa === 'bloto' && 'bloto', 'zwykle'];
   return tematy.filter((x) => x !== false).slice(0, 3).map((x) => {
-    const pula: readonly string[] = TRANSPARENTY[x];
+    const pula: readonly string[] = tutejsze(mojKlub(s).zagranica, TRANSPARENTY[x]);
     return pula[los % pula.length]!.replace('{n}', s.nemezis?.nazwa ?? '').replace('{w}', `${my}:${oni}`).replace('{ile}', String(s.kronika.seria)).replace('{z}', idol ? nazwaZawodnika(idol) : '').toUpperCase();
   });
 }

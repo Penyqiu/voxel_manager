@@ -1,3 +1,4 @@
+import { tutejsze } from '../sim/club/miejscowe.ts';
 import { KOMENTARZ_RZUTU } from '../content/rzuty.ts';
 import { KOMENTARZ_AKCJI } from '../content/akcje.ts';
 import { KOMENTARZ, KOMENTARZ_SLUPKA } from '../content/komentarz.ts';
@@ -6,7 +7,7 @@ import { KARTKA_TRENERA, KOMENTARZ_ROZMOWY } from '../content/zarzad.ts';
 import { TEKSTY_MOMENTOW } from '../content/momenty.ts';
 import { nowyRng, potasuj, skrot } from '../sim/rng/rng.ts';
 import type { StanGry, ZdarzenieMeczu } from '../sim/model/typy.ts';
-import { klub } from '../sim/stan.ts';
+import { klub, mojKlub } from '../sim/stan.ts';
 
 function relacja(m: NonNullable<ZdarzenieMeczu['moment']>): string {
   const [dobrze, zle] = TEKSTY_MOMENTOW[m.typ].wybory[m.wybor]!.relacja;
@@ -28,9 +29,10 @@ const pula = (z: ZdarzenieMeczu): readonly string[] => (z.slupek ? KOMENTARZ_SLU
  * więc zdanie wraca dopiero, gdy padły wszystkie inne, a ten sam mecz zawsze brzmi tak samo.
  */
 export function komentarze(s: StanGry, kluby: readonly [number, number], zdarzenia: readonly ZdarzenieMeczu[]): string[] {
+  const kraj = mojKlub(s)?.zagranica;
   const pule = new Map<string, { teksty: string[]; nr: number }>();
   return zdarzenia.map((z) => {
-    const warianty = pula(z);
+    const warianty = tutejsze(kraj, pula(z));
     const klucz = warianty[0]!;
     let p = pule.get(klucz);
     if (!p) pule.set(klucz, p = { teksty: potasuj(nowyRng(skrot(s.seed, s.sezon.rok, s.sezon.tydzien, kluby[0], klucz)), warianty), nr: 0 });

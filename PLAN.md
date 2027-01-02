@@ -732,6 +732,11 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Turniej w hali dogrywany przez kapitana odbywa się przed leczeniem | uraz trwał tydzień dłużej, niż mówił komunikat |
 | Za granicą w hali grają tylko kluby z tamtej ligi, a zawodnicy nie jeżdżą na turnieje z reprezentacją Polski | przyjeżdżały polskie kluby, a miejscowi dostawali powołanie do Polski |
 | Podsumowanie sezonu mówi, ile nieudanych sezonów zostało do zwolnienia | zawsze pisało „jeszcze jeden”, także na poziomie spokojnym i tuż przed zwolnieniem |
+| Prognoza finansów liczy puchary ważone szansą, nagrodę za obecne miejsce, rezerwy i organizację meczów, a frekwencję z listy rywali | dawna zaniżała wynik o 20–32% przychodu ligi na starcie sezonu i straszyła bez powodu |
+| Prognoza nie zgaduje transferów, budowy stadionu ani zdarzeń i mówi o tym na ekranie | zależą od decyzji gracza, więc zgadywanie byłoby udawaniem wiedzy |
+| Prognoza liczy przeciętną pogodę, a nie tę, która naprawdę będzie | losy są znane z seeda, ale gracz nie powinien ich podglądać |
+| Za granicą polskie realia zamienia jeden słownik odmian, a nie osobne wersje tekstów | każdy nowy tekst działa od razu w ośmiu krajach; odpowiednik musi mieć ten sam rodzaj gramatyczny |
+| „Wieś” zostaje za granicą bez zmian, a nazwy własne nie są tłumaczone | wsie są wszędzie, a „Remiza Dolna” albo „Jan Sołtys” to klub i nazwisko |
 
 ## 18. Po wersji 1.0
 

@@ -1,3 +1,4 @@
+import { poMiejscowemu } from '../club/miejscowe.ts';
 import { ZDARZENIA as Z } from '../../config/klub.ts';
 import { KADRA, WAGI } from '../../config/zawodnicy.ts';
 import { LIGI } from '../../config/ligi.ts';
@@ -150,7 +151,7 @@ function ustaw(s: StanGry, pula: readonly Zdarzenie[], r: Rng): boolean {
 export function wypelnij(s: StanGry, tekst: string, a = s.zdarzenie): string {
   const m = meczTygodnia(s);
   const nazwa = (id?: number) => (id !== undefined && s.zawodnicy[id] ? nazwaZawodnika(s.zawodnicy[id]) : 'zawodnik');
-  return tekst
+  return poMiejscowemu(mojKlub(s).zagranica, tekst)
     .replaceAll('{z2}', nazwa(a?.zawodnik2))
     .replaceAll('{z}', nazwa(a?.zawodnik))
     .replaceAll('{nemezis}', s.nemezis?.nazwa ?? 'Trener rywali')

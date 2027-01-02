@@ -1,3 +1,4 @@
+import { tutejsze } from '../sim/club/miejscowe.ts';
 import { ASYSTENT, PODROZ, PROSBY } from '../config/zycie.ts';
 import { LIGI } from '../config/ligi.ts';
 import { OKAZJE_KONFERENCJI, OPIS_TONU } from '../content/konferencja.ts';
@@ -23,7 +24,7 @@ export function ProsbaOWolne({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
   const z = s.prosba && s.zawodnicy[s.prosba.zawodnik];
   if (!s.prosba || !z) return null;
-  const p = PROSBY_TEKSTY[s.prosba.powod];
+  const p = tutejsze(mojKlub(s).zagranica, PROSBY_TEKSTY[s.prosba.powod]);
   const wybory: readonly [OdpowiedzNaProsbe, string, Znaczek[]][] = [
     ['zgoda', ODPOWIEDZI.zgoda, [znaczek('osoba', 'Nie zagra w tym meczu', -1), znaczek('morale', `Jego morale ${znak(PROSBY.zgoda.morale)}`, PROSBY.zgoda.morale)]],
     ['uklad', p.uklad, [znaczek('osoba', 'Zagra', 1), znaczek('kondycja', `Kondycja ${znak(p.kondycja)}`, p.kondycja), znaczek('morale', `Jego morale ${znak(PROSBY.uklad.morale)}`, PROSBY.uklad.morale)]],
@@ -44,7 +45,7 @@ export function ProsbaOWolne({ s }: { s: StanGry }) {
 /** Dwa pytania przed ważnym meczem. Można nie iść: prasa się nie obrazi, ale i nic nie napisze. */
 export function Konferencja({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
-  const p = biezacePytanie(s);
+  const p = tutejsze(mojKlub(s).zagranica, biezacePytanie(s));
   if (!s.konferencja || !p) return null;
   const nr = s.konferencja.odpowiedzi.length;
   const odpowiedz = (i: number) => {
@@ -57,7 +58,7 @@ export function Konferencja({ s }: { s: StanGry }) {
   return (
     <section className="panel zdarzenie konferencja" aria-label="Konferencja prasowa">
       <header><h2>Konferencja prasowa</h2><span>Pytanie {nr + 1} z {s.konferencja.pytania.length} · {nazwaRywalaKonferencji(s)}</span></header>
-      {nr === 0 && <p className="cichy">{OKAZJE_KONFERENCJI[s.konferencja.okazja]}</p>}
+      {nr === 0 && <p className="cichy">{tutejsze(mojKlub(s).zagranica, OKAZJE_KONFERENCJI[s.konferencja.okazja])}</p>}
       <p className="opowiesc">„{p.pytanie}”</p>
       <div className="wybory">{p.odpowiedzi.map((o, i) => (
         <button type="button" key={o.tekst} onClick={() => odpowiedz(i)}><strong>{o.tekst}</strong><span>{OPIS_TONU[o.ton].nazwa}: {OPIS_TONU[o.ton].opis}</span><Skutki lista={znaczkiSkutkow(s, o.skutki)} /></button>

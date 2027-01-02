@@ -1,3 +1,4 @@
+import { tutejsze } from '../sim/club/miejscowe.ts';
 import { lazy, Suspense } from 'react';
 import { GADZETY } from '../config/okolica.ts';
 import { OPIS_GADZETU, OPIS_WSI } from '../content/okolica.ts';
@@ -23,7 +24,7 @@ export function WidokSzatni({ s }: { s: StanGry }) {
   const grafika = useUstawienia((u) => u.grafika);
   const o = OPIS_SZATNI[standardSzatni(mojKlub(s).poziom)];
   const zdobyte = trofea(s);
-  const polka = (Object.keys(NAZWY_TROFEOW) as Trofeum[]).map((t) => [t, zdobyte.filter((x) => x === t).length] as const).filter(([, n]) => n).map(([t, n]) => { const [a, b, c] = NAZWY_TROFEOW[t]; return ile(n, a, b, c); });
+  const polka = (Object.keys(NAZWY_TROFEOW) as Trofeum[]).map((t) => [t, zdobyte.filter((x) => x === t).length] as const).filter(([, n]) => n).map(([t, n]) => { const [a, b, c] = tutejsze(mojKlub(s).zagranica, NAZWY_TROFEOW[t]); return ile(n, a, b, c); });
   const sprzet = mojeGadzety(s).map((g) => `${OPIS_GADZETU[g.co].nazwa.toLowerCase()}${g.zepsuty ? ' (zepsuty)' : ''}`);
   return (
     <Panel tytul="Szatnia" klasa="widok-szatni" obok={<span>{o.nazwa}</span>}>

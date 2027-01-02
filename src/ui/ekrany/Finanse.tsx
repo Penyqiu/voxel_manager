@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FINANSE } from '../../config/klub.ts';
 import { LIGI } from '../../config/ligi.ts';
-import { frekwencja, prognoza, progBankructwa, przebiegKasy, zakresCeny } from '../../sim/club/finanse.ts';
+import { frekwencja, progBankructwa, przebiegKasy, zakresCeny } from '../../sim/club/finanse.ts';
+import { prognoza } from '../../sim/club/prognoza.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
 import type { StanGry } from '../../sim/model/typy.ts';
 import { mojKlub, nazwaSezonu } from '../../sim/stan.ts';
@@ -41,6 +42,7 @@ export function Finanse({ s }: { s: StanGry }) {
           <p className={`saldo ${k.saldo < 0 ? 'minus' : ''}`}><Licznik x={k.saldo} format={zl} odZera /></p>
           <p>Prognoza na koniec sezonu: <b className={p.saldo < 0 ? 'minus' : ''}>{zl(p.saldo)}</b></p>
           <table className="dane"><tbody>{p.pozycje.map((x) => <tr key={x.opis}><td>{x.opis}</td><td className="kwota">{zlZnak(x.kwota)}</td></tr>)}</tbody></table>
+          <p className="cichy">Puchary liczą się tylko tyle, ile wynosi szansa na grę w kolejnych rundach. Prognoza nie zgaduje transferów, budowy stadionu ani zdarzeń.</p>
           <p className="cichy">Bankructwo grozi, gdy dług przekracza {zl(-prog)} przez {FINANSE.tygodniDoBankructwa} tygodnie z rzędu.{s.tygodniePodProgiem > 0 && ` Zostało: ${tygodni(FINANSE.tygodniDoBankructwa - s.tygodniePodProgiem)}.`}</p>
           <Przycisk powod={powodPozyczki} onClick={() => setPytaj(true)}>Poproś prezesa o pożyczkę {zl(-prog)}</Przycisk>
           {s.pozyczka && <p>Do spłaty w sezonie {nazwaSezonu(s.pozyczka.splataW)}: {zl(s.pozyczka.kwota)}</p>}

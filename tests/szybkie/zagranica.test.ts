@@ -3,6 +3,10 @@ import { nowyRng } from '../../src/sim/rng/rng.ts';
 import { kariera, rozsadny, testowaGra, zamknijEkrany } from '../../scripts/automat.ts';
 import { LIGI } from '../../src/config/ligi.ts';
 import { POZIOM_KRAJU } from '../../src/config/zagranica.ts';
+import { PYTANIA_KONFERENCJI } from '../../src/content/konferencja.ts';
+import { REALIA } from '../../src/content/miejscowe.ts';
+import { ZDARZENIA } from '../../src/content/zdarzenia.ts';
+import { poMiejscowemu, tutejsze } from '../../src/sim/club/miejscowe.ts';
 import { KRAJE } from '../../src/content/zagranica.ts';
 import { odczytaj, zapiszTekst } from '../../src/save/zapis.ts';
 import { ofertyPoSezonie } from '../../src/sim/club/praca.ts';
@@ -11,7 +15,7 @@ import { KRAJE_ID, POZIOMY, type Kraj, type OfertaPoSezonie, type StanGry } from
 import { mistrzKraju, silaZagraniczna, tabelaKraju, tabelaWTle } from '../../src/sim/season/zagranica.ts';
 import { miejsceKlubu, tabelaKlubu, tabelaLigi } from '../../src/sim/season/tabela.ts';
 import { rozegrajTydzien } from '../../src/sim/season/tydzien.ts';
-import { klub, mojKlub } from '../../src/sim/stan.ts';
+import { klub, ksieguj, mojKlub, wiadomosc } from '../../src/sim/stan.ts';
 import { zastosujAkcje } from '../../src/state/akcje.ts';
 
 const oferta = (kraj: Kraj | undefined, id: number): OfertaPoSezonie => ({ klub: id, ...(kraj && { kraj }), nazwa: 'X', poziom: 8, sila: 1, miejsce: 1, mnoznik: 1.4 });
@@ -185,3 +189,34 @@ it('skrót tygodnia zgadza się z kasą, tabelą i cechami', () => {
   expect(cech).toBeGreaterThan(10);
   expect(form).toBeGreaterThan(10);
 }, 30_000);
+
+describe('miejscowe realia', () => {
+  it('zamienia słowa z zachowaniem przypadka i wielkości liter', () => {
+    expect(poMiejscowemu('czechy', 'Protest pod remizą. Sołtys nie przyszedł.')).toBe('Protest pod gospodą. Starosta nie przyszedł.');
+    expect(poMiejscowemu('hiszpania', '„Gmina żyje meczem”, mówi pies sołtysa.')).toBe('„Prowincja żyje meczem”, mówi pies alkada.');
+    expect(poMiejscowemu('norwegia', 'JAN NA SOŁTYSA')).toBe('JAN NA LATARNIKA');
+    expect(poMiejscowemu('slowacja', 'Puchar gminny to przygoda czy cel?')).toBe('Puchar Bacy to przygoda czy cel?');
+  });
+
+  it('zostawia nazwy własne i wszystko, co dzieje się w Polsce', () => {
+    for (const t of ['Remiza Dolna wygrywa 2:0.', 'Jan Sołtys podpisał umowę.', 'Nowy sponsor: Pierogarnia Gminna.']) expect(poMiejscowemu('niemcy', t)).toBe(t);
+    expect(poMiejscowemu(undefined, 'Dotacja gminy')).toBe('Dotacja gminy');
+  });
+
+  it('żadne pytanie ani wydarzenie nie mówi za granicą o remizie, sołtysie i gminie', () => {
+    for (const kraj of Object.keys(REALIA) as (keyof typeof REALIA)[]) {
+      expect(JSON.stringify(tutejsze(kraj, [PYTANIA_KONFERENCJI, ZDARZENIA]))).not.toMatch(/(?<!\p{L})(remiz|sołtys|gmin(a|y|ie|ę|ą)(?!\p{L})|wójt|powiat)/u);
+    }
+  });
+
+  it('wiadomości i operacje w kasie są miejscowe', () => {
+    const s = testowaGra('realia');
+    wiadomosc(s, 'Gmina świętuje.');
+    expect(s.wiadomosci[0]!.tekst).toBe('Gmina świętuje.');
+    mojKlub(s).zagranica = 'turcja';
+    wiadomosc(s, 'Gmina świętuje.');
+    ksieguj(s, mojKlub(s), 100, 'dotacja', 'Dotacja gminy');
+    expect(s.wiadomosci[0]!.tekst).toBe('Dzielnica świętuje.');
+    expect(s.transakcje.at(-1)!.opis).toBe('Dotacja dzielnicy');
+  });
+});
