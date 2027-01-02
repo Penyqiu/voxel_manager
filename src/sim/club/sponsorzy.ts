@@ -1,3 +1,4 @@
+import { SMACZKI } from '../../content/nawiazaniaZagraniczne.ts';
 import { LATO, LIGI } from '../../config/ligi.ts';
 import { ROZOWY, SPONSOR, WARUNKI } from '../../config/warsztat.ts';
 import { FIRMY } from '../../content/warsztat.ts';
@@ -11,7 +12,8 @@ import { mnoznikSponsora, zmienNastroj } from './otoczenie.ts';
 /** Trzy firmy przed każdym sezonem: stała kwota, premia za wyniki i dziwny warunek. */
 export function nowiSponsorzy(s: StanGry): void {
   const r = nowyRng(skrot(s.seed, 'sponsorzy', s.klubGracza, s.sezon.rok));
-  const firmy = potasuj(r, FIRMY);
+  const kraj = mojKlub(s).zagranica;
+  const firmy = potasuj(r, kraj ? SMACZKI[kraj].firmy : FIRMY);
   const warunek = wybierz(r, WARUNKI_FIRM);
   s.umowaSponsora = null;
   s.ofertySponsorow = TYPY_UMOW.map((typ, i) => ({ typ, firma: firmy[i]!, ...(typ === 'dziwna' && { warunek }) }));

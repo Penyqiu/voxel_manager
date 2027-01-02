@@ -1,3 +1,4 @@
+import { CoJesli } from '../coJesli.tsx';
 import { lazy, Suspense, useState } from 'react';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
@@ -132,7 +133,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
   const zawodowa = jestZawodowa(k.poziom);
   const f = forma(z);
   const liga = LIGI[k.poziom].sila;
-  if (zwolnij) return <Potwierdz tytul={`Zwolnić: ${nazwaZawodnika(z)}?`} tekst={`Zawodnik odejdzie od razu i nie dostaniesz za niego pieniędzy. ${odprawaZawodnika(s, z) ? `Odprawa: ${zl(odprawaZawodnika(s, z))}, czyli ćwierć pensji za każdy sezon umowy. W kasie zostanie ${zl(mojKlub(s).saldo - odprawaZawodnika(s, z))}.` : 'Odprawa się nie należy.'}`} tak="Zwolnij" naNie={() => setZwolnij(false)} naTak={() => { setZwolnij(false); if (!zrob({ typ: 'zwolnijZawodnika', zawodnik: z.id }).blad) zamknij(); }} />;
+  if (zwolnij) return <Potwierdz tytul={`Zwolnić: ${nazwaZawodnika(z)}?`} tekst={<><p>{`Zawodnik odejdzie od razu i nie dostaniesz za niego pieniędzy. ${odprawaZawodnika(s, z) ? `Odprawa: ${zl(odprawaZawodnika(s, z))}, czyli ćwierć pensji za każdy sezon umowy. W kasie zostanie ${zl(mojKlub(s).saldo - odprawaZawodnika(s, z))}.` : 'Odprawa się nie należy.'}`}</p><CoJesli s={s} teraz={-odprawaZawodnika(s, z)} rocznie={z.kontrakt.pensja} /></>} tak="Zwolnij" naNie={() => setZwolnij(false)} naTak={() => { setZwolnij(false); if (!zrob({ typ: 'zwolnijZawodnika', zawodnik: z.id }).blad) zamknij(); }} />;
   return (
     <Okno tytul={nazwaZawodnika(z)} zamknij={zamknij} szerokie znak={<Buzia z={z} rozmiar={56} />}>
       <div className="siatka dwie profil">
@@ -170,6 +171,7 @@ function KartaZawodnika({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: (
         <div className="umowa">
           <p>Umowa: {zl(z.kontrakt.pensja)} za sezon, do końca {nazwaSezonu(z.kontrakt.doSezonu)}. Za nową chce <b>{zl(zadaniePrzedluzenia(s, z))}</b> za sezon.</p>
           <Zakladki nazwa="Długość umowy" opcje={[[1, '+1 sezon'], [2, '+2 sezony'], [3, '+3 sezony']] as const} wybrana={sezony} ustaw={setSezony} />
+          <CoJesli s={s} rocznie={z.kontrakt.pensja - zadaniePrzedluzenia(s, z)} />
           <Przycisk powod={powodBezPrzedluzenia(s, z, sezony)} onClick={() => { if (!zrob({ typ: 'przedluzKontrakt', zawodnik: z.id, sezony }).blad) useGra.getState().powiedz(`Umowa podpisana: ${nazwaZawodnika(z)}.`); }}>Przedłuż umowę</Przycisk>
         </div>
       )}

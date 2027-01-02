@@ -1,3 +1,5 @@
+import { PrognozaPo } from '../coJesli.tsx';
+import { coJesliBudowa } from '../../sim/club/coJesli.ts';
 import { useMemo, useRef, useState } from 'react';
 import { ROZBUDOWY, OSWIETLENIE } from '../../config/klub.ts';
 import { LIGI } from '../../config/ligi.ts';
@@ -23,6 +25,7 @@ export function Stadion({ s }: { s: StanGry }) {
   const scena = useRef<Scena | null>(null);
   const k = mojKlub(s);
   const nast = ROZBUDOWY[k.stadion];
+  const zysk = pytaj ? coJesliBudowa(s) : null;
   const wymagany = wymaganyStadion(k.poziom);
   const widzow = frekwencja(k, { miejsce: miejsceKlubu(s, k.id), miejsceRywala: 5, pogoda: 'chmury' });
   const opcje = useMemo(() => ({
@@ -70,7 +73,7 @@ export function Stadion({ s }: { s: StanGry }) {
           })}
         </ol>
       </Panel>
-      {pytaj && nast && <Potwierdz tytul={`Budujemy: ${nast.nazwa}?`} tak="Zaczynamy budowę" tekst={`Koszt ${zl(nast.koszt)} schodzi z konta od razu. Zostanie ${zl(k.saldo - nast.koszt)}. Budowa potrwa ${tygodni(nast.tygodnie)}.`} naNie={() => setPytaj(false)} naTak={() => { setPytaj(false); zrob({ typ: 'rozbudujStadion' }); }} />}
+      {pytaj && nast && <Potwierdz tytul={`Budujemy: ${nast.nazwa}?`} tak="Zaczynamy budowę" tekst={<><p>{`Koszt ${zl(nast.koszt)} schodzi z konta od razu. Zostanie ${zl(k.saldo - nast.koszt)}. Budowa potrwa ${tygodni(nast.tygodnie)}.`}</p>{zysk && <PrognozaPo przed={zysk.przed} po={zysk.po} {...(zysk.rocznie > 0 && { dopisek: `Większe wpływy z trybun: około ${zl(zysk.rocznie)} za pełny sezon w tej lidze.` })} />}</>} naNie={() => setPytaj(false)} naTak={() => { setPytaj(false); zrob({ typ: 'rozbudujStadion' }); }} />}
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { pensjaRoli } from '../../src/sim/club/otoczenie.ts';
+import { zastosujAkcje } from '../../src/state/akcje.ts';
 import { rozsadny, testowaGra } from '../../scripts/automat.ts';
 import { FINANSE } from '../../src/config/klub.ts';
 import { LIGI } from '../../src/config/ligi.ts';
+import { coJesli, coJesliBudowa } from '../../src/sim/club/coJesli.ts';
 import { prognoza, szansaWygranej } from '../../src/sim/club/prognoza.ts';
 import { zacznijEurope } from '../../src/sim/season/europa.ts';
 import { meczeRundy, nowyPuchar } from '../../src/sim/season/puchar.ts';
@@ -78,5 +81,27 @@ describe('prognoza finansów', () => {
       const przewidywalne = s.transakcje.slice(od).filter((t) => t.rok === rok && !['transfer', 'stadion', 'zdarzenie', 'pozyczka'].includes(t.kategoria)).reduce((a, t) => a + t.kwota, 0);
       expect(Math.abs(przewidywalne - p.pozycje.reduce((a, x) => a + x.kwota, 0))).toBeLessThan(LIGI[8].przychod * 0.15);
     }
+  });
+});
+
+describe('co, jeśli', () => {
+  it('kwota liczy się cała, a pensja tylko za resztę sezonu', () => {
+    const s = testowaGra('co-jesli');
+    const { przed, po } = coJesli(s, { teraz: -100, rocznie: -2600 });
+    expect(po).toBe(przed - 100 - 100 * (26 - s.sezon.tydzien));
+  });
+
+  it('zapowiedź zgadza się z prognozą po podpisaniu i po budowie', () => {
+    const s = testowaGra('co-jesli-po');
+    const k = mojKlub(s);
+    k.saldo = 50_000;
+    const sztab = coJesli(s, { rocznie: -pensjaRoli('masazysta', k.poziom) });
+    expect(zastosujAkcje(s, { typ: 'zatrudnij', rola: 'masazysta' }).blad).toBeNull();
+    expect(Math.abs(prognoza(s, k).saldo - sztab.po)).toBeLessThanOrEqual(1);
+    const budowa = coJesliBudowa(s)!;
+    expect(budowa.rocznie).toBeGreaterThan(0);
+    expect(budowa.po).toBeGreaterThan(budowa.przed - 1500);
+    k.stadion = 7;
+    expect(coJesliBudowa(s)).toBeNull();
   });
 });

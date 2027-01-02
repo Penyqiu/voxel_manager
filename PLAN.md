@@ -737,6 +737,9 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Prognoza liczy przeciętną pogodę, a nie tę, która naprawdę będzie | losy są znane z seeda, ale gracz nie powinien ich podglądać |
 | Za granicą polskie realia zamienia jeden słownik odmian, a nie osobne wersje tekstów | każdy nowy tekst działa od razu w ośmiu krajach; odpowiednik musi mieć ten sam rodzaj gramatyczny |
 | „Wieś” zostaje za granicą bez zmian, a nazwy własne nie są tłumaczone | wsie są wszędzie, a „Remiza Dolna” albo „Jan Sołtys” to klub i nazwisko |
+| Podgląd „co, jeśli” pokazuje tylko pieniądze, bez wpływu na wyniki drużyny | kwoty i pensje są pewne, a to, ile punktów da nowy zawodnik, byłoby zgadywaniem |
+| Przy rozbudowie obok tego sezonu stoi zysk za pełny sezon w tej lidze | budowa rzadko zwraca się w kilka miesięcy i sam koszt by zniechęcał |
+| Nawiązania za granicą to aluzje bez nazwisk, a wieści i część wydarzeń czekają na swój rok | te same zasady co w Polsce; w 1998 nikt nie zna jeszcze ośmiornicy ani kamery śledzącej łysinę |
 
 ## 18. Po wersji 1.0
 

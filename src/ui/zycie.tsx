@@ -1,9 +1,10 @@
+import { trescProsby } from '../sim/club/prosby.ts';
 import { tutejsze } from '../sim/club/miejscowe.ts';
 import { ASYSTENT, PODROZ, PROSBY } from '../config/zycie.ts';
 import { LIGI } from '../config/ligi.ts';
 import { OKAZJE_KONFERENCJI, OPIS_TONU } from '../content/konferencja.ts';
 import { biezacePytanie, nazwaRywalaKonferencji } from '../sim/events/konferencja.ts';
-import { ODPOWIEDZI, OPIS_TRANSPORTU, OPIS_WADY, PROSBY_TEKSTY } from '../content/zycie.ts';
+import { ODPOWIEDZI, OPIS_TRANSPORTU, OPIS_WADY } from '../content/zycie.ts';
 import { imieAsystenta, radaZmiany, radyAsystenta, wadaAsystenta, znamyWade } from '../sim/club/asystent.ts';
 import { kilometry, kosztPrzejazdu, powodBezTransportu, transport, zmeczenieDroga } from '../sim/club/podroz.ts';
 import { osobaZNazwy } from '../sim/model/twarz.ts';
@@ -24,7 +25,7 @@ export function ProsbaOWolne({ s }: { s: StanGry }) {
   const { zrob, powiedz } = useGra();
   const z = s.prosba && s.zawodnicy[s.prosba.zawodnik];
   if (!s.prosba || !z) return null;
-  const p = tutejsze(mojKlub(s).zagranica, PROSBY_TEKSTY[s.prosba.powod]);
+  const p = trescProsby(s, s.prosba.powod);
   const wybory: readonly [OdpowiedzNaProsbe, string, Znaczek[]][] = [
     ['zgoda', ODPOWIEDZI.zgoda, [znaczek('osoba', 'Nie zagra w tym meczu', -1), znaczek('morale', `Jego morale ${znak(PROSBY.zgoda.morale)}`, PROSBY.zgoda.morale)]],
     ['uklad', p.uklad, [znaczek('osoba', 'Zagra', 1), znaczek('kondycja', `Kondycja ${znak(p.kondycja)}`, p.kondycja), znaczek('morale', `Jego morale ${znak(PROSBY.uklad.morale)}`, PROSBY.uklad.morale)]],

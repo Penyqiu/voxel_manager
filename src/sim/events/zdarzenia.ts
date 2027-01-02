@@ -1,3 +1,5 @@
+import { WIESCI_KRAJOW } from '../../content/nawiazaniaZagraniczne.ts';
+import { KRAJE } from '../../content/zagranica.ts';
 import { poMiejscowemu } from '../club/miejscowe.ts';
 import { ZDARZENIA as Z } from '../../config/klub.ts';
 import { KADRA, WAGI } from '../../config/zawodnicy.ts';
@@ -98,6 +100,8 @@ export function losujZdarzenie(s: StanGry): void {
   s.zdarzenie = null;
   const t = s.sezon.tydzien;
   for (const w of WIESCI) if (w.rok === s.sezon.rok && w.tydzien === t) wiadomosc(s, `Ze świata: ${w.tekst}`);
+  const kraj = mojKlub(s).zagranica;
+  for (const w of WIESCI_KRAJOW) if (w.kraj === kraj && w.rok === s.sezon.rok && w.tydzien === t) wiadomosc(s, `${KRAJE[w.kraj].gazeta}: ${w.tekst}`);
   if (nastepnyRozdzial(s)) return;
   const mecz = meczTygodnia(s);
   if (mecz && zNemezisem(s, mecz) && ustaw(s, ZDARZENIA_NEMEZISA, nowyRng(skrot(s.seed, 'zaczepka', s.sezon.rok, t)))) return;

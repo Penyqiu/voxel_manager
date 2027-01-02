@@ -1,15 +1,18 @@
+import { NOWE_NAGLOWKI, SMACZKI, WIESCI_KRAJOW } from '../../src/content/nawiazaniaZagraniczne.ts';
 import { describe, expect, it } from 'vitest';
 import { rozsadny, testowaGra } from '../../scripts/automat.ts';
 import { JEZYK, NEGOCJACJE } from '../../src/config/zagranica.ts';
 import { PUCHAR } from '../../src/config/klub.ts';
-import { LIGI } from '../../src/config/ligi.ts';
+import { LIGI, TYGODNI } from '../../src/config/ligi.ts';
 import { ZDARZENIA_ZAGRANICZNE, TYLKO_W_KRAJU } from '../../src/content/zdarzeniaZagraniczne.ts';
 import { KRAJE } from '../../src/content/zagranica.ts';
+import { trescProsby } from '../../src/sim/club/prosby.ts';
+import { nowiSponsorzy } from '../../src/sim/club/sponsorzy.ts';
 import { odczytaj, zapiszTekst } from '../../src/save/zapis.ts';
 import { gazetaKlubu, jezyk, kosztLekcji, zrozumienie } from '../../src/sim/club/jezyk.ts';
 import { celPo, granicaPrezesa, propozycja, zwyklyCel } from '../../src/sim/club/negocjacje.ts';
 import { pogodaMeczu } from '../../src/sim/club/finanse.ts';
-import { definicja, opisSkutku } from '../../src/sim/events/zdarzenia.ts';
+import { definicja, losujZdarzenie, opisSkutku, pasuje, rozstrzygnij, wypelnij } from '../../src/sim/events/zdarzenia.ts';
 import { KRAJE_ID, type Kraj, type StanGry, type WarunkiPracy } from '../../src/sim/model/typy.ts';
 import { nowyRng } from '../../src/sim/rng/rng.ts';
 import { nazwaPucharu } from '../../src/sim/season/puchar.ts';
@@ -132,12 +135,12 @@ describe('język i miejscowe życie', () => {
     rozegrajTydzien(s);
     expect(s.lekcje).toBe(false);
   });
-  it('każdy kraj ma własne wydarzenia i pięć nagłówków, a wszystkie skutki dają się opisać', () => {
+  it('każdy kraj ma własne wydarzenia i nagłówki, a wszystkie skutki dają się opisać', () => {
     const s = zaGranica('opisy', 'szkocja');
     expect(new Set(ZDARZENIA_ZAGRANICZNE.map((x) => x.id)).size).toBe(ZDARZENIA_ZAGRANICZNE.length);
     for (const k of KRAJE_ID) {
-      expect(ZDARZENIA_ZAGRANICZNE.filter((x) => x.warunek?.kraj === k).length, k).toBe(3);
-      expect(new Set(KRAJE[k].naglowki).size, k).toBe(5);
+      expect(ZDARZENIA_ZAGRANICZNE.filter((x) => x.warunek?.kraj === k).length, k).toBe(7);
+      expect(new Set([...KRAJE[k].naglowki, ...NOWE_NAGLOWKI[k]]).size, k).toBe(8);
     }
     for (const id of TYLKO_W_KRAJU) expect(definicja(id), id).toBeDefined();
     // Z pustego portfela nic nie ubywa, więc opis byłby pusty.
@@ -174,5 +177,41 @@ describe('język i miejscowe życie', () => {
     expect(KRAJE.wlochy.nazwiska.some((n) => trenerRywala(s, 90).nazwa.endsWith(n))).toBe(true);
     expect(KRAJE.wlochy.nazwiska.some((n) => s.prezes.nazwa.endsWith(n))).toBe(true);
     expect(LIGI[mojKlub(s).poziom]).toBeDefined();
+  });
+});
+
+describe('nawiązania dla każdego kraju', () => {
+  it('sponsorzy, prośby i wieści są miejscowe', () => {
+    for (const k of KRAJE_ID) {
+      const s = zaGranica(`smaczki-${k}`, k);
+      nowiSponsorzy(s);
+      expect(new Set(SMACZKI[k].firmy).size, k).toBe(6);
+      for (const o of s.ofertySponsorow) expect(SMACZKI[k].firmy, k).toContain(o.firma);
+      expect(trescProsby(s, 'swiniobicie').tytul).toBe(SMACZKI[k].zamiastSwiniobicia.tytul);
+      expect(WIESCI_KRAJOW.filter((w) => w.kraj === k).length, k).toBeGreaterThanOrEqual(4);
+      for (const w of WIESCI_KRAJOW.filter((x) => x.kraj === k)) {
+        expect(w.tydzien).toBeLessThan(TYGODNI);
+        s.sezon.rok = w.rok; s.sezon.tydzien = w.tydzien; s.wiadomosci = [];
+        losujZdarzenie(s);
+        expect(s.wiadomosci.map((x) => x.tekst)).toContain(`${KRAJE[k].gazeta}: ${w.tekst}`);
+      }
+    }
+    expect(trescProsby(testowaGra('w kraju'), 'swiniobicie').tytul).toBe('Świniobicie u teścia');
+  });
+  it('wydarzenie nie wyprzedza tego, o czym mówi', () => {
+    const s = zaGranica('przed-czasem', 'hiszpania');
+    s.sezon.rok = 2014;
+    expect(pasuje(s, definicja('hiszpania-faks')!)).toBe(false);
+    s.sezon.rok = 2015;
+    expect(pasuje(s, definicja('hiszpania-faks')!)).toBe(true);
+  });
+  it('każdy wybór działa, a tekst nie ma pustych miejsc', () => {
+    for (const x of ZDARZENIA_ZAGRANICZNE.filter((y) => y.warunek?.kraj)) x.wybory.forEach((w, i) => {
+      const s = zaGranica(`wybor-${x.id}`, x.warunek!.kraj!);
+      s.portfel.gotowka = 100_000;
+      s.zdarzenie = { id: x.id, zawodnik: mojKlub(s).kadra[3]! };
+      for (const t of [x.opis, w.tekst, w.epilog]) expect(wypelnij(s, t), x.id).not.toMatch(/[{}]|undefined/);
+      expect(rozstrzygnij(s, i), x.id).toBeNull();
+    });
   });
 });

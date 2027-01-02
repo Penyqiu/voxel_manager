@@ -55,6 +55,7 @@ export function Finanse({ s }: { s: StanGry }) {
           <label className="wiersz-ust"><span><b>{k.cenaBiletu} zł</b>, zwykle w tej lidze {LIGI[k.poziom].bilet} zł</span>
             <input type="range" min={min} max={max} value={k.cenaBiletu} onChange={(e) => zrob({ typ: 'ustawCeneBiletu', cena: +e.target.value })} aria-label="Cena biletu" /></label>
           <p>Przy zwykłej pogodzie przyjdzie około {liczba(widzow(k.cenaBiletu))} osób. Wpływ z jednego meczu: około {zl(widzow(k.cenaBiletu) * (k.cenaBiletu + LIGI[k.poziom].kielbaski))}.</p>
+          <p>Prognoza na koniec sezonu przy tej cenie: <b className={p.saldo < 0 ? 'minus' : ''}>{zl(p.saldo)}</b></p>
         </Panel>
       </div>],
       ['Wykres i operacje', <div className="obok-siebie">

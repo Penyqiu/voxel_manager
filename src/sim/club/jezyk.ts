@@ -1,3 +1,4 @@
+import { NOWE_NAGLOWKI } from '../../content/nawiazaniaZagraniczne.ts';
 import { JEZYK } from '../../config/zagranica.ts';
 import { TYTUL_GAZETY } from '../../content/gazeta.ts';
 import { KRAJE } from '../../content/zagranica.ts';
@@ -47,7 +48,7 @@ export function tydzienJezyka(s: StanGry): void {
   }
   const { rok, tydzien } = s.sezon;
   if (tydzien % JEZYK.naglowek !== 1) return;
-  const n = KRAJE[kraj].naglowki;
+  const n = [...KRAJE[kraj].naglowki, ...NOWE_NAGLOWKI[kraj]];
   wiadomosc(s, `${KRAJE[kraj].gazeta}: ${n[(skrot(s.seed, 'naglowki', kraj, rok) + Math.floor(tydzien / JEZYK.naglowek)) % n.length]!}`);
 }
 

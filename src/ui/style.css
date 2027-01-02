@@ -457,3 +457,6 @@ main > .panel + .panel, .mecz-tygodnia, .skrzynka, .widok-szatni { margin: 0 0 1
 .menu-boczne em:not(.nowe), .podstrony em { min-width: 1.45rem; background: var(--zolty); color: #17111f; font: 700 .86rem/1.45rem var(--tekst); border-radius: .75rem; text-align: center; }
 .dalej.czeka-na-ruch .glowny { background: var(--zolty); border-color: var(--zolty); color: #17111f; } .dalej.czeka-na-ruch .glowny[aria-disabled='true'] { background: #33290f; color: var(--zolty); } .dalej.czeka-na-ruch small { color: var(--zolty); font-weight: 600; }
 .braki .zle { margin: .35rem 0; padding: .5rem .8rem; border: 0; border-left: 5px solid var(--grozny); border-radius: 0 4px 4px 0; background: #45201f; } .blad-skladu { border: 2px solid var(--grozny); }
+
+/* Podgląd prognozy przy wydatku */
+.co-jesli { display: flex; flex-wrap: wrap; gap: .1rem .75rem; justify-content: space-between; margin: .6rem 0; padding: .45rem .75rem; border-left: 3px solid var(--zielen); border-radius: 0 4px 4px 0; background: #ffffff0a; } .co-jesli.zle { border-color: var(--grozny); } .co-jesli.zle b { color: var(--grozny); } .co-jesli small { flex-basis: 100%; color: var(--cichy); }

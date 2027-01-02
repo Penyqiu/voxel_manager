@@ -1,8 +1,10 @@
+import { SMACZKI } from '../../content/nawiazaniaZagraniczne.ts';
+import { tutejsze } from './miejscowe.ts';
 import { MIEJSCA } from '../../config/mecz.ts';
 import { POZIOM_KONTRAKTOW } from '../../config/ligi.ts';
 import { PROSBY as P } from '../../config/zycie.ts';
 import { ZAWODY } from '../../content/ludzie.ts';
-import { PROSBY_TEKSTY } from '../../content/zycie.ts';
+import { PROSBY_TEKSTY, type Prosba } from '../../content/zycie.ts';
 import { przydatnosc } from '../ai/sklad.ts';
 import { ogranicz } from '../liczby.ts';
 import { dostepny, nazwaZawodnika } from '../model/zawodnik.ts';
@@ -12,6 +14,12 @@ import { meczGracza } from '../season/tydzien.ts';
 import { mojaKadra, mojKlub, wiadomosc, zmienMorale } from '../stan.ts';
 
 const NA_ZMIANY = new Set(ZAWODY.filter((z) => z.zmiany).map((z) => z.nazwa));
+
+/** Treść prośby. Za granicą zamiast świniobicia jest miejscowe święto, a reszta mówi o tamtejszych realiach. */
+export const trescProsby = (s: StanGry, powod: PowodProsby): Prosba => {
+  const kraj = mojKlub(s).zagranica;
+  return kraj ? { ...tutejsze(kraj, PROSBY_TEKSTY[powod]), ...(powod === 'swiniobicie' && SMACZKI[kraj].zamiastSwiniobicia) } : PROSBY_TEKSTY[powod];
+};
 
 /** Czy ten zawodnik mógłby przyjść z taką prośbą w tym tygodniu. */
 export function moglbyProsic(s: StanGry, z: Zawodnik, powod: PowodProsby): boolean {
@@ -56,7 +64,7 @@ export function odpowiedzNaProsbe(s: StanGry, o: OdpowiedzNaProsbe): string | nu
   const z = s.prosba && s.zawodnicy[s.prosba.zawodnik];
   if (!s.prosba || !z) return 'Nikt teraz o nic nie prosi.';
   if (!(['zgoda', 'uklad', 'odmowa'] as const).includes(o)) return 'Takiej odpowiedzi nie ma.';
-  const p = PROSBY_TEKSTY[s.prosba.powod];
+  const p = trescProsby(s, s.prosba.powod);
   const r = nowyRng(skrot(s.seed, 'odpowiedz', s.sezon.rok, s.sezon.tydzien));
   const ucieka = o === 'odmowa' && !['lider', 'dusza'].includes(z.charakter) && szansa(r, P.ucieczka);
   s.prosba = null;

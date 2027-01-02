@@ -1,3 +1,4 @@
+import { coJesli } from '../../sim/club/coJesli.ts';
 import { KIBICE, SZTAB } from '../../config/otoczenie.ts';
 import { OPIS_ROLI, OPIS_TRUDNOSCI } from '../../content/otoczenie.ts';
 import { cierpliwosc, doping, kandydat, kosztSztabu, maWSztabie, mnoznikKibicow, odprawaRoli, opisUmowy, pensjaRoli } from '../../sim/club/otoczenie.ts';
@@ -31,7 +32,7 @@ export function Sztab({ s }: { s: StanGry }) {
           const osoba = s.sztab.find((x) => x.rola === r);
           return (
             <li key={r} className={ma ? 'zatrudniony' : ''}>
-              <div><strong>{OPIS_ROLI[r].nazwa}: {osoba?.nazwa ?? kandydat(s, r)}</strong><span>{OPIS_ROLI[r].opis}</span><small>{zl(pensjaRoli(r, k.poziom))} za sezon</small></div>
+              <div><strong>{OPIS_ROLI[r].nazwa}: {osoba?.nazwa ?? kandydat(s, r)}</strong><span>{OPIS_ROLI[r].opis}</span><small>{zl(pensjaRoli(r, k.poziom))} za sezon{!ma && !pelny && `. Prognoza na koniec sezonu po zatrudnieniu: ${zl(coJesli(s, { rocznie: -pensjaRoli(r, k.poziom) }).po)}`}</small></div>
               {ma ? <button type="button" onClick={() => zrob({ typ: 'zwolnijZeSztabu', rola: r })}>Zwolnij za {zl(odprawaRoli(s, r))}</button>
                 : <Przycisk powod={pelny} onClick={() => zrob({ typ: 'zatrudnij', rola: r })}>Zatrudnij</Przycisk>}
             </li>

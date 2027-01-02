@@ -1,3 +1,4 @@
+import { CoJesli } from '../coJesli.tsx';
 import { useState } from 'react';
 import { KADRA } from '../../config/zawodnicy.ts';
 import { OPIS_CHARAKTERU } from '../../content/ludzie.ts';
@@ -63,7 +64,7 @@ export function Transfery({ s }: { s: StanGry }) {
       </Panel>}
       {oferta !== null && s.zawodnicy[oferta] && <Oferta s={s} z={s.zawodnicy[oferta]} zamknij={() => setOferta(null)} />}
       {sp && <Potwierdz tytul="Sprzedać zawodnika?" tak="Sprzedaj" tekst={<p>{nazwaZawodnika(s.zawodnicy[sp.zawodnik]!)} odejdzie od razu. Na konto wpłynie {zl(kwotaZKlauzula(sp.kwota, procent))}. Tego nie da się cofnąć.{sp.zawodnik === s.kibice.ulubieniec && <b> To ulubieniec kibiców: jego sprzedaż wywoła protest i odstraszy ludzi od meczów.</b>}
-        <span className="klauzula"><b>Udział w następnej sprzedaży</b><Zakladki nazwa="Udział w następnej sprzedaży" opcje={([0, 10, 20] as const).map((p) => [p, p ? `${p}% za ${zl(sp.kwota - kwotaZKlauzula(sp.kwota, p))} mniej` : 'bez udziału'] as const)} wybrana={procent} ustaw={setProcent} /><small>Gdy nowy klub sprzeda go dalej, dostaniemy swój procent.</small></span></p>} naNie={() => setSprzedaz(null)}
+        <span className="klauzula"><b>Udział w następnej sprzedaży</b><Zakladki nazwa="Udział w następnej sprzedaży" opcje={([0, 10, 20] as const).map((p) => [p, p ? `${p}% za ${zl(sp.kwota - kwotaZKlauzula(sp.kwota, p))} mniej` : 'bez udziału'] as const)} wybrana={procent} ustaw={setProcent} /><small>Gdy nowy klub sprzeda go dalej, dostaniemy swój procent.</small></span><CoJesli s={s} teraz={kwotaZKlauzula(sp.kwota, procent)} rocznie={s.zawodnicy[sp.zawodnik]!.kontrakt.pensja} /></p>} naNie={() => setSprzedaz(null)}
         naTak={() => { setSprzedaz(null); if (!zrob({ typ: 'odpowiedzNaOferte', oferta: sp.id, zgoda: true, procent }).blad) powiedz('Zawodnik sprzedany.'); }} />}
     </>
   );
@@ -98,6 +99,7 @@ function Oferta({ s, z, zamknij }: { s: StanGry; z: Zawodnik; zamknij: () => voi
           {zawodowa && <Zakladki nazwa="Długość umowy" opcje={[[1, '1 sezon'], [2, '2 sezony'], [3, '3 sezony']] as const} wybrana={sezony} ustaw={setSezony} />}
           <label className="wiersz-ust"><span>Obiecaj miejsce w składzie<small>Zgodzi się na mniej. Złamana obietnica mocno psuje morale.</small></span><input type="checkbox" checked={obietnica} onChange={(e) => { setObietnica(e.target.checked); setZaplata(oczekiwania(s, z, e.target.checked)); setOdp(null); }} /></label>
           {odp && <div className="odpowiedz" role="status"><p>{odp.klub}</p><p>{odp.zawodnik}</p></div>}
+          <CoJesli s={s} teraz={-koszt} rocznie={zawodowa ? -zaplata : 0} />
           <Przycisk klasa="glowny" powod={powod} onClick={() => {
             const w = zrob({ typ: 'zlozOferte', oferta: { zawodnik: z.id, kwota, zaplata, sezony, obietnica } });
             if (w.odpowiedz?.zgoda) { powiedz(`${nazwaZawodnika(z)} dołącza do klubu.`); zamknij(); } else if (w.odpowiedz) setOdp(w.odpowiedz);

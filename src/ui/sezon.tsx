@@ -1,3 +1,4 @@
+import { CoJesli } from './coJesli.tsx';
 import { tutejsze } from '../sim/club/miejscowe.ts';
 import { useState } from 'react';
 import { OBOZ } from '../config/sezon.ts';
@@ -85,6 +86,7 @@ export function ObozPrzygotowawczy({ s }: { s: StanGry }) {
       <h3>Sparing</h3>
       <div className="wybory plany" role="group" aria-label="Sparing">{SPARINGI.map((n) => <button type="button" key={n} aria-pressed={plan.sparing === n} onClick={() => setPlan({ ...plan, sparing: n })}><strong>{OPIS_SPARINGU[n].nazwa}</strong><span>{OPIS_SPARINGU[n].opis}</span></button>)}</div>
       <p className="rada"><b>Razem: </b>siła {znak(x.sila)} przez {OBOZ.mecze} kolejek{x.regeneracja > 0 && `, regeneracja ${znak(x.regeneracja)}`}{x.rozwoj > 0 && `, trening jak przez ${tygodni(Math.max(1, Math.round(x.rozwoj)))} więcej`}, morale {znak(x.morale)}, kondycja {znak(-x.zmeczenie)}. Ryzyko urazu na osobę: {x1(x.uraz * 100)}%.</p>
+      <CoJesli s={s} teraz={-koszt} />
       <Przycisk powod={powodBezObozu(s, plan.miejsce) ?? ''} onClick={() => zrob({ typ: 'jedzNaOboz', plan })}>Jedziemy ({koszt ? zl(koszt) : 'za darmo'})</Przycisk>
     </Panel>
   );

@@ -1,18 +1,12 @@
-import type { Kraj } from '../sim/model/typy.ts';
-import type { Skutek, Wybor, Zdarzenie } from './zdarzenia.ts';
+import { wKraju as w, wydarzenie as z } from './budowaZdarzen.ts';
+import { NAWIAZANIA_KRAJOW } from './nawiazaniaZagraniczne.ts';
+import type { Zdarzenie } from './zdarzenia.ts';
 
 /** Wydarzenia tak polskie, że za granicą nikt by ich nie zrozumiał. */
 export const TYLKO_W_KRAJU: ReadonlySet<string> = new Set([
   'bojka', 'wywiad', 'zagranica', 'chochol', 'biesiada', 'film', 'golibroda', 'tanieBilety', 'g-autokar-wesele', 'orkiestra',
   'zacmienie', 'szwagier', 'skoczek', 'hymn', 'mistrzostwa', 'doliczony', 'dach', 'nowyautokar', 'turlanie', 'superliga', 'bajerant', 'premia', 'opaskatelefon',
 ]);
-
-type W = [tekst: string, epilog: string, ...skutki: Skutek[]];
-const wybor = ([tekst, epilog, ...skutki]: W): Wybor => ({ tekst, epilog, skutki });
-const z = (id: string, warunek: NonNullable<Zdarzenie['warunek']>, tytul: string, opis: string, a: W, b: W, c?: W): Zdarzenie =>
-  ({ id, poziomy: [8, 1], waga: 2, warunek, tytul, opis, wybory: c ? [wybor(a), wybor(b), wybor(c)] : [wybor(a), wybor(b)] });
-const w = (kraj: Kraj, id: string, tytul: string, opis: string, a: W, b: W, c?: W, warunek: Zdarzenie['warunek'] = {}): Zdarzenie =>
-  z(`${kraj}-${id}`, { ...warunek, kraj }, tytul, opis, a, b, c);
 
 const JEZYKOWE: readonly Zdarzenie[] = [
   z('jezyk-odprawa', { slabyJezyk: true }, 'Odprawa w tłumaczeniu',
@@ -119,4 +113,4 @@ const MIEJSCOWE: readonly Zdarzenie[] = [
     ['Gitara gra tylko po wygranych', 'Pierwszy raz ktoś ma muzyczny powód, żeby wygrać.', { typ: 'sila', ile: 0.7 }, { typ: 'moraleZ', ile: -3 }], undefined, { bohater: 'dowolny' }),
 ];
 
-export const ZDARZENIA_ZAGRANICZNE: readonly Zdarzenie[] = [...JEZYKOWE, ...MIEJSCOWE];
+export const ZDARZENIA_ZAGRANICZNE: readonly Zdarzenie[] = [...JEZYKOWE, ...MIEJSCOWE, ...NAWIAZANIA_KRAJOW];

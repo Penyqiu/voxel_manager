@@ -1,3 +1,4 @@
+import { SMACZKI } from '../content/nawiazaniaZagraniczne.ts';
 import { tutejsze } from '../sim/club/miejscowe.ts';
 import { KOMENTARZ_RZUTU } from '../content/rzuty.ts';
 import { KOMENTARZ_AKCJI } from '../content/akcje.ts';
@@ -32,7 +33,9 @@ export function komentarze(s: StanGry, kluby: readonly [number, number], zdarzen
   const kraj = mojKlub(s)?.zagranica;
   const pule = new Map<string, { teksty: string[]; nr: number }>();
   return zdarzenia.map((z) => {
-    const warianty = tutejsze(kraj, pula(z));
+    const zwykle = pula(z);
+    const swoje = kraj && (zwykle === KOMENTARZ.pudlo ? SMACZKI[kraj].pudlo : zwykle === KOMENTARZ.gol ? SMACZKI[kraj].gol : null);
+    const warianty = [...tutejsze(kraj, zwykle), ...(swoje || [])];
     const klucz = warianty[0]!;
     let p = pule.get(klucz);
     if (!p) pule.set(klucz, p = { teksty: potasuj(nowyRng(skrot(s.seed, s.sezon.rok, s.sezon.tydzien, kluby[0], klucz)), warianty), nr: 0 });

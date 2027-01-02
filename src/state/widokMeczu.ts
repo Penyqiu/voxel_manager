@@ -1,3 +1,4 @@
+import { SMACZKI } from '../content/nawiazaniaZagraniczne.ts';
 import { tutejsze } from '../sim/club/miejscowe.ts';
 import type { Swiatlo } from '../config/widok3d.ts';
 import { epoka, type Epoka } from '../config/epoka.ts';
@@ -67,6 +68,7 @@ export function oprawaMeczu(s: StanGry, m: Mecz): OprawaMeczu {
 export function hasla(s: StanGry, m: Mecz): string[] {
   const los = skrot(s.seed, 'hasla', s.sezon.rok, m.id);
   const uSiebie = m.dom === s.klubGracza;
+  const kraj = m.europa ? undefined : mojKlub(s).zagranica;
   const ostatni = s.sezon.mecze.filter((x) => x.wynik && x.kolejka < m.kolejka && (x.dom === s.klubGracza || x.gosc === s.klubGracza)).sort((a, b) => b.kolejka - a.kolejka)[0];
   const [my, oni] = ostatni ? (ostatni.dom === s.klubGracza ? ostatni.wynik! : [ostatni.wynik![1], ostatni.wynik![0]]) : [0, 0];
   const miejsce = miejsceKlubu(s, s.klubGracza);
@@ -81,7 +83,7 @@ export function hasla(s: StanGry, m: Mecz): string[] {
     murawa === 'snieg' && 'zima', murawa === 'bloto' && 'bloto', s.puchary.some((x) => zeszly(x.rok)) && 'puchar', !!idol && idol.klubId === s.klubGracza && 'idol', 'zwykle',
   ] : [jestDerby(s, m) && 'derby', murawa === 'snieg' && 'zima', murawa === 'bloto' && 'bloto', 'zwykle'];
   return tematy.filter((x) => x !== false).slice(0, 3).map((x) => {
-    const pula: readonly string[] = tutejsze(mojKlub(s).zagranica, TRANSPARENTY[x]);
+    const pula: readonly string[] = x === 'zwykle' && kraj ? SMACZKI[kraj].transparenty : tutejsze(kraj, TRANSPARENTY[x]);
     return pula[los % pula.length]!.replace('{n}', s.nemezis?.nazwa ?? '').replace('{w}', `${my}:${oni}`).replace('{ile}', String(s.kronika.seria)).replace('{z}', idol ? nazwaZawodnika(idol) : '').toUpperCase();
   });
 }

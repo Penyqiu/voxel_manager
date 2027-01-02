@@ -307,6 +307,14 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Tekst z treści gry wyświetlany wprost na ekranie przepuść przez `tutejsze(mojKlub(s).zagranica, …)`. Test w `zagranica.test.ts` pilnuje konferencji i wydarzeń.
 - Za granicą rezerwy grają z rezerwami miejscowych klubów.
 
+### „Co, jeśli” przy wydatkach i nawiązania ośmiu krajów
+
+- Podgląd liczy `src/sim/club/coJesli.ts`, a rysuje `src/ui/coJesli.tsx`. Stoi przy ofercie, sprzedaży, nowej umowie, zwolnieniu, rozbudowie, zatrudnieniu w sztabie i obozie. Przy suwaku ceny biletów widać samą prognozę.
+- Nowy wydatek z kasy klubu dostaje podgląd jedną linią: `<CoJesli s={s} teraz={-kwota} rocznie={-pensja} />`.
+- Treści krajów są w `src/content/nawiazaniaZagraniczne.ts`: po 4 nowe wydarzenia (razem 7 na kraj), 6 sponsorów, 2 transparenty, 3 zdania komentatora, 3 nagłówki i prośba zamiast świniobicia, do tego 40 wieści z prawdziwych lat.
+- Wieść ukazuje się tylko w swoim kraju, pod nazwą miejscowej gazety. `rok` to początek sezonu, więc maj 2010 ma `rok: 2009`.
+- Umowy ze sponsorami podpisane przed tą zmianą zostają w zapisie z dawną nazwą firmy, aż wygasną.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -316,6 +324,8 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 
 ## Do sprawdzenia ręcznie
 
+- Czy podgląd „co, jeśli” pomaga przy ofercie i budowie, czy tylko zajmuje miejsce.
+- Czy nawiązania w każdym z ośmiu krajów są czytelne i śmieszne dla kogoś, kto zna ten kraj słabo.
 - Czy miejscowe słowa za granicą brzmią naturalnie i bawią, na przykład alkad w Hiszpanii i latarnik w Norwegii.
 - Czy prognoza finansów z dodatkowymi pozycjami jest nadal czytelna na telefonie.
 - Czy interwencje bramkarzy i lot piłki wyglądają naturalnie w pełnym tempie i czy wybór linii obrony czuć w meczu.
