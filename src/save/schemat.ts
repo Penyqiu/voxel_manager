@@ -1,3 +1,4 @@
+import { POWROTY } from '../config/powroty.ts';
 import { z } from 'zod';
 import { WERSJA_ZAPISU } from '../sim/gra.ts';
 import { PYTANIA } from '../content/gazeta.ts';
@@ -5,13 +6,13 @@ import { PYTANIA_KONFERENCJI } from '../content/konferencja.ts';
 import { WATKI } from '../content/watki.ts';
 import { OSIAGNIECIA } from '../content/osiagniecia.ts';
 import { REZERWY } from '../config/zarzad.ts';
-import { CECHY, KRAJE_ID, OKAZJE_KONFERENCJI, TONY_KONFERENCJI, ATRAKCJE, DIAGNOZY, POWODY_PROSB, TRANSPORTY, KTO_W_REZERWACH, RUCHY, TYPY_PREZESOW, GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
-import { KLUBOW_W_POLSCE } from '../sim/stan.ts';
+import { GOSCIE, PIECZATKI, POWODY_ROZSTANIA, PREZENTY, CECHY, KRAJE_ID, OKAZJE_KONFERENCJI, TONY_KONFERENCJI, ATRAKCJE, DIAGNOZY, POWODY_PROSB, TRANSPORTY, KTO_W_REZERWACH, RUCHY, TYPY_PREZESOW, GADZETY_ID, MIEJSCA_WSI, STYLE_HALI, TYPY_ZAGRAN, CHARAKTERY, MIEJSCA_OBOZU, NACISKI_OBOZU, POWODY_ODWETU, SEDZIOWIE_ID, SPARINGI, STANY_MURAWY, TYPY_TRENEROW, REGIONY, ROLE, SCENARIUSZE_ID, TYPY_EUROPY, TYPY_ODPRAW, TYPY_UMOW, TYPY_ZADAN, TONY, TRUDNOSCI, UMIEJETNOSCI, WARIANTY_ROZNEGO, WARIANTY_WOLNEGO, WARUNKI_FIRM, ZAKUPY, type StanGry } from '../sim/model/typy.ts';
+import { KLUBOW_W_POLSCE, KLUBOW_ZA_GRANICA } from '../sim/stan.ts';
 import { STRUMIENIE } from '../sim/rng/rng.ts';
 
 const kraj = z.enum(KRAJE_ID);
 /** Najwyższy numer klubu, gdy pracujemy za granicą. */
-const NAJWYZSZY = KLUBOW_W_POLSCE + 10;
+const NAJWYZSZY = KLUBOW_W_POLSCE + KLUBOW_ZA_GRANICA;
 const int = z.number().int();
 const id = int.nonnegative();
 const poziom = z.union([1, 2, 3, 4, 5, 6, 7, 8].map((p) => z.literal(p)));
@@ -85,6 +86,10 @@ const ekran = z.discriminatedUnion('typ', [
   z.object({ typ: z.literal('propozycje'), ...wspolne, oferty: z.array(z.object({ klub: int.min(1).max(NAJWYZSZY), kraj: kraj.optional(), nazwa: z.string(), poziom, sila: z.number(), miejsce: int, mnoznik: z.number(), rozmowa: rozmowa.optional() })).min(1) }),
   z.object({ typ: z.literal('puchar'), ...wspolne, rywal: z.string(), wynik: z.string(), kraj: kraj.optional() }),
   z.object({ typ: z.literal('europa'), ...wspolne, rywal: z.string(), wynik: z.string(), rozgrywki: z.enum(TYPY_EUROPY) }),
+  z.object({
+    typ: z.literal('pozegnanie'), ...wspolne, zawodnik: id, nazwa: z.string(), mecze: id, gole: id, gosc: z.enum(GOSCIE), prezent: z.enum(PREZENTY),
+    rywal: z.string(), oni: z.array(z.string()), wynik: z.string(), strzelcy: z.array(z.string()), widzow: id, przychod: int, koszt: int, przebieg: z.array(z.string()),
+  }),
   z.object({ typ: z.literal('scenariusz'), ...wspolne, scenariusz: z.enum(SCENARIUSZE_ID), udany: z.boolean() }),
   z.object({ typ: z.literal('zwolnienie'), ...wspolne, propozycje: z.array(id) }),
   z.object({ typ: z.enum(['bankructwo', 'rozwiazanie']), ...wspolne, saldo: int }),
@@ -117,13 +122,13 @@ const rekord = z.object({ rok: int, klub: z.string(), rywal: z.string(), wynik: 
 export const schematStanu = z.object({
   wersja: z.literal(WERSJA_ZAPISU), seed: z.string(),
   strumienie: z.object(Object.fromEntries(STRUMIENIE.map((s) => [s, rng])) as Record<(typeof STRUMIENIE)[number], typeof rng>),
-  sezon: z.object({ rok: int, tydzien: int.min(0).max(25), mecze: z.array(mecz).refine((m) => m.length === 720 || m.length === 810), kara: id, karaKlub: int.min(1).max(NAJWYZSZY).optional() }),
+  sezon: z.object({ rok: int, tydzien: int.min(0).max(25), mecze: z.array(mecz).refine((m) => m.length === 720 || m.length === 900), kara: id, karaKlub: int.min(1).max(NAJWYZSZY).optional() }),
   kluby: z.array(klub).refine((k) => k.length === KLUBOW_W_POLSCE || k.length === NAJWYZSZY), zawodnicy: z.record(z.string(), zawodnik), nastepnyId: int, klubGracza: int.min(1).max(NAJWYZSZY),
   cel, niespelnione: id, transakcje: z.array(z.object({ ...czas, kwota: int, kategoria, opis: z.string() })),
   wiadomosci: z.array(z.object({ ...czas, typ: z.enum(['info', 'dobra', 'zla']), tekst: z.string() })),
   lista: z.array(id), oferty: z.array(z.object({ id, zawodnik: id, klub: id, kwota: int, odwet: z.boolean().optional(), nemezis: z.boolean().optional() })),
   historiaTransferow: z.array(z.object({ ...czas, zawodnik: z.string(), z: z.string(), do: z.string(), kwota: int })),
-  wiedza: z.record(z.string(), int), zdarzenie: z.object({ id: z.string(), zawodnik: id.optional(), zawodnik2: id.optional() }).nullable(),
+  wiedza: z.record(z.string(), int), zdarzenie: z.object({ id: z.string(), zawodnik: id.optional(), zawodnik2: id.optional(), dawny: id.optional() }).nullable(),
   ostatnieZdarzenia: z.record(z.string(), int), efekty: z.object({ frekwencja: z.number(), sila: z.number(), bezDomu: z.boolean() }),
   tygodniePodProgiem: id, pozyczka: z.object({ kwota: int, splataW: int }).nullable(), pozyczkaUzyta: z.boolean(),
   ekrany: z.array(ekran), raport: raport.nullable(), koniecGry: z.enum(['bankructwo', 'rozwiazanie']).nullable(),
@@ -144,6 +149,10 @@ export const schematStanu = z.object({
   renoma: z.number().min(0).max(100), ofertaPracy: z.object({ klub: int.min(1).max(NAJWYZSZY), mnoznik: z.number(), rozmowa: rozmowa.optional() }).nullable(),
   jezyki: z.partialRecord(kraj, z.number().min(0).max(100)), lekcje: z.boolean(), dawneKluby: z.array(id),
   mistrzowieZagranicy: z.array(z.object({ rok: int, kraj, klub: z.string() })),
+  skladyLig: z.array(z.object({ kraj, rok: int, gora: z.array(int.min(KLUBOW_W_POLSCE + 1).max(NAJWYZSZY)).length(10) })),
+  pieczatki: z.array(z.object({ kraj, za: z.enum(PIECZATKI), rok: int })),
+  dawni: z.array(z.object({ id, nazwa: z.string(), klub: z.string(), rok: int, wiek: int, pozycja, mecze: id, gole: id, uczucie: int.min(-100).max(100), powod: z.enum(POWODY_ROZSTANIA), ostatnio: id, prezent: z.enum(PREZENTY).optional() })).max(POWROTY.najwyzej),
+  pozegnanie: z.object({ zawodnik: id, stan: z.enum(['czeka', 'skromnie', 'bylo', 'zostaje']), namawiany: z.boolean(), prezent: z.enum(PREZENTY).optional() }).nullable(),
   skrot: z.object({
     ...czas, kasa: int, pozycje: z.array(z.tuple([kategoria, int])), miejsce: dwie, kibice: dwie, zaufanie: dwie,
     cechy: z.array(z.object({ ...zmiana, cecha: z.enum(CECHY) })), forma: z.array(z.object(zmiana)), morale: z.array(z.object(zmiana)), urazy: z.array(z.string()), wrocili: z.array(z.string()),
@@ -223,6 +232,7 @@ export function niespojnosc(s: StanGry): string | null {
     if (z.klubId !== null && !wKadrach.has(z.id)) return 'zawodnik bez miejsca w kadrze';
     if (z.wypozyczenie && (z.klubId === null || z.klubId === z.wypozyczenie.klub)) return 'wypożyczenie donikąd';
   }
+  if (s.pozegnanie && s.zawodnicy[s.pozegnanie.zawodnik]?.klubId !== s.klubGracza) return 'pożegnanie spoza kadry';
   if (s.kapitan && s.zawodnicy[s.kapitan]?.klubId !== s.klubGracza) return 'kapitan spoza kadry';
   for (const r of s.relacje) if ([r.a, r.b].some((id) => s.zawodnicy[id]?.klubId !== s.klubGracza)) return 'relacje w szatni';
   if ([...s.akademia, ...(s.rezerwy.objawienie ? [s.rezerwy.objawienie] : [])].some((z) => s.zawodnicy[z.id])) return 'junior jest jednocześnie w kadrze';

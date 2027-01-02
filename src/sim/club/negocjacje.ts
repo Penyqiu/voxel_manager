@@ -1,17 +1,17 @@
-import { AWANSUJE, KLUBOW_W_LIDZE, LIGI } from '../../config/ligi.ts';
+import { AWANSUJE, LIGI } from '../../config/ligi.ts';
 import { ZARZAD } from '../../config/klub.ts';
 import { NEGOCJACJE as N } from '../../config/zagranica.ts';
 import { ogranicz, okraglaKwota } from '../liczby.ts';
 import { losZakres, nowyRng, skrot } from '../rng/rng.ts';
 import type { CelZarzadu, Kraj, Poziom, RozmowaOPracy, StanGry, WarunkiPracy } from '../model/typy.ts';
-import { klub, klubyLigi, KLUBOW_W_POLSCE, ksieguj, mojKlub, pelnaNazwa, wiadomosc } from '../stan.ts';
-import { krajGracza, silaZagraniczna } from '../season/zagranica.ts';
+import { klub, klubyLigi, ksieguj, mojKlub, najnizszaLiga, najwyzszaLiga, pelnaNazwa, wiadomosc } from '../stan.ts';
+import { klubyWTle, krajGracza, poziomWTle, silaZagraniczna } from '../season/zagranica.ts';
 import { silaKlubu } from './transfery.ts';
 
-/** Cel zarządu słowami. Za granicą nie ma awansów ani spadków. */
+/** Cel zarządu słowami. */
 export function opiszCel(poziom: Poziom, kraj: Kraj | undefined, miejsce: number): CelZarzadu {
-  const opis = miejsce <= AWANSUJE ? (poziom === 1 || kraj ? 'Walka o mistrzostwo: miejsce 1-2' : 'Awans: miejsce 1-2')
-    : miejsce === 8 && !kraj ? (poziom === 8 ? 'Nie być ogonem ligi: miejsce 8 lub wyższe' : 'Utrzymanie: miejsce 8 lub wyższe')
+  const opis = miejsce <= AWANSUJE ? (najwyzszaLiga({ poziom, zagranica: kraj }) ? 'Walka o mistrzostwo: miejsce 1-2' : 'Awans: miejsce 1-2')
+    : miejsce === 8 ? (najnizszaLiga({ poziom, zagranica: kraj }) ? 'Nie być ogonem ligi: miejsce 8 lub wyższe' : 'Utrzymanie: miejsce 8 lub wyższe')
       : `Miejsce ${miejsce} lub wyższe`;
   return { miejsce, opis };
 }
@@ -33,7 +33,7 @@ export function propozycja(s: StanGry, nr: number | null): Propozycja | null {
 export function zwyklyCel(s: StanGry, p: Propozycja): number {
   // Klubu z kraju, w którym jeszcze nie pracujemy, nie ma w świecie gry, więc liczy się jego siła z tła.
   const sily = p.kraj && p.kraj !== krajGracza(s)
-    ? Array.from({ length: KLUBOW_W_LIDZE }, (_, i) => KLUBOW_W_POLSCE + 1 + i).map((id) => ({ id, sila: silaZagraniczna(s.seed, p.kraj!, id, s.sezon.rok) }))
+    ? klubyWTle(s, p.kraj, s.sezon.rok, poziomWTle(s, p.kraj, p.klub, s.sezon.rok)).map((id) => ({ id, sila: silaZagraniczna(s, p.kraj!, id, s.sezon.rok) }))
     : klubyLigi(s, p.poziom, p.kraj).map((k) => ({ id: k.id, sila: silaKlubu(s, k) }));
   const jego = sily.find((x) => x.id === p.klub)?.sila ?? 0;
   return celZRankingu(1 + sily.filter((x) => x.id !== p.klub && x.sila > jego).length);

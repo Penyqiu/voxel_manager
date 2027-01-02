@@ -52,7 +52,7 @@ export function bledyStanu(s: StanGry): string[] {
   for (const r of s.relacje) { nasz(r.a, 'relacja'); nasz(r.b, 'relacja'); }
   for (const id of s.lista) { jest(id, 'lista'); if (k.kadra.includes(id)) b.push('nasz na liście transferowej'); }
   for (const o of s.oferty) { nasz(o.zawodnik, 'oferta'); jestKlub(o.klub, 'oferta'); }
-  for (const [co, id] of Object.entries({ kapitan: s.kapitan, karny: k.taktyka.karny, rożny: k.taktyka.rozny, wolny: k.taktyka.wolny, prośba: s.prosba?.zawodnik, ulubieniec: s.kibice.ulubieniec, umowa: s.umowa?.zawodnik, kadrowicz: s.turniej?.kadrowicz })) nasz(id, co);
+  for (const [co, id] of Object.entries({ kapitan: s.kapitan, karny: k.taktyka.karny, rożny: k.taktyka.rozny, wolny: k.taktyka.wolny, prośba: s.prosba?.zawodnik, ulubieniec: s.kibice.ulubieniec, umowa: s.umowa?.zawodnik/* Reprezentant może odejść przed turniejem i gra to znosi. */ })) nasz(id, co);
   for (const id of [...k.taktyka.sklad, ...k.taktyka.lawka, ...Object.values(k.taktyka.zadania ?? {})]) nasz(id, 'taktyka');
   for (const id of Object.keys(s.odwet)) jestKlub(Number(id), 'odwet');
   for (const id of Object.keys(s.stoly)) jest(Number(id), 'stół');
@@ -86,7 +86,7 @@ function zlosliwa(s: StanGry, r: Rng): Akcja {
     { typ: 'odpowiedzPrasie', wybor: x }, { typ: 'odpowiedzNaKonferencji', wybor: x }, { typ: 'rozstrzygnijZdarzenie', wybor: x }, { typ: 'posluchajAsystenta', nr: x }, { typ: 'typujTurniej', typy: [x, x, x] },
     { typ: 'poprzyjKandydata', kandydat: x }, { typ: 'ruchPrzyStole', zawodnik: id, ruch: 'dodatek' }, { typ: 'przyjmijPropozycje', nr: x }, { typ: 'wybierzKlub', klub: x },
     { typ: 'negocjujPrace', nr: x, warunki: { pensja: x, budzet: x, cel: 1 } }, { typ: 'meczHali', piatka: [id, id, id, id, id], styl: 'klepka' },
-    { typ: 'ustawTaktyke', taktyka: { pressing: x as 0 } },
+    { typ: 'ustawTaktyke', taktyka: { pressing: x as 0 } }, { typ: 'zagrajPozegnanie', gosc: wybierz(r, ['dawni', 'rywal', 'nikt' as 'rywal']), prezent: wybierz(r, ['posada', 'x' as 'numer']) }, { typ: 'namowWeterana' },
   ] satisfies Akcja[] as Akcja[]);
 }
 

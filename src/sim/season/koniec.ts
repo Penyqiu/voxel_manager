@@ -1,3 +1,7 @@
+import { POZIOM_KRAJU } from '../../config/zagranica.ts';
+import { krajGracza, ligiKraju } from './zagranica.ts';
+import { zapamietaj } from '../club/dawni.ts';
+import { odejdzPoPozegnaniu } from '../club/pozegnanie.ts';
 import { FINANSE, REPUTACJA, ROZBUDOWY, SWIAT, TRENER, ZARZAD } from '../../config/klub.ts';
 import { AWANSUJE, KLUBOW_W_LIDZE, LIGI, SPADA } from '../../config/ligi.ts';
 import { KADRA, ODEJSCIA } from '../../config/zawodnicy.ts';
@@ -23,7 +27,7 @@ import { cierpliwosc, poAwansie, sezonOtoczenia } from '../club/otoczenie.ts';
 import { osiagnieciaSezonu, przejrzyjKronike } from '../club/kronika.ts';
 import { zapomnijZwolnionych } from './trenerzy.ts';
 import { jegoMiejsce, latoNemezisa } from './nemezis.ts';
-import { dodajDoKadry, kadra, klub, KLUBOW_W_POLSCE, klubyLigi, ksieguj, mojKlub, mojaKadra, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
+import { dodajDoKadry, kadra, klub, KLUBOW_W_POLSCE, klubyLigi, ksieguj, mojKlub, mojaKadra, najwyzszaLiga, pelnaNazwa, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { wyznaczRywala } from './derby.ts';
 import { nowyPuchar } from './puchar.ts';
 import { nowyTerminarz } from './terminarz.ts';
@@ -127,24 +131,36 @@ function usunZGry(s: StanGry, z: Zawodnik): void {
 /** Lato w klubie gracza: 1-3 odejścia (plus wygasłe umowy) i 2-4 nowych juniorów w akademii. */
 function latoGracza(s: StanGry, k: Klub, r: Rng): { odeszli: string[]; juniorzy: string[] } {
   const odeszli: string[] = [];
+  // Pożegnany odchodzi na pewno, a namówiony na jeszcze jeden sezon na pewno zostaje.
+  const p = s.pozegnanie;
+  const weteran = p && s.zawodnicy[p.zawodnik];
+  if (weteran && p.stan !== 'zostaje') {
+    odeszli.push(`${nazwaZawodnika(weteran)} (${p.stan === 'bylo' ? 'pożegnanie przy pełnych trybunach' : 'koniec kariery'})`);
+    odejdzPoPozegnaniu(s, weteran);
+    usunZGry(s, weteran);
+  }
+  s.pozegnanie = null;
   for (const z of kadra(s, k)) {
-    if (odeszli.length < 3 && konczyKariere(z, r)) {
+    if (odeszli.length < 3 && konczyKariere(z, r) && z.id !== p?.zawodnik) {
       odeszli.push(`${nazwaZawodnika(z)} (koniec kariery)`);
+      zapamietaj(s, z, 'koniec');
       usunZGry(s, z);
     }
   }
   if (jestZawodowa(k.poziom)) {
     for (const z of kadra(s, k)) if (z.kontrakt.doSezonu <= s.sezon.rok) {
       odeszli.push(`${nazwaZawodnika(z)} (koniec umowy)`);
+      zapamietaj(s, z, 'umowa');
       usunZKadry(s, z);
       z.kontrakt.pensja = 0;
     }
   }
   if (!odeszli.length) {
     // Ktoś zawsze się przeprowadza. Zwykle z drugiego szeregu.
-    const slabsi = kadra(s, k).filter((z) => z.pozycja !== 'BR').sort((a, b) => silaZawodnika(a) - silaZawodnika(b)).slice(0, 7);
+    const slabsi = kadra(s, k).filter((z) => z.pozycja !== 'BR' && z.id !== p?.zawodnik).sort((a, b) => silaZawodnika(a) - silaZawodnika(b)).slice(0, 7);
     const z = wybierz(r, slabsi);
     odeszli.push(`${nazwaZawodnika(z)} (przeprowadzka)`);
+    zapamietaj(s, z, 'odszedl');
     usunZGry(s, z);
   }
   const akademia = latoAkademii(s, k, r);
@@ -231,23 +247,25 @@ function reaktywuj(s: StanGry, k: Klub, r: Rng): void {
 }
 
 /** Reputacja, sponsorzy, nagrody i historia każdego klubu. Zwraca kluby rozwiązane po drugim ostatnim miejscu w B-klasie. */
-function podsumujKluby(s: StanGry, tabele: Iterable<[Poziom, WierszTabeli[]]>): Set<number> {
+function podsumujKluby(s: StanGry, tabele: Iterable<readonly [Poziom, WierszTabeli[]]>): Set<number> {
   const rozwiazane = new Set<number>();
   for (const [poziom, t] of tabele) {
     t.forEach((w, i) => {
       const k = s.kluby[w.klub - 1]!;
+      // Kary za ostatnie miejsce dotyczą tylko polskiej B-klasy.
+      const bKlasa = poziom === 8 && !k.zagranica;
       k.historia.push({ rok: s.sezon.rok, poziom, miejsce: i + 1, punkty: w.punkty });
       if (k.historia.length > 30) k.historia.shift();
       const nagroda = FINANSE.nagrody[i];
       if (nagroda) ksieguj(s, k, LIGI[poziom].przychod * nagroda, 'nagroda', `Nagroda za ${i + 1}. miejsce`);
       k.reputacja = ogranicz(k.reputacja + (50 - k.reputacja) * REPUTACJA.powrot + (5.5 - (i + 1)) * REPUTACJA.naMiejsce, 5, 95);
       // Sponsor, który porzucił ostatni klub B-klasy, nie znika: połowę jego pieniędzy dzielą między siebie pozostali.
-      k.sponsor = sponsorZaMiejsce(i + 1) + (poziom === 8 ? sponsorZaMiejsce(KLUBOW_W_LIDZE) / 2 / (KLUBOW_W_LIDZE - 1) : 0);
-      if ((poziom === 1 || k.zagranica) && i === 0) {
+      k.sponsor = sponsorZaMiejsce(i + 1) + (bKlasa ? sponsorZaMiejsce(KLUBOW_W_LIDZE) / 2 / (KLUBOW_W_LIDZE - 1) : 0);
+      if (najwyzszaLiga(k) && i === 0) {
         k.tytuly++;
         k.reputacja = Math.min(95, k.reputacja + REPUTACJA.mistrz);
       }
-      if (poziom === 8 && i === KLUBOW_W_LIDZE - 1) {
+      if (bKlasa && i === KLUBOW_W_LIDZE - 1) {
         if (k.ostatniWBKlasie) rozwiazane.add(k.id);
         k.ostatniWBKlasie = true;
         k.sponsor = 0;
@@ -258,12 +276,12 @@ function podsumujKluby(s: StanGry, tabele: Iterable<[Poziom, WierszTabeli[]]>): 
   return rozwiazane;
 }
 
-/** Awanse i spadki liczone ze starych tabel, zanim ktokolwiek zmieni ligę. */
-export function ruchyMiedzyLigami(tabele: Map<Poziom, WierszTabeli[]>): Map<number, Poziom> {
+/** Awanse i spadki liczone ze starych tabel, zanim ktokolwiek zmieni ligę. Poza najwyższą ligę nikt nie awansuje, a z najniższej nikt nie spada. */
+export function ruchyMiedzyLigami(tabele: ReadonlyMap<Poziom, WierszTabeli[]>): Map<number, Poziom> {
   const ruchy = new Map<number, Poziom>();
   for (const [poziom, t] of tabele) {
-    if (poziom > 1) for (const w of t.slice(0, AWANSUJE)) ruchy.set(w.klub, (poziom - 1) as Poziom);
-    if (poziom < 8) for (const w of t.slice(-SPADA)) ruchy.set(w.klub, (poziom + 1) as Poziom);
+    if (tabele.has((poziom - 1) as Poziom)) for (const w of t.slice(0, AWANSUJE)) ruchy.set(w.klub, (poziom - 1) as Poziom);
+    if (tabele.has((poziom + 1) as Poziom)) for (const w of t.slice(-SPADA)) ruchy.set(w.klub, (poziom + 1) as Poziom);
   }
   return ruchy;
 }
@@ -297,9 +315,9 @@ function latoKlubow(s: StanGry, ruszeni: ReadonlyMap<number, Poziom>, reaktywowa
       latoAI(s, k, r);
     }
   }
-  for (const k of s.kluby.slice(KLUBOW_W_POLSCE)) {
+  for (const k of s.kluby.slice(KLUBOW_W_POLSCE).sort((a, b) => b.poziom - a.poziom || a.id - b.id)) {
     if (k.id === s.klubGracza) { lato = latoGracza(s, k, r); continue; }
-    k.ambicja = ogranicz(k.ambicja * SWIAT.ambicjaPamiec + losNormalny(r, 0, SWIAT.ambicjaSzum), -SWIAT.ambicjaMax, SWIAT.ambicjaMax);
+    if (!ruszeni.has(k.id)) k.ambicja = ogranicz(k.ambicja * SWIAT.ambicjaPamiec + losNormalny(r, 0, SWIAT.ambicjaSzum), -SWIAT.ambicjaMax, SWIAT.ambicjaMax);
     latoAI(s, k, r);
   }
   return lato;
@@ -310,14 +328,15 @@ export function zakonczSezon(s: StanGry): void {
   const rok = s.sezon.rok;
   const tabele = new Map(POZIOMY.map((p) => [p, tabelaLigi(s, p)]));
   archiwizuj(s, tabele);
-  const obcy = s.kluby[KLUBOW_W_POLSCE];
-  const zagraniczna = obcy && tabelaKlubu(s, obcy.id);
-  if (zagraniczna) s.mistrzowieZagranicy.push({ rok, kraj: obcy.zagranica!, klub: pelnaNazwa(klub(s, zagraniczna[0]!.klub)) });
+  const kraj = krajGracza(s);
+  const zagraniczne = new Map(kraj ? ligiKraju(kraj).map((p) => [p, tabelaLigi(s, p, kraj)]) : []);
+  if (kraj) s.mistrzowieZagranicy.push({ rok, kraj, klub: pelnaNazwa(klub(s, zagraniczne.get(POZIOM_KRAJU[kraj])![0]!.klub)) });
   const gracz = s.klubGracza ? ocenSezonGracza(s) : null;
   const jego = gracz ? jegoMiejsce(s) : null;
-  const rozwiazane = podsumujKluby(s, zagraniczna ? [...tabele, [obcy.poziom, zagraniczna]] : tabele);
-  const ruchy = ruchyMiedzyLigami(tabele);
+  const rozwiazane = podsumujKluby(s, [...tabele, ...zagraniczne]);
+  const ruchy = new Map([...ruchyMiedzyLigami(tabele), ...ruchyMiedzyLigami(zagraniczne)]);
 
+  const naSzczycie = !!gracz && najwyzszaLiga(gracz.moj);
   let zwolniony = false;
   if (gracz) {
     const { moj, wiersz, miejsce, ocena } = gracz;
@@ -330,7 +349,7 @@ export function zakonczSezon(s: StanGry): void {
     zwolniony = !rozwiazany && s.niespelnione > 0 && s.niespelnione >= cierpliwosc(s);
     przejrzyjKronike(s);
     osiagnieciaSezonu(s, !!cel && cel < moj.poziom);
-    const wydarzenie = rozwiazany ? 'rozwiazanie' : zwolniony ? 'zwolnienie' : (moj.poziom === 1 || moj.zagranica) && miejsce === 1 ? 'mistrzostwo'
+    const wydarzenie = rozwiazany ? 'rozwiazanie' : zwolniony ? 'zwolnienie' : naSzczycie && miejsce === 1 ? 'mistrzostwo'
       : cel ? (cel < moj.poziom ? 'awans' : 'spadek') : '';
     s.kariera.push({ rok, klub: pelnaNazwa(moj), poziom: moj.poziom, miejsce, punkty: wiersz.punkty, wydarzenie, ...(moj.zagranica && { kraj: moj.zagranica }) });
     if (wydarzenie === 'mistrzostwo') zmienRenome(s, 'mistrz');
@@ -362,8 +381,8 @@ export function zakonczSezon(s: StanGry): void {
     typ: 'koniecSezonu',
     dane: { rok, poziom: mojPoziom!, ...(moj.zagranica && { kraj: moj.zagranica }), miejsce, punkty: wiersz.punkty, cel: s.cel, ocenaZarzadu: gracz.ocena, bilans: gracz.bilans(), krolStrzelcow: gracz.krolStrzelcow, najlepszy: gracz.najlepszy, ...lato },
   }];
-  if ((mojPoziom === 1 || moj.zagranica) && miejsce === 1) ekrany.push({ typ: 'mistrzostwo', ...wspolne, poziom: mojPoziom!, ...(moj.zagranica && { kraj: moj.zagranica }) });
-  if (ruchy.has(moj.id)) ekrany.push({ typ: moj.poziom < mojPoziom! ? 'awans' : 'spadek', ...wspolne, poziom: moj.poziom });
+  if (naSzczycie && miejsce === 1) ekrany.push({ typ: 'mistrzostwo', ...wspolne, poziom: mojPoziom!, ...(moj.zagranica && { kraj: moj.zagranica }) });
+  if (ruchy.has(moj.id)) ekrany.push({ typ: moj.poziom < mojPoziom! ? 'awans' : 'spadek', ...wspolne, poziom: moj.poziom, ...(moj.zagranica && { kraj: moj.zagranica }) });
   const wyzwanie = rozliczScenariusz(s, miejsce);
   if (wyzwanie) ekrany.push({ typ: 'scenariusz', rok, klub: pelnaNazwa(moj), poziom: mojPoziom!, ...wyzwanie });
   s.transakcje = streszczTransakcje(s);

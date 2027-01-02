@@ -114,6 +114,8 @@ export const PUCHAR = {
   /** Tygodnie kolejnych rund, wszystkie w przerwie zimowej. */
   tygodnie: [12, 13, 15, 16] as const,
   poKlubow: 4,
+  /** Pary pierwszej rundy. */
+  par: 8,
   frekwencja: [1, 1.1, 1.3, 1.6] as const,
   /** Nagroda za wygraną rundę jako część przychodu ligi. */
   nagrody: [0.01, 0.015, 0.025, 0.05] as const,

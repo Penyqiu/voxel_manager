@@ -29,6 +29,11 @@ export const OSIAGNIECIA = {
   paszport: { nazwa: 'Paszport w reklamówce', opis: 'Podejmij pracę w klubie zagranicznym.' },
   obcyPuchar: { nazwa: 'Srebro w bagażu podręcznym', opis: 'Zdobądź puchar krajowy za granicą.' },
   obcyMistrz: { nazwa: 'Hymn z playbacku', opis: 'Zdobądź mistrzostwo zagranicznej ligi.' },
+  obcyAwans: { nazwa: 'W górę, tylko w innym języku', opis: 'Awansuj do najwyższej ligi innego kraju.' },
+  trzyKraje: { nazwa: 'Trzy rozmówki w kieszeni', opis: 'Zbierz pieczątki z trzech krajów.' },
+  pelnyKraj: { nazwa: 'Honorowy obywatel', opis: 'Zbierz wszystkie pieczątki jednego kraju.' },
+  obiezyswiat: { nazwa: 'Obieżyświat', opis: 'Zbierz pieczątki ze wszystkich ośmiu krajów.' },
+  pozegnanie: { nazwa: 'Ostatni gwizdek', opis: 'Urządź mecz pożegnalny weteranowi.' },
   wyzwanie: { nazwa: 'Niemożliwe? Zrobione', opis: 'Wygraj jeden ze scenariuszy.' },
   twardziel: { nazwa: 'Twardziel', opis: 'Dojdź do Ekstraklasy na poziomie twardym.' },
 } as const satisfies Record<string, { nazwa: string; opis: string }>;

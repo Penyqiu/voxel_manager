@@ -1,3 +1,4 @@
+import { POZIOM_KRAJU } from '../config/zagranica.ts';
 import { zadanieZawodnika } from './match/zadania.ts';
 import { RELACJE } from '../config/zawodnicy.ts';
 import { TYGODNI, ZIMA, LATO, JESIEN, WIOSNA } from '../config/ligi.ts';
@@ -8,6 +9,8 @@ import type { Kraj, Europa, KategoriaTransakcji, Klub, Poziom, StanGry, Wiadomos
 
 /** Kluby o wyższych numerach grają w lidze zagranicznej, w której pracuje gracz. */
 export const KLUBOW_W_POLSCE = 80;
+/** Dwie ligi po dziesięć klubów. */
+export const KLUBOW_ZA_GRANICA = 20;
 
 /** Klub krajowy o danym id leży zawsze na pozycji id - 1. Zagraniczni rywale mają numery od 1000 i żyją tylko w pucharze. */
 export const klub = (s: Pick<StanGry, 'kluby'> & { europa?: Europa | null }, id: number): Klub => s.kluby[id - 1] ?? (s.europa?.kluby.find((k) => k.id === id) as Klub);
@@ -15,10 +18,14 @@ export const mojKlub = (s: StanGry): Klub => klub(s, s.klubGracza);
 export const kadra = (s: Pick<StanGry, 'zawodnicy'>, k: Klub): Zawodnik[] => k.kadra.map((id) => s.zawodnicy[id]!);
 export const mojaKadra = (s: StanGry): Zawodnik[] => kadra(s, mojKlub(s));
 export const klubyLigi = (s: Pick<StanGry, 'kluby'>, p: Poziom, kraj?: Kraj): Klub[] => s.kluby.filter((k) => k.poziom === p && k.zagranica === kraj);
-/** Mecze jednej ligi. W świecie jest najwyżej jedna zagraniczna, więc wystarczy numer gospodarza. */
+/** Liga bez wyższej nad sobą: Ekstraklasa albo najwyższa liga innego kraju. Jej zwycięzca jest mistrzem. */
+export const najwyzszaLiga = (k: { poziom: Poziom; zagranica?: Kraj | undefined }): boolean => k.poziom === (k.zagranica ? POZIOM_KRAJU[k.zagranica] : 1);
+/** Liga, z której nie ma już dokąd spaść. */
+export const najnizszaLiga = (k: { poziom: Poziom; zagranica?: Kraj | undefined }): boolean => k.poziom === (k.zagranica ? POZIOM_KRAJU[k.zagranica] + 1 : 8);
+/** Mecze jednej ligi. W świecie jest najwyżej jeden obcy kraj, więc wystarczy numer gospodarza. */
 export const zLigi = (m: { poziom: Poziom; dom: number }, p: Poziom, kraj?: Kraj): boolean => m.poziom === p && m.dom > KLUBOW_W_POLSCE === !!kraj;
 export const taSamaLiga = (a: Klub, b: Klub): boolean => a.poziom === b.poziom && a.zagranica === b.zagranica;
-export const nazwaLigi = (k: { poziom: Poziom; zagranica?: Kraj | undefined }): string => (k.zagranica ? KRAJE[k.zagranica].liga : LIGI[k.poziom].nazwa);
+export const nazwaLigi = (k: { poziom: Poziom; zagranica?: Kraj | undefined }): string => (k.zagranica ? KRAJE[k.zagranica][najwyzszaLiga(k) ? 'liga' : 'druga'] : LIGI[k.poziom].nazwa);
 export const pelnaNazwa = (k: Pick<Klub, 'nazwa' | 'miejscowosc'>): string => `${k.nazwa} ${k.miejscowosc}`;
 
 /** Kolejka 1-18 rozgrywana w danym tygodniu albo 0. */
@@ -82,6 +89,7 @@ export function usunZKadry(s: StanGry, z: Zawodnik): void {
   if (s.kapitan === z.id) s.kapitan = 0;
   if (s.kibice.ulubieniec === z.id) s.kibice.ulubieniec = 0;
   if (s.prosba?.zawodnik === z.id) s.prosba = null;
+  if (s.pozegnanie?.zawodnik === z.id) s.pozegnanie = null;
   // Sprawa kogoś, kto odszedł, nikogo już nie czeka.
   if (s.zdarzenie && [s.zdarzenie.zawodnik, s.zdarzenie.zawodnik2].includes(z.id)) s.zdarzenie = null;
   delete z.nauka;

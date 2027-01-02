@@ -5,7 +5,9 @@ import { zwyklaOrganizacja } from '../sim/club/organizacja.ts';
 import { zastanyPrezes } from '../sim/club/prezes.ts';
 import { noweRezerwy } from '../sim/club/rezerwy.ts';
 import { zakladSzatni } from '../sim/season/turniej.ts';
-import { pelnaNazwa } from '../sim/stan.ts';
+import { KLUBOW_W_POLSCE, pelnaNazwa } from '../sim/stan.ts';
+import { nowyPuchar } from '../sim/season/puchar.ts';
+import { dolaczDrugaLige, poziomWTle } from '../sim/season/zagranica.ts';
 import type { Poziom, StanGry } from '../sim/model/typy.ts';
 import { charakterZId, nazwaZawodnika } from '../sim/model/zawodnik.ts';
 
@@ -77,6 +79,19 @@ export const MIGRACJE: Record<number, (s: Surowy) => Surowy> = {
       w.gole += z.stat.gole;
     }
     return { ...s, kronika: { ...kronika, ludzie } };
+  },
+  // Druga liga za granicą, dawni zawodnicy, pożegnania i paszport. Dziesięć klubów, które już znamy, zostaje w najwyższej lidze.
+  16: (s) => {
+    const n = { ...structuredClone(s), skladyLig: [], pieczatki: [], dawni: [], pozegnanie: null } as unknown as StanGry;
+    const kraj = n.kluby[KLUBOW_W_POLSCE]?.zagranica;
+    if (kraj) n.skladyLig.push({ kraj, rok: n.sezon.rok, gora: n.kluby.slice(KLUBOW_W_POLSCE).map((k) => k.id) });
+    // Klub z czekającej propozycji mógł w nowym tle trafić do innej ligi.
+    for (const e of n.ekrany) if (e.typ === 'propozycje') for (const o of e.oferty) if (o.kraj && o.kraj !== kraj) o.poziom = poziomWTle(n, o.kraj, o.klub, n.sezon.rok);
+    if (!kraj) return n as unknown as Surowy;
+    dolaczDrugaLige(n, kraj);
+    // Runda wstępna zniknęła, więc nierozegrany puchar losujemy od nowa.
+    if (n.puchar?.runda === 1 && !n.puchar.mecze.some((m) => m.wynik)) n.puchar = nowyPuchar(n);
+    return n as unknown as Surowy;
   },
 };
 

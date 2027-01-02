@@ -1,3 +1,4 @@
+import { zegnajacy } from '../sim/club/pozegnanie.ts';
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { SAMOUCZEK } from '../content/samouczek.ts';
 import { dzwiek } from '../audio/dzwiek.ts';
@@ -101,7 +102,7 @@ function Powloka({ stan: s, ekran }: { stan: StanGry; ekran: Ekran }) {
   const gdzie = (e: Ekran): number => czekaja.filter((z) => z.ekran === e).length;
   // Liczba w kółku i słowa dla czytnika ekranu.
   const znaczki: Partial<Record<Ekran, readonly [number, string]>> = {
-    klub: [[s.zdarzenie, s.ofertaPracy, s.prosba, biezacePytanie(s), s.wybory, widac(s, 'sponsorzy') && s.ofertySponsorow.length].filter(Boolean).length, 'sprawy do decyzji'],
+    klub: [[s.zdarzenie, s.ofertaPracy, zegnajacy(s), s.prosba, biezacePytanie(s), s.wybory, widac(s, 'sponsorzy') && s.ofertySponsorow.length].filter(Boolean).length, 'sprawy do decyzji'],
     transfery: [s.oferty.length, 'oferty za zawodników'], taktyka: [gdzie('taktyka'), 'skład do poprawy'], raport: [gdzie('raport'), 'pytania po meczu'],
     trener: [gdzie('trener') && s.trener.punkty, 'punkty nauki'],
   };

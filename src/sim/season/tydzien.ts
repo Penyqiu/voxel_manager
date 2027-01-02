@@ -1,3 +1,5 @@
+import { dawniPoMeczu, zapowiedzDawnych } from '../club/dawni.ts';
+import { tydzienPozegnania } from '../club/pozegnanie.ts';
 import { FINANSE, TRANSFERY } from '../../config/klub.ts';
 import { LIGI, POZIOM_KONTRAKTOW, TYGODNI } from '../../config/ligi.ts';
 import { MECZ, MIEJSCA, OKRZYK } from '../../config/mecz.ts';
@@ -37,7 +39,7 @@ import { poDerbach, wyznaczRywala, zadra } from './derby.ts';
 import { tydzienJezyka, zrozumienie } from '../club/jezyk.ts';
 import { rundaDoRozegrania, widzowiePucharu, zamknijRunde } from './puchar.ts';
 import { meczeKolejki, meczKlubu } from './terminarz.ts';
-import { miejsceKlubu, tabelaKlubu, tabelaLigi } from './tabela.ts';
+import { miejsceKlubu, tabelaLigi } from './tabela.ts';
 import { skrotTygodnia, zrobMigawke } from './skrot.ts';
 import { uzupelnijDoMinimum, zakonczSezon } from './koniec.ts';
 import { nemezisPoMeczu, pilnujNemezisa, podkupywanie } from './nemezis.ts';
@@ -235,6 +237,7 @@ function poMeczu(s: StanGry, m: Mecz, st: StanMeczu, minuty: Map<number, number>
       for (const [id, ile] of st.momenty?.morale ?? []) zmienMorale(s.zawodnicy[id]!, ile);
       odwetPoMeczu(s, nr === 0 ? m.gosc : m.dom, st.walkower >= 0 ? Math.min(0, bilans) : m.wynik[nr] - m.wynik[nr === 0 ? 1 : 0] || bilans);
       poDerbach(s, m, bilans);
+      if (st.walkower < 0) dawniPoMeczu(s, m);
       nemezisPoMeczu(s, m, bilans);
       s.ostatniaTaktyka = kluczTaktyki(k.taktyka);
       zapamietajMecz(s, k.taktyka);
@@ -292,8 +295,8 @@ function rozegrajKolejke(s: StanGry, kolejka: number, decyzje: readonly DecyzjaM
   const sily = new Map(s.kluby.map((k) => [k.id, silaKlubu(s, k)]));
   const miejsca = new Map<number, number>();
   for (const p of new Set(s.kluby.map((k) => k.poziom))) tabelaLigi(s, p).forEach((w, i) => miejsca.set(w.klub, i + 1));
-  const obcy = s.kluby[KLUBOW_W_POLSCE];
-  if (obcy) tabelaKlubu(s, obcy.id).forEach((w, i) => miejsca.set(w.klub, i + 1));
+  const obce = s.kluby.slice(KLUBOW_W_POLSCE);
+  for (const p of new Set(obce.map((k) => k.poziom))) tabelaLigi(s, p, obce[0]!.zagranica).forEach((w, i) => miejsca.set(w.klub, i + 1));
   const pauzujacy = Object.values(s.zawodnicy).filter((z) => z.zawieszenie > 0);
   for (const m of meczeKolejki(s.sezon.mecze, kolejka)) {
     const dom = klub(s, m.dom);
@@ -480,6 +483,8 @@ export function nowyTydzien(s: StanGry): void {
   if (oknoTransferowe(s.sezon.tydzien) || s.sezon.tydzien % 4 === 0 || !s.lista.length) odswiezListe(s);
   else s.lista = s.lista.filter((id) => s.zawodnicy[id]?.klubId === null);
   losujZdarzenie(s);
+  zapowiedzDawnych(s, meczGracza(s));
+  tydzienPozegnania(s);
   losujProsbe(s);
   zwolajKonferencje(s, meczGracza(s));
   const m = maWSztabie(s, 'skaut') && meczGracza(s);

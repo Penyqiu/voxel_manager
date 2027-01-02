@@ -1,3 +1,5 @@
+import { GOSCIE, PREZENTY } from '../src/sim/model/typy.ts';
+import { kosztPozegnania, powodBezGosci, zegnajacy } from '../src/sim/club/pozegnanie.ts';
 import { ROZBUDOWY } from '../src/config/klub.ts';
 import { LIGI } from '../src/config/ligi.ts';
 import { JUNIORZY, KADRA } from '../src/config/zawodnicy.ts';
@@ -181,6 +183,11 @@ export const rozsadny: Gracz = (s, r) => {
   musi(s, { typ: 'ustawTrening', trening });
   // Na konferencji nie szarżuje: bierze odpowiedź z najlepszym skutkiem od ręki, ale nikogo nie zaczepia.
   for (let p = biezacePytanie(s); UZYWA.zycia && p; p = biezacePytanie(s)) musi(s, { typ: 'odpowiedzNaKonferencji', wybor: najlepszy(p.odpowiedzi.map((o) => (o.ton === 'zaczepka' ? -9 : ocenaSkutkow(s, o.skutki) - (o.ton === 'obietnica' ? 1.5 : 0)))) });
+  if (UZYWA.zycia && zegnajacy(s)) {
+    // Mecz urządza, gdy go stać, a goście najlepiej pasują do kasy.
+    const gosc = GOSCIE.find((g) => !powodBezGosci(s, g) && kosztPozegnania(s, g, 'numer') < k.saldo / 4);
+    if (gosc) { musi(s, { typ: 'zagrajPozegnanie', gosc, prezent: 'numer' }); musi(s, { typ: 'zamknijEkran' }); } else musi(s, { typ: 'pozegnajSkromnie' });
+  }
   if (UZYWA.zycia && s.prosba) {
     // Puszcza tego, kogo da się zastąpić, a z resztą się układa.
     const z = s.zawodnicy[s.prosba.zawodnik]!;
@@ -323,6 +330,10 @@ export const losowy: Gracz = (s, r) => {
   if (s.rezerwy.objawienie && szansa(r, 0.3)) wykonaj(s, { typ: 'objawienieDoKadry', biore: szansa(r, 0.6) });
   if (szansa(r, 0.3)) musi(s, { typ: 'ustawOrganizacje', zmiana: { catering: losInt(r, 0, 2) as 0 | 1 | 2, ochrona: losInt(r, 0, 2) as 0 | 1 | 2, atrakcja: wybierz(r, ATRAKCJE) } });
   while (biezacePytanie(s) && szansa(r, 0.7)) musi(s, { typ: 'odpowiedzNaKonferencji', wybor: losInt(r, 0, 2) });
+  if (zegnajacy(s) && szansa(r, 0.6)) {
+    const a = wybierz(r, ['namowWeterana', 'pozegnajSkromnie', 'zagrajPozegnanie'] as const);
+    if (!wykonaj(s, a === 'zagrajPozegnanie' ? { typ: a, gosc: wybierz(r, GOSCIE), prezent: wybierz(r, PREZENTY) } : { typ: a }).blad && a === 'zagrajPozegnanie') musi(s, { typ: 'zamknijEkran' });
+  }
   if (s.prosba && szansa(r, 0.7)) musi(s, { typ: 'odpowiedzNaProsbe', odpowiedz: wybierz(r, ['zgoda', 'uklad', 'odmowa'] as const) });
   if (szansa(r, 0.3)) wykonaj(s, { typ: 'wybierzTransport', transport: wybierz(r, TRANSPORTY) });
   if (szansa(r, 0.5)) wykonaj(s, { typ: 'postawDiagnoze', diagnoza: wybierz(r, DIAGNOZY) });

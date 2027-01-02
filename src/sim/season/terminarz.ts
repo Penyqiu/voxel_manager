@@ -22,9 +22,10 @@ export function terminarzLigi(ids: readonly number[]): { kolejka: number; dom: n
 
 export function nowyTerminarz(kluby: Klub[], r: Rng): Mecz[] {
   const mecze: Mecz[] = [];
-  const obcy = kluby[KLUBOW_W_POLSCE];
+  const obce = kluby.slice(KLUBOW_W_POLSCE);
+  const ligiObce = [...new Set(obce.map((k) => k.poziom))].sort((a, b) => a - b).map((p) => [p, obce[0]!.zagranica] as const);
   // Polska zawsze pierwsza, więc praca za granicą nie zmienia losowania w kraju.
-  for (const [poziom, kraj] of [...POZIOMY.map((p) => [p, undefined] as const), ...(obcy ? [[obcy.poziom, obcy.zagranica] as const] : [])]) {
+  for (const [poziom, kraj] of [...POZIOMY.map((p) => [p, undefined] as const), ...ligiObce]) {
     for (const m of terminarzLigi(potasuj(r, klubyLigi({ kluby }, poziom, kraj).map((k) => k.id)))) {
       mecze.push({
         id: mecze.length + 1, poziom, ...m, wynik: null, gole: [], strzaly: [0, 0], kartki: [], kontuzje: [], widzow: 0,

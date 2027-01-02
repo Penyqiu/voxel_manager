@@ -1,3 +1,5 @@
+import { namow, pozegnajSkromnie, zagrajPozegnanie } from '../sim/club/pozegnanie.ts';
+import type { GoscPozegnania, PrezentPozegnania } from '../sim/model/typy.ts';
 import { grill, kup, poprosOPodwyzke, wplacDoKlubu, zatrudnij, zwolnijZeSztabu } from '../sim/club/otoczenie.ts';
 import { odpowiedzPrasie } from '../sim/events/gazeta.ts';
 import { odpowiedzNaKonferencji } from '../sim/events/konferencja.ts';
@@ -86,6 +88,8 @@ export type Akcja =
   | { typ: 'rozbudujStadion' }
   | { typ: 'wezPozyczke' }
   | { typ: 'rozstrzygnijZdarzenie'; wybor: number }
+  | { typ: 'zagrajPozegnanie'; gosc: GoscPozegnania; prezent: PrezentPozegnania }
+  | { typ: 'namowWeterana' | 'pozegnajSkromnie' }
   | { typ: 'zamknijEkran' }
   | { typ: 'wybierzKlub'; klub: number }
   | { typ: 'negocjujPrace'; nr: number | null; warunki: WarunkiPracy }
@@ -205,6 +209,9 @@ export function zastosujAkcje(s: StanGry, a: Akcja): WynikAkcji {
     case 'rozbudujStadion': return jako(zacznijBudowe(s, k));
     case 'wezPozyczke': return jako(wezPozyczke(s));
     case 'rozstrzygnijZdarzenie': return jako(rozstrzygnij(s, a.wybor));
+    case 'zagrajPozegnanie': return jako(zagrajPozegnanie(s, a.gosc, a.prezent));
+    case 'pozegnajSkromnie': return jako(pozegnajSkromnie(s));
+    case 'namowWeterana': return namow(s);
     case 'zamknijEkran':
       if (s.ekrany[0]?.typ === 'zwolnienie') return jako('Najpierw wybierz nowy klub.');
       if (!s.koniecGry) s.ekrany.shift();

@@ -1,4 +1,4 @@
-import type { Charakter, Gadzet, Kraj, Poziom, Pozycja, TypPrezesa } from '../sim/model/typy.ts';
+import type { Charakter, Gadzet, Kraj, LosDawnego, Poziom, Uczucie, Pozycja, TypPrezesa } from '../sim/model/typy.ts';
 
 /** Skutek wyboru. `szansa` poniżej 1 oznacza, że skutek może nie wystąpić. Kwoty podane są dla B-klasy i skalują się z ligą. */
 export type Skutek = { szansa?: number } & (
@@ -25,6 +25,9 @@ export type Skutek = { szansa?: number } & (
   | { typ: 'opaska' }
   /** Psuje sprzęt, którego dotyczy zdarzenie. `klotnia` skłóca jego bohaterów. */
   | { typ: 'psuje' | 'klotnia' }
+  /** Co myśli o nas dawny zawodnik; `doSztabu` daje mu u nas pracę. */
+  | { typ: 'uczucie'; ile: number }
+  | { typ: 'doSztabu' }
   | { typ: 'bezDomu' | 'dolacza' | 'odchodzi' | 'pogodz' }
 );
 
@@ -43,6 +46,8 @@ export interface Zdarzenie {
   /** Najmniej tygodni do powtórki, jeśli nie wystarcza zwykła przerwa. */
   przerwa?: number;
   warunek?: { mecz?: 'dom' | 'wyjazd' | 'dowolny'; bohater?: Pozycja | 'dowolny' | 'mlody' | 'najlepszy' | 'skloceni' | 'kapitan' | 'weteran' | 'kontuzjowany' | Exclude<Charakter, 'zwykly'>; drugi?: boolean; gadzet?: Gadzet; prezes?: TypPrezesa; bezUmowy?: boolean; derbyPrzedNami?: boolean; miejsceWKadrze?: boolean;
+    /** Dawny zawodnik: co robi i jak nas wspomina. `rywal` gra w klubie, z którym mierzymy się w tym tygodniu. */
+    dawny?: { los: LosDawnego | 'rywal' | 'dowolny'; uczucie: Uczucie };
     /** Kraj pracy trenera; `slabyJezyk` znaczy, że szatnia jeszcze go nie rozumie. */
     kraj?: Kraj; slabyJezyk?: boolean;
     /** Pierwszy i ostatni rok początku sezonu oraz pierwszy i ostatni tydzień sezonu. */

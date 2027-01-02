@@ -1,9 +1,10 @@
+import { zapamietaj } from './dawni.ts';
 import { SZATNIA, TRANSFERY as T, SWIAT, TRENER } from '../../config/klub.ts';
 import { PORTFEL } from '../../config/otoczenie.ts';
 import { KLAUZULE, ODWET, REPREZENTACJA } from '../../config/kariera.ts';
 import { rozzlosc } from './odwet.ts';
 import { poOfercie } from '../season/nemezis.ts';
-import { rozliczKlauzule } from './wypozyczenia.ts';
+import { rozliczKlauzule, zrobMiejsce } from './wypozyczenia.ts';
 import { ma, maWSztabie, pozegnanie } from './otoczenie.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { STOL } from '../../config/zarzad.ts';
@@ -182,6 +183,7 @@ export function zwolnij(s: StanGry, id: number): string | null {
   if (k.kadra.length <= KADRA.minimum) return `Kadra nie może spaść poniżej ${KADRA.minimum} zawodników.`;
   if (z.pozycja === 'BR' && ilePozycji(mojaKadra(s), 'BR') <= 1) return 'To jedyny bramkarz w kadrze.';
   ksieguj(s, k, -odprawaZawodnika(s, z), 'pensje', `Odprawa: ${nazwaZawodnika(z)}`);
+  zapamietaj(s, z, 'zwolniony');
   pozegnanie(s, z);
   usunZKadry(s, z);
   z.kontrakt.pensja = 0;
@@ -211,10 +213,12 @@ export function odpowiedzNaOferteZa(s: StanGry, idOferty: number, zgoda: boolean
     kupiec.saldo -= kwota;
     delete z.klauzula;
     if (procent) z.klauzula = { klub: k.id, procent };
+    zapamietaj(s, z, 'sprzedany');
     pozegnanie(s, z);
     usunZKadry(s, z);
     dodajDoKadry(s, z, kupiec);
     z.kontrakt = { pensja: pensjaRynkowa(silaZawodnika(z), kupiec.poziom), doSezonu: s.sezon.rok + 2 };
+    zrobMiejsce(s, kupiec, z);
     wpis(s, z, pelnaNazwa(k), pelnaNazwa(kupiec), kwota);
     s.oferty = s.oferty.filter((x) => x.zawodnik !== z.id);
   } else {

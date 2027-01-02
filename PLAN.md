@@ -740,6 +740,16 @@ Etap jest skończony, gdy spełnia swoje kryterium i ogólną definicję z rozdz
 | Podgląd „co, jeśli” pokazuje tylko pieniądze, bez wpływu na wyniki drużyny | kwoty i pensje są pewne, a to, ile punktów da nowy zawodnik, byłoby zgadywaniem |
 | Przy rozbudowie obok tego sezonu stoi zysk za pełny sezon w tej lidze | budowa rzadko zwraca się w kilka miesięcy i sam koszt by zniechęcał |
 | Nawiązania za granicą to aluzje bez nazwisk, a wieści i część wydarzeń czekają na swój rok | te same zasady co w Polsce; w 1998 nikt nie zna jeszcze ośmiornicy ani kamery śledzącej łysinę |
+| Los dawnego zawodnika wynika z ziarna gry i wieku, a zapisujemy tylko to, jak nas wspomina | mały zapis, powtarzalność i brak drugiej symulacji ludzi |
+| Pamiętamy najwyżej 30 dawnych zawodników z co najmniej 12 meczami | liczą się ci, których gracz zdążył poznać |
+| Mecz pożegnalny gra się na ekranie z opisem, bez symulacji i bez wpływu na tabelę | to święto, a nie dziewiętnasta kolejka |
+| Weterana można namówić na jeszcze jeden sezon tylko raz | inaczej wystarczyłoby pytać do skutku |
+| Każdy kraj ma dwie ligi po 10 klubów, po dwa awanse i spadki; z drugiej ligi się nie spada | wystarczy do walki o awans i utrzymanie, a świat rośnie tylko tam, gdzie pracujemy |
+| Druga liga jest o jeden poziom niżej na polskiej skali siły i pieniędzy | bez osobnego balansu dla ośmiu krajów |
+| W starych zapisach kluby z najwyższej ligi kraju, w którym pracujemy, zostają w niej, a tabele pozostałych krajów mogą się zmienić | tamte tabele i tak istniały tylko w tle |
+| Puchar krajowy za granicą ma 16 klubów: całą najwyższą ligę i sześć z drugiej | pełna drabinka zamiast rundy wstępnej i wolnych losów |
+| Ozdoby przy boisku są większe niż w rzeczywistości i stoją w tych samych bryłach co stadion | z kamery meczowej małe znikają, a osobne modele kosztowałyby rysowanie |
+| Paszport wylicza pieczątki z przebiegu kariery | dawne sezony za granicą też się liczą |
 
 ## 18. Po wersji 1.0
 

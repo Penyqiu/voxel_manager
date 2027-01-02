@@ -367,6 +367,10 @@ export type EkranPrzelomowy =
   | { typ: 'propozycje'; rok: number; klub: string; poziom: Poziom; oferty: OfertaPoSezonie[] }
   | { typ: 'puchar'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string; kraj?: Kraj }
   | { typ: 'europa'; rok: number; klub: string; poziom: Poziom; rywal: string; wynik: string; rozgrywki: TypEuropy }
+  | {
+    typ: 'pozegnanie'; rok: number; klub: string; poziom: Poziom; zawodnik: number; nazwa: string; mecze: number; gole: number; gosc: GoscPozegnania; prezent: PrezentPozegnania;
+    rywal: string; oni: string[]; wynik: string; strzelcy: string[]; widzow: number; przychod: number; koszt: number; przebieg: string[];
+  }
   | { typ: 'scenariusz'; rok: number; klub: string; poziom: Poziom; scenariusz: Scenariusz; udany: boolean }
   | { typ: 'zwolnienie'; rok: number; klub: string; poziom: Poziom; propozycje: number[] }
   | { typ: 'bankructwo' | 'rozwiazanie'; rok: number; klub: string; poziom: Poziom; saldo: number };
@@ -450,7 +454,48 @@ export interface AktywneZdarzenie {
   id: string;
   zawodnik?: number;
   zawodnik2?: number;
+  /** Dawny zawodnik, który wraca w tym zdarzeniu. */
+  dawny?: number;
 }
+
+/* ---------- Dawni zawodnicy i pożegnania ---------- */
+
+export type LosDawnego = 'gra' | 'trener' | 'firma' | 'kibic' | 'odpoczywa' | 'sztab' | 'unas';
+export type Uczucie = 'cieple' | 'zimne' | 'obojetne';
+export const POWODY_ROZSTANIA = ['zwolniony', 'sprzedany', 'umowa', 'koniec', 'odszedl', 'pozegnany'] as const;
+export const GOSCIE = ['dawni', 'rywal', 'gwiazdy'] as const;
+export type GoscPozegnania = (typeof GOSCIE)[number];
+export const PREZENTY = ['zegarek', 'numer', 'posada'] as const;
+export type PrezentPozegnania = (typeof PREZENTY)[number];
+
+/** Kto grał u nas i odszedł. `uczucie` od -100 do 100 mówi, jak nas wspomina. */
+export interface Dawny {
+  id: number;
+  nazwa: string;
+  klub: string;
+  rok: number;
+  /** Wiek w chwili odejścia. */
+  wiek: number;
+  pozycja: Pozycja;
+  mecze: number;
+  gole: number;
+  uczucie: number;
+  powod: (typeof POWODY_ROZSTANIA)[number];
+  /** Bezwzględny tydzień ostatniego powrotu w zdarzeniu albo 0. */
+  ostatnio: number;
+  prezent?: PrezentPozegnania;
+}
+
+/** Weteran, który ogłosił koniec kariery. `zostaje` oznacza, że dał się namówić na jeszcze jeden sezon. */
+export interface Pozegnanie {
+  zawodnik: number;
+  stan: 'czeka' | 'skromnie' | 'bylo' | 'zostaje';
+  namawiany: boolean;
+  prezent?: PrezentPozegnania;
+}
+
+export const PIECZATKI = ['wjazd', 'sezon', 'jezyk', 'awans', 'puchar', 'mistrz'] as const;
+export type Pieczatka = (typeof PIECZATKI)[number];
 
 export interface Pozyczka {
   kwota: number;
@@ -671,6 +716,13 @@ export interface StanGry {
   lekcje: boolean;
   /** Mistrzowie lig zagranicznych z sezonów, które rozegrał tam gracz. */
   mistrzowieZagranicy: { rok: number; kraj: Kraj; klub: string }[];
+  /** Skład najwyższych lig zagranicznych w chwili, gdy gracz stamtąd wyjechał. Od tego roku liczy się dalsze losy ligi w tle. */
+  skladyLig: { kraj: Kraj; rok: number; gora: number[] }[];
+  /** Wbite pieczątki w paszporcie trenera. */
+  pieczatki: { kraj: Kraj; za: Pieczatka; rok: number }[];
+  /** Dawni zawodnicy naszych klubów, od najbardziej zasłużonych. */
+  dawni: Dawny[];
+  pozegnanie: Pozegnanie | null;
   skrot: SkrotTygodnia | null;
   /** Kluby, które gracz prowadził wcześniej. */
   dawneKluby: number[];

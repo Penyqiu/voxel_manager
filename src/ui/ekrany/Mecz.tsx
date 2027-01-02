@@ -12,7 +12,7 @@ import { widzowieEuropy } from '../../sim/season/europa.ts';
 import { moznaZmienic, ZE_ZMIANA } from '../../sim/match/momenty.ts';
 import { minuta, szansaProtestu } from '../../sim/match/silnik.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
-import { nazwaPucharu, nazwaRundy, widzowiePucharu } from '../../sim/season/puchar.ts';
+import { nazwaPucharu, RUNDY, widzowiePucharu } from '../../sim/season/puchar.ts';
 import { DERBY } from '../../config/klub.ts';
 import { meczGracza } from '../../sim/season/tydzien.ts';
 import { miejsceKlubu } from '../../sim/season/tabela.ts';
@@ -133,7 +133,7 @@ function Widok({ s, t }: { s: StanGry; t: Transmisja }) {
   const okrzyk = t.stan.druzyny[ja].okrzyk;
   const czekaOkrzyk = t.decyzje.find((x) => t.czeka(x) && x.okrzyk)?.okrzyk;
   const zostaloOkrzykow = t.stan.druzyny[ja].okrzykow - (czekaOkrzyk ? 1 : 0);
-  const tytul = m.europa ? `${PUCHARY_EUROPY[s.europa!.typ].nazwa}, ${RUNDY_EUROPY[m.kolejka]}` : m.puchar ? `${nazwaPucharu(s)}, ${nazwaRundy(s, m.kolejka)}` : jestDerby(s, m) ? 'Derby' : '';
+  const tytul = m.europa ? `${PUCHARY_EUROPY[s.europa!.typ].nazwa}, ${RUNDY_EUROPY[m.kolejka]}` : m.puchar ? `${nazwaPucharu(s)}, ${RUNDY[m.kolejka]}` : jestDerby(s, m) ? 'Derby' : '';
   const spozniony = zagubiony(s, m);
   const karne = t.karne && <small className="karne">karne {t.karne[0]}:{t.karne[1]}</small>;
   const [dom, gosc] = [klub(s, m.dom), klub(s, m.gosc)];

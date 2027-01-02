@@ -1,3 +1,5 @@
+import { poMiejscowemu } from '../../sim/club/miejscowe.ts';
+import { WieczorPozegnania } from '../pozegnanie.tsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { LIGI } from '../../config/ligi.ts';
 import { PRZELOMY } from '../../content/przelomy.ts';
@@ -33,18 +35,18 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
   const [zwin, setZwin] = useState(true);
   const t = PRZELOMY[e.typ];
   const moj = mojKlub(s);
-  const swieto = e.typ === 'awans' || e.typ === 'mistrzostwo' || e.typ === 'puchar' || e.typ === 'europa' || (e.typ === 'scenariusz' && e.udany);
+  const swieto = e.typ === 'awans' || e.typ === 'mistrzostwo' || e.typ === 'puchar' || e.typ === 'europa' || e.typ === 'pozegnanie' || (e.typ === 'scenariusz' && e.udany);
   const grafika = useUstawienia((u) => u.grafika);
   // Wyzwanie może się skończyć bez pucharu, więc wtedy nikt nie jedzie na przyczepie.
-  const zScena = swieto && e.typ !== 'scenariusz' && grafika !== 'tekst';
+  const zScena = swieto && e.typ !== 'scenariusz' && e.typ !== 'pozegnanie' && grafika !== 'tekst';
   useEffect(() => { if (swieto) dzwiek.fanfara(); }, [e, swieto]);
-  const tekst = e.typ === 'koniecSezonu' ? '' : e.typ === 'scenariusz' ? SCENARIUSZE_TEKSTY[e.scenariusz][e.udany ? 'sukces' : 'porazka'] : (e.typ === 'puchar' && e.kraj ? `{klub} zdobywa ${KRAJE[e.kraj].puchar}. Prezes całuje trofeum, trener całuje prezesa, a tłumacz nie nadąża.` : t.tekst).replaceAll('{klub}', e.klub).replaceAll('{liga}', LIGI[e.poziom].nazwa);
+  const tekst = e.typ === 'koniecSezonu' ? '' : e.typ === 'scenariusz' ? SCENARIUSZE_TEKSTY[e.scenariusz][e.udany ? 'sukces' : 'porazka'] : (e.typ === 'puchar' && e.kraj ? `{klub} zdobywa ${KRAJE[e.kraj].puchar}. Prezes całuje trofeum, trener całuje prezesa, a tłumacz nie nadąża.` : poMiejscowemu('kraj' in e ? e.kraj : undefined, t.tekst)).replaceAll('{klub}', e.klub).replaceAll('{liga}', nazwaLigi({ poziom: e.poziom, zagranica: 'kraj' in e ? e.kraj : undefined }));
   const lista = (x: string[], pusto: string) => (x.length ? <ul>{(zwin ? x.slice(0, 8) : x).map((o) => <li key={o}>{o}</li>)}{x.length > 8 && zwin && <li><button type="button" className="link" onClick={() => setZwin(false)}>i jeszcze {x.length - 8}</button></li>}</ul> : <p className="cichy">{pusto}</p>);
   return (
     <main className={`przelom ${e.typ} ${zScena ? 'swieto' : ''} ${e.typ === 'scenariusz' && e.udany ? 'udany' : ''}`}>
       {zScena ? <Suspense fallback={null}><Ceremonia s={s} e={e} /></Suspense> : swieto && <Konfetti barwy={moj.barwy} />}
       <article aria-labelledby="przelom-tytul">
-        {(swieto || e.typ === 'spadek') && <div className="wielki-herb"><Herb k={moj} barwy={moj.barwy} rozmiar={128} /></div>}
+        {e.typ !== 'pozegnanie' && (swieto || e.typ === 'spadek') && <div className="wielki-herb"><Herb k={moj} barwy={moj.barwy} rozmiar={128} /></div>}
         <p className="kiedy">Sezon {nazwaSezonu(e.typ === 'koniecSezonu' ? e.dane.rok : e.rok)}</p>
         <h1 id="przelom-tytul">{e.typ === 'scenariusz' ? (e.udany ? 'Wyzwanie wygrane!' : 'Wyzwanie przegrane') : e.typ === 'mistrzostwo' && e.kraj ? KRAJE[e.kraj].mistrz : t.tytul}</h1>
         {tekst && <p className="opowiesc">{tekst}</p>}
@@ -60,6 +62,7 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
             <div className="siatka dwie"><section><h2>Odeszli latem</h2>{lista(e.dane.odeszli, 'Wszyscy zostali.')}</section><section><h2>Nowi juniorzy</h2>{lista(e.dane.juniorzy, 'Nikt nie dołączył.')}</section></div>
           </>
         )}
+        {e.typ === 'pozegnanie' && <WieczorPozegnania s={s} e={e} />}
         {(e.typ === 'awans' || e.typ === 'spadek' || e.typ === 'mistrzostwo') && <p className="miejsce"><b>{e.miejsce}.</b> miejsce, {e.punkty} punktów</p>}
         {e.typ === 'puchar' && <p className="miejsce">Finał: {e.rywal}, wynik <b>{e.wynik}</b></p>}
         {e.typ === 'europa' && <p className="miejsce">{PUCHARY_EUROPY[e.rozgrywki].nazwa}, finał: {e.rywal}, wynik <b>{e.wynik}</b></p>}
@@ -84,7 +87,7 @@ export function Przelom({ stan: s, e }: { stan: StanGry; e: EkranPrzelomowy }) {
                 <small>siła {x1(o.sila)}, u nas {x1(silaKlubu(s, moj))}{o.kraj && `, poziom jak ${LIGI[o.poziom].nazwa}`}. Pensja {zl(Math.round(pensjaPodstawowa(o.poziom) * umowionaPensja(o)))} za sezon, teraz {zl(pensjaTrenera(s))}.</small></button>;
             })}</div>
             {praca !== null && <Negocjacje key={praca} s={s} p={e.oferty[praca]!} nr={praca} />}
-            {praca !== null && <p className="cichy">Zostawisz kadrę, kasę i sztab, a dawny klub będzie miał żal. Zabierzesz portfel, umiejętności i renomę.{e.oferty[praca]!.kraj && ' Za granicą nie ma awansów ani spadków: gra się o mistrzostwo i puchar krajowy. Szatnia mówi w swoim języku, więc na początku rozmowy działają słabiej. Wrócić można po każdym sezonie, gdy ktoś z kraju zadzwoni.'} Tego nie da się cofnąć.</p>}
+            {praca !== null && <p className="cichy">Zostawisz kadrę, kasę i sztab, a dawny klub będzie miał żal. Zabierzesz portfel, umiejętności i renomę.{e.oferty[praca]!.kraj && ' W kraju są dwie ligi: dwa kluby awansują, dwa spadają, a do tego dochodzi puchar krajowy. Szatnia mówi w swoim języku, więc na początku rozmowy działają słabiej. Wrócić można po każdym sezonie, gdy ktoś z kraju zadzwoni.'} Tego nie da się cofnąć.</p>}
             <div className="przyciski">
               <button type="button" className={praca === null ? 'glowny' : ''} onClick={() => zrob({ typ: 'zamknijEkran' })}>Zostaję w klubie ›</button>
               <button type="button" className={praca === null ? '' : 'glowny'} disabled={praca === null || e.oferty[praca]?.rozmowa?.odpowiedz === 'koniec'} onClick={() => zrob({ typ: 'przyjmijPropozycje', nr: praca! })}>Podpisz umowę</button>

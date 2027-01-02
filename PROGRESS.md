@@ -315,6 +315,16 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Wieść ukazuje się tylko w swoim kraju, pod nazwą miejscowej gazety. `rok` to początek sezonu, więc maj 2010 ma `rok: 2009`.
 - Umowy ze sponsorami podpisane przed tą zmianą zostają w zapisie z dawną nazwą firmy, aż wygasną.
 
+### Powroty, pożegnania, druga liga za granicą, boiska krajów i paszport
+
+- Dawni zawodnicy: logika w `src/sim/club/dawni.ts`, liczby w `src/config/powroty.ts`, 14 zdarzeń w `src/content/powroty.ts`. `zapamietaj` trzeba wołać przed usunięciem z kadry. Listę widać w Historii, na podstronie Kronika.
+- Mecz pożegnalny: `src/sim/club/pozegnanie.ts` i `src/ui/pozegnanie.tsx`. Weteran zgłasza się w 18. tygodniu, brak decyzji do 23. kończy się na kwiatach. Namówiony na pewno zostaje na następny sezon.
+- Za granicą kluby mają numery 81–100. Skład lig w tle liczy się rok po roku od 1998 albo od ostatniego wpisu w `skladyLig`, który powstaje przy wyjeździe gracza. O tym, czy liga jest najwyższa lub najniższa, decydują `najwyzszaLiga` i `najnizszaLiga`, nie numer poziomu.
+- Ozdoby przy boisku i stroje kibiców krajów: `src/view3d/krajeBlisko.ts`. Mecz w każdym kraju to 24–27 wywołań rysowania.
+- Paszport: `src/sim/club/paszport.ts`, `src/content/paszport.ts`, `src/ui/paszport.tsx`. 48 pieczątek i pięć nowych osiągnięć.
+- Zapis ma wersję 17. Wzory starej wersji: `zapis-v16` i `zapis-v16-zagranica`.
+- Zrzuty: `node scripts/zrzuty-powrotow.ts` i `node scripts/zrzuty-krajow.ts`.
+
 ## Uwagi do balansu
 
 - Gdyby decyzje na boisku dawały ludziom za dużo albo za mało, zmień `przesuniecie` i `waga` w `src/config/akcje.ts`.
@@ -365,6 +375,9 @@ W grze nie było tej reguły: 22% podań na boisku 3D szło do zawodnika na spal
 - Czy zbliżenie i drgania kamery nie męczą po kilku meczach i czy fala oraz szaliki dobrze wyglądają w ruchu.
 - Czy bariera językowa za granicą nie psuje rozmów w przerwie na zbyt długo.
 - Czy nauka pierwszej akcji wystarcza komuś, kto nigdy nie grał.
+- Czy powroty dawnych zawodników zdarzają się w dobrym rytmie i czy czuć, że pamiętają sposób rozstania.
+- Czy mecz pożegnalny wzrusza i śmieszy, a wybór gości nie jest oczywisty.
+- Czy walka o awans z drugiej ligi za granicą wciąga na kilka sezonów.
 - Firefox i Safari. Testy szły tylko w Edge.
 
 **Znane błędy:** brak znanych.

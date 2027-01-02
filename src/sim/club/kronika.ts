@@ -1,9 +1,10 @@
+import { krajeZPieczatka, pelnyKraj, wbijPieczatki } from './paszport.ts';
 import { OSIAGNIECIA, type Osiagniecie } from '../../content/osiagniecia.ts';
 import { KALENDARZ, NAWIAZANIA, WIESCI } from '../../content/nawiazania.ts';
 import { TYGODNI } from '../../config/ligi.ts';
 import { NEMEZIS } from '../../config/sezon.ts';
 import { nazwaZawodnika } from '../model/zawodnik.ts';
-import type { Kronika, Mecz, RekordMeczu, StanGry, Zawodnik } from '../model/typy.ts';
+import { KRAJE_ID, type Kronika, type Mecz, type RekordMeczu, type StanGry, type Zawodnik } from '../model/typy.ts';
 import { klub, mojKlub, pelnaNazwa, tydzienBezwzgledny, wiadomosc } from '../stan.ts';
 
 export const pustaKronika = (): Kronika => ({ zwyciestwo: null, porazka: null, widownia: null, seria: 0, najSeria: 0, slowa: 0, ludzie: {} });
@@ -48,6 +49,7 @@ export function przyznaj(s: StanGry, id: Osiagniecie, rok = s.sezon.rok): void {
 
 /** Osiągnięcia wynikające wprost ze stanu gry. */
 export function sprawdzOsiagniecia(s: StanGry): void {
+  wbijPieczatki(s);
   const kr = s.kronika;
   const w = Object.values(kr.ludzie);
   const mistrzostwa = s.kariera.filter((x) => x.wydarzenie === 'mistrzostwo' && !x.kraj).map((x) => x.rok);
@@ -73,6 +75,11 @@ export function sprawdzOsiagniecia(s: StanGry): void {
     dublet: s.puchary.some((p) => !p.kraj && mistrzostwa.includes(p.rok)),
     paszport: !!mojKlub(s).zagranica,
     obcyMistrz: s.kariera.some((x) => x.wydarzenie === 'mistrzostwo' && !!x.kraj),
+    obcyAwans: s.kariera.some((x) => x.wydarzenie === 'awans' && !!x.kraj),
+    pozegnanie: s.pozegnanie?.stan === 'bylo',
+    trzyKraje: krajeZPieczatka(s) >= 3,
+    obiezyswiat: krajeZPieczatka(s) === KRAJE_ID.length,
+    pelnyKraj: pelnyKraj(s),
     europa: s.pucharyEuropy.length > 0,
     wyzwanie: s.scenariusz?.stan === 'udany',
     twardziel: s.trudnosc === 'twardy' && mojKlub(s).poziom === 1 && !mojKlub(s).zagranica,

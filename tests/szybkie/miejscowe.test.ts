@@ -36,14 +36,17 @@ const popros = (s: StanGry, warunki: WarunkiPracy, nr: number | null = 0) => zas
 const oferta = (s: StanGry) => { const e = s.ekrany[0]!; if (e.typ !== 'propozycje') throw new Error('brak propozycji'); return e.oferty[0]!; };
 
 describe('puchar krajowy', () => {
-  it('ma rundę wstępną, wolne losy i zwycięzcę po czterech rundach', () => {
+  it('łączy obie ligi i ma zwycięzcę po czterech rundach', () => {
     for (const kraj of ['czechy', 'hiszpania'] as const) {
       const s = zaGranica(`puchar-${kraj}`, kraj);
       const r = nowyRng(3);
       expect(nazwaPucharu(s)).toBe(KRAJE[kraj].puchar);
       while (s.sezon.tydzien <= PUCHAR.tygodnie.at(-1)!) { rozsadny(s, r); expect(rozegrajTydzien(s)).toBeNull(); s.ekrany = []; }
       const p = s.puchar!;
-      expect([1, 2, 3, 4].map((n) => p.mecze.filter((m) => m.kolejka === n).length)).toEqual([2, 4, 2, 1]);
+      expect([1, 2, 3, 4].map((n) => p.mecze.filter((m) => m.kolejka === n).length)).toEqual([8, 4, 2, 1]);
+      const start = p.mecze.filter((m) => m.kolejka === 1).flatMap((m) => [m.dom, m.gosc]);
+      expect(new Set(start).size).toBe(16);
+      expect(new Set(start.map((id) => s.kluby[id - 1]!.poziom)).size).toBe(2);
       const cwierc = p.mecze.filter((m) => m.kolejka === 2).flatMap((m) => [m.dom, m.gosc]);
       expect(new Set(cwierc).size).toBe(8);
       expect(p.zwyciezca).toBeGreaterThan(80);

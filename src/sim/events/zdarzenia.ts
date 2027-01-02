@@ -1,3 +1,7 @@
+import { POWROTY } from '../../config/powroty.ts';
+import { OPIS_ROLI } from '../../content/otoczenie.ts';
+import { ZDARZENIA_POWROTOW } from '../../content/powroty.ts';
+import { dawniURywala, dawny, doSztabu, kandydaciPowrotu, miejsceWSztabie, wypelnijDawnego, zapamietaj, zmienUczucie } from '../club/dawni.ts';
 import { WIESCI_KRAJOW } from '../../content/nawiazaniaZagraniczne.ts';
 import { KRAJE } from '../../content/zagranica.ts';
 import { poMiejscowemu } from '../club/miejscowe.ts';
@@ -21,17 +25,17 @@ import { ZDARZENIA_PREZESA } from '../../content/zarzad.ts';
 import { pomyslPrezesa } from '../club/prezes.ts';
 import { dziala, mojeGadzety, zepsujGadzet } from '../club/gadzety.ts';
 import { ogranicz } from '../liczby.ts';
-import { los, losNormalny, nowyRng, skrot, szansa, wybierzWazony, type Rng } from '../rng/rng.ts';
+import { los, losNormalny, nowyRng, skrot, szansa, wybierz, wybierzWazony, type Rng } from '../rng/rng.ts';
 import { dostepny, nazwaZawodnika, nowyZawodnik, silaZawodnika } from '../model/zawodnik.ts';
 import type { AktywneZdarzenie, Cecha, StanGry, Zawodnik } from '../model/typy.ts';
 import { AFERA, ZADANIA_ZARZADU } from '../../config/otoczenie.ts';
-import { derbyPrzedNami, dodajSiostrzenca, pensjaTrenera, podpiszUmowe, pozegnanie, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
+import { derbyPrzedNami, dodajSiostrzenca, pensjaRoli, pensjaTrenera, podpiszUmowe, pozegnanie, zmienNastroj, zmienZaufanie } from '../club/otoczenie.ts';
 import { skalujKwote } from '../club/finanse.ts';
 import { rozzlosc } from '../club/odwet.ts';
 import { dodajDoKadry, klub, kolejkaTygodnia, ksieguj, mojaKadra, mojKlub, pelnaNazwa, tydzienBezwzgledny, usunZKadry, wiadomosc, zmienMorale } from '../stan.ts';
 import { meczKlubu } from '../season/terminarz.ts';
 
-const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA, ...ZDARZENIA_GADZETOW, ...ZDARZENIA_PREZESA, ...ZDARZENIA_ZAGRANICZNE].map((z) => [z.id, z]));
+const WSZYSTKIE = new Map([...ZDARZENIA, ...ZADANIA, ...NAWIAZANIA, ...WATKI, ...ZDARZENIA_NEMEZISA, ...ZDARZENIA_GADZETOW, ...ZDARZENIA_PREZESA, ...ZDARZENIA_ZAGRANICZNE, ...ZDARZENIA_POWROTOW].map((z) => [z.id, z]));
 const PULA: readonly Zdarzenie[] = [...ZDARZENIA, ...AFERY, ...POPKULTURA];
 
 export const definicja = (id: string): Zdarzenie => WSZYSTKIE.get(id)!;
@@ -87,6 +91,7 @@ export function pasuje(s: StanGry, z: Zdarzenie): boolean {
   if (w?.mecz && !m) return false;
   if (w?.mecz === 'dom' && m!.dom !== s.klubGracza) return false;
   if (w?.mecz === 'wyjazd' && m!.gosc !== s.klubGracza) return false;
+  if (w?.dawny && !kandydaciPowrotu(s, w.dawny, m).length) return false;
   if (w?.gadzet && !dziala(s, w.gadzet)) return false;
   if (w?.prezes && s.prezes.typ !== w.prezes) return false;
   if (w?.bezUmowy && s.umowa) return false;
@@ -111,6 +116,10 @@ export function losujZdarzenie(s: StanGry): void {
   if (szansa(ra, AFERA.kalendarz) && ustaw(s, KALENDARZ.filter((z) => s.ostatnieZdarzenia[z.id] === undefined), ra)) return;
   const rj = nowyRng(skrot(s.seed, 'miejscowe', s.sezon.rok, t));
   if (mojKlub(s).zagranica && szansa(rj, JEZYK.wydarzenie) && ustaw(s, ZDARZENIA_ZAGRANICZNE, rj)) return;
+  // Dawni zawodnicy wracają najchętniej wtedy, gdy ich nowy klub gra z nami.
+  const rd = nowyRng(skrot(s.seed, 'powrot', s.sezon.rok, t));
+  const znajomi = dawniURywala(s, mecz).length > 0;
+  if (s.dawni.length && szansa(rd, znajomi ? POWROTY.szansaRywal : POWROTY.szansa) && ustaw(s, ZDARZENIA_POWROTOW.filter((z) => !znajomi || z.warunek!.dawny!.los === 'rywal'), rd)) return;
   const rw = nowyRng(skrot(s.seed, 'watek', s.sezon.rok, t));
   if (!s.watek && t >= WATEK.odTygodnia && szansa(rw, WATEK.szansa) && ustaw(s, WATKI.filter((x) => x.waga), rw)) return;
   // Tydzień przed starciem z powracającym rywalem jest cicho, żeby zdarzeń nie było więcej niż zwykle.
@@ -149,13 +158,20 @@ function ustaw(s: StanGry, pula: readonly Zdarzenie[], r: Rng): boolean {
   if (b[i]) s.zdarzenie.zawodnik = b[i].id;
   if (z.warunek?.drugi) s.zdarzenie.zawodnik2 = b[(i + 1) % b.length]!.id;
   s.ostatnieZdarzenia[z.id] = tydzienBezwzgledny(s);
+  if (z.warunek?.dawny) {
+    const d = wybierz(r, kandydaciPowrotu(s, z.warunek.dawny, meczTygodnia(s)));
+    d.ostatnio = tydzienBezwzgledny(s);
+    s.zdarzenie.dawny = d.id;
+  }
   return true;
 }
 
 export function wypelnij(s: StanGry, tekst: string, a = s.zdarzenie): string {
   const m = meczTygodnia(s);
   const nazwa = (id?: number) => (id !== undefined && s.zawodnicy[id] ? nazwaZawodnika(s.zawodnicy[id]) : 'zawodnik');
-  return poMiejscowemu(mojKlub(s).zagranica, tekst)
+  const d = dawny(s, a?.dawny);
+  const miejscowy = poMiejscowemu(mojKlub(s).zagranica, tekst);
+  return (d ? wypelnijDawnego(s, d, miejscowy) : miejscowy)
     .replaceAll('{z2}', nazwa(a?.zawodnik2))
     .replaceAll('{z}', nazwa(a?.zawodnik))
     .replaceAll('{nemezis}', s.nemezis?.nazwa ?? 'Trener rywali')
@@ -167,6 +183,10 @@ export function wypelnij(s: StanGry, tekst: string, a = s.zdarzenie): string {
 export function powodBezWyboru(s: StanGry, skutki: readonly Skutek[]): string | null {
   const ilu = mojKlub(s).kadra.length;
   if (ilu >= KADRA.maksimum && skutki.some((x) => x.typ === 'siostrzeniec' || x.typ === 'dolacza' || x.typ === 'nowyGracz')) return `Kadra jest pełna (${KADRA.maksimum}). Najpierw zrób miejsce.`;
+  if (skutki.some((x) => x.typ === 'doSztabu')) {
+    if (!miejsceWSztabie(s, dawny(s, s.zdarzenie?.dawny))) return 'W sztabie nie ma teraz dla niego miejsca.';
+    if (mojKlub(s).saldo < 0) return 'Klub jest pod kreską i nikogo nie zatrudni.';
+  }
   if (!skutki.some((x) => x.typ === 'odchodzi')) return null;
   if (ilu <= KADRA.minimum) return `Kadra nie może spaść poniżej ${KADRA.minimum} zawodników.`;
   const z = s.zawodnicy[s.zdarzenie?.zawodnik ?? 0];
@@ -265,6 +285,13 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
       wiadomosc(s, `Nowy napastnik w kadrze: ${nazwaZawodnika(obcy)}, siła ${Math.round(silaZawodnika(obcy))}.`, x.sila > 0 ? 'dobra' : 'info');
       return;
     }
+    case 'uczucie': { const d = dawny(s, a?.dawny); if (d) zmienUczucie(d, x.ile); return; }
+    case 'doSztabu': {
+      const d = dawny(s, a?.dawny);
+      const rola = d && doSztabu(s, d);
+      if (rola) wiadomosc(s, `${d.nazwa} wraca do klubu. Nowa rola: ${OPIS_ROLI[rola].nazwa.toLowerCase()}.`, 'dobra');
+      return;
+    }
     case 'bezDomu': s.efekty.bezDomu = true; return;
     case 'nieobecny': for (const y of [z, z2]) if (y) y.nieobecny = Math.max(y.nieobecny, x.tygodnie); return;
     case 'kontuzja': {
@@ -274,7 +301,7 @@ export function zastosuj(s: StanGry, x: Skutek, a: AktywneZdarzenie | null, tytu
       return;
     }
     case 'odchodzi':
-      if (z && k.kadra.length > KADRA.minimum && !ostatniBramkarz(s, z)) { pozegnanie(s, z); usunZKadry(s, z); wiadomosc(s, `${nazwaZawodnika(z)} odszedł z klubu.`, 'zla'); }
+      if (z && k.kadra.length > KADRA.minimum && !ostatniBramkarz(s, z)) { zapamietaj(s, z, 'odszedl'); pozegnanie(s, z); usunZKadry(s, z); wiadomosc(s, `${nazwaZawodnika(z)} odszedł z klubu.`, 'zla'); }
       return;
     case 'dolacza': {
       if (!z || k.kadra.length >= KADRA.maksimum) return;
@@ -332,6 +359,8 @@ export function opisSkutku(s: StanGry, x: Skutek): string {
       case 'odwet': return 'Rywal zapamięta te słowa do następnego meczu';
       case 'wyrok': return `Wyrok: −${x.punkty} pkt w tabeli, grzywna ${Math.abs(skalujKwote(AFERA.grzywna, mojKlub(s).poziom)).toLocaleString('pl-PL')} zł, spadek reputacji i zaufania`;
       case 'nowyGracz': return x.sila > 0 ? 'Świetny napastnik w kadrze' : 'Bardzo słaby napastnik w kadrze';
+      case 'uczucie': return `${dawny(s, a?.dawny)?.nazwa ?? 'Dawny zawodnik'} wspomina nas ${x.ile > 0 ? 'lepiej' : 'gorzej'} (${znak(x.ile)})`;
+      case 'doSztabu': { const rola = miejsceWSztabie(s, dawny(s, a?.dawny)); return rola ? `Sztab: ${OPIS_ROLI[rola].nazwa.toLowerCase()}, pensja ${pensjaRoli(rola, mojKlub(s).poziom).toLocaleString('pl-PL')} zł za sezon` : 'Sztab jest pełny'; }
       case 'bezDomu': return 'Bez przewagi własnego boiska';
       case 'dolacza': return 'Nowy zawodnik w kadrze';
       case 'odchodzi': return `${kto} odchodzi z klubu`;

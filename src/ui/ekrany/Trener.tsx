@@ -1,3 +1,4 @@
+import { Paszport } from '../paszport.tsx';
 import { OPIS_UMIEJETNOSCI } from '../../content/trener.ts';
 import { useState } from 'react';
 import { OPIS_ZAKUPU } from '../../content/otoczenie.ts';
@@ -83,5 +84,6 @@ export function TrenerEkran({ s }: { s: StanGry }) {
     </Panel>
     </div>, umiejetnosci.length < UMIEJETNOSCI.length ? punkty : 0],
     ['Prywatny portfel', <Portfel s={s} />],
+    ['Paszport', <Paszport s={s} />],
   ]} />);
 }

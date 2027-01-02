@@ -8,7 +8,7 @@ import { jestDerby } from '../season/derby.ts';
 import { FINAL, wGrupie } from '../season/europa.ts';
 import { meczeRundy, nazwaPucharu, zwyciezca } from '../season/puchar.ts';
 import { tabelaKlubu } from '../season/tabela.ts';
-import { klub, klubyLigi, kolejkaTygodnia } from '../stan.ts';
+import { klub, kolejkaTygodnia } from '../stan.ts';
 import { ogranicz } from '../liczby.ts';
 import { frekwencja, funduszPlac, naWynajetym, pogodaMeczu } from './finanse.ts';
 import { kwotaOrganizacji } from './organizacja.ts';
@@ -105,16 +105,14 @@ export function prognoza(s: StanGry, k: Klub): Prognoza {
     const p = s.puchar;
     if (!p || p.zwyciezca !== null) return nic;
     const teraz = meczeRundy(p, p.runda);
-    const wolnyLos = !!k.zagranica && p.runda === 1;
     const mojMecz = teraz.find(nasz);
-    if (!mojMecz && !wolnyLos) return nic;
-    const zyja = wolnyLos ? klubyLigi(s, k.poziom, k.zagranica).map((x) => x.id) : teraz.flatMap((m) => (m.wynik ? [zwyciezca(m)] : [m.dom, m.gosc]));
+    if (!mojMecz) return nic;
+    const zyja = teraz.flatMap((m) => (m.wynik ? [zwyciezca(m)] : [m.dom, m.gosc]));
     let doszlismy = 1;
     let kwota = 0;
     let najblizsza: number | null = null;
     for (let runda = p.runda; runda <= PUCHAR.tygodnie.length; runda++) {
       const znany = runda === p.runda ? mojMecz : undefined;
-      if (runda === p.runda && !znany) continue;
       const rywale = znany ? [znany.dom === k.id ? znany.gosc : znany.dom] : zyja.filter((id) => id !== k.id);
       let przejdziemy = 0;
       let zMeczu = 0;

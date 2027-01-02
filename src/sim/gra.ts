@@ -14,7 +14,7 @@ import { posprzatajEurope, przepustka, zacznijEurope } from './season/europa.ts'
 import { krajGracza, otworzLige, zamknijLige } from './season/zagranica.ts';
 import { porzucKlub } from './club/praca.ts';
 import { przyznaj } from './club/kronika.ts';
-import { zwrocWypozyczonych } from './club/wypozyczenia.ts';
+import { zrobMiejsce, zwrocWypozyczonych } from './club/wypozyczenia.ts';
 import { progBankructwa } from './club/finanse.ts';
 import { BANKRUT, KARA, RYNEK_TRENEROW, SCENARIUSZE, WYCHOWANKOWIE } from '../config/kariera.ts';
 import { LIGI } from '../config/ligi.ts';
@@ -35,7 +35,7 @@ import { nowyPuchar } from './season/puchar.ts';
 import { odswiezListe } from './club/transfery.ts';
 import { dodajDoKadry, kadra, klub, klubyLigi, mojaKadra, mojKlub, pelnaNazwa, wiadomosc } from './stan.ts';
 
-export const WERSJA_ZAPISU = 16;
+export const WERSJA_ZAPISU = 17;
 
 const otwarcie = (s: Pick<StanGry, 'sezon'>, k: Klub): Transakcja[] =>
   k.saldo ? [{ rok: s.sezon.rok, tydzien: s.sezon.tydzien, kwota: k.saldo, kategoria: 'saldo', opis: 'Saldo początkowe' }] : [];
@@ -57,7 +57,7 @@ export function nowaGra(seed: string, nowy: NowyKlubGracza, trudnosc: Trudnosc =
     pamiecRywali: [], odprawa: null, kapitan: 0, watek: null, wyprawa: null, nemezis: null, oboz: null, gadzety: {}, ostatniGadzet: 0, wies: { stopien: 0, gasnie: false }, hala: null, pucharyHali: [], umowaSponsora: null, ofertySponsorow: [], turniej: null, turnieje: [],
     prezes: { nazwa: '', typ: 'wujek', od: PIERWSZY_ROK }, wybory: null, stoly: {}, rezerwy: noweRezerwy(), organizacja: zwyklaOrganizacja(), analiza: null,
     konferencja: null, prasa: { tydzien: 0, pytania: [] }, prosba: null, prosbyByly: [], transport: 'busy', asystent: nowyAsystent(),
-    europa: null, pucharyEuropy: [], renoma: RYNEK_TRENEROW.start, ofertaPracy: null, mistrzowieZagranicy: [], skrot: null, dawneKluby: [], odwet: {}, scenariusz: scenariusz ? { typ: scenariusz, stan: 'trwa' } : null,
+    europa: null, pucharyEuropy: [], renoma: RYNEK_TRENEROW.start, ofertaPracy: null, mistrzowieZagranicy: [], skladyLig: [], pieczatki: [], dawni: [], pozegnanie: null, skrot: null, dawneKluby: [], odwet: {}, scenariusz: scenariusz ? { typ: scenariusz, stan: 'trwa' } : null,
   };
   const moj = scenariusz ? klubScenariusza(s, scenariusz) : przecietny(s, 8);
   Object.assign(moj, { ...nowy, saldo: scenariusz === 'bankrut' ? Math.round(progBankructwa(moj.poziom) * BANKRUT.dlug) : scenariusz === 'kara' ? moj.saldo : TRUDNOSC[trudnosc].saldo, reputacja: 50 });
@@ -167,6 +167,8 @@ function zmienKlub(s: StanGry, id: number, dobrowolnie: boolean, kraj?: Kraj): v
     if (s.nemezis) s.nemezis.klub = id;
   }
   s.klubGracza = id;
+  // Powroty z wypożyczeń mogły przepełnić kadrę, którą przejmuje teraz komputer.
+  if (s.kluby.includes(stary)) while (stary.kadra.length > KADRA.maksimum) zrobMiejsce(s, stary);
   if (s.kluby.includes(stary)) uzupelnijDoMinimum(s, stary, nowyRng(skrot(s.seed, 'braki', s.sezon.rok, stary.id)), s.sezon.rok);
   const k = klub(s, id);
   s.transakcje = otwarcie(s, k);

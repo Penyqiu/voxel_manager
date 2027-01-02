@@ -5,7 +5,7 @@ import { silaKlubu } from '../../sim/club/transfery.ts';
 import type { Kraj, Mecz, Poziom, StanGry } from '../../sim/model/typy.ts';
 import { meczeKolejki } from '../../sim/season/terminarz.ts';
 import { miejscaPoKolejkach, poprzednieMiejsca, strzelcy, tabelaLigi, type WierszTabeli } from '../../sim/season/tabela.ts';
-import { nazwaLigi, klub, kolejkaTygodnia, mojKlub, pelnaNazwa } from '../../sim/stan.ts';
+import { nazwaLigi, klub, kolejkaTygodnia, mojKlub, najnizszaLiga, najwyzszaLiga, pelnaNazwa } from '../../sim/stan.ts';
 import { x1, liczba } from '../format.ts';
 import { bezRuchu } from '../../state/ustawienia.ts';
 import { Herb } from '../herb.tsx';
@@ -19,12 +19,11 @@ import { PucharGminny } from './Puchar.tsx';
 
 /** Znak i słowo strefy: kolor jest tylko dodatkiem. */
 export function strefa(poziom: Poziom, miejsce: number, kraj?: Kraj): { znak: string; opis: string; klasa: string } | null {
-  if ((poziom === 1 || kraj) && miejsce === 1) return { znak: '★', opis: 'mistrz', klasa: 'awans' };
-  // Ligi zagraniczne są zamknięte: bez awansów i spadków.
-  if (kraj) return null;
-  if (poziom > 1 && miejsce <= AWANSUJE) return { znak: '▲', opis: 'awans', klasa: 'awans' };
-  if (poziom < 8 && miejsce > KLUBOW_W_LIDZE - SPADA) return { znak: '▼', opis: 'spadek', klasa: 'spadek' };
-  if (poziom === 8 && miejsce === KLUBOW_W_LIDZE) return { znak: '!', opis: 'kara', klasa: 'spadek' };
+  const liga = { poziom, zagranica: kraj };
+  if (najwyzszaLiga(liga) && miejsce === 1) return { znak: '★', opis: 'mistrz', klasa: 'awans' };
+  if (!najwyzszaLiga(liga) && miejsce <= AWANSUJE) return { znak: '▲', opis: 'awans', klasa: 'awans' };
+  if (!najnizszaLiga(liga) && miejsce > KLUBOW_W_LIDZE - SPADA) return { znak: '▼', opis: 'spadek', klasa: 'spadek' };
+  if (poziom === 8 && !kraj && miejsce === KLUBOW_W_LIDZE) return { znak: '!', opis: 'kara', klasa: 'spadek' };
   return null;
 }
 
@@ -72,7 +71,7 @@ export function TabelaLigowa({ s, poziom, kraj, wiersze, skrocona, wybierz }: { 
         </tbody>
       </table>
       {s.sezon.kara > 0 && poziom === ukarany.poziom && kraj === ukarany.zagranica && <p>{ukarany.nazwa}: odjęte punkty za korupcję: {s.sezon.kara}.</p>}
-      {!skrocona && poziom === 8 && <p>! kara: ostatni klub traci część pieniędzy od sponsora i reputację. Dwa razy z rzędu oznacza rozwiązanie.</p>}
+      {!skrocona && poziom === 8 && !kraj && <p>! kara: ostatni klub traci część pieniędzy od sponsora i reputację. Dwa razy z rzędu oznacza rozwiązanie.</p>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { dostepny, nazwaZawodnika } from '../model/zawodnik.ts';
 import { STYLE_HALI, type MeczHali, type Poziom, type StanGry, type StylHali, type TurniejHali, type Zawodnik } from '../model/typy.ts';
 import { ogranicz } from '../liczby.ts';
 import { losInt, nowyRng, potasuj, skrot, szansa } from '../rng/rng.ts';
-import { kadra, klub, klubyLigi, ksieguj, mojaKadra, mojKlub, pelnaNazwa, wiadomosc, zmienMorale } from '../stan.ts';
+import { kadra, klub, klubyLigi, najnizszaLiga, ksieguj, mojaKadra, mojKlub, pelnaNazwa, wiadomosc, zmienMorale } from '../stan.ts';
 
 /** Turniej z tej zimy, jeśli już się zgłosiliśmy. */
 export const naszaHala = (s: StanGry): TurniejHali | null => (s.hala?.rok === s.sezon.rok ? s.hala : null);
@@ -28,12 +28,11 @@ export function zapiszNaHale(s: StanGry): string | null {
   if (powod) return powod;
   const r = nowyRng(skrot(s.seed, 'hala', s.sezon.rok, s.klubGracza));
   const k = mojKlub(s);
-  // Za granicą sąsiednich lig nie ma, więc cała stawka jest z naszej.
-  const zLigi = k.zagranica ? 7 : H.zLigi;
-  const sasiednia = (k.poziom === 8 ? 7 : k.poziom + 1) as Poziom;
+  const { zLigi } = H;
+  const sasiednia = (najnizszaLiga(k) ? k.poziom - 1 : k.poziom + 1) as Poziom;
   const rywale = [
     ...potasuj(r, klubyLigi(s, k.poziom, k.zagranica).filter((x) => x.id !== k.id)).slice(0, zLigi),
-    ...potasuj(r, klubyLigi(s, sasiednia)).slice(0, 7 - zLigi),
+    ...potasuj(r, klubyLigi(s, sasiednia, k.zagranica)).slice(0, 7 - zLigi),
   ].map((x) => x.id);
   const ids = potasuj(r, [k.id, ...rywale]);
   const grupy: TurniejHali['grupy'] = [ids.slice(0, 4), ids.slice(4)];

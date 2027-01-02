@@ -1,10 +1,12 @@
+import { zegnajacy } from '../../sim/club/pozegnanie.ts';
+import { Pozegnanie } from '../pozegnanie.tsx';
 import { widac } from '../../sim/season/odslony.ts';
 import { useState, type ReactNode } from 'react';
 import { FINANSE } from '../../config/klub.ts';
 import { definicja, powodBezWyboru, wypelnij } from '../../sim/events/zdarzenia.ts';
 import { biezacePytanie } from '../../sim/events/konferencja.ts';
 import { jestDerby } from '../../sim/season/derby.ts';
-import { meczeRundy, nazwaPucharu, nazwaRundy, rundaTygodnia } from '../../sim/season/puchar.ts';
+import { meczeRundy, nazwaPucharu, RUNDY, rundaTygodnia } from '../../sim/season/puchar.ts';
 import { OPIS_TRENERA } from '../../content/otoczenie.ts';
 import { PUCHARY_EUROPY, RUNDY_EUROPY, SCENARIUSZE_TEKSTY, TEKSTY_ODWETU } from '../../content/kariera.ts';
 import { barwyKlubu } from '../../sim/club/sponsorzy.ts';
@@ -73,7 +75,7 @@ function braki(s: StanGry): { tekst: string; zle: boolean }[] {
   if (s.tygodniePodProgiem) w.push({ tekst: `Dług przekroczył ${zl(prog)}. Do bankructwa: ${tygodni(FINANSE.tygodniDoBankructwa - s.tygodniePodProgiem)}.`, zle: true });
   else if (p < 0) w.push({ tekst: `Prognoza na koniec sezonu: ${zl(p)}. Trzeba ciąć wydatki albo zarobić.`, zle: true });
   if (s.niespelnione) w.push({ tekst: `Zarząd jest niezadowolony po poprzednim sezonie. ${cierpliwosc(s) - s.niespelnione > 1 ? 'Jeszcze dwie takie wpadki oznaczają' : 'Kolejna wyraźna porażka oznacza'} zwolnienie.`, zle: true });
-  if (k.poziom === 8 && k.ostatniWBKlasie) w.push({ tekst: 'Klub był ostatni w lidze. Drugie ostatnie miejsce z rzędu oznacza jego rozwiązanie.', zle: true });
+  if (k.poziom === 8 && !k.zagranica && k.ostatniWBKlasie) w.push({ tekst: 'Klub był ostatni w lidze. Drugie ostatnie miejsce z rzędu oznacza jego rozwiązanie.', zle: true });
   if (jestZawodowa(k.poziom)) {
     const n = kz.filter((z) => !z.wypozyczenie && z.kontrakt.doSezonu <= s.sezon.rok).length;
     if (n) w.push({ tekst: `Umowy, które kończą się po sezonie: ${n}. Przedłużysz je w kadrze.`, zle: false });
@@ -165,6 +167,8 @@ export function KlubEkran({ s }: { s: StanGry }) {
           </div>
         </section>
   ) });
+  const weteran = zegnajacy(s);
+  if (weteran) doZalatwienia.push({ klucz: 'pozegnanie', tytul: `Ostatni sezon: ${weteran.nazwisko}`, od: 'Weteran', tresc: <Pozegnanie s={s} /> });
   if (s.prosba) doZalatwienia.push({ klucz: 'prosba', tytul: `Prośba o wolne: ${s.zawodnicy[s.prosba.zawodnik]!.nazwisko}`, od: 'Zawodnik', tresc: <ProsbaOWolne s={s} /> });
   if (biezacePytanie(s)) doZalatwienia.push({ klucz: 'konferencja', tytul: 'Konferencja prasowa', od: gazetaKlubu(s), tresc: <Konferencja s={s} /> });
   if (s.wybory) doZalatwienia.push({ klucz: 'wybory', tytul: 'Wybory prezesa', od: 'Komisja przy stoliku', tresc: <WyboryPrezesa s={s} /> });
@@ -183,7 +187,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
     {odejscie && praca && <Potwierdz tytul="Zmienić klub?" tak="Odchodzę" naNie={() => setOdejscie(false)} naTak={() => { setOdejscie(false); if (!zrob({ typ: 'przyjmijPrace' }).blad) useGra.getState().powiedz(`Od dziś prowadzisz: ${pelnaNazwa(praca)}.`); }}
       tekst={<p>Zostawiasz {pelnaNazwa(k)} z całą kadrą i kasą. Zabierasz prywatny portfel, umiejętności i renomę. Tego nie da się cofnąć.</p>} />}
       <DoZrobienia zadania={[...doZalatwienia.map((x) => ({ klucz: x.klucz, tytul: x.tytul, musi: !!x.musi })), ...zadaniaZEkranow(s)]} />
-      <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.europa ? <span className="znacznik uwaga">{PUCHARY_EUROPY[s.europa!.typ].nazwa}, {RUNDY_EUROPY[m.kolejka]}</span> : m.puchar && <span className="znacznik uwaga">{nazwaPucharu(s)}, {nazwaRundy(s, rundaTygodnia(s.sezon.tydzien))}</span>}</span>}>
+      <Panel tytul={m ? 'Najbliższy mecz' : 'Przerwa w rozgrywkach'} klasa="mecz-tygodnia" obok={m && <span>{jestDerby(s, m) && <span className="znacznik uwaga">derby</span>} {m.europa ? <span className="znacznik uwaga">{PUCHARY_EUROPY[s.europa!.typ].nazwa}, {RUNDY_EUROPY[m.kolejka]}</span> : m.puchar && <span className="znacznik uwaga">{nazwaPucharu(s)}, {RUNDY[rundaTygodnia(s.sezon.tydzien)]}</span>}</span>}>
         {m && rywal ? (
           <div className="przed-meczem">
           <div>
@@ -213,7 +217,7 @@ export function KlubEkran({ s }: { s: StanGry }) {
         ) : (
           <>
             <p>{opisTygodnia(s.sezon.tydzien)}. {widac(s, 'stadion') ? 'To czas na trening, transfery i rozbudowę stadionu.' : 'To czas na poznanie drużyny i pierwsze treningi.'}</p>
-            {pucharowy && <p>{nazwaPucharu(s)}, {nazwaRundy(s, pucharowy.kolejka)}: <NazwaKlubu k={klub(s, pucharowy.dom)} /> – <NazwaKlubu k={klub(s, pucharowy.gosc)} />.</p>}
+            {pucharowy && <p>{nazwaPucharu(s)}, {RUNDY[pucharowy.kolejka]}: <NazwaKlubu k={klub(s, pucharowy.dom)} /> – <NazwaKlubu k={klub(s, pucharowy.gosc)} />.</p>}
             {nastepny && <p>Następny mecz ligowy: kolejka {nastepny.kolejka}, <NazwaKlubu k={klub(s, nastepny.dom)} /> – <NazwaKlubu k={klub(s, nastepny.gosc)} />.</p>}
             {sprawy}
           </>

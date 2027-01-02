@@ -460,3 +460,17 @@ main > .panel + .panel, .mecz-tygodnia, .skrzynka, .widok-szatni { margin: 0 0 1
 
 /* Podgląd prognozy przy wydatku */
 .co-jesli { display: flex; flex-wrap: wrap; gap: .1rem .75rem; justify-content: space-between; margin: .6rem 0; padding: .45rem .75rem; border-left: 3px solid var(--zielen); border-radius: 0 4px 4px 0; background: #ffffff0a; } .co-jesli.zle { border-color: var(--grozny); } .co-jesli.zle b { color: var(--grozny); } .co-jesli small { flex-basis: 100%; color: var(--cichy); }
+
+/* Paszport trenera: strony z pieczątkami. */
+.strony-paszportu { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: .7rem; margin: .6rem 0; }
+.strony-paszportu section { padding: .6rem .8rem; border-radius: 6px; background: #ffffff08; border-left: 3px solid var(--linia-c); }
+.strony-paszportu section.bylem { border-left-color: var(--zolty); background: var(--zaznaczone); }
+.strony-paszportu h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; } .strony-paszportu p { margin: 0 0 .4rem; }
+.strony-paszportu ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; list-style: none; margin: 0; padding: 0; }
+.pieczatka { display: grid; justify-items: center; align-content: start; text-align: center; font-size: .72rem; line-height: 1.15; color: var(--cichy); }
+.pieczatka b { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-bottom: .2rem; border: 2px dashed var(--linia-c); border-radius: 50%; font-size: 1rem; opacity: .6; }
+.pieczatka span { overflow-wrap: anywhere; } .pieczatka.wbita { color: var(--tusz); }
+.pieczatka.wbita b { opacity: 1; border: 2px solid var(--zolty); outline: 1px solid var(--zolty); outline-offset: -5px; color: var(--zolty); transform: rotate(-9deg); }
+.pieczatka.wbita:nth-child(even) b { transform: rotate(7deg); }
+.dawni td small { display: block; } .przewijana { overflow-x: auto; }
+.pozegnanie h3 { margin: .9rem 0 .4rem; } .pozegnanie .przyciski { margin-top: .9rem; }

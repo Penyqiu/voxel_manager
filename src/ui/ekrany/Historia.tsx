@@ -1,3 +1,6 @@
+import { POWROTY } from '../../config/powroty.ts';
+import { losDawnego, opisDorobku, uczucieDawnego } from '../../sim/club/dawni.ts';
+import type { Dawny, LosDawnego } from '../../sim/model/typy.ts';
 import { NAZWA_TURNIEJU } from '../../content/turnieje.ts';
 import { turniejRoku } from '../../sim/season/turniej.ts';
 import { LIGI } from '../../config/ligi.ts';
@@ -62,6 +65,23 @@ function Osiagniecia({ s }: { s: StanGry }) {
   );
 }
 
+const LOS: Record<LosDawnego, string> = { gra: 'gra', trener: 'trenuje dzieci', firma: 'prowadzi firmę', kibic: 'siedzi na trybunie', odpoczywa: 'odpoczywa', sztab: 'pracuje w naszym sztabie', unas: 'znowu gra u nas' };
+const ROZSTANIE: Record<Dawny['powod'], string> = { zwolniony: 'zwolniony', sprzedany: 'sprzedany', umowa: 'skończyła się umowa', koniec: 'skończył karierę', odszedl: 'sam odszedł', pozegnany: 'mecz pożegnalny' };
+const PAMIEC = { cieple: ['plus', 'dobra'], zimne: ['minus', 'żal'], obojetne: ['', 'obojętna'] } as const;
+/** Kto od nas odszedł, co teraz robi i jak nas wspomina. */
+function Dawni({ s }: { s: StanGry }) {
+  return (
+    <Panel tytul="Dawni zawodnicy">
+      {s.dawni.length ? <div className="przewijana"><table className="dane dawni"><thead><tr><th scope="col">Zawodnik</th><th scope="col">Dorobek</th><th scope="col">Odejście</th><th scope="col">Teraz</th><th scope="col">Pamięć</th></tr></thead>
+        <tbody>{s.dawni.map((d) => {
+          const [los, [ton, opis]] = [losDawnego(s, d), PAMIEC[uczucieDawnego(d)]];
+          const gdzie = s.zawodnicy[d.id]?.klubId;
+          return <tr key={d.id}><td><b>{d.nazwa}</b><small>{d.klub}</small></td><td>{opisDorobku(d)}</td><td>{nazwaSezonu(d.rok)}<small>{ROZSTANIE[d.powod]}{d.prezent === 'numer' && ', numer zastrzeżony'}</small></td><td>{LOS[los]}{los === 'gra' && gdzie && <small>{pelnaNazwa(klub(s, gdzie))}</small>}</td><td className={ton}>{opis}</td></tr>;
+        })}</tbody></table></div> : <p className="cichy">Kto rozegra u nas {POWROTY.odMeczow} meczów i odejdzie, ten trafi na tę listę. Może kiedyś wróci: jako rywal, trener albo sponsor. Zapamięta, jak go pożegnaliśmy.</p>}
+    </Panel>
+  );
+}
+
 /** Co działo się na świecie i u nas, sezon po sezonie. */
 function Kartki({ s }: { s: StanGry }) {
   const sezony = kartki(s);
@@ -95,7 +115,7 @@ export function Historia({ s }: { s: StanGry }) {
         {s.pucharyEuropy.length > 0 && <Panel tytul="Trofea z zagranicy"><ul className="krotka">{s.pucharyEuropy.map((p) => <li key={p.rok}>{nazwaSezonu(p.rok)}: {PUCHARY_EUROPY[p.typ].nazwa} ({p.klub})</li>)}</ul></Panel>}
       </div></div>],
       ['Osiągnięcia', <Osiagniecia s={s} />],
-      ['Kronika', <div className="obok-siebie"><Kronika s={s} />
+      ['Kronika', <div className="obok-siebie"><div className="kolumna"><Kronika s={s} /><Dawni s={s} /></div>
         <Panel tytul="Mistrzowie Polski">
           {mistrzowie.length ? <table className="dane"><tbody>{mistrzowie.map(({ rok, liga }) => <tr key={rok}><td>{nazwaSezonu(rok)}</td><td>{pelnaNazwa(klub(s, liga.tabela[0]![0]))}</td><td>{liga.krol && `król strzelców: ${liga.krol.nazwa}, ${liga.krol.gole}`}</td></tr>)}</tbody></table> : <p className="cichy">Pierwszego mistrza poznamy po sezonie.</p>}
         </Panel>

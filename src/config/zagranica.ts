@@ -1,6 +1,6 @@
 import type { Kraj, Poziom } from '../sim/model/typy.ts';
 
-/** Jedna liga w kraju, na poziomie polskiej ligi o tej samej sile i tych samych pieniądzach. Dzięki temu nie trzeba osobnego balansu. */
+/** Najwyższa liga kraju, na poziomie polskiej ligi o tej samej sile i tych samych pieniądzach. Druga liga jest o jeden poziom niżej. Dzięki temu nie trzeba osobnego balansu. */
 export const POZIOM_KRAJU: Record<Kraj, Poziom> = {
   slowacja: 7, czechy: 6, norwegia: 5, szkocja: 4, niemcy: 3, turcja: 2, wlochy: 1, hiszpania: 1,
 };

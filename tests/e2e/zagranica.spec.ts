@@ -50,7 +50,7 @@ for (const [nazwa, width, height] of [['komputer', 1280, 800], ['telefon', 375, 
     await page.evaluate(() => window.__gra.getState().przejdz('liga'));
     await expect(page.locator('main').getByText('Tartan Kiltmore').first()).toBeVisible();
     await page.getByRole('button', { name: 'Puchar Kobzy' }).click();
-    await expect(page.locator('main').getByText('RUNDA WSTĘPNA')).toBeVisible();
+    await expect(page.locator('main').getByText('1/8 FINAŁU')).toBeVisible();
     expect(await szeroko()).toBe(0);
     await page.getByRole('button', { name: /^Zagranica/ }).click();
     await page.getByRole('button', { name: 'Włochy' }).click();

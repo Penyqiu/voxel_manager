@@ -7,6 +7,9 @@ const S = new Vector3();
 const K = new Color();
 const M = new Matrix4();
 
+/** Coś, na czym można stawiać bryły: sama scena albo jej powiększony, przesunięty kawałek. */
+export interface Stawia { dodaj(x: number, y: number, z: number, sx: number, sy: number, sz: number, kolor: string, ry?: number, rx?: number, rz?: number): Stawia }
+
 /** Zbiera kolorowe prostopadłościany i oddaje je jako jeden InstancedMesh, czyli jedno wywołanie rysowania. */
 export class Bryly {
   private readonly macierze: number[] = [];

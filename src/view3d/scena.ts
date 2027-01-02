@@ -1,3 +1,4 @@
+import { przyBoisku, PUBLICZNOSC } from './krajeBlisko.ts';
 import {
   AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, Color, DirectionalLight, Fog, HemisphereLight, InstancedMesh,
   LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, type ShaderMaterial, Vector3, WebGLRenderer,
@@ -194,6 +195,7 @@ export class Scena {
     const miejsca = stadion(obiekt, r, o.stadion, [o.barwyGospodarza.koszulka, o.barwyGospodarza.dodatek]);
     if (o.budowa) budowa(obiekt, r, o.budowa.cel, o.budowa.postep);
     if (snieg) haldy(obiekt, r); else if (o.stadion < 2) podPlotem(obiekt, r);
+    if (o.kraj) przyBoisku(obiekt, r, o.kraj);
     obiekt.snieg = false;
     if (o.reklamy?.length) this.scena.add(reklamy(o.reklamy, o.epoka ?? 0, o.stadion));
     if (o.wideo) this.scena.add(monitor(obiekt));
@@ -243,20 +245,24 @@ export class Scena {
     // Obiekt mieści mniej figurek niż prawdziwych ludzi, więc przy dużych liczbach pokazujemy zapełnienie.
     const ilu = Math.min(wolne.length, WIDOK.kibicow, o.widzow <= 250 ? o.widzow : Math.round(250 + (o.widzow - 250) * 0.28));
     const b = new Bryly();
+    const tutejsi = o.kraj && PUBLICZNOSC[o.kraj];
+    const ubrania = tutejsi ? tutejsi.ubrania : UBRANIA;
     const osoby: number[] = [];
     for (let i = 0; i < ilu; i++) {
       const { x, y, z, obrot, siedzi } = wolne[i]!;
       const faza = r();
       const dopisz = (szalik: 0 | 1): void => { while (osoby.length < b.ile * 2) osoby.push(faza, szalik); };
       const klubowy = r() < 0.4;
-      const ubranie = klubowy ? o.barwyGospodarza.koszulka : UBRANIA[Math.floor(r() * UBRANIA.length)]!;
+      const ubranie = klubowy ? o.barwyGospodarza.koszulka : ubrania[Math.floor(r() * ubrania.length)]!;
       const [w, h] = [siedzi ? 0.95 : 1.55, 0.42];
       b.dodaj(x, y, z, 0.62, w, h, ubranie, obrot).dodaj(x, y + w, z, 0.4, 0.42, 0.4, ['#f0c8a0', '#e3b48a', '#d9a577'][Math.floor(r() * 3)]!, obrot);
       // Szalik rozciągnięty nad głową.
       dopisz(0);
       if (klubowy && r() < 0.6) { b.dodaj(x, y + w + 0.62, z, 0.62, 0.24, 0.46, o.barwyGospodarza.koszulka, obrot).dodaj(x, y + w + 0.62, z, 1.15, 0.22, 0.09, o.barwyGospodarza.dodatek, obrot); dopisz(1); }
       const czapka = r();
-      if (czapka < 0.55) b.dodaj(x, y + w + 0.4, z, 0.44, 0.14, 0.44, klubowy ? o.barwyGospodarza.dodatek : czapka < 0.3 ? '#4a3524' : '#7d8a94', obrot);
+      if (tutejsi && !klubowy) {
+        if (czapka < tutejsi.czesc) { const k = tutejsi.czapki[Math.floor((czapka / tutejsi.czesc) * tutejsi.czapki.length)]!; b.dodaj(x, y + w + 0.38, z, tutejsi.rondo, 0.07, tutejsi.rondo, k, obrot).dodaj(x, y + w + 0.43, z, 0.4, 0.18, 0.4, k, obrot); }
+      } else if (czapka < 0.55) b.dodaj(x, y + w + 0.4, z, 0.44, 0.14, 0.44, klubowy ? o.barwyGospodarza.dodatek : czapka < 0.3 ? '#4a3524' : '#7d8a94', obrot);
       dopisz(0);
     }
     const naFlagi = wolne.slice(0, ilu).filter((m) => m.y < 9);

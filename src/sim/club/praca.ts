@@ -1,5 +1,5 @@
 import { ODWET, RYNEK_TRENEROW as R } from '../../config/kariera.ts';
-import { OFERTY_PO_SEZONIE as O, POZIOM_KRAJU } from '../../config/zagranica.ts';
+import { OFERTY_PO_SEZONIE as O } from '../../config/zagranica.ts';
 import { LIGI } from '../../config/ligi.ts';
 import { SWIAT } from '../../config/klub.ts';
 import { ogranicz } from '../liczby.ts';
@@ -7,7 +7,7 @@ import { los, losZakres, nowyRng, skrot, szansa, wybierz } from '../rng/rng.ts';
 import type { Kraj, OfertaPoSezonie, StanGry } from '../model/typy.ts';
 import { klub, mojKlub, nazwaLigi, pelnaNazwa, wiadomosc } from '../stan.ts';
 import { zmienNastroj, zmienZaufanie } from './otoczenie.ts';
-import { klubZagraniczny, krajeInneNiz, krajGracza, silaZagraniczna, tabelaWTle } from '../season/zagranica.ts';
+import { klubZagraniczny, krajeInneNiz, krajGracza, ligiKraju, poziomWTle, silaZagraniczna, tabelaWTle } from '../season/zagranica.ts';
 import { silaKlubu } from './transfery.ts';
 
 type Powod = 'spelniony' | 'niespelniony' | 'wyraznieNiespelniony' | 'awans' | 'mistrz' | 'spadek' | 'puchar' | 'europa' | 'zwolnienie';
@@ -38,12 +38,14 @@ export function ofertyPoSezonie(s: StanGry, ocena: 'spelniony' | 'niespelniony' 
     return oferta(id, k.zagranica, { nazwa: pelnaNazwa(k), poziom: k.poziom, sila: silaKlubu(s, k), miejsce: k.historia.at(-1)?.miejsce ?? 5 });
   });
   const wyzej = s.renoma >= R.dwieLigi ? 2 : 1;
-  const obce = s.renoma < O.zagranicaOd ? [] : krajeInneNiz(krajGracza(s)).filter((x) => POZIOM_KRAJU[x] <= moj.poziom && POZIOM_KRAJU[x] >= moj.poziom - wyzej).flatMap((kraj) =>
-    tabelaWTle(s.seed, kraj, s.sezon.rok - 1).flatMap((w, i) => {
-      const sila = silaZagraniczna(s.seed, kraj, w.klub, s.sezon.rok);
+  const obce = s.renoma < O.zagranicaOd ? [] : krajeInneNiz(krajGracza(s)).flatMap((kraj) => ligiKraju(kraj).flatMap((liga) => tabelaWTle(s, kraj, s.sezon.rok - 1, liga).flatMap((w, i) => {
+      // Po awansach i spadkach klub może już grać w innej lidze niż w zeszłym sezonie.
+      const poziom = poziomWTle(s, kraj, w.klub, s.sezon.rok);
+      if (poziom > moj.poziom || poziom < moj.poziom - wyzej) return [];
+      const sila = silaZagraniczna(s, kraj, w.klub, s.sezon.rok);
       const k = klubZagraniczny(s.seed, kraj, w.klub);
-      return sila > moja - O.slabszyOd || i < O.czolowka ? [oferta(w.klub, kraj, { nazwa: `${k.nazwa} ${k.miejscowosc}`, poziom: POZIOM_KRAJU[kraj], sila, miejsce: i + 1 })] : [];
-    }));
+      return sila > moja - O.slabszyOd || i < O.czolowka ? [oferta(w.klub, kraj, { nazwa: `${k.nazwa} ${k.miejscowosc}`, poziom, sila, miejsce: i + 1 })] : [];
+    })));
   const wynik: OfertaPoSezonie[] = [];
   while (wynik.length < O.najwyzej && szansa(r, (O.podstawa[ocena] + (O.renoma * s.renoma) / 100) * O.nastepna ** wynik.length)) {
     const pula = !swoje.length || (obce.length && szansa(r, O.zagranica)) ? obce : swoje;

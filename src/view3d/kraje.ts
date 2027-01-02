@@ -1,5 +1,5 @@
 import type { Kraj } from '../sim/model/typy.ts';
-import type { Bryly } from './bryly.ts';
+import type { Bryly, Stawia } from './bryly.ts';
 
 type Los = () => number;
 type Drzewo = (b: Bryly, r: Los, x: number, z: number, barwy: readonly string[]) => void;
@@ -81,7 +81,7 @@ function zamek(b: Bryly, x: number, z: number, kamien: string, dach: string | nu
   for (let i = -5; i <= 5; i++) b.dodaj(x + i * 2.4, y + 11, z + 6.6, 1.3, 1.3, 0.8, kamien);
   b.dodaj(x - 4, y, z + 7.1, 4, 5.5, 0.3, '#4a3526');
 }
-function owca(b: Bryly, r: Los, x: number, z: number): void {
+export function owca(b: Stawia, r: Los, x: number, z: number): void {
   b.dodaj(x, 0.5, z, 1.5, 0.9, 0.9, '#f1efe6').dodaj(x + 0.95, 0.9, z, 0.5, 0.5, 0.45, r() < 0.7 ? '#2d2a28' : '#e6dfd0').dodaj(x - 0.45, 0, z, 0.2, 0.5, 0.6, '#2d2a28').dodaj(x + 0.45, 0, z, 0.2, 0.5, 0.6, '#2d2a28');
 }
 const stado = (b: Bryly, r: Los, ile: number): void => { for (let i = 0; i < ile; i++) owca(b, r, -130 + r() * 95, -92 - r() * 5); };

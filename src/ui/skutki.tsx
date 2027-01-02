@@ -20,10 +20,10 @@ const RYSUNKI: Record<Rodzaj, ReactNode> = {
 const RODZAJ: Partial<Record<Skutek['typ'], Rodzaj>> = {
   morale: 'morale', moraleZ: 'morale', moraleZ2: 'morale', pogodz: 'morale', klotnia: 'morale', kibice: 'kibice', frekwencja: 'kibice', reputacja: 'kibice', zaufanie: 'zarzad', umowa: 'zarzad',
   saldo: 'kasa', portfel: 'kasa', stawkaSponsora: 'kasa', sila: 'sila', silaZ: 'sila', potencjalZ: 'sila', mlodzi: 'sila', bezDomu: 'sila',
-  kondycja: 'kondycja', kontuzja: 'kondycja', leczenie: 'kondycja', nieobecny: 'osoba', nowyGracz: 'osoba', dolacza: 'osoba', odchodzi: 'osoba', opaska: 'osoba', siostrzeniec: 'osoba', jezyk: 'osoba',
+  kondycja: 'kondycja', kontuzja: 'kondycja', leczenie: 'kondycja', nieobecny: 'osoba', nowyGracz: 'osoba', dolacza: 'osoba', odchodzi: 'osoba', opaska: 'osoba', siostrzeniec: 'osoba', jezyk: 'osoba', uczucie: 'osoba', doSztabu: 'osoba',
 };
 const ZLE: readonly Skutek['typ'][] = ['nieobecny', 'kontuzja', 'slady', 'wyrok', 'psuje', 'klotnia', 'bezDomu', 'odchodzi', 'siostrzeniec', 'odwet'];
-const DOBRE: readonly Skutek['typ'][] = ['umorzenie', 'leczenie', 'pogodz', 'dolacza'];
+const DOBRE: readonly Skutek['typ'][] = ['umorzenie', 'leczenie', 'pogodz', 'dolacza', 'doSztabu'];
 
 /** Czy skutek pomaga. Kolor powtarza tylko to, co widać w słowach albo w znaku liczby. */
 function wartosc(x: Skutek): number {

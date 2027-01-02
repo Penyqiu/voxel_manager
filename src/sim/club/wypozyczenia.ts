@@ -116,7 +116,10 @@ function zwroc(s: StanGry, z: Zawodnik): void {
   if (junior && nasz) {
     delete s.zawodnicy[z.id];
     s.akademia.push(z);
-  } else dodajDoKadry(s, z, wlasciciel);
+  } else {
+    dodajDoKadry(s, z, wlasciciel);
+    zrobMiejsce(s, wlasciciel, z);
+  }
   if (nasz) wiadomosc(s, `${nazwaZawodnika(z)} wraca z wypożyczenia${z.stat.mecze ? `. ${ile(z.stat.mecze, 'mecz', 'mecze', 'meczów')} i ${ile(z.stat.gole, 'gol', 'gole', 'goli')}` : ''}. Siła: ${Math.round(silaZawodnika(z))}.`, 'dobra');
   if (junior && nasz) {
     // W akademii nikt nie prowadzi statystyk ani leczenia, więc sezon na wypożyczeniu zamykamy od razu.
@@ -125,6 +128,15 @@ function zwroc(s: StanGry, z: Zawodnik): void {
     Object.assign(z, { stat: pusteStaty(), zolte: 0, zawieszenie: 0, kontuzja: 0, nieobecny: 0 });
   }
   if (!nasz && byl === s.klubGracza) wiadomosc(s, `Koniec wypożyczenia: ${nazwaZawodnika(z)} wraca do klubu ${pelnaNazwa(wlasciciel)}.`);
+}
+
+/** Klub komputera, któremu przybył ktoś ponad limit, oddaje najsłabszego z dawnych zawodników z pola. */
+export function zrobMiejsce(s: StanGry, k: Klub, nowy?: Zawodnik): void {
+  if (k.id === s.klubGracza || k.kadra.length <= KADRA.maksimum) return;
+  const z = k.kadra.map((id) => s.zawodnicy[id]!).filter((x) => x.pozycja !== 'BR' && !x.wypozyczenie && x.id !== nowy?.id).sort((a, b) => silaZawodnika(a) - silaZawodnika(b) || a.id - b.id)[0];
+  if (!z) return;
+  usunZKadry(s, z);
+  z.kontrakt.pensja = 0;
 }
 
 /** Odsyła tych, którym skończył się czas. Z `wszyscy` odsyła każdego, na przykład przy zmianie pracy. */
